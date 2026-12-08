@@ -9,6 +9,7 @@ T.Button {
     // Config
     // ============================
     property string variant: "primary"
+    property int radius: Theme.radiusSm
     readonly property real labelSize: 14
     readonly property int paddingX: 16
     readonly property int paddingY: 8
@@ -72,7 +73,7 @@ T.Button {
     }
 
     background: Rectangle {
-        radius: Theme.radiusSm
+        radius: root.radius
         color: root.backgroundFor(root.variant, root.hovered)
         border.width: root.variant === "ghost" ? root.ghostBorderWidth : 0
         border.color: root.hovered ? Theme.borderColorHover : Theme.borderColor

@@ -13,6 +13,9 @@ Rectangle {
     readonly property int paddingX: 15
     readonly property int paddingY: 10
     readonly property int gap: 8
+    readonly property int buttonPadding: 8
+    readonly property int displayButtonPaddingX: 10
+    readonly property int buttonRadius: 10
     readonly property int sortWidth: 160
     readonly property var sortKeys: [
         { value: "date-desc", key: "wallpaper.sort.dateDesc" },
@@ -68,21 +71,35 @@ Rectangle {
         Button {
             id: playlistButton
 
+            Layout.minimumWidth: implicitWidth
+            Layout.preferredWidth: implicitWidth
+            leftPadding: root.buttonPadding
+            rightPadding: root.buttonPadding
+            topPadding: root.buttonPadding
+            bottomPadding: root.buttonPadding
+            radius: root.buttonRadius
             variant: root.showPlaylistManager ? "primary" : "secondary"
             onClicked: root.playlistToggled(!root.showPlaylistManager)
 
             Icon { name: "featured_play_list"; size: 20; color: playlistButton.labelColor }
-            Text { text: Strings.tr(root.i18n, "wallpaper.toolbar.playlist"); color: playlistButton.labelColor }
+            Text { text: Strings.tr(root.i18n, "wallpaper.toolbar.playlist"); color: playlistButton.labelColor; font.family: Theme.fontFamily; font.pixelSize: playlistButton.labelSize; font.weight: Font.DemiBold }
         }
 
         Button {
             id: filterButton
 
+            Layout.minimumWidth: implicitWidth
+            Layout.preferredWidth: implicitWidth
+            leftPadding: root.buttonPadding
+            rightPadding: root.buttonPadding
+            topPadding: root.buttonPadding
+            bottomPadding: root.buttonPadding
+            radius: root.buttonRadius
             variant: root.showFilterPanel ? "primary" : "secondary"
             onClicked: root.filterToggled(!root.showFilterPanel)
 
             Icon { name: "filter_list"; size: 20; color: filterButton.labelColor }
-            Text { text: Strings.tr(root.i18n, "wallpaper.toolbar.filter"); color: filterButton.labelColor }
+            Text { text: Strings.tr(root.i18n, "wallpaper.toolbar.filter"); color: filterButton.labelColor; font.family: Theme.fontFamily; font.pixelSize: filterButton.labelSize; font.weight: Font.DemiBold }
         }
 
         StatusSearch {
@@ -97,11 +114,18 @@ Rectangle {
         Button {
             id: displayButton
 
+            Layout.minimumWidth: implicitWidth
+            Layout.preferredWidth: implicitWidth
+            leftPadding: root.displayButtonPaddingX
+            rightPadding: root.displayButtonPaddingX
+            topPadding: root.buttonPadding
+            bottomPadding: root.buttonPadding
+            radius: root.buttonRadius
             variant: root.showDisplayManager ? "primary" : "secondary"
             onClicked: root.displayToggled(!root.showDisplayManager)
 
             Icon { name: "monitor"; size: 18; color: displayButton.labelColor }
-            Text { text: Strings.tr(root.i18n, "wallpaper.toolbar.displayBtn"); color: displayButton.labelColor }
+            Text { text: Strings.tr(root.i18n, "wallpaper.toolbar.displayBtn"); color: displayButton.labelColor; font.family: Theme.fontFamily; font.pixelSize: displayButton.labelSize; font.weight: Font.DemiBold }
         }
 
         Select {
