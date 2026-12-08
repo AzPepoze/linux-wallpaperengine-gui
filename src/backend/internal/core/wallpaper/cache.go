@@ -15,7 +15,7 @@ import (
 // ============================
 
 const (
-	wallpaperCacheVersion = 1
+	wallpaperCacheVersion = 2
 	wallpaperCacheName    = "wallpaper-cache.json"
 	cacheWorkers          = 8
 )

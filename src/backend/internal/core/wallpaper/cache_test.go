@@ -12,6 +12,7 @@ import (
 
 	"linux-wallpaperengine-gui/src/backend/internal/config"
 	"linux-wallpaperengine-gui/src/backend/internal/core/thumbnail"
+	"linux-wallpaperengine-gui/src/backend/internal/platform/process"
 )
 
 // ============================
@@ -38,6 +39,7 @@ func setupWallpaperEnv(t *testing.T, wallpaperDir string) {
 	conf := config.NewDefaultConfig()
 	conf.WorkshopDir = wallpaperDir
 	conf.WallpaperEngineDir = engineDir
+	conf.CustomExecutableLocation = filepath.Join(base, "missing-engine")
 	data, err := json.Marshal(conf)
 	if err != nil {
 		t.Fatal(err)
@@ -64,6 +66,31 @@ func writeTestWallpaper(t *testing.T, baseDir, folderName, title, preview string
 		t.Fatal(err)
 	}
 	return folderPath
+}
+
+func writeTestProject(t *testing.T, baseDir, folderName, project string) string {
+	t.Helper()
+	folderPath := filepath.Join(baseDir, folderName)
+	if err := os.MkdirAll(folderPath, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(folderPath, "project.json"), []byte(project), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return folderPath
+}
+
+func loadWallpapersJSON(t *testing.T, service *Service) []byte {
+	t.Helper()
+	result, err := service.LoadWallpapers(110)
+	if err != nil {
+		t.Fatalf("LoadWallpapers: %v", err)
+	}
+	data, err := json.Marshal(result)
+	if err != nil {
+		t.Fatalf("marshal load result: %v", err)
+	}
+	return data
 }
 
 func readCacheFile(t *testing.T) metadataCache {
@@ -302,6 +329,54 @@ func TestGetWallpapersParallelMatchesSerial(t *testing.T) {
 
 	if !reflect.DeepEqual(parallel, serial) {
 		t.Fatalf("parallel result differs from serial\ngot:  %#v\nwant: %#v", parallel, serial)
+	}
+}
+
+func TestLoadWallpapersMatchesUncached(t *testing.T) {
+	dir := t.TempDir()
+	gifDir := writeTestProject(t, dir, "gif-scene", `{"title":"Gif Scene","description":"animated","file":"scene.pkg","preview":"preview.gif","type":"Scene","tags":["Anime","Nature"],"contentrating":"Everyone","workshopid":922746215,"general":{"properties":{"schemecolor":{"value":"1 1 1"}}}}`)
+	writeTestGIF(t, filepath.Join(gifDir, "preview.gif"))
+	writeTestProject(t, dir, "video", `{"title":"Video Wallpaper","file":"video.mp4","preview":"preview.jpg","type":"Video"}`)
+	writeTestProject(t, dir, "plain", `{"title":"Plain Scene","file":"scene.pkg","preview":"preview.png","type":"Scene"}`)
+	setupWallpaperEnv(t, dir)
+
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	job, err := thumbnail.NewJob("gif-scene", filepath.Join(gifDir, "preview.gif"), 110)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(job.DstPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(job.DstPath, []byte("thumb"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	service := NewService(process.NewManager(), thumbnail.NewQueue(0, func(thumbnail.Ready) {}))
+
+	uncached := loadWallpapersJSON(t, service)
+	reloaded := loadWallpapersJSON(t, service)
+	if string(uncached) != string(reloaded) {
+		t.Fatalf("cached load differs from uncached\nuncached: %s\nreloaded: %s", uncached, reloaded)
+	}
+
+	projectPath := filepath.Join(gifDir, "project.json")
+	replacement := `{"title":"Gif Scene Renamed","description":"animated","file":"scene.pkg","preview":"preview.gif","type":"Scene","tags":["Anime","Nature"],"contentrating":"Everyone","workshopid":922746215,"general":{"properties":{"schemecolor":{"value":"1 1 1"}}}}`
+	if err := os.WriteFile(projectPath, []byte(replacement), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	later := time.Now().Add(time.Hour)
+	if err := os.Chtimes(projectPath, later, later); err != nil {
+		t.Fatal(err)
+	}
+
+	changedWithCache := loadWallpapersJSON(t, service)
+	if err := os.Remove(wallpaperCachePath()); err != nil {
+		t.Fatal(err)
+	}
+	changedUncached := loadWallpapersJSON(t, service)
+	if string(changedWithCache) != string(changedUncached) {
+		t.Fatalf("cached load after project change differs from uncached\ncached:   %s\nuncached: %s", changedWithCache, changedUncached)
 	}
 }
 
