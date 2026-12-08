@@ -34,7 +34,9 @@ Call the same script before build: `before_build` (or `on_load`) runs `bash util
 
 1. Next to the app binary.
 2. `LWEG_STEAM_API_PATH` (a file, or a directory that contains `libsteam_api.so`).
-3. `node_modules/steamworks.js/dist/linux64/libsteam_api.so` in the current directory or any parent (dev).
+3. `node_modules/steamworks.js/dist/linux64/libsteam_api.so` in the current directory or any parent (dev), then the same walk from the app binary directory.
+
+The search is in `findSteamLibrary` (`SteamLibraryLookup.h/.cpp`), a pure function that `SteamApi` calls.
 
 If none is found, or a symbol is missing, the service reports `available = false` with the reason.
 

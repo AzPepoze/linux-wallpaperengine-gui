@@ -1,9 +1,9 @@
 #include "SteamApi.h"
 
+#include "SteamLibraryLookup.h"
+
 #include <QCoreApplication>
 #include <QDir>
-#include <QFileInfo>
-#include <QStringList>
 #include <QtGlobal>
 
 namespace wpe::steam {
@@ -14,50 +14,12 @@ namespace wpe::steam {
 
 namespace {
 
-    const char* const kLibraryName = "libsteam_api.so";
     const char* const kLibraryPathEnv = "LWEG_STEAM_API_PATH";
-    const char* const kDevLibraryRelativePath = "node_modules/steamworks.js/dist/linux64/libsteam_api.so";
-    const int kMaxParentLevels = 8;
     const char* const kNotFoundReason = "libsteam_api.so not found next to the app, in LWEG_STEAM_API_PATH or in node_modules/steamworks.js";
 
     // ============================
     // Helpers
     // ============================
-
-    QStringList candidateLibraryPaths()
-    {
-        QStringList candidates;
-        const QString appDir = QCoreApplication::instance() ? QCoreApplication::applicationDirPath() : QString();
-        if (!appDir.isEmpty()) {
-            candidates << QDir(appDir).filePath(QString::fromLatin1(kLibraryName));
-        }
-
-        const QString envPath = qEnvironmentVariable(kLibraryPathEnv);
-        if (!envPath.isEmpty()) {
-            const bool isDirectory = QFileInfo(envPath).isDir();
-            candidates << (isDirectory ? QDir(envPath).filePath(QString::fromLatin1(kLibraryName)) : envPath);
-        }
-
-        QDir dir = appDir.isEmpty() ? QDir::current() : QDir(appDir);
-        for (int level = 0; level <= kMaxParentLevels; ++level) {
-            candidates << dir.filePath(QString::fromLatin1(kDevLibraryRelativePath));
-            if (!dir.cdUp()) {
-                break;
-            }
-        }
-        return candidates;
-    }
-
-    QString findLibrary()
-    {
-        for (const QString& candidate : candidateLibraryPaths()) {
-            const QFileInfo info(candidate);
-            if (info.isFile()) {
-                return info.absoluteFilePath();
-            }
-        }
-        return { };
-    }
 
     template <typename Fn>
     bool resolveSymbol(QLibrary& library, const char* name, Fn& target, QString& error)
@@ -79,7 +41,9 @@ namespace {
 
 bool SteamApi::load(QString& error)
 {
-    const QString path = findLibrary();
+    const QString appDir = QCoreApplication::instance() ? QCoreApplication::applicationDirPath() : QString();
+    const QString envPath = qEnvironmentVariable(kLibraryPathEnv);
+    const QString path = findSteamLibrary(appDir, QDir::currentPath(), envPath);
     if (path.isEmpty()) {
         error = QString::fromLatin1(kNotFoundReason);
         return false;
