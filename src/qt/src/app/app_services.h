@@ -9,6 +9,7 @@
 #include "screen_model.h"
 #include "settings_store.h"
 #include "theme_engine.h"
+#include "wallpaper_folder_watcher.h"
 #include "wallpaper_model.h"
 #include "workshop_model.h"
 
@@ -49,5 +50,6 @@ class AppServices {
     LogModel m_logs;
     LogFilterModel m_logFilter;
     WorkshopModel m_workshop;
+    WallpaperFolderWatcher m_folderWatcher;
     std::unique_ptr<wpe::steam::SteamService> m_steam;
 };

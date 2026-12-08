@@ -48,6 +48,8 @@ AppServices::AppServices(const QString &socketPath, int thumbSize, std::unique_p
     QObject::connect(&m_client, &BackendClient::connectedChanged, &m_settings, [this] { handleConnectedChanged(); });
     QObject::connect(&m_settings, &SettingsStore::loaded, &m_settings, [this] { applyLanguage(); });
     QObject::connect(&m_settings, &SettingsStore::languageChanged, &m_settings, [this] { applyLanguage(); });
+    QObject::connect(&m_folderWatcher, &WallpaperFolderWatcher::changed, &m_wallpapers,
+                     [this] { m_wallpapers.reload(); });
     if (m_steam) {
         QObject::connect(m_steam.get(), &wpe::steam::SteamService::killWallpaperRequested, &m_client,
                          [this](const QString &fileId) {
@@ -101,6 +103,11 @@ void AppServices::applyLanguage() {
 void AppServices::loadBackendState() {
     m_settings.load();
     m_wallpapers.reload();
+    m_client.call(QStringLiteral("get-wallpaper-base-path"), {}, [this](QJsonValue result, QString error) {
+        if (error.isEmpty()) {
+            m_folderWatcher.setPath(result.toString());
+        }
+    });
     m_library.load();
     m_playlists.reload();
     m_playlists.refreshStatus();

@@ -2,9 +2,12 @@
 #include "fake_backend.h"
 #include "home_fixture.h"
 #include "FakeSteamService.h"
+#include "wallpaper_folder_watcher.h"
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
+#include <QSignalSpy>
 #include <QElapsedTimer>
 #include <QHash>
 #include <QJsonArray>
@@ -62,6 +65,7 @@ const QStringList kViews{QStringLiteral("wallpapers"), QStringLiteral("workshop"
 namespace {
 
 QStringList gQmlWarnings;
+QString gWorkshopPath;
 
 }
 
@@ -93,7 +97,8 @@ QJsonValue resultFor(const QString &method) {
                      {QStringLiteral("workshopPathValid"), true},
                      {QStringLiteral("wallpaperEnginePathValid"), true}}},
         {QStringLiteral("get-startup-problems"), QJsonArray{}},
-        {QStringLiteral("get-wallpaper-base-path"), QStringLiteral("/canned/workshop")},
+        {QStringLiteral("get-wallpaper-base-path"),
+         gWorkshopPath.isEmpty() ? QJsonValue(QStringLiteral("/canned/workshop")) : QJsonValue(gWorkshopPath)},
         {QStringLiteral("get-assets-base-path"), QStringLiteral("/canned/assets")},
         {QStringLiteral("get-screens"), successWith(QStringLiteral("screens"), QJsonArray{})},
         {QStringLiteral("get-installed-filters"), successWith(QStringLiteral("filters"), QJsonObject{})},
@@ -149,6 +154,7 @@ class tst_AppWiring : public QObject {
     QJsonObject waitForRequestReply(const QString &method, const QJsonValue &reply);
 
     FakeBackend m_backend;
+    QTemporaryDir m_workshopDir;
     std::unique_ptr<AppServices> m_services;
     std::unique_ptr<QQmlApplicationEngine> m_engine;
     QObject *m_root = nullptr;
@@ -169,6 +175,7 @@ class tst_AppWiring : public QObject {
     void livePreviewToggleRequestsBackend();
     void languageChangeRequestsBackendLanguage();
     void steamUnsubscribeKillsWallpaperOnBackend();
+    void folderChangeReloadsWallpapers();
     void noQmlWarningsAfterAllViews();
     void cleanupTestCase();
 };
@@ -223,6 +230,8 @@ QJsonObject tst_AppWiring::waitForRequestReply(const QString &method, const QJso
 
 void tst_AppWiring::initTestCase() {
     gQmlWarnings.clear();
+    QVERIFY(m_workshopDir.isValid());
+    gWorkshopPath = m_workshopDir.path();
     QVERIFY(m_backend.listen());
     m_services = std::make_unique<AppServices>(m_backend.socketPath(), kThumbSize,
                                                std::make_unique<wpe::steam::FakeSteamService>());
@@ -450,6 +459,21 @@ void tst_AppWiring::steamUnsubscribeKillsWallpaperOnBackend() {
     QCOMPARE(request.value(QStringLiteral("method")).toString(), QStringLiteral("kill-wallpaper"));
     QCOMPARE(request.value(QStringLiteral("params")).toObject().value(QStringLiteral("folderName")).toString(),
              QStringLiteral("42"));
+}
+
+void tst_AppWiring::folderChangeReloadsWallpapers() {
+    WallpaperFolderWatcher watcher;
+    QSignalSpy changedSpy(&watcher, &WallpaperFolderWatcher::changed);
+    watcher.setPath(m_workshopDir.path());
+
+    QFile created(QDir(m_workshopDir.path()).filePath(QStringLiteral("new-wallpaper.txt")));
+    QVERIFY(created.open(QIODevice::WriteOnly));
+    created.write("x");
+    created.close();
+
+    QTRY_VERIFY_WITH_TIMEOUT(changedSpy.count() >= 1, kRequestTimeoutMs);
+    const QJsonObject request = waitForRequest(QStringLiteral("load-wallpapers"));
+    QCOMPARE(request.value(QStringLiteral("method")).toString(), QStringLiteral("load-wallpapers"));
 }
 
 void tst_AppWiring::noQmlWarningsAfterAllViews() {
