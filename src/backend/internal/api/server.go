@@ -67,7 +67,7 @@ func handleConnection(conn net.Conn, handler *handlers.Handler) {
 		}
 	}()
 	decoder := json.NewDecoder(conn)
-	encoder := json.NewEncoder(conn)
+	encoder := models.NewSyncEncoder(conn)
 
 	// Channel for all outgoing messages to this client
 	outCh := make(chan interface{}, 100)

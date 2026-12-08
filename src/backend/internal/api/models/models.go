@@ -1,6 +1,10 @@
 package models
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"io"
+	"sync"
+)
 
 type Request struct {
 	ID     int             `json:"id"`
@@ -17,4 +21,20 @@ type Response struct {
 type Event struct {
 	Method string      `json:"method"`
 	Params interface{} `json:"params"`
+}
+
+// SyncEncoder lets responses and events share one connection safely.
+type SyncEncoder struct {
+	mu      sync.Mutex
+	encoder *json.Encoder
+}
+
+func NewSyncEncoder(writer io.Writer) *SyncEncoder {
+	return &SyncEncoder{encoder: json.NewEncoder(writer)}
+}
+
+func (syncEncoder *SyncEncoder) Encode(value interface{}) error {
+	syncEncoder.mu.Lock()
+	defer syncEncoder.mu.Unlock()
+	return syncEncoder.encoder.Encode(value)
 }

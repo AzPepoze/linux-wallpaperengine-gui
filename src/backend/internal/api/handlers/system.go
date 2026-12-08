@@ -11,7 +11,7 @@ import (
 	"linux-wallpaperengine-gui/src/backend/internal/ui/tray"
 )
 
-func (handler *Handler) HandleSystem(request models.Request, encoder *json.Encoder) models.Response {
+func (handler *Handler) HandleSystem(request models.Request, encoder *models.SyncEncoder) models.Response {
 	var response models.Response
 	response.ID = request.ID
 

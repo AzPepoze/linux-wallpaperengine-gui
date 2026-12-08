@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"encoding/json"
 	"fmt"
 
 	"linux-wallpaperengine-gui/src/backend/internal/api/models"
@@ -23,7 +22,7 @@ func NewHandler(wallpaperService *wallpaper.Service, playlistService *playlist.S
 	}
 }
 
-func (handler *Handler) HandleIPC(request models.Request, encoder *json.Encoder) models.Response {
+func (handler *Handler) HandleIPC(request models.Request, encoder *models.SyncEncoder) models.Response {
 	switch request.Method {
 	case "ping", "quit", "open-ui", "restart-ui", "set-language":
 		return handler.HandleSystem(request, encoder)
