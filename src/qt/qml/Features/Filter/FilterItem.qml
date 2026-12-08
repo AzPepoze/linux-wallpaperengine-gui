@@ -1,0 +1,125 @@
+import QtQuick
+import Wpe.Controls
+import Wpe.Theme
+
+Rectangle {
+    id: root
+
+    // ============================
+    // Config
+    // ============================
+    readonly property int paddingX: 10
+    readonly property int paddingY: 7
+    readonly property int gap: 10
+    readonly property int checkboxSize: 20
+    readonly property int checkboxBorderWidth: 2
+    readonly property int checkboxRadius: 4
+    readonly property int checkIconSize: 14
+    readonly property real labelSize: 14.4
+    readonly property real hoverScale: 1.02
+    readonly property real hoverTintAlpha: 0.05
+    readonly property real activeTintAlpha: 0.15
+
+    // ============================
+    // Inputs
+    // ============================
+    property string label: ""
+    property bool active: false
+
+    signal clicked()
+
+    // ============================
+    // Helpers
+    // ============================
+    function tintFor() {
+        if (root.active)
+            return Qt.alpha(Theme.primaryRawRgb, root.activeTintAlpha)
+        if (hover.hovered)
+            return Qt.alpha(Theme.primaryRawRgb, root.hoverTintAlpha)
+        return "transparent"
+    }
+
+    function labelColor() {
+        return root.active || hover.hovered ? Theme.textColor : Theme.textMuted
+    }
+
+    function checkboxFill() {
+        if (root.active)
+            return Theme.btnPrimaryBg
+        return hover.hovered ? Theme.bgSurfaceActive : "transparent"
+    }
+
+    function checkboxBorder() {
+        return root.active || hover.hovered ? Theme.btnPrimaryBg : Theme.borderColor
+    }
+
+    // ============================
+    // Main logic
+    // ============================
+    implicitHeight: row.implicitHeight + root.paddingY * 2
+    height: root.implicitHeight
+    radius: Theme.radiusMd
+    color: root.tintFor()
+    border.width: 1
+    border.color: root.active ? Theme.btnPrimaryBg : "transparent"
+    clip: true
+    scale: hover.hovered ? root.hoverScale : 1
+
+    Behavior on scale {
+        NumberAnimation {
+            duration: Theme.durationBase
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.bezierCurve
+        }
+    }
+
+    Row {
+        id: row
+
+        x: root.paddingX
+        anchors.verticalCenter: parent.verticalCenter
+        width: root.width - root.paddingX * 2
+        spacing: root.gap
+
+        Rectangle {
+            id: checkbox
+
+            width: root.checkboxSize
+            height: root.checkboxSize
+            anchors.verticalCenter: parent.verticalCenter
+            radius: root.checkboxRadius
+            color: root.checkboxFill()
+            border.width: root.checkboxBorderWidth
+            border.color: root.checkboxBorder()
+
+            Icon {
+                anchors.centerIn: parent
+                visible: root.active
+                name: "check"
+                size: root.checkIconSize
+                color: Theme.colorWhite
+            }
+        }
+
+        Text {
+            width: row.width - checkbox.width - root.gap
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.label
+            color: root.labelColor()
+            elide: Text.ElideRight
+            font.family: Theme.fontFamily
+            font.pixelSize: root.labelSize
+            font.weight: Font.Medium
+        }
+    }
+
+    HoverHandler {
+        id: hover
+
+        cursorShape: Qt.PointingHandCursor
+    }
+
+    TapHandler {
+        onTapped: root.clicked()
+    }
+}
