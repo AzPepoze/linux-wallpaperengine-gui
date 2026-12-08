@@ -12,7 +12,6 @@ Column {
     // Config
     // ============================
     property var swatches: []
-    readonly property int spacing: 12
     readonly property int fieldPaddingLeft: 4
     readonly property int fieldPaddingRight: 12
     readonly property int fieldPaddingY: 4
