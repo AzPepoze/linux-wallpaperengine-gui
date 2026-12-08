@@ -3,8 +3,10 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Wpe.Controls
-import Wpe.Theme
+import Wpe.Features.Filter
 import Wpe.Features.Wallpaper
+import Wpe.Layout
+import Wpe.Theme
 import "../Wallpaper/Strings.js" as Strings
 
 Item {
@@ -18,6 +20,7 @@ Item {
     readonly property int warningGap: 20
     readonly property int warningMargin: 40
     readonly property int emptyPadding: 40
+    readonly property string keyPlaylist: "playlist"
 
     // ============================
     // Inputs
@@ -26,6 +29,7 @@ Item {
     required property var settings
     required property var library
     required property var wallpapers
+    required property var playlists
     required property string viewMode
     required property string selectedFolder
     property bool sidebarOpen: false
@@ -34,12 +38,16 @@ Item {
     signal viewModeRequested(string mode)
     signal folderSelected(string folder)
     signal applyRequested(string folder)
+    signal playlistAddRequested(string folder)
 
     // ============================
     // State
     // ============================
+    property bool showFilterPanel: false
+    property int playlistRevision: 0
     readonly property bool hasQuery: library.searchText.trim().length > 0
     readonly property bool showEmpty: !wallpapers.loading && !wallpapers.error && library.count === 0
+    readonly property var activePlaylist: root.findActivePlaylist()
 
     // ============================
     // Helpers
@@ -49,9 +57,33 @@ Item {
     }
 
     function activateFolder(folder) {
+        if (Navigation.showPlaylistManager) {
+            root.playlistAddRequested(folder);
+            return;
+        }
         root.selectFolder(folder);
         if (!root.settings.doubleClickApply)
             root.applyRequested(folder);
+    }
+
+    function findActivePlaylist() {
+        void root.playlistRevision;
+        const name = String(root.settings.value(root.keyPlaylist) || "");
+        if (name === "" || root.playlists === null)
+            return null;
+        const found = root.playlists.find(name);
+        return found.name === undefined ? null : found;
+    }
+
+    function inActivePlaylist(folderId) {
+        if (root.activePlaylist === null)
+            return false;
+        const items = root.activePlaylist.items || [];
+        return items.some(item => String(item).includes(folderId));
+    }
+
+    function openSettings() {
+        Navigation.setView("settings");
     }
 
     // ============================
@@ -64,7 +96,7 @@ Item {
             id: card
 
             selected: root.selectedFolder === card.folderId
-            inPlaylist: false
+            inPlaylist: root.inActivePlaylist(card.folderId)
             isSubscribed: false
             isDownloaded: false
             isDownloading: false
@@ -83,7 +115,7 @@ Item {
             id: card
 
             selected: root.selectedFolder === card.folderId
-            inPlaylist: false
+            inPlaylist: root.inActivePlaylist(card.folderId)
             isSubscribed: false
             isDownloaded: false
             isDownloading: false
@@ -92,6 +124,27 @@ Item {
                 if (root.settings.doubleClickApply)
                     root.applyRequested(card.folderId);
             }
+        }
+    }
+
+    Connections {
+        target: root.playlists
+
+        function onPlaylistsChanged() {
+            root.playlistRevision += 1;
+        }
+    }
+
+    Connections {
+        target: root.settings
+
+        function onValueChanged(key, value) {
+            if (key === root.keyPlaylist)
+                root.playlistRevision += 1;
+        }
+
+        function onLoaded() {
+            root.playlistRevision += 1;
         }
     }
 
@@ -108,77 +161,115 @@ Item {
             onSearchSubmitted: (text) => root.library.searchText = text
             onSortRequested: (method) => root.library.sortMethod = method
             onViewModeRequested: (mode) => root.viewModeRequested(mode)
+            activeTitle: root.wallpapers.titleFor(root.wallpapers.activeId)
+            showFilterPanel: root.showFilterPanel
+            showPlaylistManager: Navigation.showPlaylistManager
+            showDisplayManager: Navigation.showDisplayManager
             sidebarOpen: root.sidebarOpen
             onSidebarToggled: (open) => root.sidebarToggled(open)
+            onPlaylistToggled: (open) => {
+                Navigation.showPlaylistManager = open;
+                if (open)
+                    root.playlists.reload();
+            }
+            onFilterToggled: (open) => root.showFilterPanel = open
+            onDisplayToggled: (open) => Navigation.showDisplayManager = open
             onRefreshRequested: root.wallpapers.reload()
         }
 
-        Item {
+        Row {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            spacing: 0
 
-            PathWarning {
-                visible: !root.wallpapers.workshopPathValid
-                type: "workshop"
+            FilterPanel {
+                id: filterPanel
+
+                height: parent.height
+                filterModel: root.library
                 i18n: root.i18n
+                show: root.showFilterPanel
+                onCloseRequested: root.showFilterPanel = false
             }
 
-            PathWarning {
-                visible: root.wallpapers.workshopPathValid && !root.wallpapers.wallpaperEnginePathValid
-                type: "assets"
-                i18n: root.i18n
-            }
+            Item {
+                width: parent.width - filterPanel.width
+                height: parent.height
 
-            Text {
-                anchors.centerIn: parent
-                visible: root.wallpapers.loading
-                text: "Loading..."
-                color: Theme.textMuted
-                font.family: Theme.fontFamily
-                font.pixelSize: root.messageSize
-            }
-
-            Text {
-                anchors.centerIn: parent
-                visible: !root.wallpapers.loading && root.wallpapers.error.length > 0
-                text: root.wallpapers.error
-                color: Theme.errorColor
-                font.family: Theme.fontFamily
-                font.pixelSize: root.messageSize
-            }
-
-            Loader {
-                anchors.fill: parent
-                active: root.wallpapers.workshopPathValid && !root.wallpapers.loading && root.library.count > 0
-                sourceComponent: root.viewMode === "grid" ? gridView : listView
-            }
-
-            Component {
-                id: gridView
-
-                WallpaperItemGrid {
-                    model: root.library
-                    delegateFactory: gridDelegate
-                    performanceMode: Theme.performanceMode
-                    warpEnabled: root.settings.enableGridWarpAnimation
+                PathWarning {
+                    visible: !root.wallpapers.workshopPathValid
+                    type: "workshop"
+                    i18n: root.i18n
+                    onActionRequested: root.openSettings()
                 }
-            }
 
-            Component {
-                id: listView
-
-                WallpaperItemList {
-                    model: root.library
-                    delegateFactory: listDelegate
+                PathWarning {
+                    visible: root.wallpapers.workshopPathValid && root.playlists.weConfigError
+                    type: "we_config"
+                    delay: 100
+                    i18n: root.i18n
+                    onActionRequested: root.openSettings()
                 }
-            }
 
-            EmptyState {
-                anchors.centerIn: parent
-                visible: root.wallpapers.workshopPathValid && !root.wallpapers.loading && !root.wallpapers.error.length && root.library.count === 0
-                icon: root.hasQuery ? "search_off" : "wallpaper"
-                title: root.hasQuery ? Strings.tr(root.i18n, "wallpaper.search.noResults") : "No wallpapers found matching filters."
-                description: root.hasQuery ? Strings.tr(root.i18n, "wallpaper.search.noResultsHint") : ""
+                PathWarning {
+                    visible: root.wallpapers.workshopPathValid && !root.playlists.weConfigError && !root.wallpapers.wallpaperEnginePathValid
+                    type: "assets"
+                    delay: 100
+                    i18n: root.i18n
+                    onActionRequested: root.openSettings()
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    visible: root.wallpapers.loading
+                    text: "Loading..."
+                    color: Theme.textMuted
+                    font.family: Theme.fontFamily
+                    font.pixelSize: root.messageSize
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    visible: !root.wallpapers.loading && root.wallpapers.error.length > 0
+                    text: root.wallpapers.error
+                    color: Theme.errorColor
+                    font.family: Theme.fontFamily
+                    font.pixelSize: root.messageSize
+                }
+
+                Loader {
+                    anchors.fill: parent
+                    active: root.wallpapers.workshopPathValid && !root.playlists.weConfigError && !root.wallpapers.loading && root.library.count > 0
+                    sourceComponent: root.viewMode === "grid" ? gridView : listView
+                }
+
+                Component {
+                    id: gridView
+
+                    WallpaperItemGrid {
+                        model: root.library
+                        delegateFactory: gridDelegate
+                        performanceMode: Theme.performanceMode
+                        warpEnabled: root.settings.enableGridWarpAnimation
+                    }
+                }
+
+                Component {
+                    id: listView
+
+                    WallpaperItemList {
+                        model: root.library
+                        delegateFactory: listDelegate
+                    }
+                }
+
+                EmptyState {
+                    anchors.centerIn: parent
+                    visible: root.wallpapers.workshopPathValid && !root.playlists.weConfigError && !root.wallpapers.loading && !root.wallpapers.error.length && root.library.count === 0
+                    icon: root.hasQuery ? "search_off" : "wallpaper"
+                    title: root.hasQuery ? Strings.tr(root.i18n, "wallpaper.search.noResults") : "No wallpapers found matching filters."
+                    description: root.hasQuery ? Strings.tr(root.i18n, "wallpaper.search.noResultsHint") : ""
+                }
             }
         }
     }

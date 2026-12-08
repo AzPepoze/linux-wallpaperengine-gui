@@ -34,6 +34,7 @@ Item {
     property bool hasContent: false
     property string previewSource: ""
     property string contentKey: ""
+    property var tokens: null
     property bool resizing: false
     readonly property bool open: !Navigation.sidebarHidden
     readonly property bool windowNarrow: Window.width <= root.hideBelowWidth
@@ -46,6 +47,13 @@ Item {
     // ============================
     function calculateWidth(sceneX) {
         return Window.width - sceneX - root.resizeHandleOffset
+    }
+
+    function topBarColor() {
+        if (root.tokens === null || !root.tokens.dynamic)
+            return root.panelOverlay;
+        const background = Qt.color(root.tokens.background);
+        return Qt.rgba(background.r * 0.8, background.g * 0.8, background.b * 0.8, 1);
     }
 
     // ============================
@@ -73,7 +81,7 @@ Item {
         width: Navigation.sidebarWidth
         height: root.height
         radius: root.radius
-        color: root.panelColor
+        color: root.tokens ? root.tokens.background : root.panelColor
         clip: true
         visible: root.shown
 
@@ -225,7 +233,7 @@ Item {
             height: root.closeSize
             radius: width / 2
             visible: root.hasContent
-            color: closeHover.hovered ? Theme.bgSurfaceHover : Qt.rgba(0, 0, 0, 0.3)
+            color: closeHover.hovered ? (root.tokens ? root.tokens.bgSurfaceHover : Theme.bgSurfaceHover) : root.topBarColor()
 
             Icon {
                 anchors.centerIn: parent

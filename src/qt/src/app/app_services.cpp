@@ -40,6 +40,7 @@ AppServices::AppServices(const QString &socketPath, int thumbSize, std::unique_p
       m_workshopFilters(&m_client, FilterModel::Scope::Workshop),
       m_screens(&m_client),
       m_playlists(&m_client),
+      m_properties(&m_client),
       m_settings(&m_client),
       m_logs(&m_client),
       m_logFilter(&m_logs),
@@ -78,6 +79,9 @@ void AppServices::registerSingletons(QJSEngine *engine) {
     registerSingleton("WorkshopFilterModel", &m_workshopFilters);
     registerSingleton("ScreenModel", &m_screens);
     registerSingleton("PlaylistModel", &m_playlists);
+    registerSingleton("SidebarThemeProvider", &m_sidebarThemes);
+    registerSingleton("MarkupConverter", &m_markup);
+    registerSingleton("WallpaperPropertyModel", &m_properties);
     registerSingleton("SettingsStore", &m_settings);
     registerSingleton("I18n", &m_i18n);
     registerSingleton("ThemeEngine", &m_theme);

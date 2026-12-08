@@ -43,6 +43,9 @@ Window {
         library: ctxLibrary
         screens: ctxScreens
         playlists: ctxPlaylists
+        themes: ctxThemes
+        markup: ctxMarkup
+        properties: ctxProps
     }
 }
 )";
@@ -93,6 +96,9 @@ int main(int argc, char *argv[]) {
     context->setContextProperty(QStringLiteral("ctxLibrary"), fixture.library());
     context->setContextProperty(QStringLiteral("ctxScreens"), fixture.screens());
     context->setContextProperty(QStringLiteral("ctxPlaylists"), fixture.playlists());
+    context->setContextProperty(QStringLiteral("ctxThemes"), fixture.themes());
+    context->setContextProperty(QStringLiteral("ctxMarkup"), fixture.markup());
+    context->setContextProperty(QStringLiteral("ctxProps"), fixture.properties());
 
     const QString source = QString::fromLatin1(kRootQml).arg(width).arg(height);
     engine.loadData(source.toUtf8(), QUrl(QStringLiteral("file:///home_screenshot/Root.qml")));

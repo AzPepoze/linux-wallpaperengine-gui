@@ -5,9 +5,12 @@
 #include "filter_model.h"
 #include "i18n.h"
 #include "log_model.h"
+#include "markup_convert.h"
 #include "playlist_model.h"
 #include "screen_model.h"
 #include "settings_store.h"
+#include "sidebar_properties.h"
+#include "sidebar_theme.h"
 #include "theme_engine.h"
 #include "wallpaper_folder_watcher.h"
 #include "wallpaper_model.h"
@@ -44,6 +47,9 @@ class AppServices {
     FilterModel m_workshopFilters;
     ScreenModel m_screens;
     PlaylistModel m_playlists;
+    SidebarThemeProvider m_sidebarThemes;
+    MarkupConverter m_markup;
+    WallpaperPropertyModel m_properties;
     SettingsStore m_settings;
     I18n m_i18n;
     ThemeEngine m_theme;

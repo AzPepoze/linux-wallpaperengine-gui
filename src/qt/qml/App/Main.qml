@@ -37,7 +37,10 @@ Window {
             playlists: PlaylistModel,
             previewState: previewState,
             steam: SteamService,
-            desktop: DesktopActions
+            desktop: DesktopActions,
+            themes: SidebarThemeProvider,
+            markup: MarkupConverter,
+            properties: WallpaperPropertyModel
         },
         workshop: {
             steam: SteamService,

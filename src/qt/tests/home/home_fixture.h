@@ -4,9 +4,12 @@
 
 #include "filter_model.h"
 #include "i18n.h"
+#include "markup_convert.h"
 #include "playlist_model.h"
 #include "screen_model.h"
 #include "settings_store.h"
+#include "sidebar_properties.h"
+#include "sidebar_theme.h"
 #include "wallpaper_model.h"
 
 #include <QJsonArray>
@@ -80,6 +83,7 @@ class HomeFixture {
         m_library->setSourceModel(m_wallpapers.get());
         m_screens = std::make_unique<ScreenModel>(&m_backend.client());
         m_playlists = std::make_unique<PlaylistModel>(&m_backend.client());
+        m_properties = std::make_unique<WallpaperPropertyModel>(&m_backend.client());
         m_settings = std::make_unique<SettingsStore>(&m_backend.client());
         m_i18n = std::make_unique<I18n>();
 
@@ -97,6 +101,9 @@ class HomeFixture {
     PlaylistModel *playlists() const { return m_playlists.get(); }
     SettingsStore *settings() const { return m_settings.get(); }
     I18n *i18n() const { return m_i18n.get(); }
+    SidebarThemeProvider *themes() { return &m_themes; }
+    MarkupConverter *markup() { return &m_markup; }
+    WallpaperPropertyModel *properties() const { return m_properties.get(); }
 
   private:
     FakeBackend m_backend;
@@ -104,8 +111,11 @@ class HomeFixture {
     std::unique_ptr<FilterModel> m_library;
     std::unique_ptr<ScreenModel> m_screens;
     std::unique_ptr<PlaylistModel> m_playlists;
+    std::unique_ptr<WallpaperPropertyModel> m_properties;
     std::unique_ptr<SettingsStore> m_settings;
     std::unique_ptr<I18n> m_i18n;
+    SidebarThemeProvider m_themes;
+    MarkupConverter m_markup;
 };
 
 } // namespace home_fixture

@@ -55,7 +55,7 @@ TestCase {
     }
 
     function test_home_view_shows_canned_grid() {
-        const view = suite.make('HomeView { i18n: ctxI18n; settings: ctxSettings; wallpapers: ctxWallpapers; library: ctxLibrary; screens: ctxScreens; playlists: ctxPlaylists }')
+        const view = suite.make('HomeView { i18n: ctxI18n; settings: ctxSettings; wallpapers: ctxWallpapers; library: ctxLibrary; screens: ctxScreens; playlists: ctxPlaylists; themes: ctxThemes; markup: ctxMarkup; properties: ctxProps }')
         verify(view !== null)
         compare(ctxLibrary.count, 4)
         compare(ctxWallpapers.loading, false)

@@ -1,9 +1,11 @@
 import QtQuick
 import Wpe.Controls
+import Wpe.Features.Display
+import Wpe.Features.Playlist
 import Wpe.Features.Wallpaper
 import Wpe.Features.Sidebar
 import Wpe.Layout
-import "../Sidebar/SidebarTokens.js" as SidebarTokens
+import Wpe.Theme
 
 Item {
     id: root
@@ -12,6 +14,8 @@ Item {
     // Config
     // ============================
     readonly property int pagePadding: 20
+    readonly property int slideMs: 400
+    readonly property int slideFadeMs: 200
 
     // ============================
     // Inputs
@@ -25,9 +29,9 @@ Item {
     property var previewState: null
     property var steam: null
     property var desktop: null
-    property var tokens: null
-    property var markup: null
-    property var properties: null
+    required property var themes
+    required property var markup
+    required property var properties
     property var workshop: null
 
     signal previewToggleRequested(string folderId)
@@ -39,8 +43,7 @@ Item {
     property string selectedFolder: ""
     readonly property string previewingId: root.previewState ? root.previewState.previewingId : ""
     readonly property bool steamRunning: root.steam ? root.steam.available : true
-    readonly property var sidebarTokens: root.tokens ?? SidebarTokens.staticTokens()
-    readonly property var sidebarMarkup: root.markup ?? fallbackMarkup
+    readonly property var sidebarTokens: root.themes.tokensFor(root.selectedWallpaper ? (root.selectedWallpaper.previewPath || "") : "", root.settings.dynamicSidebarTheme)
     readonly property var effectiveWorkshop: root.workshop ?? root.fallbackWorkshop
     readonly property var fallbackWorkshop: ({
         stateFor: function(fileId) {
@@ -94,10 +97,6 @@ Item {
     anchors.fill: parent
     anchors.margins: root.pagePadding
 
-    SidebarMarkup {
-        id: fallbackMarkup
-    }
-
     Item {
         visible: false
 
@@ -138,20 +137,119 @@ Item {
         anchors.fill: parent
         spacing: 0
 
-        WallpaperContainer {
+        Item {
+            id: workspace
+
             width: parent.width - sidebar.width
             height: parent.height
-            i18n: root.i18n
-            settings: root.settings
-            library: root.library
-            wallpapers: root.wallpapers
-            viewMode: root.viewMode
-            selectedFolder: root.selectedFolder
-            sidebarOpen: !Navigation.sidebarHidden
-            onSidebarToggled: (open) => Navigation.sidebarHidden = !open
-            onViewModeRequested: (mode) => root.viewMode = mode
-            onFolderSelected: (folder) => root.selectedFolder = folder
-            onApplyRequested: (folder) => root.screens.apply(folder)
+
+            Column {
+                width: parent.width
+                height: parent.height
+
+                Item {
+                    id: displaySection
+
+                    width: parent.width
+                    height: Navigation.showDisplayManager ? displayColumn.implicitHeight : 0
+                    clip: true
+                    opacity: Navigation.showDisplayManager ? 1 : 0
+                    visible: height > 0
+
+                    Behavior on height {
+                        NumberAnimation {
+                            duration: Theme.duration(root.slideMs)
+                            easing.type: Easing.OutQuad
+                        }
+                    }
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: Theme.duration(root.slideFadeMs)
+                        }
+                    }
+
+                    Column {
+                        id: displayColumn
+
+                        width: parent.width
+
+                        DisplayBar {
+                            width: parent.width
+                            height: implicitHeight
+                            i18n: root.i18n
+                            screens: root.screens
+                            wallpaperId: root.wallpapers.activeId || root.selectedFolder
+                        }
+
+                        DisplayManager {
+                            width: parent.width
+                            height: implicitHeight
+                            i18n: root.i18n
+                            screens: root.screens
+                            wallpapers: root.wallpapers
+                            activeId: root.wallpapers.activeId
+                            onFolderSelected: (folder) => root.selectedFolder = folder
+                        }
+                    }
+                }
+
+                Item {
+                    id: playlistSection
+
+                    width: parent.width
+                    height: Navigation.showPlaylistManager ? playlistManager.implicitHeight : 0
+                    clip: true
+                    opacity: Navigation.showPlaylistManager ? 1 : 0
+                    visible: height > 0
+
+                    Behavior on height {
+                        NumberAnimation {
+                            duration: Theme.duration(root.slideMs)
+                            easing.type: Easing.OutQuad
+                        }
+                    }
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: Theme.duration(root.slideFadeMs)
+                        }
+                    }
+
+                    PlaylistManager {
+                        id: playlistManager
+
+                        width: parent.width
+                        height: implicitHeight
+                        i18n: root.i18n
+                        playlists: root.playlists
+                        settings: root.settings
+                        screens: root.screens
+                        wallpapers: root.wallpapers
+                        selectedFolder: root.selectedFolder
+                        shown: Navigation.showPlaylistManager
+                        onWallpaperSelected: (folder) => root.selectedFolder = folder
+                    }
+                }
+
+                WallpaperContainer {
+                    width: parent.width
+                    height: parent.height - displaySection.height - playlistSection.height
+                    i18n: root.i18n
+                    settings: root.settings
+                    library: root.library
+                    wallpapers: root.wallpapers
+                    playlists: root.playlists
+                    viewMode: root.viewMode
+                    selectedFolder: root.selectedFolder
+                    sidebarOpen: !Navigation.sidebarHidden
+                    onSidebarToggled: (open) => Navigation.sidebarHidden = !open
+                    onViewModeRequested: (mode) => root.viewMode = mode
+                    onFolderSelected: (folder) => root.selectedFolder = folder
+                    onApplyRequested: (folder) => root.screens.apply(folder)
+                    onPlaylistAddRequested: (folder) => playlistManager.addWallpaper(folder)
+                }
+            }
         }
 
         SidebarShell {
@@ -161,6 +259,7 @@ Item {
             hasContent: root.selectedWallpaper !== null
             previewSource: root.selectedWallpaper ? (root.selectedWallpaper.previewPath || "") : ""
             contentKey: root.selectedFolder
+            tokens: root.sidebarTokens
             onCloseRequested: root.selectedFolder = ""
             actions: [WorkshopActions {
                 tokens: root.sidebarTokens
@@ -175,7 +274,7 @@ Item {
                 wallpaper: root.selectedWallpaper
                 tokens: root.sidebarTokens
                 i18n: root.i18n
-                markup: root.sidebarMarkup
+                markup: root.markup
                 properties: root.properties
                 fileSize: 0
                 previewingId: root.previewingId

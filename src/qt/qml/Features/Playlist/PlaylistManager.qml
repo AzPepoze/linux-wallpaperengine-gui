@@ -31,6 +31,7 @@ Item {
     readonly property int panelMarginBottom: 20
     readonly property int slideOffset: 20
     readonly property int slideMs: 300
+    readonly property string defaultWallpaperFile: "scene.pkg"
     readonly property string pendingCreated: "created"
     readonly property string pendingRenamed: "renamed"
     readonly property string pendingDeleted: "deleted"
@@ -244,7 +245,7 @@ Item {
         if (!entry) {
             return;
         }
-        root.playlists.toggleWallpaper(root.activeName, folderId, entry.folderPath, file);
+        root.playlists.toggleWallpaper(root.activeName, folderId, entry.folderPath, file || root.defaultWallpaperFile);
     }
 
     function resolvePending() {
