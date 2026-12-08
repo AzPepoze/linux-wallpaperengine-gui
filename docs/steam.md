@@ -1,6 +1,6 @@
 # Steam module (Qt)
 
-The C++ Steam module replaces `src/frontend/main/services/workshopService.ts` (steamworks.js) in the Qt app.
+The C++ Steam module provides the Steam Workshop integration in the Qt app.
 
 ## Status
 
@@ -22,11 +22,7 @@ The headers are not in git. `utils/fetch-steamworks-headers.sh` downloads the `s
 - Why this version: the shipped `libsteam_api.so` (from steamworks.js 0.4.0) exports `SteamAPI_SteamUGC_v020`. No crate has exactly v020. 0.12.x has every `SteamAPI_ISteamUGC_*` flat function the `.so` exports, plus 2 newer ones. 0.11.0 lacks 4 of them.
 - Only the tail of `SteamUGCDetails_t` changed in v021 (`m_ulTotalFilesSize`). The fields read by the adapter come before it.
 - The adapter calls the `.so`'s own `SteamAPI_SteamUGC_v020` accessor. Headers give types and IDs only; nothing is linked.
-- CMake runs the script with `execute_process` before configuring (`src/qt/src/steam/CMakeLists.txt`).
-
-### xmake (other branch)
-
-Call the same script before build: `before_build` (or `on_load`) runs `bash utils/fetch-steamworks-headers.sh`, then add `build/third_party/steamworks` as a private include dir for the `wpe_steam` target. The script is idempotent.
+- xmake runs the script with `before_build` before building `wpe_steam`, and adds `build/third_party/steamworks` as a private include dir (`src/qt/src/steam/xmake.lua`). The script is idempotent.
 
 ## Runtime library
 
@@ -44,7 +40,7 @@ If none is found, or a symbol is missing, the service reports `available = false
 
 - Like steamworks-rs: `SteamAppId` and `SteamGameId` are set to `431960`, then `SteamAPI_InitFlat`, then `SteamAPI_ManualDispatch_Init`.
 - Calls are flat API with manual dispatch. `pumpCallbacks` runs `ManualDispatch_RunFrame`, reads each `SteamAPICallCompleted_t`, and gets the result with `ManualDispatch_GetAPICallResult`.
-- Operations match `workshopService.ts`: `getItems` (details query), `getItem` (details query with long description), `getAllItems` (page query with tags, match-any, search text, metadata and additional previews), `subscribe`, `unsubscribe`, `subscribedItems`, `itemState`, `downloadInfo`, `installInfo`.
+- Operations: `getItems` (details query), `getItem` (details query with long description), `getAllItems` (page query with tags, match-any, search text, metadata and additional previews), `subscribe`, `unsubscribe`, `subscribedItems`, `itemState`, `downloadInfo`, `installInfo`.
 
 ## Design
 
@@ -59,7 +55,7 @@ If none is found, or a symbol is missing, the service reports `available = false
 | File | Purpose |
 |---|---|
 | `utils/fetch-steamworks-headers.sh` | Fetches and verifies the Steamworks headers at build time |
-| `src/qt/src/steam/CMakeLists.txt` | Runs the fetch, builds static lib `wpe_steam`, adds tests |
+| `src/qt/src/steam/xmake.lua` | Runs the fetch and builds static lib `wpe_steam` |
 | `src/qt/src/steam/SteamConstants.h` | App id, page sizes, query and item fallbacks, state bits |
 | `src/qt/src/steam/SteamTypes.h` | Plain item, query, page and result types |
 | `src/qt/src/steam/SteamAdapter.h` | Low-level adapter interface |
@@ -79,30 +75,34 @@ If none is found, or a symbol is missing, the service reports `available = false
 
 ## Result data
 
-Items use the same keys as the Svelte UI today: `publishedfileid`, `result`, `title`, `description`, `tags`, `image`, `preview_url`, `time_created`, `time_updated`, `subscriptions`, `favorites`, `views`. Download and install info use string numbers, as the IPC did.
+Items use these keys: `publishedfileid`, `result`, `title`, `description`, `tags`, `image`, `preview_url`, `time_created`, `time_updated`, `subscriptions`, `favorites`, `views`. Download and install info use string numbers.
 
-## Differences from workshopService.ts
+## Behaviour notes
 
 - Duplicate item types are removed from the fallback list. The same call is never made twice.
-- `_raw` is not returned, and `fileSize` is not set, because the original never set a real value for it.
-- Init is retried on each call while unavailable, as in the original.
+- `_raw` is not returned, and `fileSize` is not set, because no real value was ever set for it.
+- Init is retried on each call while unavailable.
 
 ## Build and test
 
 ```sh
-cmake -S src/qt/src/steam -B <build-dir>
-cmake --build <build-dir> -j2
-ctest --test-dir <build-dir> -j1 --output-on-failure
+xmake f -y -m release
+xmake build -j
+QT_QPA_PLATFORM=offscreen xmake test
 ```
 
-The first configure downloads the headers (needs network). Qt 6.5 or newer is required (6.12.1 used for testing).
+The first build downloads the headers (needs network). Qt 6.5 or newer is required (6.12.1 used for testing).
 
 ### Live test
 
 Needs the Steam client running and logged in. It inits, reads page 1 of app 431960, and checks item `3287654481` against the public web API (`curl`):
 
 ```sh
-STEAM_LIVE=1 <build-dir>/tests/tst_steam_live
+STEAM_LIVE=1 xmake run tst_steam_live
 ```
 
 Without `STEAM_LIVE=1` the test is skipped.
+
+## Related
+
+- [README](../README.md) - project overview and build steps.

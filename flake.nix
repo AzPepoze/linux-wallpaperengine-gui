@@ -21,9 +21,18 @@
         devShells.default = pkgs.mkShell {
           packages = with pkgs; [
             go
-            bun
+            xmake
+            gcc
 
             pkg-config
+            qt6.qtbase
+            qt6.qtdeclarative
+            qt6.qtwayland
+
+            curl
+            gnutar
+            gzip
+
             libayatana-appindicator
             gtk3
 
@@ -31,7 +40,7 @@
           ];
 
           shellHook = ''
-            echo "Dev-shell ready with $(go version), bun $(bun --version)"
+            echo "Dev-shell ready with $(go version), $(xmake --version | head -n1)"
           '';
         };
       }

@@ -113,3 +113,4 @@ Events have no `id`. Any connected client receives them.
 
 - Startup checks: `src/backend/internal/platform/requirements` (what is checked and the message format).
 - UI launch (Qt only): `src/backend/internal/ui/launcher`.
+- [README](../README.md) - project overview and build steps.
