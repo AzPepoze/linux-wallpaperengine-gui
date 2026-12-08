@@ -1,3 +1,11 @@
+-- `qmake` in PATH is Qt5 on some distros; default xmake Qt detection to a system Qt6 dir when one exists (<sdk>)
+for _, dir in ipairs({"/usr/lib/qt6", "/usr/lib64/qt6"}) do
+    if os.isdir(dir .. "/bin") then
+        set_config("qt", dir)
+        break
+    end
+end
+
 set_project("linux-wallpaperengine-gui")
 set_version("0.1.0")
 
