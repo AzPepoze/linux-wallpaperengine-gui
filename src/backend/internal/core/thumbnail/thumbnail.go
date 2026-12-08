@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 )
 
 // ============================
@@ -18,7 +19,7 @@ const (
 	thumbsDir      = "thumbs"
 	gifExtension   = ".gif"
 	protocolScheme = "wallpaper://"
-	cacheVersion   = 3
+	cacheVersion   = 4
 )
 
 // ============================
@@ -115,6 +116,12 @@ func removeStaleThumbs(job Job) error {
 		}
 		if err := os.Remove(filepath.Join(dir, name)); err != nil {
 			return err
+		}
+		base := strings.TrimSuffix(name, gifExtension)
+		for _, suffix := range []string{stripSuffix, posterSuffix, stripMetaSuffix} {
+			if err := os.Remove(filepath.Join(dir, base+suffix)); err != nil && !os.IsNotExist(err) {
+				return err
+			}
 		}
 	}
 	return nil
