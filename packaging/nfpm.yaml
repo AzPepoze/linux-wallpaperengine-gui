@@ -38,7 +38,7 @@ overrides:
       - libQt6QuickLayouts.so.6()(64bit)
 
 contents:
-  - src: build/linux/x64/release/linux-wallpaperengine-gui-qt
+  - src: build/linux/x86_64/release/linux-wallpaperengine-gui-qt
     dst: /usr/bin/linux-wallpaperengine-gui-qt
   - src: build/backend/linux-wallpaperengine-gui
     dst: /usr/lib/linux-wallpaperengine-gui/linux-wallpaperengine-gui
