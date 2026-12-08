@@ -1,0 +1,292 @@
+import QtQuick
+import QtTest
+import Wpe.Controls
+import Wpe.Features.Workshop
+import Wpe.Models
+
+TestCase {
+    id: suite
+
+    name: "Workshop"
+    width: 1200
+    height: 800
+    when: windowShown
+    visible: true
+
+    // ============================
+    // Config
+    // ============================
+    readonly property int pageItems: 50
+    readonly property int totalItems: 120
+
+    // ============================
+    // State
+    // ============================
+    property var created: []
+
+    QtObject {
+        id: i18n
+
+        property int revision: 0
+
+        function t(key, params) {
+            return key
+        }
+    }
+
+    Component {
+        id: steamComponent
+
+        MockSteam {}
+    }
+
+    Component {
+        id: modelComponent
+
+        WorkshopModel {}
+    }
+
+    Component {
+        id: viewComponent
+
+        WorkshopView {}
+    }
+
+    // ============================
+    // Helpers
+    // ============================
+    function track(object) {
+        suite.created.push(object)
+        return object
+    }
+
+    function pagedItems(page) {
+        const items = []
+        const first = (page - 1) * suite.pageItems
+        const last = Math.min(suite.totalItems, first + suite.pageItems)
+        for (let id = first + 1; id <= last; id += 1)
+            items.push({ publishedfileid: String(id), result: 1, title: "Item " + id, tags: ["Anime"], subscriptions: 1, views: 2 })
+        return items
+    }
+
+    function pagedAnswer(args) {
+        return { result: { items: suite.pagedItems(args[0].page), total: suite.totalItems }, error: "" }
+    }
+
+    function build(synchronous, overrides) {
+        const steam = suite.track(steamComponent.createObject(suite, { synchronous: synchronous }))
+        steam.answers = Object.assign({}, steam.answers, { query: suite.pagedAnswer }, overrides || {})
+        const model = suite.track(modelComponent.createObject(suite))
+        verify(model !== null, modelComponent.errorString())
+        const view = suite.track(viewComponent.createObject(suite, {
+            steam: steam,
+            model: model,
+            i18n: i18n,
+            width: 1200,
+            height: 800
+        }))
+        return { steam: steam, model: model, view: view, controller: view.controller, store: view.store }
+    }
+
+    function lastQuery(steam) {
+        const queries = steam.callsFor("query")
+        return queries[queries.length - 1].args[0]
+    }
+
+    function cleanup() {
+        suite.created.forEach(object => object.destroy())
+        suite.created = []
+    }
+
+    // ============================
+    // Tests: search and paging
+    // ============================
+    function test_search_sends_filter_and_paging_params() {
+        const built = build(true)
+        const params = suite.lastQuery(built.steam)
+
+        compare(params.search_text, "")
+        compare(params.page, 1)
+        compare(params.query_type, 0)
+        compare(params.item_type, 13)
+        compare(params.numperpage, 50)
+        verify(!("requiredtags" in params))
+        verify(!("excludedtags" in params))
+
+        built.controller.searchText = "forest"
+        built.controller.sortOrder = "1"
+        built.controller.itemType = "0"
+        built.controller.pageSize = "100"
+        built.controller.search()
+        const next = suite.lastQuery(built.steam)
+        compare(next.search_text, "forest")
+        compare(next.query_type, 1)
+        compare(next.item_type, 0)
+        compare(next.numperpage, 100)
+
+        built.controller.infiniteScroll = true
+        built.controller.search()
+        compare(suite.lastQuery(built.steam).numperpage, 50)
+        suite.cleanup()
+    }
+
+    function test_pagination_replaces_pages_and_appends_when_infinite() {
+        const built = build(true)
+        compare(built.model.count, suite.pageItems)
+        compare(built.model.page, 1)
+        verify(built.controller.hasMore)
+
+        built.controller.changePage(1)
+        compare(built.controller.currentPage, 1)
+        compare(built.model.page, 2)
+        compare(built.model.count, suite.pageItems)
+
+        built.controller.changePage(2)
+        verify(!built.controller.hasMore)
+        compare(built.model.count, 20)
+
+        built.controller.infiniteScroll = true
+        built.controller.search()
+        built.controller.changePage(1)
+        compare(built.model.count, 2 * suite.pageItems)
+        compare(built.model.page, 2)
+        suite.cleanup()
+    }
+
+    function test_pages_past_the_end_show_info_toast() {
+        const built = build(true, { query: args => ({ result: { items: [], total: 0 }, error: "" }) })
+        const before = ToastManager.model.count
+        built.controller.changePage(4)
+        compare(built.model.count, 0)
+        verify(ToastManager.model.count > before)
+        suite.cleanup()
+    }
+
+    function test_async_answers_arrive_after_flush() {
+        const built = build(false)
+        built.steam.flush()
+        compare(built.controller.browseLoading, true)
+        compare(built.model.count, 0)
+
+        built.steam.flush()
+        compare(built.controller.browseLoading, false)
+        compare(built.model.count, suite.pageItems)
+        suite.cleanup()
+    }
+
+    // ============================
+    // Tests: Steam availability
+    // ============================
+    function test_fallback_is_visible_when_steam_is_unavailable() {
+        const built = build(true, { isRunning: () => ({ result: false, error: "" }) })
+        compare(built.controller.steamRunning, false)
+        compare(built.view.fallback.visible, true)
+        compare(built.view.browse.visible, false)
+        compare(built.view.fallback.noticeMessage, built.steam.reason)
+        compare(built.steam.callsFor("query").length, 0)
+        suite.cleanup()
+    }
+
+    function test_steam_offline_error_shows_fallback_and_toast() {
+        const message = "Steamworks client not initialized"
+        const built = build(true, { query: () => ({ result: undefined, error: message }) })
+        const before = ToastManager.model.count
+        built.controller.search()
+        compare(built.controller.steamRunning, false)
+        compare(built.controller.searchError, message)
+        compare(built.view.fallback.visible, true)
+        verify(ToastManager.model.count > before)
+        suite.cleanup()
+    }
+
+    function test_fallback_follows_availability_changes() {
+        const built = build(true)
+        compare(built.view.browse.visible, true)
+        built.steam.available = false
+        compare(built.controller.steamRunning, false)
+        compare(built.view.fallback.visible, true)
+        suite.cleanup()
+    }
+
+    // ============================
+    // Tests: downloads
+    // ============================
+    function test_polling_runs_only_while_a_download_is_active() {
+        const built = build(true)
+        compare(built.store.pollTimer.running, false)
+
+        built.store.subscribe("1")
+        compare(built.store.pollTimer.running, true)
+
+        built.steam.answers = Object.assign({}, built.steam.answers, {
+            subscribedItems: () => ({ result: ["1"], error: "" }),
+            downloadingItems: () => ({ result: [{ fileId: "1", current: "512", total: "1024", state: 16 }], error: "" })
+        })
+        built.store.poll()
+        compare(built.store.progress["1"].current, 512)
+        compare(built.store.progress["1"].total, 1024)
+        compare(built.store.stateFor("1").percent, 50)
+        compare(built.store.stateFor("1").isDownloading, true)
+
+        built.steam.answers = Object.assign({}, built.steam.answers, {
+            downloadingItems: () => ({ result: [], error: "" }),
+            installInfo: args => ({ result: args[0] === "1" ? { folder: "1" } : null, error: "" })
+        })
+        built.store.poll()
+        compare(built.store.progress["1"], undefined)
+        compare(built.store.stateFor("1").isDownloaded, true)
+        compare(built.store.pollTimer.running, false)
+        suite.cleanup()
+    }
+
+    function test_installed_subscription_is_marked_downloaded() {
+        const built = build(true, {
+            subscribedItems: () => ({ result: ["5"], error: "" }),
+            installInfo: args => ({ result: args[0] === "5" ? { folder: "5" } : null, error: "" })
+        })
+        built.store.poll()
+        compare(built.store.stateFor("5").isDownloaded, true)
+        compare(built.store.stateFor("5").isDownloading, false)
+        compare(built.store.pollTimer.running, false)
+        suite.cleanup()
+    }
+
+    function test_queued_download_is_dropped_after_missing_ticks() {
+        const built = build(true, {
+            subscribedItems: () => ({ result: [], error: "" })
+        })
+        built.store.subscribe("2")
+        for (let tick = 1; tick < built.store.maxMissingTicks; tick += 1)
+            built.store.poll()
+        verify(built.store.progress["2"] !== undefined)
+
+        built.store.poll()
+        compare(built.store.progress["2"], undefined)
+        compare(built.store.pollTimer.running, false)
+        suite.cleanup()
+    }
+
+    function test_stopped_steam_clears_download_progress() {
+        const built = build(true)
+        built.store.subscribe("3")
+        compare(built.store.pollTimer.running, true)
+
+        built.steam.answers = Object.assign({}, built.steam.answers, {
+            isRunning: () => ({ result: false, error: "" })
+        })
+        built.store.poll()
+        compare(Object.keys(built.store.progress).length, 0)
+        compare(built.store.pollTimer.running, false)
+        suite.cleanup()
+    }
+
+    function test_subscribe_failure_rolls_back_progress() {
+        const built = build(true, {
+            subscribe: () => ({ result: undefined, error: "Steamworks client not initialized" })
+        })
+        built.store.subscribe("4")
+        compare(built.store.progress["4"], undefined)
+        compare(built.store.stateFor("4").isSubscribed, false)
+        suite.cleanup()
+    }
+}

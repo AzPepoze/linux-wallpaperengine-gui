@@ -1,0 +1,158 @@
+import QtQuick
+import Wpe.Controls
+import "WorkshopQuery.js" as Query
+
+QtObject {
+    id: root
+
+    // ============================
+    // Config
+    // ============================
+    required property var steam
+    required property var calls
+    required property var store
+    required property var model
+    required property var i18n
+    property int launchRecheckMs: 5000
+    readonly property string steamUrl: "steam://open/main"
+
+    // ============================
+    // State
+    // ============================
+    property bool steamRunning: true
+    property string searchError: ""
+    property string searchText: ""
+    property string sortOrder: "0"
+    property string itemType: "13"
+    property string pageSize: "50"
+    property bool infiniteScroll: false
+    property string viewMode: "grid"
+    property bool searching: false
+    property bool browseLoading: false
+    property bool initialLoadDone: false
+    property int requestSeq: 0
+    readonly property int itemsPerPage: parseInt(root.pageSize)
+    readonly property int currentPage: root.model.page - 1
+    readonly property int totalItems: root.model.totalItems
+    readonly property bool hasMore: root.model.hasMore
+
+    // ============================
+    // Helpers
+    // ============================
+    function t(key, params) {
+        void root.i18n.revision
+        return root.i18n.t(key, params || {})
+    }
+
+    function toast(message, type) {
+        ToastManager.show(message, type)
+    }
+
+    // ============================
+    // Main logic
+    // ============================
+    readonly property Connections _availability: Connections {
+        target: root.steam
+
+        function onAvailabilityChanged() {
+            root.steamRunning = root.steam.available
+        }
+    }
+
+    readonly property Timer launchTimer: Timer {
+        interval: root.launchRecheckMs
+        onTriggered: root.retry()
+    }
+
+    onItemsPerPageChanged: root.model.itemsPerPage = root.itemsPerPage
+
+    function refreshSteam(done) {
+        root.calls.call("isRunning", [], (result, error) => {
+            root.steamRunning = !error && result === true
+            if (done)
+                done()
+        })
+    }
+
+    function retry() {
+        root.refreshSteam(() => {
+            if (root.steamRunning)
+                root.search()
+        })
+    }
+
+    function launchSteam() {
+        Qt.openUrlExternally(root.steamUrl)
+        root.launchTimer.restart()
+    }
+
+    function search() {
+        if (!root.steamRunning) {
+            root.refreshSteam(() => {
+                if (root.steamRunning)
+                    root.search()
+            })
+            return
+        }
+        root.searching = true
+        root.fetchPage(1, true)
+    }
+
+    function changePage(pageNumber) {
+        root.fetchPage(pageNumber + 1, false)
+    }
+
+    function fetchPage(page, isNewSearch) {
+        root.requestSeq += 1
+        const seq = root.requestSeq
+        root.browseLoading = true
+        root.searchError = ""
+        root.model.setPage(page)
+        if (isNewSearch || !root.infiniteScroll)
+            root.model.clear()
+        const params = Query.queryParams({
+            searchText: root.searchText,
+            requiredTags: [],
+            excludedTags: [],
+            sortOrder: root.sortOrder,
+            itemType: root.itemType,
+            pageSize: root.pageSize,
+            infiniteScroll: root.infiniteScroll,
+            page: page
+        })
+        root.calls.call("query", [params], (result, error) => {
+            root.onPageResult(seq, page, isNewSearch, result, error)
+        })
+    }
+
+    function onPageResult(seq, page, isNewSearch, result, error) {
+        if (isNewSearch)
+            root.searching = false
+        root.browseLoading = false
+
+        if (error) {
+            root.searchError = error
+            const key = isNewSearch ? "playlist.messages.errorSearching" : "playlist.messages.errorBrowsing"
+            root.toast(root.t(key, { message: error }), "error")
+            if (Query.isSteamOfflineError(error))
+                root.steamRunning = false
+            return
+        }
+        if (seq !== root.requestSeq)
+            return
+
+        root.model.setResults(result.items || [], result.total || 0, root.infiniteScroll && page > 1)
+        if (!isNewSearch && root.model.count === 0)
+            root.toast(root.t("playlist.messages.noItemsFound"), "info")
+    }
+
+    Component.onCompleted: {
+        root.model.itemsPerPage = root.itemsPerPage
+        root.refreshSteam(() => {
+            if (root.steamRunning && !root.initialLoadDone) {
+                root.initialLoadDone = true
+                root.search()
+            }
+        })
+    }
+}
