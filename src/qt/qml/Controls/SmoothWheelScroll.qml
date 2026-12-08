@@ -3,13 +3,14 @@ import QtQuick
 WheelHandler {
     id: handler
 
-    required property Flickable flickable
+    property Flickable flickable: null
     property real stepPx: 120
     property real glideMs: 70
     property real settlePx: 0.5
 
     property real _targetY: 0
 
+    enabled: handler.flickable !== null
     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
     target: null
 

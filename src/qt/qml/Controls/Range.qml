@@ -1,0 +1,138 @@
+import QtQuick
+import QtQuick.Templates as T
+import Wpe.Theme
+
+Row {
+    id: root
+
+    // ============================
+    // Config
+    // ============================
+    property alias value: slider.value
+    property alias from: slider.from
+    property alias to: slider.to
+    property alias stepSize: slider.stepSize
+    readonly property int minWidth: 160
+    readonly property int spacingX: 16
+    readonly property int boxWidth: 64
+    readonly property int boxHeight: 32
+    readonly property int trackHeight: 6
+    readonly property int trackHoverHeight: 8
+    readonly property int thumbSize: 16
+    readonly property real thumbHoverScale: 1.25
+    readonly property real thumbPressScale: 1.4
+    readonly property int ringWidth: 4
+    readonly property int pressRingWidth: 6
+    readonly property int boxBorderWidth: 1
+    readonly property color thumbColor: Theme.colorWhite
+
+    // ============================
+    // Helpers
+    // ============================
+    function displayText() {
+        return String(Math.round(slider.value * 100) / 100)
+    }
+
+    // ============================
+    // Main logic
+    // ============================
+    spacing: root.spacingX
+    width: parent ? parent.width : implicitWidth
+
+    T.Slider {
+        id: slider
+
+        width: root.width - root.boxWidth - root.spacingX
+        height: root.boxHeight
+        implicitHeight: root.boxHeight
+        from: 0
+        to: 100
+        stepSize: 1
+        value: 0
+        padding: 0
+
+        background: Rectangle {
+            x: slider.leftPadding
+            y: slider.topPadding + slider.availableHeight / 2 - height / 2
+            width: slider.availableWidth
+            height: slider.hovered || slider.pressed ? root.trackHoverHeight : root.trackHeight
+            radius: Theme.radiusFull
+            color: Theme.rangeTrack
+
+            Rectangle {
+                width: slider.visualPosition * parent.width
+                height: parent.height
+                radius: Theme.radiusFull
+                color: Theme.rangeFill
+            }
+
+            Behavior on height {
+                NumberAnimation {
+                    duration: Theme.durationBase
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.bezierCurve
+                }
+            }
+        }
+
+        handle: Rectangle {
+            x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
+            y: slider.topPadding + slider.availableHeight / 2 - height / 2
+            width: root.thumbSize
+            height: root.thumbSize
+            radius: Theme.radiusFull
+            color: root.thumbColor
+            scale: slider.pressed ? root.thumbPressScale : (slider.hovered ? root.thumbHoverScale : 1)
+            border.width: slider.pressed ? root.pressRingWidth : (slider.hovered ? root.ringWidth : 0)
+            border.color: slider.pressed ? Theme.shadowPrimary : Theme.tintStrongest
+
+            Behavior on scale {
+                NumberAnimation {
+                    duration: Theme.duration(250)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.springCurve
+                }
+            }
+        }
+
+        HoverHandler {
+            cursorShape: Qt.PointingHandCursor
+        }
+    }
+
+    Rectangle {
+        id: box
+
+        width: root.boxWidth
+        height: root.boxHeight
+        radius: Theme.radiusFull
+        color: box.activeFocus ? Theme.bgPrimaryTranslucent : Theme.tintFaint
+        border.width: root.boxBorderWidth
+        border.color: box.activeFocus ? Theme.btnPrimaryBg : Theme.tintSoft
+
+        TextInput {
+            id: numberField
+
+            anchors.fill: parent
+            anchors.leftMargin: 6
+            anchors.rightMargin: 6
+            color: Theme.textColor
+            font.pixelSize: 14
+            font.weight: Font.Bold
+            horizontalAlignment: TextInput.AlignHCenter
+            verticalAlignment: TextInput.AlignVCenter
+            validator: DoubleValidator {
+                bottom: slider.from
+                top: slider.to
+            }
+            text: root.displayText()
+            selectByMouse: true
+            onEditingFinished: {
+                const parsed = Number(text)
+                if (!isNaN(parsed))
+                    slider.value = parsed
+                text = root.displayText()
+            }
+        }
+    }
+}

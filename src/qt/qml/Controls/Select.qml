@@ -1,0 +1,233 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Templates as T
+import Wpe.Theme
+
+T.ComboBox {
+    id: root
+
+    // ============================
+    // Config
+    // ============================
+    property string placeholder: "Select option..."
+    readonly property real labelSize: 15
+    readonly property real optionSize: 14
+    readonly property int paddingX: 16
+    readonly property int paddingY: 12
+    readonly property int borderWidth: 1
+    readonly property int focusRingWidth: 4
+    readonly property int hoverLift: 1
+    readonly property int chevronSize: 12
+    readonly property int chevronMargin: 12
+    readonly property int popupGap: 8
+    readonly property int popupMaxHeight: 300
+    readonly property int popupPadding: 8
+    readonly property int optionPaddingX: 14
+    readonly property int optionPaddingY: 12
+    readonly property int optionGap: 12
+    readonly property int checkSize: 14
+    readonly property int hoverShift: 4
+    readonly property int slideOffset: 10
+    readonly property int openDuration: 200
+    readonly property int closeDuration: 150
+
+    // ============================
+    // Helpers
+    // ============================
+    function syncIndex() {
+        root.currentIndex = root.indexOfValue(root.value)
+    }
+
+    function labelAt(index) {
+        return index < 0 ? root.placeholder : root.model[index].label
+    }
+
+    function optionColor(selected, hovered) {
+        if (selected)
+            return Theme.bgSurfaceActive
+        return hovered ? Theme.bgSurfaceHover : "transparent"
+    }
+
+    // ============================
+    // State
+    // ============================
+    property string value: ""
+    property var options: []
+    readonly property bool open: root.popup.visible
+
+    signal changed(string value)
+
+    // ============================
+    // Main logic
+    // ============================
+    model: root.options
+    textRole: "label"
+    valueRole: "value"
+    implicitWidth: 200
+    implicitHeight: root.labelSize * 1.5 + root.paddingY * 2 + root.borderWidth * 2
+    font.family: Theme.fontFamily
+    font.pixelSize: root.labelSize
+    font.weight: Font.Medium
+
+    onValueChanged: root.syncIndex()
+    onModelChanged: root.syncIndex()
+    Component.onCompleted: root.syncIndex()
+
+    onActivated: (index) => {
+        root.value = root.model[index].value
+        root.changed(root.value)
+    }
+
+    contentItem: Text {
+        leftPadding: root.paddingX
+        rightPadding: root.paddingX + root.chevronSize + root.chevronMargin
+        text: root.labelAt(root.currentIndex)
+        font: root.font
+        color: Theme.textColor
+        verticalAlignment: Text.AlignVCenter
+        elide: Text.ElideRight
+    }
+
+    indicator: Icon {
+        x: root.width - width - root.paddingX
+        y: (root.height - height) / 2
+        name: "expand_more"
+        size: root.chevronSize
+        color: root.open ? Theme.btnPrimaryBg : Theme.textMuted
+        rotation: root.open ? 180 : 0
+        visible: root.count > 0
+
+        Behavior on rotation {
+            NumberAnimation {
+                duration: Theme.durationSlow
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.bezierCurve
+            }
+        }
+    }
+
+    background: Rectangle {
+        radius: Theme.radiusLg
+        y: root.hovered && !root.open ? -root.hoverLift : 0
+        color: root.open ? Theme.bgSurfaceActive : (root.hovered ? Theme.bgSurfaceHover : Theme.bgSurface)
+        border.width: root.borderWidth
+        border.color: root.open ? Theme.btnPrimaryBg : (root.hovered ? Theme.borderColorHover : Theme.borderColor)
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -root.focusRingWidth
+            radius: Theme.radiusLg + root.focusRingWidth
+            color: "transparent"
+            border.width: root.focusRingWidth
+            border.color: Theme.focusRingLight
+            visible: root.open
+        }
+    }
+
+    delegate: T.ItemDelegate {
+        id: option
+
+        required property var modelData
+        required property int index
+
+        width: root.popup.width
+        padding: 0
+        highlighted: option.index === root.currentIndex
+
+        contentItem: Text {
+            leftPadding: root.optionPaddingX
+            rightPadding: root.optionPaddingX + root.checkSize + root.optionGap
+            text: option.modelData.label
+            font.family: Theme.fontFamily
+            font.pixelSize: root.optionSize
+            font.weight: option.highlighted ? Font.Bold : Font.Medium
+            color: option.highlighted ? Theme.btnPrimaryBg : Theme.textColor
+            opacity: option.highlighted || option.hovered ? 1 : 0.9
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
+
+        background: Rectangle {
+            x: option.hovered ? root.hoverShift : 0
+            width: option.width - root.hoverShift * 0
+            height: option.height
+            radius: Theme.radiusMd
+            color: root.optionColor(option.highlighted, option.hovered)
+            border.width: option.highlighted ? root.borderWidth : 0
+            border.color: Theme.bgPrimaryTranslucent
+
+            Behavior on x {
+                NumberAnimation {
+                    duration: Theme.durationBase
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.bezierCurve
+                }
+            }
+        }
+
+        Icon {
+            visible: option.highlighted
+            name: "check"
+            size: root.checkSize
+            color: Theme.btnPrimaryBg
+            x: option.width - width - root.optionPaddingX
+            y: (option.height - height) / 2
+        }
+
+        implicitHeight: root.optionSize * 1.5 + root.optionPaddingY * 2
+    }
+
+    popup: T.Popup {
+        y: root.height + root.popupGap
+        width: root.width
+        height: Math.min(list.contentHeight + root.popupPadding * 2, root.popupMaxHeight)
+        padding: root.popupPadding
+        closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
+
+        enter: Transition {
+            ParallelAnimation {
+                NumberAnimation {
+                    property: "opacity"
+                    from: 0
+                    to: 1
+                    duration: Theme.duration(root.openDuration)
+                }
+                NumberAnimation {
+                    property: "y"
+                    from: root.height + root.popupGap - root.slideOffset
+                    to: root.height + root.popupGap
+                    duration: Theme.duration(root.openDuration)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.bezierCurve
+                }
+            }
+        }
+
+        exit: Transition {
+            NumberAnimation {
+                property: "opacity"
+                from: 1
+                to: 0
+                duration: Theme.duration(root.closeDuration)
+            }
+        }
+
+        background: Rectangle {
+            radius: Theme.radiusXl
+            color: Theme.bgOverlay
+            border.width: root.borderWidth
+            border.color: Theme.borderColorHover
+        }
+
+        contentItem: ListView {
+            id: list
+
+            clip: true
+            implicitHeight: contentHeight
+            model: root.delegateModel
+            currentIndex: root.highlightedIndex
+            boundsBehavior: Flickable.StopAtBounds
+        }
+    }
+}
