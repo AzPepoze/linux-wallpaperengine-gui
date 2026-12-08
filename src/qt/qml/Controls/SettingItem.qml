@@ -33,7 +33,7 @@ Rectangle {
     // Main logic
     // ============================
     property alias controls: controlRow.data
-    readonly property bool wide: root.width >= root.wideBreakpoint && !root.vertical
+    readonly property bool wide: Window.width >= root.wideBreakpoint && !root.vertical
 
     readonly property bool hovered: hoverHandler.hovered
 
