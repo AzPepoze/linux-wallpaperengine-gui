@@ -16,6 +16,7 @@
 #include <QQmlApplicationEngine>
 #include <QQmlComponent>
 #include <QSettings>
+#include <QSet>
 #include <QTemporaryDir>
 #include <QQuickItem>
 #include <QQuickWindow>
@@ -110,23 +111,32 @@ QJsonValue resultFor(const QString &method) {
     return results.value(method, QJsonObject{{QStringLiteral("success"), true}});
 }
 
-QObject *findObject(QObject *root, const std::function<bool(QObject *)> &predicate) {
+QObject *findObjectFrom(QObject *root, const std::function<bool(QObject *)> &predicate, QSet<QObject *> &visited) {
+    if (visited.contains(root)) {
+        return nullptr;
+    }
+    visited.insert(root);
     if (predicate(root)) {
         return root;
     }
     for (QObject *child : root->children()) {
-        if (QObject *found = findObject(child, predicate)) {
+        if (QObject *found = findObjectFrom(child, predicate, visited)) {
             return found;
         }
     }
     if (auto *item = qobject_cast<QQuickItem *>(root)) {
         for (QQuickItem *child : item->childItems()) {
-            if (QObject *found = findObject(child, predicate)) {
+            if (QObject *found = findObjectFrom(child, predicate, visited)) {
                 return found;
             }
         }
     }
     return nullptr;
+}
+
+QObject *findObject(QObject *root, const std::function<bool(QObject *)> &predicate) {
+    QSet<QObject *> visited;
+    return findObjectFrom(root, predicate, visited);
 }
 
 QObject *findViewSlot(QObject *root, const QString &view) {
