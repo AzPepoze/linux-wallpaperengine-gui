@@ -42,6 +42,7 @@ Item {
 
     SmoothWheelScroll {
         flickable: list
+        wheelScale: 2
     }
 
     AppScrollBar {
