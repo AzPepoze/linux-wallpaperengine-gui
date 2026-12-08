@@ -45,6 +45,7 @@ async function main() {
 	const args = process.argv.slice(2);
 	const runFrontend = args.includes("--frontend") || args.length === 0;
 	const runBackend = args.includes("--backend") || args.length === 0;
+	const runQt = args.includes("--qt") || args.length === 0;
 
 	const totalStart = performance.now();
 	console.log("\x1b[1m\x1b[35m=== Project Diagnostics ===\x1b[0m\n");
@@ -93,14 +94,39 @@ async function main() {
 		},
 	];
 
+	const qtBuildDir = "build/qt";
+	const qtTasks: Task[] = [
+		{
+			name: "Qt (CMake Configure)",
+			cmd: "cmake",
+			args: ["-S", "src/qt", "-B", qtBuildDir, "-DCMAKE_BUILD_TYPE=Release"],
+		},
+		{
+			name: "Qt (CMake Build)",
+			cmd: "cmake",
+			args: ["--build", qtBuildDir, "-j"],
+		},
+		{
+			name: "Qt (CTest)",
+			cmd: "ctest",
+			args: ["--test-dir", qtBuildDir, "--output-on-failure"],
+		},
+		{
+			name: "Qt (qmllint)",
+			cmd: `cmake --build ${qtBuildDir} --target help | grep -q all_qmllint && cmake --build ${qtBuildDir} --target all_qmllint || echo "all_qmllint target not available"`,
+			args: [],
+		},
+	];
+
 	const tasks: Task[] = [
 		...(runFrontend ? frontendTasks : []),
 		...(runBackend ? backendTasks : []),
+		...(runQt ? qtTasks : []),
 	];
 
 	if (tasks.length === 0) {
 		console.log(
-			"\x1b[33mNo tasks selected. Use --frontend, --backend, or no flags for all.\x1b[0m",
+			"\x1b[33mNo tasks selected. Use --frontend, --backend, --qt, or no flags for all.\x1b[0m",
 		);
 		process.exit(0);
 	}
