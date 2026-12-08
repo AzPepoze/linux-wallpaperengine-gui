@@ -79,4 +79,69 @@ TestCase {
         compare(collapse.expanded, true)
         collapse.destroy()
     }
+
+    function findText(item, text) {
+        if (item.text === text)
+            return item
+        for (const child of item.children) {
+            const found = suite.findText(child, text)
+            if (found)
+                return found
+        }
+        return null
+    }
+
+    function test_button_sizes_to_content() {
+        const button = suite.make("Button { Text { text: \"Playlist\"; font.pixelSize: 14 } }")
+        waitForItemPolished(button)
+        const label = button.contentItem.children[0]
+        verify(button.implicitWidth > 0, "button width should come from content")
+        verify(button.implicitWidth > label.implicitWidth, "button should add padding around its content")
+        verify(button.implicitHeight > 0, "button height should come from content")
+        button.destroy()
+    }
+
+    function test_buttons_in_row_layout_do_not_overlap() {
+        const layout = Qt.createQmlObject(
+            "import QtQuick; import QtQuick.Layouts; import Wpe.Controls; RowLayout { spacing: 8; "
+            + "Button { Text { text: \"Playlist\" } } "
+            + "Button { Text { text: \"Filter\" } } }", stage, "layout")
+        waitForItemPolished(layout)
+        const first = layout.children[0]
+        const second = layout.children[1]
+        verify(first.width > 0, "first button should have a width from its content")
+        verify(second.x >= first.x + first.width, "second button should start after the first one ends")
+        layout.destroy()
+    }
+
+    function test_select_label_fits_longest_option() {
+        const select = suite.make("Select { value: \"all\"; options: [ { value: \"all\", label: \"All Levels\" }, { value: \"info\", label: \"Info\" } ] }")
+        waitForItemPolished(select)
+        compare(select.contentItem.truncated, false)
+        select.destroy()
+    }
+
+    function test_select_width_follows_longest_label() {
+        const select = suite.make("Select { value: \"a\"; options: [ { value: \"a\", label: \"Short\" }, { value: \"b\", label: \"A much longer option label for the dropdown\" } ] }")
+        verify(select.implicitWidth > 200, "select should grow to fit the longest label, not stay at 200")
+        select.destroy()
+    }
+
+    function test_setting_item_uses_window_width_for_wide_layout() {
+        const host = Qt.createQmlObject(
+            "import QtQuick; import QtQuick.Window; import Wpe.Controls; Window { width: 1200; height: 300; visible: true; "
+            + "SettingItem { id: item; label: \"Setting\"; width: 800 } }", suite, "host")
+        waitForRendering(host.contentItem)
+        compare(host.contentItem.children[0].wide, true)
+        host.destroy()
+    }
+
+    function test_input_shows_placeholder_when_empty() {
+        const input = suite.make("Input { placeholderText: \"Search workshop\" }")
+        const placeholder = suite.findText(input, "Search workshop")
+        verify(placeholder !== null, "placeholder text item should exist")
+        compare(placeholder.visible, true)
+        verify(placeholder.color.a > 0, "placeholder color should not be transparent")
+        input.destroy()
+    }
 }
