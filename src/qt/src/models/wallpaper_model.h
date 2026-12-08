@@ -1,7 +1,7 @@
 #pragma once
 
 #include <QAbstractListModel>
-#include <QHash>
+#include <QJsonObject>
 #include <QJsonValue>
 #include <QList>
 #include <QString>
@@ -14,19 +14,37 @@ struct WallpaperItem {
     QString title;
     QString previewPath;
     QString thumbPath;
-    bool selected = false;
+    QString folderPath;
+    QString type;
+    QString contentRating;
+    QStringList tags;
+    qint64 installDate = 0;
+    bool approved = false;
+    bool isWorkshop = false;
 };
 
 class WallpaperModel : public QAbstractListModel {
     Q_OBJECT
     Q_PROPERTY(int count READ count NOTIFY countChanged)
+    Q_PROPERTY(QString activeId READ activeId WRITE setActiveId NOTIFY activeIdChanged)
+    Q_PROPERTY(bool workshopPathValid READ workshopPathValid NOTIFY pathsChanged)
+    Q_PROPERTY(bool wallpaperEnginePathValid READ wallpaperEnginePathValid NOTIFY pathsChanged)
+    Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
+    Q_PROPERTY(QString error READ error NOTIFY loadingChanged)
 
   public:
     enum Role {
         IdRole = Qt::UserRole + 1,
         TitleRole,
         PreviewRole,
-        SelectedRole,
+        ActiveRole,
+        TagsRole,
+        TypeRole,
+        ContentRatingRole,
+        ApprovedRole,
+        WorkshopRole,
+        InstallDateRole,
+        FolderPathRole,
     };
 
     WallpaperModel(BackendClient *client, int thumbSize, QObject *parent = nullptr);
@@ -36,23 +54,34 @@ class WallpaperModel : public QAbstractListModel {
     QHash<int, QByteArray> roleNames() const override;
 
     int count() const;
+    const WallpaperItem *itemAt(int row) const;
+    QString activeId() const;
+    void setActiveId(const QString &id);
+    bool workshopPathValid() const;
+    bool wallpaperEnginePathValid() const;
+    bool loading() const;
+    QString error() const;
 
     Q_INVOKABLE void reload();
-    Q_INVOKABLE void apply(const QString &id);
 
   signals:
     void countChanged();
+    void activeIdChanged();
+    void pathsChanged();
+    void loadingChanged();
 
   private:
     void setItems(QList<WallpaperItem> items);
-    void applyToScreens(const QString &id, const QStringList &screens);
-    void saveScreenWallpapers(const QString &id, const QStringList &screens, const QJsonObject &config);
-    void runApplyWallpapers(const QString &id);
-    void markSelected(const QString &id);
     void handleEvent(const QString &method, const QJsonValue &params);
     void applyThumbnail(const QString &id, const QString &thumbPath);
+    void setLoadState(bool loading, const QString &error);
 
     BackendClient *m_client;
     int m_thumbSize;
     QList<WallpaperItem> m_items;
+    QString m_activeId;
+    bool m_workshopPathValid = true;
+    bool m_wallpaperEnginePathValid = true;
+    bool m_loading = true;
+    QString m_error;
 };

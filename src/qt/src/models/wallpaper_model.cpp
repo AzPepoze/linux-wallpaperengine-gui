@@ -18,10 +18,6 @@
 namespace {
 
 constexpr char kLoadWallpapers[] = "load-wallpapers";
-constexpr char kGetScreens[] = "get-screens";
-constexpr char kGetConfig[] = "get-config";
-constexpr char kWriteConfig[] = "write-config";
-constexpr char kApplyWallpapers[] = "apply-wallpapers";
 constexpr char kThumbnailReady[] = "thumbnail-ready";
 
 } // namespace
@@ -40,53 +36,48 @@ bool succeeded(const char *method, const QString &error) {
     return false;
 }
 
-QStringList screenNames(const QJsonValue &result) {
-    QStringList names;
-    const QJsonArray screens = result.toObject().value(QStringLiteral("screens")).toArray();
-    for (const QJsonValue &screen : screens) {
-        names.append(screen.toString());
+QStringList stringList(const QJsonValue &value) {
+    QStringList list;
+    for (const QJsonValue &entry : value.toArray()) {
+        list.append(entry.toString());
     }
-    return names;
+    return list;
 }
 
-QJsonArray withScreenWallpapers(QJsonArray screens, const QStringList &names, const QString &wallpaper) {
-    for (const QString &name : names) {
-        bool found = false;
-        for (int i = 0; i < screens.size() && !found; ++i) {
-            QJsonObject screen = screens.at(i).toObject();
-            if (screen.value(QStringLiteral("name")).toString() != name) {
-                continue;
-            }
-            screen.insert(QStringLiteral("wallpaper"), wallpaper);
-            screens.replace(i, screen);
-            found = true;
-        }
-        if (!found) {
-            screens.append(QJsonObject{
-                {QStringLiteral("name"), name},
-                {QStringLiteral("wallpaper"), wallpaper},
-            });
-        }
+bool isWorkshopEntry(const QString &folderName, const QJsonObject &project) {
+    if (!project.value(QStringLiteral("workshopid")).toString().isEmpty()) {
+        return true;
     }
-    return screens;
+    return !folderName.isEmpty() && std::all_of(folderName.cbegin(), folderName.cend(), [](QChar c) {
+        return c.isDigit();
+    });
 }
 
-QList<WallpaperItem> parseWallpapers(const QJsonObject &wallpapers, const QString &selectedId) {
+WallpaperItem parseItem(const QString &folderName, const QJsonObject &entry) {
+    const QJsonObject project = entry.value(QStringLiteral("projectData")).toObject();
+    const QString title = project.value(QStringLiteral("title")).toString();
+
+    WallpaperItem item;
+    item.id = folderName;
+    item.title = title.isEmpty() ? folderName : title;
+    item.previewPath = entry.value(QStringLiteral("previewPath")).toString();
+    item.thumbPath = entry.value(QStringLiteral("thumbPath")).toString();
+    item.folderPath = entry.value(QStringLiteral("folderPath")).toString();
+    item.installDate = static_cast<qint64>(entry.value(QStringLiteral("installDate")).toDouble());
+    item.type = project.value(QStringLiteral("type")).toString().toLower();
+    item.contentRating = project.value(QStringLiteral("contentrating")).toString().toLower();
+    item.tags = stringList(project.value(QStringLiteral("tags")));
+    item.approved = project.value(QStringLiteral("approved")).toBool();
+    item.isWorkshop = isWorkshopEntry(folderName, project);
+    return item;
+}
+
+QList<WallpaperItem> parseWallpapers(const QJsonObject &wallpapers) {
     QList<WallpaperItem> items;
+    items.reserve(wallpapers.size());
     for (auto it = wallpapers.constBegin(); it != wallpapers.constEnd(); ++it) {
-        const QJsonObject entry = it.value().toObject();
-        const QString projectTitle =
-            entry.value(QStringLiteral("projectData")).toObject().value(QStringLiteral("title")).toString();
-
-        WallpaperItem item;
-        item.id = it.key();
-        item.title = projectTitle.isEmpty() ? item.id : projectTitle;
-        item.previewPath = entry.value(QStringLiteral("previewPath")).toString();
-        item.thumbPath = entry.value(QStringLiteral("thumbPath")).toString();
-        item.selected = item.id == selectedId;
-        items.append(item);
+        items.append(parseItem(it.key(), it.value().toObject()));
     }
-
     std::sort(items.begin(), items.end(), [](const WallpaperItem &a, const WallpaperItem &b) {
         return QString::compare(a.title, b.title, Qt::CaseInsensitive) < 0;
     });
@@ -124,8 +115,22 @@ QVariant WallpaperModel::data(const QModelIndex &index, int role) const {
         return item.title;
     case PreviewRole:
         return BackendClient::previewUrl(item.thumbPath.isEmpty() ? item.previewPath : item.thumbPath);
-    case SelectedRole:
-        return item.selected;
+    case ActiveRole:
+        return item.id == m_activeId;
+    case TagsRole:
+        return item.tags;
+    case TypeRole:
+        return item.type;
+    case ContentRatingRole:
+        return item.contentRating;
+    case ApprovedRole:
+        return item.approved;
+    case WorkshopRole:
+        return item.isWorkshop;
+    case InstallDateRole:
+        return QVariant::fromValue(item.installDate);
+    case FolderPathRole:
+        return item.folderPath;
     }
     return {};
 }
@@ -135,7 +140,14 @@ QHash<int, QByteArray> WallpaperModel::roleNames() const {
         {IdRole, "id"},
         {TitleRole, "title"},
         {PreviewRole, "preview"},
-        {SelectedRole, "selected"},
+        {ActiveRole, "active"},
+        {TagsRole, "tags"},
+        {TypeRole, "type"},
+        {ContentRatingRole, "contentRating"},
+        {ApprovedRole, "approved"},
+        {WorkshopRole, "isWorkshop"},
+        {InstallDateRole, "installDate"},
+        {FolderPathRole, "folderPath"},
     };
 }
 
@@ -143,28 +155,64 @@ int WallpaperModel::count() const {
     return m_items.size();
 }
 
+const WallpaperItem *WallpaperModel::itemAt(int row) const {
+    return row >= 0 && row < m_items.size() ? &m_items.at(row) : nullptr;
+}
+
+QString WallpaperModel::activeId() const {
+    return m_activeId;
+}
+
+void WallpaperModel::setActiveId(const QString &id) {
+    if (m_activeId == id) {
+        return;
+    }
+    m_activeId = id;
+    if (!m_items.isEmpty()) {
+        emit dataChanged(index(0), index(m_items.size() - 1), {ActiveRole});
+    }
+    emit activeIdChanged();
+}
+
+bool WallpaperModel::workshopPathValid() const {
+    return m_workshopPathValid;
+}
+
+bool WallpaperModel::wallpaperEnginePathValid() const {
+    return m_wallpaperEnginePathValid;
+}
+
+bool WallpaperModel::loading() const {
+    return m_loading;
+}
+
+QString WallpaperModel::error() const {
+    return m_error;
+}
+
 void WallpaperModel::reload() {
+    setLoadState(true, QString());
     QPointer<WallpaperModel> self(this);
     const QJsonObject params{{QStringLiteral("thumbSize"), m_thumbSize}};
     m_client->call(kLoadWallpapers, params, [self](QJsonValue result, QString error) {
-        if (self && succeeded(kLoadWallpapers, error)) {
-            const QJsonObject response = result.toObject();
-            const QString selectedId = response.value(QStringLiteral("selectedWallpaper"))
-                                           .toObject()
-                                           .value(QStringLiteral("folderName"))
-                                           .toString();
-            self->setItems(
-                parseWallpapers(response.value(QStringLiteral("wallpapers")).toObject(), selectedId));
+        if (!self) {
+            return;
         }
-    });
-}
-
-void WallpaperModel::apply(const QString &id) {
-    QPointer<WallpaperModel> self(this);
-    m_client->call(kGetScreens, {}, [self, id](QJsonValue result, QString error) {
-        if (self && succeeded(kGetScreens, error)) {
-            self->applyToScreens(id, screenNames(result));
+        if (!succeeded(kLoadWallpapers, error)) {
+            self->setLoadState(false, error);
+            return;
         }
+        const QJsonObject response = result.toObject();
+        const QString selectedId = response.value(QStringLiteral("selectedWallpaper"))
+                                       .toObject()
+                                       .value(QStringLiteral("folderName"))
+                                       .toString();
+        self->setActiveId(selectedId);
+        self->m_workshopPathValid = response.value(QStringLiteral("workshopPathValid")).toBool(true);
+        self->m_wallpaperEnginePathValid = response.value(QStringLiteral("wallpaperEnginePathValid")).toBool(true);
+        emit self->pathsChanged();
+        self->setItems(parseWallpapers(response.value(QStringLiteral("wallpapers")).toObject()));
+        self->setLoadState(false, QString());
     });
 }
 
@@ -175,40 +223,13 @@ void WallpaperModel::setItems(QList<WallpaperItem> items) {
     emit countChanged();
 }
 
-void WallpaperModel::applyToScreens(const QString &id, const QStringList &screens) {
-    if (screens.isEmpty()) {
-        qCWarning(lcWallpaper) << "Cannot apply wallpaper: no screens found";
+void WallpaperModel::setLoadState(bool loading, const QString &error) {
+    if (m_loading == loading && m_error == error) {
         return;
     }
-    QPointer<WallpaperModel> self(this);
-    m_client->call(kGetConfig, {}, [self, id, screens](QJsonValue config, QString error) {
-        if (self && succeeded(kGetConfig, error)) {
-            self->saveScreenWallpapers(id, screens, config.toObject());
-        }
-    });
-}
-
-void WallpaperModel::saveScreenWallpapers(const QString &id, const QStringList &screens,
-                                          const QJsonObject &config) {
-    QJsonObject updated = config;
-    updated.insert(QStringLiteral("screens"),
-                   withScreenWallpapers(config.value(QStringLiteral("screens")).toArray(), screens, id));
-
-    QPointer<WallpaperModel> self(this);
-    m_client->call(kWriteConfig, updated, [self, id](QJsonValue, QString error) {
-        if (self && succeeded(kWriteConfig, error)) {
-            self->runApplyWallpapers(id);
-        }
-    });
-}
-
-void WallpaperModel::runApplyWallpapers(const QString &id) {
-    QPointer<WallpaperModel> self(this);
-    m_client->call(kApplyWallpapers, {}, [self, id](QJsonValue, QString error) {
-        if (self && succeeded(kApplyWallpapers, error)) {
-            self->markSelected(id);
-        }
-    });
+    m_loading = loading;
+    m_error = error;
+    emit loadingChanged();
 }
 
 void WallpaperModel::handleEvent(const QString &method, const QJsonValue &params) {
@@ -230,18 +251,5 @@ void WallpaperModel::applyThumbnail(const QString &id, const QString &thumbPath)
         const QModelIndex modelIndex = index(row);
         emit dataChanged(modelIndex, modelIndex, {PreviewRole});
         return;
-    }
-}
-
-void WallpaperModel::markSelected(const QString &id) {
-    for (int row = 0; row < m_items.size(); ++row) {
-        WallpaperItem &item = m_items[row];
-        const bool selected = item.id == id;
-        if (item.selected == selected) {
-            continue;
-        }
-        item.selected = selected;
-        const QModelIndex modelIndex = index(row);
-        emit dataChanged(modelIndex, modelIndex, {SelectedRole});
     }
 }
