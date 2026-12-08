@@ -1,0 +1,83 @@
+import QtQuick
+import "SettingsSchema.js" as Schema
+
+Item {
+    visible: false
+    id: state
+
+    // ============================
+    // Config
+    // ============================
+
+    required property var store
+
+    // ============================
+    // State
+    // ============================
+
+    property var values: ({})
+    property bool loaded: false
+    property var pending: ({})
+
+    // ============================
+    // Helpers
+    // ============================
+
+    function value(key) {
+        const stored = state.values[key]
+        return stored === undefined ? Schema.defaults[key] : stored
+    }
+
+    function put(key, next) {
+        const copy = Object.assign({}, state.values)
+        copy[key] = next
+        state.values = copy
+    }
+
+    function set(key, next) {
+        state.put(key, next)
+        state.pending[key] = next
+        saveTimer.restart()
+    }
+
+    function refresh() {
+        const next = {}
+        for (const key of Object.values(Schema.keys)) {
+            next[key] = state.store.value(key)
+        }
+        state.values = next
+    }
+
+    function flush() {
+        for (const key in state.pending) {
+            state.store.setValue(key, state.pending[key])
+        }
+        state.pending = ({})
+    }
+
+    // ============================
+    // Main logic
+    // ============================
+
+    Component.onCompleted: state.refresh()
+
+    Connections {
+        target: state.store
+
+        function onLoaded() {
+            state.refresh()
+            state.loaded = true
+        }
+
+        function onValueChanged(key, next) {
+            state.put(key, next)
+        }
+    }
+
+    Timer {
+        id: saveTimer
+
+        interval: Schema.saveDelayMs
+        onTriggered: state.flush()
+    }
+}

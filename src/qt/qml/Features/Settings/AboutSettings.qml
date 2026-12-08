@@ -1,0 +1,310 @@
+import QtQuick
+import Wpe.Theme
+import Wpe.Controls
+import "SettingsSchema.js" as Schema
+
+Column {
+    id: root
+
+    // ============================
+    // Config
+    // ============================
+
+    required property var desktop
+    property string appVersion: "..."
+    readonly property bool narrow: Window.width <= Schema.mobileBreakpoint
+    readonly property int cardPadding: 40
+    readonly property int cardRadius: Theme.radiusXl
+    readonly property int logoSize: 120
+    readonly property int logoRadius: 30
+    readonly property int descriptionMaxWidth: 500
+    readonly property int sectionGap: 32
+    readonly property int linkGap: 12
+    readonly property int linkPadding: 16
+    readonly property int linkRadius: Theme.radiusLg
+    readonly property int linkIconBox: 32
+    readonly property int linkIconSize: 20
+    readonly property int chevronSize: 14
+    readonly property var links: [
+        { label: "GitHub Repository", url: "https://github.com/AzPepoze/linux-wallpaperengine-gui", icon: "github" },
+        { label: "Report an Issue", url: "https://github.com/AzPepoze/linux-wallpaperengine-gui/issues", icon: "bug_report" },
+        { label: "linux-wallpaperengine", url: "https://github.com/Almamu/linux-wallpaperengine", icon: "terminal" },
+        { label: "Check Release", url: "https://github.com/AzPepoze/linux-wallpaperengine-gui/releases", icon: "update" }
+    ]
+
+    // ============================
+    // Helpers
+    // ============================
+
+    // ============================
+    // Main logic
+    // ============================
+
+    width: parent ? parent.width : 0
+    spacing: root.sectionGap
+
+    Rectangle {
+        width: parent.width
+        height: details.height + root.cardPadding * 2
+        radius: root.cardRadius
+        gradient: Gradient {
+            GradientStop { position: 0; color: Qt.alpha(Theme.primaryRawRgb, 0.1) }
+            GradientStop { position: 1; color: Qt.alpha(Theme.primaryRawRgb, 0.02) }
+        }
+
+        Column {
+            id: details
+
+            x: root.cardPadding
+            y: root.cardPadding
+            width: parent.width - root.cardPadding * 2
+            spacing: root.sectionGap
+
+            Item {
+                width: parent.width
+                height: root.logoSize
+
+                Rectangle {
+                    width: root.logoSize
+                    height: root.logoSize
+                    x: root.narrow ? (parent.width - width) / 2 : 0
+                    radius: root.logoRadius
+                    color: Theme.bgSurface
+                    border.width: 1
+                    border.color: Theme.borderColor
+
+                    Image {
+                        anchors.fill: parent
+                        fillMode: Image.PreserveAspectFit
+                        source: "assets/app-icon.png"
+                    }
+                }
+            }
+
+            Column {
+                width: parent.width
+                spacing: 0
+
+                Text {
+                    width: parent.width
+                    horizontalAlignment: root.narrow ? Text.AlignHCenter : Text.AlignLeft
+                    text: "Linux Wallpaper Engine GUI"
+                    color: Theme.textColor
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 35
+                    font.weight: Font.Black
+                    font.letterSpacing: -1.41
+                }
+
+                Item {
+                    width: 1
+                    height: 12
+                }
+
+                Item {
+                    width: parent.width
+                    height: versionBadge.height
+
+                    Rectangle {
+                        id: versionBadge
+
+                        x: root.narrow ? (parent.width - width) / 2 : 0
+                        implicitWidth: versionText.implicitWidth + 24
+                        implicitHeight: versionText.implicitHeight + 8
+                        radius: Theme.radiusFull
+                        color: Theme.btnPrimaryBg
+
+                        Text {
+                            id: versionText
+
+                            anchors.centerIn: parent
+                            text: "v" + root.appVersion
+                            color: Theme.btnPrimaryText
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 14
+                            font.weight: Font.ExtraBold
+                            font.letterSpacing: 0.68
+                        }
+                    }
+                }
+
+                Item {
+                    width: 1
+                    height: 20
+                }
+
+                Text {
+                    width: Math.min(parent.width, root.descriptionMaxWidth)
+                    x: root.narrow ? (parent.width - width) / 2 : 0
+                    horizontalAlignment: root.narrow ? Text.AlignHCenter : Text.AlignLeft
+                    text: "A graphical user interface for managing wallpapers for<br /><a href=\"https://github.com/Almamu/linux-wallpaperengine\">linux-wallpaperengine</a>"
+                    textFormat: Text.RichText
+                    color: Theme.textMuted
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 18
+                    wrapMode: Text.WordWrap
+                    lineHeight: 1.6
+                    lineHeightMode: Text.ProportionalHeight
+                    onLinkActivated: link => root.desktop.openUrl(link)
+                }
+            }
+        }
+    }
+
+    Column {
+        width: parent.width
+        spacing: 16
+
+        Text {
+            text: "Links"
+            color: Theme.textMuted
+            font.family: Theme.fontFamily
+            font.pixelSize: 14
+            font.weight: Font.Bold
+            font.capitalization: Font.AllUppercase
+            font.letterSpacing: 1.44
+        }
+
+        Grid {
+            width: parent.width
+            columns: 2
+            spacing: root.linkGap
+
+            Repeater {
+                model: root.links
+
+                Rectangle {
+                    id: link
+
+                    required property var modelData
+
+                    width: (parent.width - root.linkGap) / 2
+                    height: root.linkIconBox + root.linkPadding * 2
+                    radius: root.linkRadius
+                    color: hover.hovered ? Theme.bgSurfaceHover : Theme.bgSurface
+                    border.width: 1
+                    border.color: hover.hovered ? Theme.btnPrimaryBg : Theme.borderColor
+
+                    HoverHandler {
+                        id: hover
+                    }
+
+                    TapHandler {
+                        onTapped: root.desktop.openUrl(link.modelData.url)
+                    }
+
+                    Row {
+                        x: root.linkPadding
+                        width: parent.width - root.linkPadding * 2
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: root.linkPadding
+
+                        Rectangle {
+                            width: root.linkIconBox
+                            height: root.linkIconBox
+                            radius: Theme.radiusSm
+                            color: Qt.alpha(Theme.primaryRawRgb, 0.1)
+
+                            Image {
+                                width: root.linkIconSize
+                                height: root.linkIconSize
+                                anchors.centerIn: parent
+                                visible: link.modelData.icon === "github"
+                                source: "assets/github.svg"
+                                sourceSize.width: root.linkIconSize
+                                sourceSize.height: root.linkIconSize
+                            }
+
+                            Icon {
+                                anchors.centerIn: parent
+                                visible: link.modelData.icon !== "github"
+                                name: link.modelData.icon
+                                size: root.linkIconSize
+                                color: Theme.btnPrimaryBg
+                            }
+                        }
+
+                        Row {
+                            width: parent.width - parent.spacing - root.linkIconBox
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            Text {
+                                width: parent.width - chevron.width
+                                text: link.modelData.label
+                                color: hover.hovered ? Theme.btnPrimaryBg : Theme.textColor
+                                elide: Text.ElideRight
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 14
+                                font.weight: Font.Bold
+                            }
+
+                            Icon {
+                                id: chevron
+
+                                name: "chevron_right"
+                                size: root.chevronSize
+                                opacity: 0.3
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Column {
+        width: parent.width
+        spacing: 0
+
+        Item {
+            width: 1
+            height: 20
+        }
+
+        Rectangle {
+            width: parent.width
+            height: 1
+            color: Theme.borderColor
+        }
+
+        Item {
+            width: 1
+            height: 32
+        }
+
+        Text {
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            text: "Built with Svelte, Electron, and Go."
+            color: Theme.textMuted
+            font.family: Theme.fontFamily
+            font.pixelSize: 14
+        }
+
+        Item {
+            width: 1
+            height: 8
+        }
+
+        Text {
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            text: "This project is a GUI wrapper for <b>linux-wallpaperengine</b> by Almamu."
+            textFormat: Text.RichText
+            color: Theme.textMuted
+            opacity: 0.7
+            font.family: Theme.fontFamily
+            font.pixelSize: 14
+            font.italic: true
+        }
+
+        Text {
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            text: "Licensed under GNU General Public License v3.0"
+            color: Theme.textMuted
+            font.family: Theme.fontFamily
+            font.pixelSize: 14
+        }
+    }
+}
