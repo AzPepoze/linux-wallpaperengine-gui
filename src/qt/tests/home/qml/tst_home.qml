@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import Wpe.Features.Home
 import Wpe.Features.Wallpaper
+import Wpe.Layout
 
 TestCase {
     id: suite
@@ -51,6 +52,33 @@ TestCase {
         const search = suite.make('StatusSearch { i18n: ctxI18n; activeTitle: "Alpha" }')
         verify(search !== null)
         search.destroy()
+    }
+
+    function test_sidebar_insets_match_electron() {
+        Navigation.sidebarHidden = false
+        const shell = Qt.createQmlObject(
+            'import QtQuick; import Wpe.Layout; SidebarShell { width: 370; height: 600; hasContent: true; footer: [Item { objectName: "insetFooterButton"; height: 40 }] }',
+            stage, "insetShell")
+        verify(shell !== null)
+        const body = findChild(shell, "sidebarBody")
+        verify(body !== null)
+        compare(body.x, 20)
+        compare(body.y, 5)
+        compare(body.width, Navigation.sidebarWidth - 40)
+        const footerArea = findChild(shell, "sidebarFooterArea")
+        const footerSlot = findChild(shell, "sidebarFooter")
+        const footerButton = findChild(shell, "insetFooterButton")
+        verify(footerArea !== null)
+        verify(footerSlot !== null)
+        verify(footerButton !== null)
+        compare(footerButton.mapToItem(shell, 0, 0).y - footerArea.mapToItem(shell, 0, 0).y, 10)
+        compare(footerArea.x, 20)
+        compare(footerArea.width, Navigation.sidebarWidth - 40)
+        compare(footerArea.y + footerArea.height, shell.height)
+        compare(footerSlot.y, 10)
+        compare(footerArea.height - (footerSlot.y + footerSlot.height), 10)
+        shell.destroy()
+        Navigation.sidebarHidden = true
     }
 
     function test_home_view_shows_canned_grid() {

@@ -14,8 +14,10 @@ Item {
     readonly property int maxPanelWidth: 800
     readonly property int marginLeft: 20
     readonly property int radius: 15
-    readonly property int paddingX: 10
-    readonly property int paddingY: 5
+    readonly property int shellPaddingX: 10
+    readonly property int shellPaddingY: 5
+    readonly property int contentPaddingX: 10
+    readonly property int footerPaddingY: 10
     readonly property color panelColor: "#1e1e1e"
     readonly property color panelOverlay: Qt.rgba(0, 0, 0, 0.3)
     readonly property color staticText: Qt.rgba(1, 1, 1, 0.87)
@@ -116,12 +118,14 @@ Item {
         Item {
             id: body
 
+            objectName: "sidebarBody"
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.bottom: footerArea.top
-            anchors.leftMargin: root.paddingX
-            anchors.rightMargin: root.paddingX
+            anchors.leftMargin: root.shellPaddingX + root.contentPaddingX
+            anchors.rightMargin: root.shellPaddingX + root.contentPaddingX
+            anchors.topMargin: root.shellPaddingY
 
             SidebarEmpty {
                 anchors.fill: parent
@@ -219,18 +223,21 @@ Item {
         Rectangle {
             id: footerArea
 
+            objectName: "sidebarFooterArea"
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            anchors.leftMargin: root.paddingX
-            anchors.rightMargin: root.paddingX
-            height: footerSlot.height
+            anchors.leftMargin: root.shellPaddingX + root.contentPaddingX
+            anchors.rightMargin: root.shellPaddingX + root.contentPaddingX
+            height: footerSlot.height + root.footerPaddingY * 2
             visible: root.hasContent
             color: "transparent"
 
             Column {
                 id: footerSlot
 
+                objectName: "sidebarFooter"
+                y: root.footerPaddingY
                 width: parent.width
             }
         }
