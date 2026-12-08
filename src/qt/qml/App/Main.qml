@@ -390,6 +390,14 @@ Window {
             verticalLayoutDirection: ListView.BottomToTop
             model: ToastManager.model
 
+            displaced: Transition {
+                NumberAnimation {
+                    properties: "y"
+                    duration: Theme.performanceMode ? 0 : 300
+                    easing.type: Easing.OutCubic
+                }
+            }
+
             delegate: Item {
                 id: entry
 
@@ -412,6 +420,7 @@ Window {
                     duration: entry.duration
                     remaining: entry.remaining
                     paused: entry.paused
+                    backdropSource: appContainer
                 }
             }
         }

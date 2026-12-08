@@ -201,4 +201,57 @@ TestCase {
         verify(placeholder.color.a > 0, "placeholder color should not be transparent")
         input.destroy()
     }
+
+    function test_toast_message_uses_14px_medium() {
+        const toast = suite.make("Toast { message: \"Toast message\" }")
+        waitForItemPolished(toast)
+        const text = suite.findText(toast, "Toast message")
+        verify(text !== null, "message text should exist")
+        compare(text.font.pixelSize, 14)
+        compare(text.font.weight, Font.Medium)
+        compare(text.lineHeight, 1.4)
+        toast.destroy()
+    }
+
+    function test_toast_hover_border_is_electron_value() {
+        const toast = suite.make("Toast { message: \"Hover\" }")
+        waitForItemPolished(toast)
+        toast.x = 10
+        toast.y = 10
+        compare(toast.borderColor, Theme.borderColor)
+        mouseMove(toast, toast.width / 2, toast.height / 2)
+        verify(toast.hovered, "toast should report hover")
+        compare(toast.borderColor, Qt.rgba(1, 1, 1, 0.16))
+        toast.destroy()
+    }
+
+    function test_toast_progress_pauses_on_hover() {
+        const toast = suite.make("Toast { message: \"Progress\"; duration: 1000; remaining: 1000 }")
+        waitForItemPolished(toast)
+        toast.x = 10
+        toast.y = 10
+        wait(150)
+        verify(toast.progress < 1, "progress should drain while idle")
+        mouseMove(toast, toast.width / 2, toast.height / 2)
+        verify(toast.hovered, "toast should be hovered")
+        wait(120)
+        const held = toast.progress
+        wait(150)
+        compare(toast.progress, held)
+        toast.destroy()
+    }
+
+    function test_toast_exit_animation_delays_removal() {
+        ToastManager.clear()
+        const id = ToastManager.show("bye", "success", 3000)
+        const toast = suite.make("Toast { toastId: " + id + "; message: \"bye\" }")
+        waitForItemPolished(toast)
+        ToastManager.remove(id)
+        compare(ToastManager.model.count, 1)
+        verify(ToastManager.model.get(0).closing, "toast should enter its exit animation")
+        wait(100)
+        compare(ToastManager.model.count, 1)
+        tryCompare(ToastManager.model, "count", 0, 500)
+        toast.destroy()
+    }
 }

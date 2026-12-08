@@ -65,9 +65,14 @@ TestCase {
         compare(ToastManager.model.count, 2)
         compare(ToastManager.model.get(0).toastId, second)
         ToastManager.tick(200)
+        compare(ToastManager.model.count, 2)
+        verify(ToastManager.model.get(1).closing)
+        ToastManager.finish(first)
         compare(ToastManager.model.count, 1)
         compare(ToastManager.model.get(0).toastId, second)
         ToastManager.tick(200)
+        verify(ToastManager.model.get(0).closing)
+        ToastManager.finish(second)
         compare(ToastManager.model.count, 0)
         verify(first !== second)
     }
@@ -78,8 +83,11 @@ TestCase {
         ToastManager.setPaused(id, true)
         ToastManager.tick(1000)
         compare(ToastManager.model.count, 1)
+        compare(ToastManager.model.get(0).closing, false)
         ToastManager.setPaused(id, false)
         ToastManager.tick(100)
+        verify(ToastManager.model.get(0).closing)
+        ToastManager.finish(id)
         compare(ToastManager.model.count, 0)
     }
 
