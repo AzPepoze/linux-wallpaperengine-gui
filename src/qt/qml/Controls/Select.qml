@@ -239,6 +239,10 @@ T.ComboBox {
             model: root.delegateModel
             currentIndex: root.highlightedIndex
             boundsBehavior: Flickable.StopAtBounds
+
+            SmoothWheelScroll {
+                flickable: list
+            }
         }
     }
 }

@@ -250,6 +250,10 @@ Column {
             }
         }
 
+        SmoothWheelScroll {
+            flickable: list
+        }
+
         Text {
             anchors.centerIn: parent
             visible: root.items.length === 0

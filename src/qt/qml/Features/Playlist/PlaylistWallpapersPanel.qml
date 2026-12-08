@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Wpe.Controls
 import Wpe.Theme
 import Wpe.Features.Display
 
@@ -159,6 +160,11 @@ Item {
                         }
                     }
                 }
+            }
+
+            SmoothWheelScroll {
+                flickable: strip
+                orientation: Qt.Horizontal
             }
         }
     }

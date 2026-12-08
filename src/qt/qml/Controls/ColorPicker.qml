@@ -141,6 +141,8 @@ Column {
         clip: true
 
         Flickable {
+            id: paletteScroller
+
             anchors.fill: parent
             anchors.margins: root.paletteInset
             contentHeight: paletteFlow.height
@@ -178,6 +180,10 @@ Column {
                     }
                 }
             }
+        }
+
+        SmoothWheelScroll {
+            flickable: paletteScroller
         }
     }
 

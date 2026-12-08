@@ -74,7 +74,11 @@ Item {
         const step = (first ? first.width : root.fallbackStep) + root.cardSpacing;
         const direction = angleDelta < 0 ? 1 : -1;
         const maxX = Math.max(0, strip.contentWidth - strip.width);
-        strip.contentX = Math.min(maxX, Math.max(0, strip.contentX + direction * step));
+        const baseX = stripScrollAnim.running ? stripScrollAnim.to : strip.contentX;
+        const targetX = Math.min(maxX, Math.max(0, baseX + direction * step));
+        stripScrollAnim.from = strip.contentX;
+        stripScrollAnim.to = targetX;
+        stripScrollAnim.restart();
     }
 
     // ============================
@@ -122,6 +126,16 @@ Item {
 
                 WheelHandler {
                     onWheel: (event) => root.scrollBy(event.angleDelta.y)
+                }
+
+                NumberAnimation {
+                    id: stripScrollAnim
+
+                    target: strip
+                    property: "contentX"
+                    duration: 200
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: [0.42, 0, 0.58, 1, 1, 1]
                 }
 
                 Row {

@@ -184,6 +184,10 @@ Item {
                 }
             }
 
+            SmoothWheelScroll {
+                flickable: scroller
+            }
+
             AppScrollBar {
                 flickable: scroller
                 visible: root.hasContent
