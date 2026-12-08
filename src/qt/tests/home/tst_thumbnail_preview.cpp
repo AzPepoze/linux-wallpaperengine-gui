@@ -1,0 +1,336 @@
+#include "home_fixture.h"
+
+#include <QFile>
+#include <QImage>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QQmlComponent>
+#include <QQmlContext>
+#include <QQmlEngine>
+#include <QQuickItem>
+#include <QQuickWindow>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QUrl>
+
+// ============================
+// Config
+// ============================
+
+namespace {
+
+constexpr char kFolderName[] = "1234567890";
+constexpr char kDirName[] = "dir \xc3\xa9";
+constexpr char kFileName[] = "x.gif";
+constexpr char kRedGifBase64[] = "R0lGODdhqgCqAIEAAP8AAAAAAAAAAAAAACwAAAAAqgCqAEAI/wABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltq3bt3Djyp1Lt67du3jz6t3Lt6/fv4ADCx5MuLDhw4gTK17MuLHjx5AjS55MubLly5gza97MubPnz6BDix5NurTp06hTq17NurXr17Bjy55Nu7bt27hz697Nu7fv38CDCx9OvLjx48iTK1/OvLnz59CjS59Ovbr169iza9/Ovbv37+DDixIfT768+fPo06tfz769+/fcAwIAOw==";
+constexpr int kImageWaitMs = 5000;
+
+const QString kCardHostQml = QStringLiteral(R"(
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Window
+import Wpe.Features.Wallpaper
+
+Window {
+    width: 400
+    height: 400
+    visible: true
+    property var card: rep.count > 0 ? rep.itemAt(0) : null
+
+    Repeater {
+        id: rep
+        model: ctxWallpapers
+        delegate: WallpaperCard {}
+    }
+}
+)");
+
+const QString kHomeHostQml = QStringLiteral(R"(
+import QtQuick
+import QtQuick.Window
+import Wpe.Features.Home
+
+Window {
+    width: 1200
+    height: 800
+    visible: true
+    HomeView {
+        i18n: ctxI18n
+        settings: ctxSettings
+        wallpapers: ctxWallpapers
+        library: ctxLibrary
+        screens: ctxScreens
+        playlists: ctxPlaylists
+        themes: ctxThemes
+        markup: ctxMarkup
+        properties: ctxProps
+    }
+}
+)");
+
+} // namespace
+
+// ============================
+// Helpers
+// ============================
+
+namespace {
+
+QString writeTinyGif(const QString &dir) {
+    QFile file(dir + QLatin1Char('/') + QLatin1StringView(kFileName));
+    if (!file.open(QIODevice::WriteOnly)) {
+        return {};
+    }
+    file.write(QByteArray::fromBase64(kRedGifBase64));
+    file.close();
+    return file.fileName();
+}
+
+QJsonObject thumbEntry(const QString &thumbPath, const QString &title) {
+    return QJsonObject{
+        {QStringLiteral("previewPath"), thumbPath},
+        {QStringLiteral("thumbPath"), thumbPath},
+        {QStringLiteral("folderPath"), QStringLiteral("/canned/") + title.toLower()},
+        {QStringLiteral("installDate"), 1700000100},
+        {QStringLiteral("projectData"), QJsonObject{
+            {QStringLiteral("title"), title},
+            {QStringLiteral("type"), QStringLiteral("Scene")},
+            {QStringLiteral("tags"), QJsonArray{}},
+            {QStringLiteral("contentrating"), QStringLiteral("everyone")},
+            {QStringLiteral("approved"), false},
+            {QStringLiteral("workshopid"), QStringLiteral("1234567890")},
+        }},
+    };
+}
+
+void collectCards(QQuickItem *item, QList<QQuickItem *> &cards) {
+    if (item->property("folderId").isValid() && item->property("imageReady").isValid()) {
+        cards.append(item);
+    }
+    for (QQuickItem *child : item->childItems()) {
+        collectCards(child, cards);
+    }
+}
+
+QList<QQuickItem *> cardsIn(QQuickItem *root) {
+    QList<QQuickItem *> cards;
+    collectCards(root, cards);
+    return cards;
+}
+
+QQuickItem *findHomeView(QQuickItem *root) {
+    if (root->property("selectedFolder").isValid() && root->property("selectedWallpaper").isValid()) {
+        return root;
+    }
+    for (QQuickItem *child : root->childItems()) {
+        if (QQuickItem *found = findHomeView(child)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
+QColor centerColor(const QImage &frame, QQuickItem *item) {
+    const QPointF center = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
+    return frame.pixelColor(center.toPoint());
+}
+
+void expectRedAt(const QImage &frame, QQuickItem *item, const char *what) {
+    const QColor pixel = centerColor(frame, item);
+    if (pixel.red() > 200 && pixel.green() < 80 && pixel.blue() < 80) {
+        return;
+    }
+    QFAIL(qPrintable(QStringLiteral("%1 center is not the red thumb: rgb(%2,%3,%4)")
+                         .arg(QLatin1StringView(what))
+                         .arg(pixel.red())
+                         .arg(pixel.green())
+                         .arg(pixel.blue())));
+}
+
+void expectRedTintAt(const QImage &frame, QQuickItem *item, const char *what) {
+    const QColor pixel = centerColor(frame, item);
+    if (pixel.red() > 40 && pixel.green() < pixel.red() / 2) {
+        return;
+    }
+    QFAIL(qPrintable(QStringLiteral("%1 center is not the red thumb: rgb(%2,%3,%4)")
+                         .arg(QLatin1StringView(what))
+                         .arg(pixel.red())
+                         .arg(pixel.green())
+                         .arg(pixel.blue())));
+}
+
+QQuickItem *largestImage(const QList<QQuickItem *> &images) {
+    QQuickItem *largest = nullptr;
+    for (QQuickItem *image : images) {
+        if (!largest || image->width() > largest->width()) {
+            largest = image;
+        }
+    }
+    return largest;
+}
+
+void collectImagesWithSource(QQuickItem *root, const QString &source, QList<QQuickItem *> &images) {
+    if (root->property("source").toUrl().toString(QUrl::FullyEncoded) == source && root->property("status").isValid()) {
+        images.append(root);
+    }
+    for (QQuickItem *child : root->childItems()) {
+        collectImagesWithSource(child, source, images);
+    }
+}
+
+} // namespace
+
+// ============================
+// Entry point
+// ============================
+
+namespace {
+
+[[maybe_unused]] const bool kRhiBackendSelected = [] {
+    qputenv("QT_QUICK_BACKEND", "rhi");
+    qputenv("QSG_RHI_BACKEND", "opengl");
+    return true;
+}();
+
+} // namespace
+
+// ============================
+// Main logic
+// ============================
+
+class ThumbnailPreviewTest : public QObject {
+    Q_OBJECT
+
+  private slots:
+    void cardLoadsRealThumbFile();
+    void homeGridCardsLoadRealThumbFiles();
+};
+
+void ThumbnailPreviewTest::cardLoadsRealThumbFile() {
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    const QString dir = root.filePath(QString::fromUtf8(kDirName));
+    QVERIFY(QDir().mkpath(dir));
+    const QString gifPath = writeTinyGif(dir);
+    QVERIFY(!gifPath.isEmpty());
+
+    FakeBackend backend;
+    QVERIFY(backend.start());
+    WallpaperModel model(&backend.client(), 340);
+    model.reload();
+    backend.reply(backend.nextRequest(),
+                  QJsonObject{{QStringLiteral("wallpapers"),
+                               QJsonObject{{QString::fromLatin1(kFolderName),
+                                            thumbEntry(QStringLiteral("wallpaper://") + gifPath,
+                                                       QStringLiteral("Thumb"))}}},
+                              {QStringLiteral("workshopPathValid"), true},
+                              {QStringLiteral("wallpaperEnginePathValid"), true}});
+    QVERIFY(QTest::qWaitFor([&model] { return model.count() == 1; }, fake_backend::kWaitMs));
+
+    QQmlEngine engine;
+    engine.rootContext()->setContextProperty(QStringLiteral("ctxWallpapers"), &model);
+    QQmlComponent component(&engine);
+    component.setData(kCardHostQml.toUtf8(), QUrl());
+    QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+    QObject *host = component.create();
+    QVERIFY(host);
+
+    QQuickItem *card = nullptr;
+    QVERIFY(QTest::qWaitFor([host, &card] {
+        card = qobject_cast<QQuickItem *>(host->property("card").value<QObject *>());
+        return card != nullptr;
+    }, fake_backend::kWaitMs));
+
+    const QString expectedUrl = QUrl::fromLocalFile(gifPath).toString(QUrl::FullyEncoded);
+    QCOMPARE(card->property("preview").toString(), expectedUrl);
+    QVERIFY2(QTest::qWaitFor([card] { return card->property("imageReady").toBool(); }, kImageWaitMs),
+             qPrintable(QStringLiteral("image not ready, failed=%1").arg(card->property("imageFailed").toBool())));
+    QVERIFY(!card->property("imageFailed").toBool());
+    QVERIFY2(QTest::qWaitFor([card] { return card->property("revealed").toBool(); }, kImageWaitMs),
+             "card never revealed");
+    delete host;
+}
+
+void ThumbnailPreviewTest::homeGridCardsLoadRealThumbFiles() {
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    const QString dir = root.filePath(QString::fromUtf8(kDirName));
+    QVERIFY(QDir().mkpath(dir));
+    const QString gifPath = writeTinyGif(dir);
+    QVERIFY(!gifPath.isEmpty());
+
+    const QString thumbUrl = QStringLiteral("wallpaper://") + gifPath;
+    const QJsonObject wallpapers{
+        {QStringLiteral("1234567890"), thumbEntry(thumbUrl, QStringLiteral("Thumb"))},
+        {QStringLiteral("1234567891"), thumbEntry(thumbUrl, QStringLiteral("Thumb Two"))},
+    };
+
+    home_fixture::HomeFixture fixture;
+    QVERIFY(fixture.load(wallpapers));
+
+    QQmlEngine engine;
+    QQmlContext *context = engine.rootContext();
+    context->setContextProperty(QStringLiteral("ctxI18n"), fixture.i18n());
+    context->setContextProperty(QStringLiteral("ctxSettings"), fixture.settings());
+    context->setContextProperty(QStringLiteral("ctxWallpapers"), fixture.wallpapers());
+    context->setContextProperty(QStringLiteral("ctxLibrary"), fixture.library());
+    context->setContextProperty(QStringLiteral("ctxScreens"), fixture.screens());
+    context->setContextProperty(QStringLiteral("ctxPlaylists"), fixture.playlists());
+    context->setContextProperty(QStringLiteral("ctxThemes"), fixture.themes());
+    context->setContextProperty(QStringLiteral("ctxMarkup"), fixture.markup());
+    context->setContextProperty(QStringLiteral("ctxProps"), fixture.properties());
+
+    QQmlComponent component(&engine);
+    component.setData(kHomeHostQml.toUtf8(), QUrl());
+    QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+    QObject *host = component.create();
+    QVERIFY(host);
+    auto *window = qobject_cast<QQuickWindow *>(host);
+    QVERIFY(window);
+    QQuickItem *content = window->contentItem();
+    QVERIFY(QTest::qWaitFor([content] { return !cardsIn(content).isEmpty(); }, kImageWaitMs));
+    const QList<QQuickItem *> cards = cardsIn(content);
+    QCOMPARE(cards.size(), 2);
+    const QString expectedUrl = QUrl::fromLocalFile(gifPath).toString(QUrl::FullyEncoded);
+    for (QQuickItem *card : cards) {
+        QCOMPARE(card->property("preview").toString(), expectedUrl);
+        QVERIFY2(QTest::qWaitFor([card] { return card->property("imageReady").toBool(); }, kImageWaitMs),
+                 qPrintable(QStringLiteral("grid card %1 image not ready, failed=%2")
+                                .arg(card->property("folderId").toString(),
+                                     card->property("imageFailed").toString())));
+    }
+
+    QQuickItem *homeView = findHomeView(content);
+    QVERIFY(homeView);
+    homeView->setProperty("selectedFolder", QStringLiteral("1234567890"));
+    QVERIFY(QTest::qWaitFor([homeView] { return homeView->property("selectedWallpaper").isValid() &&
+                                              !homeView->property("selectedWallpaper").isNull(); }, kImageWaitMs));
+    QCOMPARE(fixture.properties()->property("wallpaperId").toString(), QStringLiteral("1234567890"));
+
+    QList<QQuickItem *> images;
+    collectImagesWithSource(content, expectedUrl, images);
+    QVERIFY2(images.size() > cards.size(), qPrintable(QStringLiteral("only %1 images with the thumb source").arg(images.size())));
+    for (QQuickItem *image : images) {
+        QVERIFY2(QTest::qWaitFor([image] { return image->property("status").toInt() == 1; }, kImageWaitMs),
+                 qPrintable(QStringLiteral("image status=%1 in sidebar or grid").arg(image->property("status").toInt())));
+    }
+    for (QQuickItem *card : cards) {
+        QVERIFY2(QTest::qWaitFor([card] { return card->property("revealed").toBool(); }, kImageWaitMs),
+                 "grid card never revealed");
+    }
+    for (QQuickItem *image : images) {
+        QVERIFY2(QTest::qWaitFor([image] { return image->opacity() >= 0.99; }, kImageWaitMs),
+                 qPrintable(QStringLiteral("image opacity stuck at %1").arg(image->opacity())));
+    }
+    const QImage frame = window->grabWindow();
+    for (QQuickItem *card : cards) {
+        expectRedAt(frame, card, "grid card");
+    }
+    QQuickItem *sidebarImage = largestImage(images);
+    expectRedTintAt(frame, sidebarImage, "sidebar preview");
+    delete host;
+}
+
+QTEST_MAIN(ThumbnailPreviewTest)
+#include "tst_thumbnail_preview.moc"

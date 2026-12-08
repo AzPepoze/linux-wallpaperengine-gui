@@ -75,7 +75,7 @@ inline QJsonObject cannedWallpapers() {
 // Owns the fake backend and the C++ models the Home QML binds to.
 class HomeFixture {
   public:
-    bool load() {
+    bool load(const QJsonObject &wallpapers = cannedWallpapers()) {
         if (!m_backend.start()) {
             return false;
         }
@@ -90,10 +90,11 @@ class HomeFixture {
 
         m_wallpapers->reload();
         m_backend.reply(m_backend.nextRequest(),
-                        QJsonObject{{QStringLiteral("wallpapers"), cannedWallpapers()},
+                        QJsonObject{{QStringLiteral("wallpapers"), wallpapers},
                                     {QStringLiteral("workshopPathValid"), true},
                                     {QStringLiteral("wallpaperEnginePathValid"), true}});
-        return QTest::qWaitFor([this] { return m_wallpapers->count() == kWallpaperCount; }, fake_backend::kWaitMs);
+        const int expected = wallpapers.size();
+        return QTest::qWaitFor([this, expected] { return m_wallpapers->count() == expected; }, fake_backend::kWaitMs);
     }
 
     bool failPlaylistsReload() {

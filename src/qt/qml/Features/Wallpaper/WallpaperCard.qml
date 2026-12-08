@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Effects
+import Qt5Compat.GraphicalEffects
 import QtQuick.Shapes
 import Wpe.Controls
 import Wpe.Theme
@@ -190,11 +191,8 @@ Item {
             anchors.margins: root.borderWidth
             visible: root.preview.length > 0
             layer.enabled: true
-            layer.effect: MultiEffect {
-                maskEnabled: true
+            layer.effect: OpacityMask {
                 maskSource: mask
-                maskThresholdMin: 0.5
-                maskSpreadAtMin: 1.0
             }
 
             Image {
