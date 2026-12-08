@@ -108,6 +108,7 @@ Item {
 
     SmoothWheelScroll {
         flickable: grid
+        wheelScale: 2
     }
 
     AppScrollBar {

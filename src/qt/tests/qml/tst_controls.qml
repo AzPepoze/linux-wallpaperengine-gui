@@ -91,6 +91,20 @@ TestCase {
         return null
     }
 
+    function findWheelScroll(item) {
+        if (item.wheelScale !== undefined && item.flickable !== undefined)
+            return item
+        const objects = item.data ? item.data : item.children
+        if (!objects)
+            return null
+        for (const child of objects) {
+            const found = suite.findWheelScroll(child)
+            if (found)
+                return found
+        }
+        return null
+    }
+
     function test_button_sizes_to_content() {
         const button = suite.make("Button { Text { text: \"Playlist\"; font.pixelSize: 14 } }")
         waitForItemPolished(button)
@@ -253,5 +267,43 @@ TestCase {
         compare(ToastManager.model.count, 1)
         tryCompare(ToastManager.model, "count", 0, 500)
         toast.destroy()
+    }
+
+    function test_smooth_wheel_scroll_default_wheel_scale_is_one() {
+        const handler = suite.make("SmoothWheelScroll {}")
+        compare(handler.wheelScale, 1)
+        handler.destroy()
+    }
+
+    function test_virtual_containers_wheel_scale_is_two() {
+        const grid = suite.make("VirtualGrid { width: 500; height: 300 }")
+        const gridHandler = suite.findWheelScroll(grid)
+        verify(gridHandler !== null, "VirtualGrid should contain a SmoothWheelScroll")
+        compare(gridHandler.wheelScale, 2)
+        grid.destroy()
+
+        const list = suite.make("VirtualList { width: 320; height: 300 }")
+        const listHandler = suite.findWheelScroll(list)
+        verify(listHandler !== null, "VirtualList should contain a SmoothWheelScroll")
+        compare(listHandler.wheelScale, 2)
+        list.destroy()
+    }
+
+    function test_virtual_grid_wheel_notch_scrolls_240px() {
+        const grid = suite.make("VirtualGrid { x: 10; y: 10; width: 500; height: 300; itemWidth: 100; itemHeight: 80; gap: 10; padding: 10; model: 200; delegate: Rectangle { width: 100; height: 80 } }")
+        waitForRendering(grid)
+        const view = grid.grid
+        const start = view.contentY
+        // Wheel over VirtualGrid's left padding (outside GridView, which starts
+        // at x=30 for this size) so the event reaches its SmoothWheelScroll
+        // rather than GridView's own wheel scrolling.
+        mouseMove(grid, 15, 15)
+        mouseWheel(grid, 15, 15, 0, -120)
+        const handler = suite.findWheelScroll(grid)
+        for (let i = 0; i < 40 && Math.abs(view.contentY - (start + 240)) > 40; i++)
+            wait(50)
+        const moved = view.contentY - start
+        verify(moved >= 200 && moved <= 280, "one notch should scroll ~240px, moved " + moved + " contentY " + view.contentY + " start " + start + " target " + (handler ? handler._target : "none"))
+        grid.destroy()
     }
 }

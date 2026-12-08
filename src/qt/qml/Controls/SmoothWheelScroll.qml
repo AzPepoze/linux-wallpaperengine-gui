@@ -1,9 +1,10 @@
 import QtQuick
 import Wpe.Theme
 
-// Chromium-style wheel scrolling: 120px per notch, ease-in-out cubic-bezier
-// (0.42, 0, 0.58, 1) with initial-slope preservation on retarget, duration by
-// inverse delta (120px -> 200ms, 480px -> 100ms), velocity-bounded retargets.
+// Chromium-style wheel scrolling: 120px per notch times wheelScale, ease-in-out
+// cubic-bezier (0.42, 0, 0.58, 1) with initial-slope preservation on retarget,
+// duration by inverse delta (120px -> 200ms, 480px -> 100ms), velocity-bounded
+// retargets.
 // Touchpad pixel deltas stay direct, as in Chromium precise scrolling.
 // Horizontal mode applies the same vertical-wheel deltas to contentX.
 WheelHandler {
@@ -11,6 +12,7 @@ WheelHandler {
 
     property Flickable flickable: null
     property int orientation: Qt.Vertical
+    property real wheelScale: 1
 
     readonly property bool _horizontal: handler.orientation === Qt.Horizontal
 
@@ -102,7 +104,7 @@ WheelHandler {
             handler.setPos(handler._target)
             return
         }
-        let duration = Math.min(12, Math.max(6, 14 - Math.abs(dist) / 60)) / 60 * 1000
+        let duration = Math.min(12, Math.max(6, 14 - Math.abs(dist) / 60)) * 1000 / 60
         if (wasRunning && Math.abs(velocity) > 1e-6) {
             const bound = Math.abs(dist) / Math.abs(velocity) * 2.5
             if (bound > 0)
@@ -127,11 +129,11 @@ WheelHandler {
             handler._target = handler.pos()
         } else if (Theme.performanceMode) {
             glide.stop()
-            handler.setPos(handler.clampPos(handler.pos() - event.angleDelta.y))
+            handler.setPos(handler.clampPos(handler.pos() - event.angleDelta.y * handler.wheelScale))
             handler._target = handler.pos()
         } else {
             const base = glide.running ? handler._target : handler.pos()
-            handler.retarget(base - event.angleDelta.y)
+            handler.retarget(base - event.angleDelta.y * handler.wheelScale)
         }
         event.accepted = true
     }
