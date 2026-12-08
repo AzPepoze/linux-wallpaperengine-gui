@@ -1,0 +1,165 @@
+#include "backend_client.h"
+
+#include <QDebug>
+#include <QDir>
+#include <QJsonDocument>
+#include <QJsonParseError>
+#include <QLatin1StringView>
+#include <QTimer>
+#include <QUrl>
+
+#include <utility>
+
+// ============================
+// Config
+// ============================
+
+namespace {
+
+constexpr int kMaxConnectAttempts = 10;
+constexpr int kConnectRetryMs = 500;
+constexpr char kSocketFileName[] = "linux-wallpaperengine-gui.sock";
+constexpr QLatin1StringView kWallpaperPrefix{"wallpaper://"};
+
+}
+
+// ============================
+// Main logic
+// ============================
+
+BackendClient::BackendClient(const QString &socketPath, QObject *parent)
+    : QObject(parent)
+    , m_socketPath(socketPath)
+{
+    connect(&m_socket, &QLocalSocket::connected, this, &BackendClient::handleConnected);
+    connect(&m_socket, &QLocalSocket::disconnected, this, &BackendClient::handleDisconnected);
+    connect(&m_socket, &QLocalSocket::readyRead, this, &BackendClient::handleReadyRead);
+    connect(&m_socket, &QLocalSocket::errorOccurred, this, &BackendClient::handleSocketError);
+    attemptConnect();
+}
+
+BackendClient::~BackendClient()
+{
+    m_socket.disconnect(this);
+    m_socket.abort();
+}
+
+QString BackendClient::defaultSocketPath()
+{
+    return QDir::tempPath() + QLatin1Char('/') + QLatin1StringView(kSocketFileName);
+}
+
+QString BackendClient::previewUrl(const QString &previewPath)
+{
+    if (!previewPath.startsWith(kWallpaperPrefix)) {
+        return previewPath;
+    }
+    return QUrl::fromLocalFile(previewPath.mid(kWallpaperPrefix.size())).toString(QUrl::FullyEncoded);
+}
+
+bool BackendClient::isConnected() const
+{
+    return m_connected;
+}
+
+void BackendClient::call(const QString &method, const QJsonObject &params, Callback callback)
+{
+    if (!m_connected) {
+        callback(QJsonValue(), QStringLiteral("Socket client not connected"));
+        return;
+    }
+
+    const qint64 id = m_nextId++;
+    m_pending.insert(id, std::move(callback));
+
+    const QJsonObject request{
+        {QStringLiteral("id"), id},
+        {QStringLiteral("method"), method},
+        {QStringLiteral("params"), params},
+    };
+    m_socket.write(QJsonDocument(request).toJson(QJsonDocument::Compact) + '\n');
+}
+
+void BackendClient::attemptConnect()
+{
+    ++m_attempts;
+    m_socket.connectToServer(m_socketPath);
+}
+
+void BackendClient::handleConnected()
+{
+    m_connected = true;
+    emit connectedChanged();
+}
+
+void BackendClient::handleDisconnected()
+{
+    if (!m_connected) {
+        return;
+    }
+    m_connected = false;
+    m_buffer.clear();
+    failPending(QStringLiteral("Socket disconnected"));
+    emit connectedChanged();
+}
+
+void BackendClient::handleSocketError()
+{
+    if (m_connected) {
+        return;
+    }
+    if (m_attempts >= kMaxConnectAttempts) {
+        qWarning() << "Backend socket connection failed:" << m_socket.errorString();
+        return;
+    }
+    QTimer::singleShot(kConnectRetryMs, this, [this] { attemptConnect(); });
+}
+
+void BackendClient::handleReadyRead()
+{
+    m_buffer.append(m_socket.readAll());
+
+    qsizetype newline = m_buffer.indexOf('\n');
+    while (newline != -1) {
+        const QByteArray line = m_buffer.left(newline);
+        m_buffer.remove(0, newline + 1);
+        if (!line.trimmed().isEmpty()) {
+            processLine(line);
+        }
+        newline = m_buffer.indexOf('\n');
+    }
+}
+
+void BackendClient::processLine(const QByteArray &line)
+{
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(line, &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+        qWarning() << "Invalid line from backend:" << parseError.errorString();
+        return;
+    }
+
+    const QJsonObject message = document.object();
+    if (!message.contains(QStringLiteral("id"))) {
+        const QString method = message.value(QStringLiteral("method")).toString();
+        if (!method.isEmpty()) {
+            emit event(method, message.value(QStringLiteral("params")));
+        }
+        return;
+    }
+
+    const qint64 id = static_cast<qint64>(message.value(QStringLiteral("id")).toDouble());
+    if (!m_pending.contains(id)) {
+        return;
+    }
+    Callback callback = m_pending.take(id);
+    callback(message.value(QStringLiteral("result")), message.value(QStringLiteral("error")).toString());
+}
+
+void BackendClient::failPending(const QString &error)
+{
+    const auto pending = std::exchange(m_pending, {});
+    for (const Callback &callback : pending) {
+        callback(QJsonValue(), error);
+    }
+}
