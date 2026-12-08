@@ -29,9 +29,9 @@ Item {
     readonly property int optionPaddingY: 6
     readonly property int optionRadius: 4
     readonly property int optionCheckSize: 14
-    readonly color selectIdleFill: Qt.rgba(1, 1, 1, 0.03)
-    readonly color selectHoverFill: Qt.rgba(1, 1, 1, 0.05)
-    readonly color selectIdleBorder: Qt.rgba(1, 1, 1, 0.06)
+    readonly property color selectIdleFill: Qt.rgba(1, 1, 1, 0.03)
+    readonly property color selectHoverFill: Qt.rgba(1, 1, 1, 0.05)
+    readonly property color selectIdleBorder: Qt.rgba(1, 1, 1, 0.06)
     readonly property int rowGap: 6
     readonly property int fieldRadius: 10
     readonly property int fieldBorderWidth: 1

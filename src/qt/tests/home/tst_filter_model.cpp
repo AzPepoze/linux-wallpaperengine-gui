@@ -191,12 +191,10 @@ void TstFilterModel::loadMergesWorkshopFiltersOverWorkshopDefaults() {
     fixture.workshopFilters->load();
     const QJsonObject request = fixture.backend.nextRequest();
     QCOMPARE(request.value(QStringLiteral("method")).toString(), QStringLiteral("get-workshop-filters"));
-    fixture.backend.reply(request, QJsonObject{{QStringLiteral("success"), true},
-                                                {QStringLiteral("filters"),
-                                                 QJsonObject{{QStringLiteral("ratingtags"),
-                                                              QJsonObject{{QStringLiteral("Mature"), true}},
-                                                          {QStringLiteral("typetags"),
-                                                           QJsonObject{{QStringLiteral("Application"), true}}}}}});
+    const QJsonObject ratingTags{{QStringLiteral("Mature"), true}};
+    const QJsonObject typeTags{{QStringLiteral("Application"), true}};
+    const QJsonObject savedFilters{{QStringLiteral("ratingtags"), ratingTags}, {QStringLiteral("typetags"), typeTags}};
+    fixture.backend.reply(request, QJsonObject{{QStringLiteral("success"), true}, {QStringLiteral("filters"), savedFilters}});
     QVERIFY(QTest::qWaitFor([&] {
         return fixture.workshopFilters->filters()
             .value(QStringLiteral("ratingtags"))

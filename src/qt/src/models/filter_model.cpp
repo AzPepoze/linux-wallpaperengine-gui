@@ -55,13 +55,13 @@ QVariantMap tagMap(const QStringList &names, bool state) {
 }
 
 QString getMethodFor(FilterModel::Scope scope) {
-    return scope == FilterModel::Scope::Workshop ? QStringLiteral(kGetWorkshopFilters)
-                                                  : QStringLiteral(kGetFilters);
+    return scope == FilterModel::Scope::Workshop ? QString::fromLatin1(kGetWorkshopFilters)
+                                                  : QString::fromLatin1(kGetFilters);
 }
 
 QString saveMethodFor(FilterModel::Scope scope) {
-    return scope == FilterModel::Scope::Workshop ? QStringLiteral(kSaveWorkshopFilters)
-                                                  : QStringLiteral(kSaveFilters);
+    return scope == FilterModel::Scope::Workshop ? QString::fromLatin1(kSaveWorkshopFilters)
+                                                  : QString::fromLatin1(kSaveFilters);
 }
 
 QVariantMap defaultFilters(FilterModel::Scope scope) {
