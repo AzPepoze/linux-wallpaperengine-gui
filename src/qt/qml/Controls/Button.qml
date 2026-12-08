@@ -50,6 +50,8 @@ T.Button {
     font.family: Theme.fontFamily
     font.pixelSize: root.labelSize
     font.weight: Font.DemiBold
+    implicitWidth: Math.max(implicitBackgroundWidth, implicitContentWidth + leftPadding + rightPadding)
+    implicitHeight: Math.max(implicitBackgroundHeight, implicitContentHeight + topPadding + bottomPadding)
     opacity: root.enabled ? 1 : root.disabledOpacity
     scale: root.pressed && root.enabled ? root.pressedScale : 1
 
@@ -65,6 +67,8 @@ T.Button {
         id: row
 
         spacing: root.contentGap
+        width: row.implicitWidth
+        height: row.implicitHeight
     }
 
     background: Rectangle {
