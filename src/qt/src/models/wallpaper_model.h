@@ -9,8 +9,7 @@
 
 class BackendClient;
 
-struct WallpaperItem
-{
+struct WallpaperItem {
     QString id;
     QString title;
     QString previewPath;
@@ -18,12 +17,11 @@ struct WallpaperItem
     bool selected = false;
 };
 
-class WallpaperModel : public QAbstractListModel
-{
+class WallpaperModel : public QAbstractListModel {
     Q_OBJECT
     Q_PROPERTY(int count READ count NOTIFY countChanged)
 
-public:
+  public:
     enum Role {
         IdRole = Qt::UserRole + 1,
         TitleRole,
@@ -42,10 +40,10 @@ public:
     Q_INVOKABLE void reload();
     Q_INVOKABLE void apply(const QString &id);
 
-signals:
+  signals:
     void countChanged();
 
-private:
+  private:
     void setItems(QList<WallpaperItem> items);
     void applyToScreens(const QString &id, const QStringList &screens);
     void saveScreenWallpapers(const QString &id, const QStringList &screens, const QJsonObject &config);

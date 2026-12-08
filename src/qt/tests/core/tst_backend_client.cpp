@@ -16,24 +16,22 @@ namespace {
 constexpr int kWaitMs = 3000;
 constexpr int kSplitGapMs = 50;
 
-}
+} // namespace
 
 // ============================
 // Tests
 // ============================
 
-class TstBackendClient : public QObject
-{
+class TstBackendClient : public QObject {
     Q_OBJECT
 
-private slots:
+  private slots:
     void pingRoundTripWithSplitReply();
     void emitsEventForLineWithoutId();
     void previewUrlConvertsWallpaperScheme();
 };
 
-void TstBackendClient::pingRoundTripWithSplitReply()
-{
+void TstBackendClient::pingRoundTripWithSplitReply() {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     QLocalServer server;
@@ -76,8 +74,7 @@ void TstBackendClient::pingRoundTripWithSplitReply()
     QVERIFY(ok);
 }
 
-void TstBackendClient::emitsEventForLineWithoutId()
-{
+void TstBackendClient::emitsEventForLineWithoutId() {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     QLocalServer server;
@@ -103,8 +100,7 @@ void TstBackendClient::emitsEventForLineWithoutId()
     QCOMPARE(method, QStringLiteral("log"));
 }
 
-void TstBackendClient::previewUrlConvertsWallpaperScheme()
-{
+void TstBackendClient::previewUrlConvertsWallpaperScheme() {
     QCOMPARE(BackendClient::previewUrl(QStringLiteral("wallpaper:///tmp/a b.png")),
              QStringLiteral("file:///tmp/a%20b.png"));
     QCOMPARE(BackendClient::previewUrl(QString()), QString());

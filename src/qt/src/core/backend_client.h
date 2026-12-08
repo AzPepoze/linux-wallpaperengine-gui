@@ -10,12 +10,11 @@
 
 #include <functional>
 
-class BackendClient : public QObject
-{
+class BackendClient : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool connected READ isConnected NOTIFY connectedChanged)
 
-public:
+  public:
     using Callback = std::function<void(QJsonValue result, QString error)>;
 
     explicit BackendClient(const QString &socketPath = defaultSocketPath(), QObject *parent = nullptr);
@@ -27,11 +26,11 @@ public:
     bool isConnected() const;
     void call(const QString &method, const QJsonObject &params, Callback callback);
 
-signals:
+  signals:
     void connectedChanged();
     void event(QString method, QJsonValue params);
 
-private:
+  private:
     void attemptConnect();
     void handleConnected();
     void handleDisconnected();

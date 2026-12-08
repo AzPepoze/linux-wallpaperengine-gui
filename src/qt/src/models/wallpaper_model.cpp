@@ -1,8 +1,8 @@
 #include "wallpaper_model.h"
+#include "log_categories.h"
 
 #include "backend_client.h"
 
-#include <QDebug>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QJsonValue>
@@ -24,7 +24,7 @@ constexpr char kWriteConfig[] = "write-config";
 constexpr char kApplyWallpapers[] = "apply-wallpapers";
 constexpr char kThumbnailReady[] = "thumbnail-ready";
 
-}
+} // namespace
 
 // ============================
 // Helpers
@@ -32,17 +32,15 @@ constexpr char kThumbnailReady[] = "thumbnail-ready";
 
 namespace {
 
-bool succeeded(const char *method, const QString &error)
-{
+bool succeeded(const char *method, const QString &error) {
     if (error.isEmpty()) {
         return true;
     }
-    qWarning() << method << "failed:" << error;
+    qCWarning(lcWallpaper) << method << "failed:" << error;
     return false;
 }
 
-QStringList screenNames(const QJsonValue &result)
-{
+QStringList screenNames(const QJsonValue &result) {
     QStringList names;
     const QJsonArray screens = result.toObject().value(QStringLiteral("screens")).toArray();
     for (const QJsonValue &screen : screens) {
@@ -51,8 +49,7 @@ QStringList screenNames(const QJsonValue &result)
     return names;
 }
 
-QJsonArray withScreenWallpapers(QJsonArray screens, const QStringList &names, const QString &wallpaper)
-{
+QJsonArray withScreenWallpapers(QJsonArray screens, const QStringList &names, const QString &wallpaper) {
     for (const QString &name : names) {
         bool found = false;
         for (int i = 0; i < screens.size() && !found; ++i) {
@@ -74,13 +71,12 @@ QJsonArray withScreenWallpapers(QJsonArray screens, const QStringList &names, co
     return screens;
 }
 
-QList<WallpaperItem> parseWallpapers(const QJsonObject &wallpapers, const QString &selectedId)
-{
+QList<WallpaperItem> parseWallpapers(const QJsonObject &wallpapers, const QString &selectedId) {
     QList<WallpaperItem> items;
     for (auto it = wallpapers.constBegin(); it != wallpapers.constEnd(); ++it) {
         const QJsonObject entry = it.value().toObject();
-        const QString projectTitle = entry.value(QStringLiteral("projectData")).toObject()
-                                         .value(QStringLiteral("title")).toString();
+        const QString projectTitle =
+            entry.value(QStringLiteral("projectData")).toObject().value(QStringLiteral("title")).toString();
 
         WallpaperItem item;
         item.id = it.key();
@@ -97,30 +93,25 @@ QList<WallpaperItem> parseWallpapers(const QJsonObject &wallpapers, const QStrin
     return items;
 }
 
-}
+} // namespace
 
 // ============================
 // Main logic
 // ============================
 
 WallpaperModel::WallpaperModel(BackendClient *client, int thumbSize, QObject *parent)
-    : QAbstractListModel(parent)
-    , m_client(client)
-    , m_thumbSize(thumbSize)
-{
+    : QAbstractListModel(parent), m_client(client), m_thumbSize(thumbSize) {
     connect(m_client, &BackendClient::event, this, &WallpaperModel::handleEvent);
 }
 
-int WallpaperModel::rowCount(const QModelIndex &parent) const
-{
+int WallpaperModel::rowCount(const QModelIndex &parent) const {
     if (parent.isValid()) {
         return 0;
     }
     return m_items.size();
 }
 
-QVariant WallpaperModel::data(const QModelIndex &index, int role) const
-{
+QVariant WallpaperModel::data(const QModelIndex &index, int role) const {
     if (!index.isValid() || index.row() >= m_items.size()) {
         return {};
     }
@@ -139,8 +130,7 @@ QVariant WallpaperModel::data(const QModelIndex &index, int role) const
     return {};
 }
 
-QHash<int, QByteArray> WallpaperModel::roleNames() const
-{
+QHash<int, QByteArray> WallpaperModel::roleNames() const {
     return {
         {IdRole, "id"},
         {TitleRole, "title"},
@@ -149,27 +139,27 @@ QHash<int, QByteArray> WallpaperModel::roleNames() const
     };
 }
 
-int WallpaperModel::count() const
-{
+int WallpaperModel::count() const {
     return m_items.size();
 }
 
-void WallpaperModel::reload()
-{
+void WallpaperModel::reload() {
     QPointer<WallpaperModel> self(this);
     const QJsonObject params{{QStringLiteral("thumbSize"), m_thumbSize}};
     m_client->call(kLoadWallpapers, params, [self](QJsonValue result, QString error) {
         if (self && succeeded(kLoadWallpapers, error)) {
             const QJsonObject response = result.toObject();
-            const QString selectedId = response.value(QStringLiteral("selectedWallpaper")).toObject()
-                                           .value(QStringLiteral("folderName")).toString();
-            self->setItems(parseWallpapers(response.value(QStringLiteral("wallpapers")).toObject(), selectedId));
+            const QString selectedId = response.value(QStringLiteral("selectedWallpaper"))
+                                           .toObject()
+                                           .value(QStringLiteral("folderName"))
+                                           .toString();
+            self->setItems(
+                parseWallpapers(response.value(QStringLiteral("wallpapers")).toObject(), selectedId));
         }
     });
 }
 
-void WallpaperModel::apply(const QString &id)
-{
+void WallpaperModel::apply(const QString &id) {
     QPointer<WallpaperModel> self(this);
     m_client->call(kGetScreens, {}, [self, id](QJsonValue result, QString error) {
         if (self && succeeded(kGetScreens, error)) {
@@ -178,18 +168,16 @@ void WallpaperModel::apply(const QString &id)
     });
 }
 
-void WallpaperModel::setItems(QList<WallpaperItem> items)
-{
+void WallpaperModel::setItems(QList<WallpaperItem> items) {
     beginResetModel();
     m_items = std::move(items);
     endResetModel();
     emit countChanged();
 }
 
-void WallpaperModel::applyToScreens(const QString &id, const QStringList &screens)
-{
+void WallpaperModel::applyToScreens(const QString &id, const QStringList &screens) {
     if (screens.isEmpty()) {
-        qWarning() << "Cannot apply wallpaper: no screens found";
+        qCWarning(lcWallpaper) << "Cannot apply wallpaper: no screens found";
         return;
     }
     QPointer<WallpaperModel> self(this);
@@ -200,8 +188,8 @@ void WallpaperModel::applyToScreens(const QString &id, const QStringList &screen
     });
 }
 
-void WallpaperModel::saveScreenWallpapers(const QString &id, const QStringList &screens, const QJsonObject &config)
-{
+void WallpaperModel::saveScreenWallpapers(const QString &id, const QStringList &screens,
+                                          const QJsonObject &config) {
     QJsonObject updated = config;
     updated.insert(QStringLiteral("screens"),
                    withScreenWallpapers(config.value(QStringLiteral("screens")).toArray(), screens, id));
@@ -214,8 +202,7 @@ void WallpaperModel::saveScreenWallpapers(const QString &id, const QStringList &
     });
 }
 
-void WallpaperModel::runApplyWallpapers(const QString &id)
-{
+void WallpaperModel::runApplyWallpapers(const QString &id) {
     QPointer<WallpaperModel> self(this);
     m_client->call(kApplyWallpapers, {}, [self, id](QJsonValue, QString error) {
         if (self && succeeded(kApplyWallpapers, error)) {
@@ -224,8 +211,7 @@ void WallpaperModel::runApplyWallpapers(const QString &id)
     });
 }
 
-void WallpaperModel::handleEvent(const QString &method, const QJsonValue &params)
-{
+void WallpaperModel::handleEvent(const QString &method, const QJsonValue &params) {
     if (method != QLatin1String(kThumbnailReady)) {
         return;
     }
@@ -234,8 +220,7 @@ void WallpaperModel::handleEvent(const QString &method, const QJsonValue &params
                    payload.value(QStringLiteral("thumbPath")).toString());
 }
 
-void WallpaperModel::applyThumbnail(const QString &id, const QString &thumbPath)
-{
+void WallpaperModel::applyThumbnail(const QString &id, const QString &thumbPath) {
     for (int row = 0; row < m_items.size(); ++row) {
         WallpaperItem &item = m_items[row];
         if (item.id != id) {
@@ -248,8 +233,7 @@ void WallpaperModel::applyThumbnail(const QString &id, const QString &thumbPath)
     }
 }
 
-void WallpaperModel::markSelected(const QString &id)
-{
+void WallpaperModel::markSelected(const QString &id) {
     for (int row = 0; row < m_items.size(); ++row) {
         WallpaperItem &item = m_items[row];
         const bool selected = item.id == id;

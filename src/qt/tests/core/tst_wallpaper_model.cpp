@@ -19,7 +19,7 @@ namespace {
 constexpr int kWaitMs = 3000;
 constexpr int kThumbSize = 340;
 
-}
+} // namespace
 
 // ============================
 // Helpers
@@ -27,28 +27,25 @@ constexpr int kThumbSize = 340;
 
 namespace {
 
-void writeLine(QLocalSocket *peer, const QJsonObject &message)
-{
+void writeLine(QLocalSocket *peer, const QJsonObject &message) {
     peer->write(QJsonDocument(message).toJson(QJsonDocument::Compact) + '\n');
 }
 
-}
+} // namespace
 
 // ============================
 // Tests
 // ============================
 
-class TstWallpaperModel : public QObject
-{
+class TstWallpaperModel : public QObject {
     Q_OBJECT
 
-private slots:
+  private slots:
     void reloadSendsThumbSizeAndUsesThumbnailForPreview();
     void thumbnailReadyUpdatesOnlyMatchingRow();
 };
 
-void TstWallpaperModel::reloadSendsThumbSizeAndUsesThumbnailForPreview()
-{
+void TstWallpaperModel::reloadSendsThumbSizeAndUsesThumbnailForPreview() {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     QLocalServer server;
@@ -69,20 +66,22 @@ void TstWallpaperModel::reloadSendsThumbSizeAndUsesThumbnailForPreview()
              kThumbSize);
 
     const QJsonObject wallpapers{
-        {QStringLiteral("a-folder"), QJsonObject{
-            {QStringLiteral("previewPath"), QStringLiteral("wallpaper:///cache/a.png")},
-            {QStringLiteral("thumbPath"), QStringLiteral("wallpaper:///cache/a.webp")},
-            {QStringLiteral("projectData"), QJsonObject{{QStringLiteral("title"), QStringLiteral("Alpha")}}},
-        }},
-        {QStringLiteral("b-folder"), QJsonObject{
-            {QStringLiteral("previewPath"), QStringLiteral("wallpaper:///cache/b.png")},
-            {QStringLiteral("projectData"), QJsonObject{{QStringLiteral("title"), QStringLiteral("Beta")}}},
-        }},
+        {QStringLiteral("a-folder"),
+         QJsonObject{
+             {QStringLiteral("previewPath"), QStringLiteral("wallpaper:///cache/a.png")},
+             {QStringLiteral("thumbPath"), QStringLiteral("wallpaper:///cache/a.webp")},
+             {QStringLiteral("projectData"), QJsonObject{{QStringLiteral("title"), QStringLiteral("Alpha")}}},
+         }},
+        {QStringLiteral("b-folder"),
+         QJsonObject{
+             {QStringLiteral("previewPath"), QStringLiteral("wallpaper:///cache/b.png")},
+             {QStringLiteral("projectData"), QJsonObject{{QStringLiteral("title"), QStringLiteral("Beta")}}},
+         }},
     };
     writeLine(peer, QJsonObject{
-        {QStringLiteral("id"), request.value(QStringLiteral("id")).toInt()},
-        {QStringLiteral("result"), QJsonObject{{QStringLiteral("wallpapers"), wallpapers}}},
-    });
+                        {QStringLiteral("id"), request.value(QStringLiteral("id")).toInt()},
+                        {QStringLiteral("result"), QJsonObject{{QStringLiteral("wallpapers"), wallpapers}}},
+                    });
 
     QVERIFY(QTest::qWaitFor([&] { return model.count() == 2; }, kWaitMs));
     const QModelIndex alpha = model.index(0);
@@ -91,12 +90,10 @@ void TstWallpaperModel::reloadSendsThumbSizeAndUsesThumbnailForPreview()
     QCOMPARE(model.data(beta, WallpaperModel::IdRole).toString(), QStringLiteral("b-folder"));
     QCOMPARE(model.data(alpha, WallpaperModel::PreviewRole).toString(),
              QStringLiteral("file:///cache/a.webp"));
-    QCOMPARE(model.data(beta, WallpaperModel::PreviewRole).toString(),
-             QStringLiteral("file:///cache/b.png"));
+    QCOMPARE(model.data(beta, WallpaperModel::PreviewRole).toString(), QStringLiteral("file:///cache/b.png"));
 }
 
-void TstWallpaperModel::thumbnailReadyUpdatesOnlyMatchingRow()
-{
+void TstWallpaperModel::thumbnailReadyUpdatesOnlyMatchingRow() {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     QLocalServer server;
@@ -113,36 +110,40 @@ void TstWallpaperModel::thumbnailReadyUpdatesOnlyMatchingRow()
     QVERIFY(QTest::qWaitFor([&] { return peer->canReadLine(); }, kWaitMs));
     const QJsonObject request = QJsonDocument::fromJson(peer->readLine()).object();
     const QJsonObject wallpapers{
-        {QStringLiteral("a-folder"), QJsonObject{
-            {QStringLiteral("previewPath"), QStringLiteral("wallpaper:///cache/a.png")},
-            {QStringLiteral("projectData"), QJsonObject{{QStringLiteral("title"), QStringLiteral("Alpha")}}},
-        }},
-        {QStringLiteral("b-folder"), QJsonObject{
-            {QStringLiteral("previewPath"), QStringLiteral("wallpaper:///cache/b.png")},
-            {QStringLiteral("projectData"), QJsonObject{{QStringLiteral("title"), QStringLiteral("Beta")}}},
-        }},
+        {QStringLiteral("a-folder"),
+         QJsonObject{
+             {QStringLiteral("previewPath"), QStringLiteral("wallpaper:///cache/a.png")},
+             {QStringLiteral("projectData"), QJsonObject{{QStringLiteral("title"), QStringLiteral("Alpha")}}},
+         }},
+        {QStringLiteral("b-folder"),
+         QJsonObject{
+             {QStringLiteral("previewPath"), QStringLiteral("wallpaper:///cache/b.png")},
+             {QStringLiteral("projectData"), QJsonObject{{QStringLiteral("title"), QStringLiteral("Beta")}}},
+         }},
     };
     writeLine(peer, QJsonObject{
-        {QStringLiteral("id"), request.value(QStringLiteral("id")).toInt()},
-        {QStringLiteral("result"), QJsonObject{{QStringLiteral("wallpapers"), wallpapers}}},
-    });
+                        {QStringLiteral("id"), request.value(QStringLiteral("id")).toInt()},
+                        {QStringLiteral("result"), QJsonObject{{QStringLiteral("wallpapers"), wallpapers}}},
+                    });
     QVERIFY(QTest::qWaitFor([&] { return model.count() == 2; }, kWaitMs));
 
     QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
     writeLine(peer, QJsonObject{
-        {QStringLiteral("method"), QStringLiteral("thumbnail-ready")},
-        {QStringLiteral("params"), QJsonObject{
-            {QStringLiteral("id"), QStringLiteral("missing-folder")},
-            {QStringLiteral("thumbPath"), QStringLiteral("wallpaper:///cache/missing.webp")},
-        }},
-    });
+                        {QStringLiteral("method"), QStringLiteral("thumbnail-ready")},
+                        {QStringLiteral("params"),
+                         QJsonObject{
+                             {QStringLiteral("id"), QStringLiteral("missing-folder")},
+                             {QStringLiteral("thumbPath"), QStringLiteral("wallpaper:///cache/missing.webp")},
+                         }},
+                    });
     writeLine(peer, QJsonObject{
-        {QStringLiteral("method"), QStringLiteral("thumbnail-ready")},
-        {QStringLiteral("params"), QJsonObject{
-            {QStringLiteral("id"), QStringLiteral("b-folder")},
-            {QStringLiteral("thumbPath"), QStringLiteral("wallpaper:///cache/b.webp")},
-        }},
-    });
+                        {QStringLiteral("method"), QStringLiteral("thumbnail-ready")},
+                        {QStringLiteral("params"),
+                         QJsonObject{
+                             {QStringLiteral("id"), QStringLiteral("b-folder")},
+                             {QStringLiteral("thumbPath"), QStringLiteral("wallpaper:///cache/b.webp")},
+                         }},
+                    });
     QVERIFY(QTest::qWaitFor([&] { return changed.count() == 1; }, kWaitMs));
 
     QCOMPARE(changed.at(0).at(0).value<QModelIndex>().row(), 1);

@@ -1,6 +1,6 @@
 #include "backend_client.h"
+#include "log_categories.h"
 
-#include <QDebug>
 #include <QDir>
 #include <QJsonDocument>
 #include <QJsonParseError>
@@ -21,16 +21,14 @@ constexpr int kConnectRetryMs = 500;
 constexpr char kSocketFileName[] = "linux-wallpaperengine-gui.sock";
 constexpr QLatin1StringView kWallpaperPrefix{"wallpaper://"};
 
-}
+} // namespace
 
 // ============================
 // Main logic
 // ============================
 
 BackendClient::BackendClient(const QString &socketPath, QObject *parent)
-    : QObject(parent)
-    , m_socketPath(socketPath)
-{
+    : QObject(parent), m_socketPath(socketPath) {
     connect(&m_socket, &QLocalSocket::connected, this, &BackendClient::handleConnected);
     connect(&m_socket, &QLocalSocket::disconnected, this, &BackendClient::handleDisconnected);
     connect(&m_socket, &QLocalSocket::readyRead, this, &BackendClient::handleReadyRead);
@@ -38,32 +36,27 @@ BackendClient::BackendClient(const QString &socketPath, QObject *parent)
     attemptConnect();
 }
 
-BackendClient::~BackendClient()
-{
+BackendClient::~BackendClient() {
     m_socket.disconnect(this);
     m_socket.abort();
 }
 
-QString BackendClient::defaultSocketPath()
-{
+QString BackendClient::defaultSocketPath() {
     return QDir::tempPath() + QLatin1Char('/') + QLatin1StringView(kSocketFileName);
 }
 
-QString BackendClient::previewUrl(const QString &previewPath)
-{
+QString BackendClient::previewUrl(const QString &previewPath) {
     if (!previewPath.startsWith(kWallpaperPrefix)) {
         return previewPath;
     }
     return QUrl::fromLocalFile(previewPath.mid(kWallpaperPrefix.size())).toString(QUrl::FullyEncoded);
 }
 
-bool BackendClient::isConnected() const
-{
+bool BackendClient::isConnected() const {
     return m_connected;
 }
 
-void BackendClient::call(const QString &method, const QJsonObject &params, Callback callback)
-{
+void BackendClient::call(const QString &method, const QJsonObject &params, Callback callback) {
     if (!m_connected) {
         callback(QJsonValue(), QStringLiteral("Socket client not connected"));
         return;
@@ -80,20 +73,17 @@ void BackendClient::call(const QString &method, const QJsonObject &params, Callb
     m_socket.write(QJsonDocument(request).toJson(QJsonDocument::Compact) + '\n');
 }
 
-void BackendClient::attemptConnect()
-{
+void BackendClient::attemptConnect() {
     ++m_attempts;
     m_socket.connectToServer(m_socketPath);
 }
 
-void BackendClient::handleConnected()
-{
+void BackendClient::handleConnected() {
     m_connected = true;
     emit connectedChanged();
 }
 
-void BackendClient::handleDisconnected()
-{
+void BackendClient::handleDisconnected() {
     if (!m_connected) {
         return;
     }
@@ -103,20 +93,18 @@ void BackendClient::handleDisconnected()
     emit connectedChanged();
 }
 
-void BackendClient::handleSocketError()
-{
+void BackendClient::handleSocketError() {
     if (m_connected) {
         return;
     }
     if (m_attempts >= kMaxConnectAttempts) {
-        qWarning() << "Backend socket connection failed:" << m_socket.errorString();
+        qCWarning(lcBackend) << "Backend socket connection failed:" << m_socket.errorString();
         return;
     }
     QTimer::singleShot(kConnectRetryMs, this, [this] { attemptConnect(); });
 }
 
-void BackendClient::handleReadyRead()
-{
+void BackendClient::handleReadyRead() {
     m_buffer.append(m_socket.readAll());
 
     qsizetype newline = m_buffer.indexOf('\n');
@@ -130,12 +118,11 @@ void BackendClient::handleReadyRead()
     }
 }
 
-void BackendClient::processLine(const QByteArray &line)
-{
+void BackendClient::processLine(const QByteArray &line) {
     QJsonParseError parseError;
     const QJsonDocument document = QJsonDocument::fromJson(line, &parseError);
     if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
-        qWarning() << "Invalid line from backend:" << parseError.errorString();
+        qCWarning(lcBackend) << "Invalid line from backend:" << parseError.errorString();
         return;
     }
 
@@ -156,8 +143,7 @@ void BackendClient::processLine(const QByteArray &line)
     callback(message.value(QStringLiteral("result")), message.value(QStringLiteral("error")).toString());
 }
 
-void BackendClient::failPending(const QString &error)
-{
+void BackendClient::failPending(const QString &error) {
     const auto pending = std::exchange(m_pending, {});
     for (const Callback &callback : pending) {
         callback(QJsonValue(), error);
