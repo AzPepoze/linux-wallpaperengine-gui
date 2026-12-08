@@ -152,7 +152,7 @@ Rectangle {
                     maskSpreadAtMin: 1.0
                 }
 
-                Image {
+                AnimatedPreviewImage {
                     id: image
 
                     anchors.fill: parent

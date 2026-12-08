@@ -195,7 +195,7 @@ Item {
                 maskSource: mask
             }
 
-            Image {
+            AnimatedPreviewImage {
                 id: image
 
                 anchors.fill: parent

@@ -23,6 +23,8 @@ constexpr char kFolderName[] = "1234567890";
 constexpr char kDirName[] = "dir \xc3\xa9";
 constexpr char kFileName[] = "x.gif";
 constexpr char kRedGifBase64[] = "R0lGODdhqgCqAIEAAP8AAAAAAAAAAAAAACwAAAAAqgCqAEAI/wABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltq3bt3Djyp1Lt67du3jz6t3Lt6/fv4ADCx5MuLDhw4gTK17MuLHjx5AjS55MubLly5gza97MubPnz6BDix5NurTp06hTq17NurXr17Bjy55Nu7bt27hz697Nu7fv38CDCx9OvLjx48iTK1/OvLnz59CjS59Ovbr169iza9/Ovbv37+DDixIfT768+fPo06tfz769+/fcAwIAOw==";
+// 2-frame 16x16 GIF looping forever: frame 1 solid red, frame 2 solid blue, 100ms each.
+constexpr char kAnimatedGifBase64[] = "R0lGODlhEAAQAIAAAP8AAAAA/yH/C05FVFNDQVBFMi4wAwEAAAAh+QQECgAAACwAAAAAEAAQAAACDoSPqcvtD6OctNqLsz4FACH5BAQKAAAALAAAAAAQABAAAAIOjI+py+0Po5y02ouzPgUAOw==";
 constexpr int kImageWaitMs = 5000;
 
 const QString kCardHostQml = QStringLiteral(R"(
@@ -77,14 +79,22 @@ Window {
 
 namespace {
 
-QString writeTinyGif(const QString &dir) {
+QString writeGif(const QString &dir, const char *base64) {
     QFile file(dir + QLatin1Char('/') + QLatin1StringView(kFileName));
     if (!file.open(QIODevice::WriteOnly)) {
         return {};
     }
-    file.write(QByteArray::fromBase64(kRedGifBase64));
+    file.write(QByteArray::fromBase64(base64));
     file.close();
     return file.fileName();
+}
+
+QString writeTinyGif(const QString &dir) {
+    return writeGif(dir, kRedGifBase64);
+}
+
+QString writeAnimatedGif(const QString &dir) {
+    return writeGif(dir, kAnimatedGifBase64);
 }
 
 QJsonObject thumbEntry(const QString &thumbPath, const QString &title) {
@@ -205,6 +215,7 @@ class ThumbnailPreviewTest : public QObject {
   private slots:
     void cardLoadsRealThumbFile();
     void homeGridCardsLoadRealThumbFiles();
+    void animatedGifPreviewAdvancesFrames();
 };
 
 void ThumbnailPreviewTest::cardLoadsRealThumbFile() {
@@ -329,6 +340,66 @@ void ThumbnailPreviewTest::homeGridCardsLoadRealThumbFiles() {
     }
     QQuickItem *sidebarImage = largestImage(images);
     expectRedTintAt(frame, sidebarImage, "sidebar preview");
+    delete host;
+}
+
+void ThumbnailPreviewTest::animatedGifPreviewAdvancesFrames() {
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    const QString dir = root.filePath(QString::fromUtf8(kDirName));
+    QVERIFY(QDir().mkpath(dir));
+    const QString gifPath = writeAnimatedGif(dir);
+    QVERIFY(!gifPath.isEmpty());
+
+    FakeBackend backend;
+    QVERIFY(backend.start());
+    WallpaperModel model(&backend.client(), 340);
+    model.reload();
+    backend.reply(backend.nextRequest(),
+                  QJsonObject{{QStringLiteral("wallpapers"),
+                               QJsonObject{{QString::fromLatin1(kFolderName),
+                                            thumbEntry(QStringLiteral("wallpaper://") + gifPath,
+                                                       QStringLiteral("Thumb"))}}},
+                              {QStringLiteral("workshopPathValid"), true},
+                              {QStringLiteral("wallpaperEnginePathValid"), true}});
+    QVERIFY(QTest::qWaitFor([&model] { return model.count() == 1; }, fake_backend::kWaitMs));
+
+    QQmlEngine engine;
+    engine.rootContext()->setContextProperty(QStringLiteral("ctxWallpapers"), &model);
+    QQmlComponent component(&engine);
+    component.setData(kCardHostQml.toUtf8(), QUrl());
+    QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+    QObject *host = component.create();
+    QVERIFY(host);
+
+    QQuickItem *card = nullptr;
+    QVERIFY(QTest::qWaitFor([host, &card] {
+        card = qobject_cast<QQuickItem *>(host->property("card").value<QObject *>());
+        return card != nullptr;
+    }, fake_backend::kWaitMs));
+    QVERIFY2(QTest::qWaitFor([card] { return card->property("imageReady").toBool(); }, kImageWaitMs),
+             qPrintable(QStringLiteral("image not ready, failed=%1").arg(card->property("imageFailed").toBool())));
+
+    const QString expectedUrl = QUrl::fromLocalFile(gifPath).toString(QUrl::FullyEncoded);
+    QList<QQuickItem *> images;
+    collectImagesWithSource(card, expectedUrl, images);
+    QCOMPARE(images.size(), 1);
+    QQuickItem *image = images.first();
+    QVERIFY2(image->property("frameCount").toInt() > 1,
+             qPrintable(QStringLiteral("frameCount=%1").arg(image->property("frameCount").toInt())));
+    QVERIFY(image->property("playing").toBool());
+    const int firstFrame = image->property("currentFrame").toInt();
+    QVERIFY2(QTest::qWaitFor([image, firstFrame] { return image->property("currentFrame").toInt() != firstFrame; }, kImageWaitMs),
+             qPrintable(QStringLiteral("currentFrame stuck at %1").arg(firstFrame)));
+
+    QObject *theme = engine.singletonInstance<QObject *>(QLatin1StringView("Wpe.Theme"), QLatin1StringView("Theme"));
+    QVERIFY2(theme, "Theme singleton not found");
+    theme->setProperty("performanceMode", true);
+    QVERIFY2(QTest::qWaitFor([image] { return !image->property("playing").toBool(); }, kImageWaitMs),
+             "animated preview still playing in performance mode");
+    theme->setProperty("performanceMode", false);
+    QVERIFY2(QTest::qWaitFor([image] { return image->property("playing").toBool(); }, kImageWaitMs),
+             "animated preview did not resume after performance mode");
     delete host;
 }
 
