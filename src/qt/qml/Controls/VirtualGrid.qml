@@ -23,6 +23,43 @@ Item {
     readonly property int warpDuration: 300
 
     // ============================
+    // State
+    // ============================
+    property int _anchorIndex: 0
+    property real _anchorOffset: 0
+
+    // ============================
+    // Helpers
+    // ============================
+    function _firstVisibleIndex() {
+        const index = root.grid.indexAt(1, root.grid.contentY + 1);
+        return index >= 0 ? index : root.grid.indexAt(1, root.grid.contentY + root.itemHeight / 2);
+    }
+
+    function _captureAnchor() {
+        const index = root._firstVisibleIndex();
+        const item = index >= 0 ? root.grid.itemAtIndex(index) : null;
+        if (item === null)
+            return;
+        root._anchorIndex = index;
+        root._anchorOffset = item.y - root.grid.contentY;
+    }
+
+    // GridView reflows every row when columns changes; re-scroll to the same
+    // item row so the view stays put instead of jumping to another row.
+    function _restoreAnchor() {
+        if (root._anchorIndex === 0)
+            return;
+        root.grid.forceLayout();
+        root.grid.positionViewAtIndex(root._anchorIndex, GridView.Beginning);
+        const minY = root.grid.originY - root.grid.topMargin;
+        const maxY = Math.max(minY, root.grid.originY + root.grid.contentHeight + root.grid.bottomMargin - root.grid.height);
+        root.grid.contentY = Math.min(Math.max(root.grid.contentY - root._anchorOffset, minY), maxY);
+    }
+
+    onColumnsChanged: Qt.callLater(root._restoreAnchor)
+
+    // ============================
     // Main logic
     // ============================
     readonly property alias grid: grid
@@ -46,6 +83,8 @@ Item {
         model: root.model
         delegate: root.delegate
         boundsBehavior: Flickable.StopAtBounds
+
+        onContentYChanged: root._captureAnchor()
 
         move: Transition {
             enabled: root.warpEnabled

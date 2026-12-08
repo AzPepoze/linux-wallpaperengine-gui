@@ -94,4 +94,48 @@ TestCase {
         compare(grid.active, true)
         view.destroy()
     }
+
+    function makeVirtualGrid() {
+        return Qt.createQmlObject('import QtQuick; import Wpe.Controls; VirtualGrid { width: 1200; height: 600; itemWidth: 170; itemHeight: 170; gap: 5; padding: 10; model: 200; delegate: Rectangle { width: 170; height: 170 } }', stage, "gridResize")
+    }
+
+    function firstVisibleIndex(grid) {
+        const view = grid.grid
+        const index = view.indexAt(1, view.contentY + 1)
+        return index >= 0 ? index : view.indexAt(1, view.contentY + grid.itemHeight / 2)
+    }
+
+    function test_virtual_grid_keeps_visible_row_on_resize() {
+        const top = suite.makeVirtualGrid()
+        waitForRendering(top)
+        const topView = top.grid
+        compare(top.columns, 6)
+        topView.contentY = 0
+        wait(50)
+        for (const width of [1180, 900, 1300]) {
+            top.width = width
+            wait(50)
+            compare(topView.contentY, 0)
+            compare(suite.firstVisibleIndex(top), 0)
+        }
+        top.destroy()
+
+        const grid = suite.makeVirtualGrid()
+        waitForRendering(grid)
+        const view = grid.grid
+        const anchor = 60
+        view.contentY = Math.floor(anchor / grid.columns) * grid.cellHeight
+        wait(50)
+        compare(suite.firstVisibleIndex(grid), anchor)
+        for (const width of [1180, 900, 1300]) {
+            grid.width = width
+            wait(50)
+            const index = suite.firstVisibleIndex(grid)
+            compare(Math.floor(index / grid.columns), Math.floor(anchor / grid.columns), "first visible row should stay anchored")
+            verify(Math.abs(index - anchor) <= grid.columns, "first visible item should stay within one row")
+            verify(view.contentY >= view.originY - view.topMargin, "contentY should stay at or above the top")
+            verify(view.contentY <= view.originY + view.contentHeight + view.bottomMargin - view.height, "contentY should stay at or before the end")
+        }
+        grid.destroy()
+    }
 }
