@@ -11,7 +11,7 @@ T.ComboBox {
     // Config
     // ============================
     property string placeholder: "Select option..."
-    readonly property real labelSize: 15
+    property real labelSize: 15
     readonly property real optionSize: 14
     readonly property int paddingX: 16
     readonly property int paddingY: 12

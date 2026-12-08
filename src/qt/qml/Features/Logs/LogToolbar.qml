@@ -15,6 +15,7 @@ Item {
     property string placeholder: ""
     readonly property int controlHeight: 28
     readonly property int selectWidth: 110
+    readonly property int selectLabelSize: 12
     readonly property int rowGap: 6
     readonly property int fieldRadius: 10
     readonly property int fieldBorderWidth: 1
@@ -121,6 +122,7 @@ Item {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         width: root.selectWidth
+        labelSize: root.selectLabelSize
         height: root.controlHeight
         value: root.levelFilter
         options: root.levelOptions
