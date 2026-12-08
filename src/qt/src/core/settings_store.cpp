@@ -28,7 +28,7 @@ const QString kDynamicSidebarTheme = QStringLiteral("dynamicSidebarTheme");
 const QString kLanguage = QStringLiteral("language");
 const QString kDoubleClickApply = QStringLiteral("doubleClickApply");
 
-constexpr int kDefaultUiTransparency = 80;
+constexpr int kDefaultUiTransparency = 90;
 constexpr char kDefaultLanguage[] = "en";
 
 } // namespace
@@ -71,13 +71,13 @@ namespace {
 
 QVariantMap defaultValues() {
     return {
-        {kEnableScrollMask, false},
+        {kEnableScrollMask, true},
         {kEnableGridWarpAnimation, true},
         {kPerformanceMode, false},
-        {kTransparentUi, false},
+        {kTransparentUi, true},
         {kUiTransparency, kDefaultUiTransparency},
-        {kDynamicUiTheme, false},
-        {kDynamicSidebarTheme, false},
+        {kDynamicUiTheme, true},
+        {kDynamicSidebarTheme, true},
         {kLanguage, QString::fromLatin1(kDefaultLanguage)},
         {kDoubleClickApply, false},
     };

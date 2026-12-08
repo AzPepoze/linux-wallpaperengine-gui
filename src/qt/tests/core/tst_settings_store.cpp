@@ -16,7 +16,7 @@
 namespace {
 
 constexpr int kWaitMs = 3000;
-constexpr int kDefaultUiTransparency = 80;
+constexpr int kDefaultUiTransparency = 90;
 constexpr int kLoadedTransparency = 55;
 
 } // namespace
@@ -72,12 +72,12 @@ class TstSettingsStore : public QObject {
     Q_OBJECT
 
   private slots:
-    void defaultsMatchFrontendLoader();
+    void defaultsMatchBackendConfig();
     void setValueSendsUpdateConfig();
     void loadAppliesConfigOverDefaults();
 };
 
-void TstSettingsStore::defaultsMatchFrontendLoader() {
+void TstSettingsStore::defaultsMatchBackendConfig() {
     BackendClient client(QStringLiteral("/nonexistent/wpe-test.sock"));
     const SettingsStore store(&client);
     QVERIFY(store.enableGridWarpAnimation());
@@ -85,7 +85,8 @@ void TstSettingsStore::defaultsMatchFrontendLoader() {
     QVERIFY(!store.doubleClickApply());
     QCOMPARE(store.language(), QStringLiteral("en"));
     QCOMPARE(store.uiTransparency(), kDefaultUiTransparency);
-    QVERIFY(!store.transparentUi());
+    QVERIFY(store.transparentUi());
+    QVERIFY(store.enableScrollMask());
 }
 
 void TstSettingsStore::setValueSendsUpdateConfig() {
