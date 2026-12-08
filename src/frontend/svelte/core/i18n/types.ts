@@ -147,6 +147,7 @@ export type I18nKey =
 	| 'tray.menu.restartWallpaperTooltip'
 	| 'tray.menu.quit'
 	| 'tray.menu.quitTooltip'
+	| 'tray.menu.problems'
 	| 'ui.copiedToClipboard'
 	| 'ui.failedToCopyText'
 	| 'ui.copy'

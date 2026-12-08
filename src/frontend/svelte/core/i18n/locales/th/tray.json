@@ -7,6 +7,7 @@
 		"restartWallpaper": "เริ่มวอลเปเปอร์ใหม่",
 		"restartWallpaperTooltip": "เริ่มวอลเปเปอร์ปัจจุบันใหม่",
 		"quit": "ออก",
-		"quitTooltip": "ออกจากโปรแกรมโดยสมบูรณ์"
+		"quitTooltip": "ออกจากโปรแกรมโดยสมบูรณ์",
+		"problems": "[NYT_TH] Problems found"
 	}
 }

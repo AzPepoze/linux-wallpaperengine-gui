@@ -8,7 +8,8 @@
 			"restartWallpaper": "Restart Wallpaper",
 			"restartWallpaperTooltip": "Restart the current wallpapers",
 			"quit": "Quit",
-			"quitTooltip": "Exit completely"
+			"quitTooltip": "Exit completely",
+			"problems": "Problems found"
 		}
 	}
 }
