@@ -1,4 +1,4 @@
-for _, name in ipairs({ "tst_steam_query", "tst_steam_service", "tst_steam_live" }) do
+for _, name in ipairs({ "tst_steam_query", "tst_steam_service", "tst_steam_live", "tst_steam_lookup" }) do
     target(name)
         set_kind("binary")
         add_rules("qt.console")

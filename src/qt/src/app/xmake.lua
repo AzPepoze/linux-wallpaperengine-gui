@@ -1,0 +1,8 @@
+target("wpe_app")
+    set_kind("static")
+    add_rules("qt.static")
+    add_frameworks("QtQml", "QtNetwork")
+    add_includedirs(".", { public = true })
+    add_headerfiles("app_services.h")
+    add_files("app_services.cpp")
+    add_deps("wpe_core", "wpe_steam", "wpe_workshop_model", { public = true })

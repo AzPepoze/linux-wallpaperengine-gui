@@ -89,6 +89,15 @@ rule("wpe.qml.module")
         target:add("files", qmldir, { rules = "qt.qml.resource" })
     end)
 
+-- Adds WPE_APP_VERSION from the top-level "version" string in package.json, like CMake's
+-- string(JSON ...) define. Read here because io is only available inside rule callbacks.
+rule("wpe.package.version")
+    on_config(function (target)
+        local text = io.readfile(path.join(os.projectdir(), "package.json"))
+        local version = assert(text:match('"version"%s*:%s*"([^"]+)"'), "version not found in package.json")
+        target:add("defines", 'WPE_APP_VERSION="' .. version .. '"')
+    end)
+
 -- Writes <name>.qrc into the target dir when the target is configured. Values:
 -- wpe.qrc.name, wpe.qrc.prefix, wpe.qrc.base, wpe.qrc.file (one alias per value)
 rule("wpe.qrc")
@@ -102,6 +111,11 @@ rule("wpe.qrc")
 -- ============================
 -- Main logic
 -- ============================
+
+-- Adds the wpe.package.version rule to the current target (WPE_APP_VERSION from package.json).
+function wpe_add_package_version()
+    add_rules("wpe.package.version")
+end
 
 -- Adds a generated qrc to the current target. The rcc name is the qrc basename, so
 -- Q_INIT_RESOURCE(name) matches it. Options:

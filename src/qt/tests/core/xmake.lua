@@ -11,7 +11,7 @@ for _, name in ipairs({
         set_kind("binary")
         add_rules("qt.console")
         add_files(name .. ".cpp", { rules = "qt.moc" })
-        add_deps("wpe_core", "wpe_locales", { public = true })
+        add_deps("wpe_core", { public = true })
         add_frameworks("QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
         add_tests("default")
 end
