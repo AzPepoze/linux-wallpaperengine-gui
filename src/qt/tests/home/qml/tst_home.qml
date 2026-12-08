@@ -36,7 +36,6 @@ TestCase {
             'DownloadedBadge { size: 14 }',
             'PathWarning { type: "workshop"; i18n: ctxI18n }',
             'PathWarning { type: "assets"; i18n: ctxI18n }',
-            'PathWarning { type: "we_config"; i18n: ctxI18n }',
             'StatItem { iconName: "visibility"; label: "1" }'
         ]) {
             const item = suite.make(qml)
@@ -61,6 +60,10 @@ TestCase {
         compare(ctxWallpapers.loading, false)
         compare(ctxWallpapers.workshopPathValid, true)
         compare(ctxWallpapers.wallpaperEnginePathValid, true)
+        compare(ctxPlaylists.count, 0)
+        const grid = findChild(view, "wallpaperGrid")
+        verify(grid !== null)
+        compare(grid.active, true)
         view.destroy()
     }
 }

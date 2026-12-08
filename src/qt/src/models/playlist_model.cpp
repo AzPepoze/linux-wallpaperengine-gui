@@ -30,7 +30,6 @@ constexpr char kGlobalScreen[] = "Global";
 constexpr char kWallpaperEngineAppId[] = "431960";
 constexpr char kBuiltinFolder[] = "defaultprojects";
 constexpr double kSecondsPerMinute = 60.0;
-constexpr char kWeConfigMissing[] = "Wallpaper Engine configuration not found";
 constexpr char kTypeSuccess[] = "success";
 constexpr char kTypeInfo[] = "info";
 constexpr char kTypeError[] = "error";
@@ -116,10 +115,6 @@ int PlaylistModel::count() const {
     return m_playlists.size();
 }
 
-bool PlaylistModel::weConfigError() const {
-    return m_weConfigError;
-}
-
 QVariantMap PlaylistModel::find(const QString &name) const {
     for (const PlaylistItem &playlist : m_playlists) {
         if (playlist.name == name) {
@@ -151,8 +146,7 @@ void PlaylistModel::reload() {
             return;
         }
         if (!succeeded(kGetPlaylists, error)) {
-            const bool missing = error.contains(QLatin1String(kWeConfigMissing));
-            self->setPlaylists({}, missing);
+            self->setPlaylists({});
             return;
         }
         QList<PlaylistItem> playlists;
@@ -164,7 +158,7 @@ void PlaylistModel::reload() {
                                           stringList(object.value(QStringLiteral("items"))),
                                           delaySeconds / kSecondsPerMinute});
         }
-        self->setPlaylists(std::move(playlists), false);
+        self->setPlaylists(std::move(playlists));
     });
 }
 
@@ -284,11 +278,10 @@ void PlaylistModel::refreshStatus() {
     });
 }
 
-void PlaylistModel::setPlaylists(QList<PlaylistItem> playlists, bool weConfigError) {
+void PlaylistModel::setPlaylists(QList<PlaylistItem> playlists) {
     beginResetModel();
     m_playlists = std::move(playlists);
     endResetModel();
-    m_weConfigError = weConfigError;
     emit playlistsChanged();
 }
 

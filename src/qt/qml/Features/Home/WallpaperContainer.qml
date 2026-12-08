@@ -195,15 +195,7 @@ Item {
                 }
 
                 PathWarning {
-                    visible: root.wallpapers.workshopPathValid && root.playlists.weConfigError
-                    type: "we_config"
-                    delay: 100
-                    i18n: root.i18n
-                    onActionRequested: root.openSettings()
-                }
-
-                PathWarning {
-                    visible: root.wallpapers.workshopPathValid && !root.playlists.weConfigError && !root.wallpapers.wallpaperEnginePathValid
+                    visible: root.wallpapers.workshopPathValid && !root.wallpapers.wallpaperEnginePathValid
                     type: "assets"
                     delay: 100
                     i18n: root.i18n
@@ -229,8 +221,10 @@ Item {
                 }
 
                 Loader {
+                    objectName: "wallpaperGrid"
+
                     anchors.fill: parent
-                    active: root.wallpapers.workshopPathValid && !root.playlists.weConfigError && !root.wallpapers.loading && root.library.count > 0
+                    active: root.wallpapers.workshopPathValid && !root.wallpapers.loading && root.library.count > 0
                     sourceComponent: root.viewMode === "grid" ? gridView : listView
                 }
 
@@ -256,7 +250,7 @@ Item {
 
                 EmptyState {
                     anchors.centerIn: parent
-                    visible: root.wallpapers.workshopPathValid && !root.playlists.weConfigError && !root.wallpapers.loading && !root.wallpapers.error.length && root.library.count === 0
+                    visible: root.wallpapers.workshopPathValid && !root.wallpapers.loading && !root.wallpapers.error.length && root.library.count === 0
                     icon: root.hasQuery ? "search_off" : "wallpaper"
                     title: root.hasQuery ? Strings.tr(root.i18n, "wallpaper.search.noResults") : "No wallpapers found matching filters."
                     description: root.hasQuery ? Strings.tr(root.i18n, "wallpaper.search.noResultsHint") : ""

@@ -31,17 +31,6 @@ Rectangle {
             iconColor: "#ffc107",
             actionBg: "#ffc107",
             actionText: Theme.colorBlack
-        },
-        we_config: {
-            icon: "warning",
-            titleKey: "warnings.path.weConfigTitle",
-            descKey: "warnings.path.weConfigDesc",
-            actionKey: "warnings.path.weConfigAction",
-            tint: Qt.rgba(220 / 255, 53 / 255, 69 / 255, 0.1),
-            border: Qt.rgba(220 / 255, 53 / 255, 69 / 255, 0.3),
-            iconColor: "#ff4d4d",
-            actionBg: "#ff4d4d",
-            actionText: Theme.colorWhite
         }
     })
     readonly property int padding: 30

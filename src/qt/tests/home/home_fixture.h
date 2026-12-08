@@ -14,6 +14,7 @@
 
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QSignalSpy>
 
 #include <memory>
 
@@ -93,6 +94,14 @@ class HomeFixture {
                                     {QStringLiteral("workshopPathValid"), true},
                                     {QStringLiteral("wallpaperEnginePathValid"), true}});
         return QTest::qWaitFor([this] { return m_wallpapers->count() == kWallpaperCount; }, fake_backend::kWaitMs);
+    }
+
+    bool failPlaylistsReload() {
+        QSignalSpy changed(m_playlists.get(), &PlaylistModel::playlistsChanged);
+        m_playlists->reload();
+        m_backend.replyError(m_backend.nextRequest(),
+                             QStringLiteral("Wallpaper Engine configuration not found"));
+        return changed.wait(fake_backend::kWaitMs);
     }
 
     WallpaperModel *wallpapers() const { return m_wallpapers.get(); }

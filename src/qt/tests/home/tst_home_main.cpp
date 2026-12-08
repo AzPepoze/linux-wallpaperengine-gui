@@ -29,6 +29,9 @@ class HomeQmlSetup : public QObject {
         if (!fixture().load()) {
             qFatal("Home fixture failed to load canned wallpapers");
         }
+        if (!fixture().failPlaylistsReload()) {
+            qFatal("Home fixture failed to load missing Wallpaper Engine config");
+        }
         QQmlContext *context = engine->rootContext();
         context->setContextProperty(QStringLiteral("ctxI18n"), fixture().i18n());
         context->setContextProperty(QStringLiteral("ctxSettings"), fixture().settings());

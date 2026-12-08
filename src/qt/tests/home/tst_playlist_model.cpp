@@ -2,6 +2,7 @@
 #include "playlist_model.h"
 
 #include <QJsonArray>
+#include <QSignalSpy>
 
 // ============================
 // Helpers
@@ -32,7 +33,7 @@ class TstPlaylistModel : public QObject {
 
   private slots:
     void reloadParsesPlaylists();
-    void missingWeConfigSetsFlag();
+    void missingWeConfigLeavesPlaylistsEmpty();
     void createReloadsAfterSuccess();
     void toggleAddsWallpaperWhenAbsent();
     void toggleRemovesWallpaperWhenPresent();
@@ -53,18 +54,18 @@ void TstPlaylistModel::reloadParsesPlaylists() {
     QVERIFY(QTest::qWaitFor([&] { return model.count() == 1; }, fake_backend::kWaitMs));
     QCOMPARE(model.data(model.index(0), PlaylistModel::NameRole).toString(), QStringLiteral("Calm"));
     QCOMPARE(model.data(model.index(0), PlaylistModel::CountRole).toInt(), 1);
-    QVERIFY(!model.weConfigError());
 }
 
-void TstPlaylistModel::missingWeConfigSetsFlag() {
+void TstPlaylistModel::missingWeConfigLeavesPlaylistsEmpty() {
     FakeBackend backend;
     QVERIFY(backend.start());
     PlaylistModel model(&backend.client());
 
+    QSignalSpy changed(&model, &PlaylistModel::playlistsChanged);
     model.reload();
     backend.replyError(backend.nextRequest(), QStringLiteral("Wallpaper Engine configuration not found"));
 
-    QVERIFY(QTest::qWaitFor([&] { return model.weConfigError(); }, fake_backend::kWaitMs));
+    QVERIFY(changed.wait(fake_backend::kWaitMs));
     QCOMPARE(model.count(), 0);
 }
 

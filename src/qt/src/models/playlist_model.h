@@ -18,7 +18,6 @@ struct PlaylistItem {
 class PlaylistModel : public QAbstractListModel {
     Q_OBJECT
     Q_PROPERTY(int count READ count NOTIFY playlistsChanged)
-    Q_PROPERTY(bool weConfigError READ weConfigError NOTIFY playlistsChanged)
 
   public:
     enum Role {
@@ -34,7 +33,6 @@ class PlaylistModel : public QAbstractListModel {
     QHash<int, QByteArray> roleNames() const override;
 
     int count() const;
-    bool weConfigError() const;
     Q_INVOKABLE QVariantMap find(const QString &name) const;
     Q_INVOKABLE QString wallpaperIdFromItem(const QString &itemPath) const;
     Q_INVOKABLE QVariantList summaries() const;
@@ -59,11 +57,10 @@ class PlaylistModel : public QAbstractListModel {
     void noticed(const QString &message, const QString &type);
 
   private:
-    void setPlaylists(QList<PlaylistItem> playlists, bool weConfigError);
+    void setPlaylists(QList<PlaylistItem> playlists);
     void mutate(const char *method, const QJsonObject &params, const QString &failure);
     void mutateThen(const char *method, const QJsonObject &params, const QString &failure, const QString &notice);
 
     BackendClient *m_client;
     QList<PlaylistItem> m_playlists;
-    bool m_weConfigError = false;
 };
