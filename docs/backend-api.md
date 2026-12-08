@@ -1,0 +1,115 @@
+# Backend API
+
+The Go backend talks to every UI (Electron today, Qt later) over a Unix socket.
+The socket path is `<temp dir>/linux-wallpaperengine-gui.sock`.
+
+## Wire format
+
+Each message is one JSON object. Requests and responses share the same connection.
+
+| Message | Shape |
+|---|---|
+| Request | `{"id": 1, "method": "name", "params": {...}}` |
+| Response | `{"id": 1, "result": ...}` or `{"id": 1, "error": "text"}` |
+| Event | `{"method": "name", "params": ...}` (no `id`) |
+
+- Every request gets one response with the same `id`.
+- Unknown methods return `error: "unknown method: <name>"`.
+- Write methods reply `{"success": true}` on success, or an `error` string.
+
+## Methods
+
+### System
+
+| Method | Params | Result |
+|---|---|---|
+| `ping` | none | `"pong"` |
+| `quit` | none | `"ok"`, then the backend exits |
+| `open-ui` | none | `{"status": "starting"}` or `{"status": "already_running"}` |
+| `restart-ui` | none | `"ok"`, then the UI is restarted |
+| `set-language` | language code (string) | `{"success": true}` |
+| `get-startup-problems` | none | list of `{kind, message, hint?}` (empty list when all checks pass) |
+
+### Config
+
+| Method | Params | Result |
+|---|---|---|
+| `get-config` | none | full config object |
+| `write-config` | full config object | `{"success": true}` (replaces the whole config) |
+| `update-config` | partial config object, deep-merged into the stored config | `{"success": true}` (does not re-apply wallpapers) |
+| `open-config-editor` | none | `{"success": true}` |
+| `toggle-autostart` | `true` or `false` | `{"success": true}` |
+
+### Displays
+
+| Method | Params | Result |
+|---|---|---|
+| `get-screens` | none | `{"success": true, "screens": [...]}` |
+
+### Wallpapers
+
+| Method | Params | Result |
+|---|---|---|
+| `apply-wallpapers` | none | `{"success": true}` |
+| `load-wallpapers` | `{"thumbSize": number}` (optional) | `{"success": true, "wallpapers", "selectedWallpaper", "workshopPathValid", "wallpaperEnginePathValid"}` |
+| `get-wallpaper-project-data` | `{"id": string}` | `{"success": true, "properties": ...}` |
+| `get-wallpaper-base-path` | none | workshop path (string) |
+| `get-builtin-wallpaper-base-path` | none | built-in wallpaper path (string) |
+| `get-assets-base-path` | none | Wallpaper Engine path (string) |
+| `kill-all-wallpapers` | none | `{"success": true}` |
+| `kill-wallpaper` | `{"folderName": string}` | `{"success": true}` |
+| `start-preview` | `{"wallpaperId": string, "geometry": string}` | `{"success": true}` |
+| `stop-preview` | none | `{"success": true}` |
+| `is-preview-running` | none | `{"running": bool}` |
+
+### Wallpaper settings
+
+These change the config, then (except `update-config`) re-apply wallpapers.
+
+| Method | Params | Notes |
+|---|---|---|
+| `set-wallpaper` | `{"id": string or null, "screen"?: string}` | No `screen` (or empty) sets every connected screen. In clone or span mode, also sets `globalWallpaper`. |
+| `toggle-clone-mode` | `{"enabled": bool, "globalWallpaper"?: string or null}` | On: turns span mode off. `globalWallpaper` is set only when the key is present. |
+| `toggle-span-mode` | `{"enabled": bool, "globalWallpaper"?: string or null}` | On: turns clone mode off. Same `globalWallpaper` rule. |
+| `clear-all-wallpapers` | none | Removes every screen assignment. |
+| `save-wallpaper-property` | `{"id": string, "key": string, "value": string}` | Stores one property value. |
+| `reset-wallpaper-property` | `{"id": string, "key": string}` | Removes one property value. |
+| `reset-wallpaper-properties` | `{"id": string}` | Removes all property values of a wallpaper. |
+
+### Filters
+
+| Method | Params | Result |
+|---|---|---|
+| `get-installed-filters` | none | `{"success": true, "filters": ...}` |
+| `save-installed-filters` | filter object | `{"success": true}` |
+| `get-workshop-filters` | none | `{"success": true, "filters": ...}` |
+| `save-workshop-filters` | filter object | `{"success": true}` |
+
+### Playlists
+
+| Method | Params | Result |
+|---|---|---|
+| `get-playlists` | none | `{"success": true, "playlists": ...}` |
+| `create-playlist` | `{"name": string}` | `{"success": true}` |
+| `rename-playlist` | `{"oldName": string, "newName": string}` | `{"success": true}` |
+| `delete-playlist` | `{"name": string}` | `{"success": true}` |
+| `update-playlist-wallpapers` | `{"name": string, "items": [string]}` | `{"success": true}` |
+| `start-playlist` | `{"playlistName": string, "intervalMinutes": number, "screenName"?: string}` | `{"success": true}` |
+| `stop-playlist` | `{"screenName"?: string}` | `{"success": true}` |
+| `update-playlist-interval` | `{"playlistName": string, "intervalMinutes": number, "screenName"?: string}` | `{"success": true}` |
+| `get-playlist-status` | none | `{"success": true, "status": ...}` |
+
+## Events
+
+Events have no `id`. Any connected client receives them.
+
+| Event | Params | When |
+|---|---|---|
+| `log` | `{"type": string, "message": string}` | Every backend log line. |
+| `thumbnail-ready` | `{"id": string, "thumbPath": string}` | A thumbnail has been generated. |
+| `screens-changed` | none | The display layout changed. Wallpapers were re-applied. |
+
+## Related
+
+- Startup checks: `src/backend/internal/platform/requirements` (what is checked and the message format).
+- UI launch choice (`uiBackend` config): `src/backend/internal/ui/launcher`.

@@ -1,14 +1,6 @@
 import { ipcMain } from "electron";
 import { socketClient } from "../socket-client";
 import { logger } from "../logger";
-import {
-	getConfig,
-	updateScreenConfig,
-	updateConfig,
-	updateWallpaperProperties,
-	resetWallpaperProperty,
-	resetWallpaperProperties,
-} from "../utils/configHelper";
 
 export function registerWallpaperService() {
 	ipcMain.handle("apply-wallpapers", async () => {
@@ -16,69 +8,24 @@ export function registerWallpaperService() {
 		return await socketClient.send("apply-wallpapers");
 	});
 
-	ipcMain.handle(
-		"set-wallpaper",
-		async (_, screenName: string, wallpaperFolderName: string | null) => {
-			logger.ipcReceived(
-				"set-wallpaper",
-				screenName,
-				wallpaperFolderName,
-			);
-			await updateScreenConfig(screenName, wallpaperFolderName);
-			const config = await getConfig();
-			if (config.cloneMode || config.spanMode) {
-				await updateConfig({
-					globalWallpaper: wallpaperFolderName,
-				});
-			}
-			return await socketClient.send("apply-wallpapers");
-		},
-	);
+	ipcMain.handle("set-wallpaper", async (_, screenName: string, wallpaperFolderName: string | null) => {
+		logger.ipcReceived("set-wallpaper", screenName, wallpaperFolderName);
+		return await socketClient.send("set-wallpaper", { id: wallpaperFolderName, screen: screenName });
+	});
 
-	ipcMain.handle(
-		"toggle-clone-mode",
-		async (_, enabled: boolean, globalWallpaper?: string | null) => {
-			logger.ipcReceived(
-				"toggle-clone-mode",
-				enabled,
-				globalWallpaper,
-			);
-			const updateData: any = { cloneMode: enabled };
-			if (enabled) {
-				updateData.spanMode = false;
-			}
-			if (globalWallpaper !== undefined) {
-				updateData.globalWallpaper = globalWallpaper;
-			}
-			await updateConfig(updateData);
-			return await socketClient.send("apply-wallpapers");
-		},
-	);
+	ipcMain.handle("toggle-clone-mode", async (_, enabled: boolean, globalWallpaper?: string | null) => {
+		logger.ipcReceived("toggle-clone-mode", enabled, globalWallpaper);
+		return await socketClient.send("toggle-clone-mode", { enabled, globalWallpaper });
+	});
 
-	ipcMain.handle(
-		"toggle-span-mode",
-		async (_, enabled: boolean, globalWallpaper?: string | null) => {
-			logger.ipcReceived(
-				"toggle-span-mode",
-				enabled,
-				globalWallpaper,
-			);
-			const updateData: any = { spanMode: enabled };
-			if (enabled) {
-				updateData.cloneMode = false;
-			}
-			if (globalWallpaper !== undefined) {
-				updateData.globalWallpaper = globalWallpaper;
-			}
-			await updateConfig(updateData);
-			return await socketClient.send("apply-wallpapers");
-		},
-	);
+	ipcMain.handle("toggle-span-mode", async (_, enabled: boolean, globalWallpaper?: string | null) => {
+		logger.ipcReceived("toggle-span-mode", enabled, globalWallpaper);
+		return await socketClient.send("toggle-span-mode", { enabled, globalWallpaper });
+	});
 
 	ipcMain.handle("clear-all-wallpapers", async () => {
 		logger.ipcReceived("clear-all-wallpapers");
-		await updateConfig({ screens: [] });
-		return await socketClient.send("apply-wallpapers");
+		return await socketClient.send("clear-all-wallpapers");
 	});
 
 	ipcMain.handle("load-wallpapers", async (_, params) => {
@@ -142,28 +89,19 @@ export function registerWallpaperService() {
 		return [];
 	});
 
-	ipcMain.handle(
-		"save-wallpaper-property",
-		async (_, id: string, key: string, value: string) => {
-			logger.ipcReceived("save-wallpaper-property", id, key, value);
-			await updateWallpaperProperties(id, key, value);
-			return await socketClient.send("apply-wallpapers");
-		},
-	);
+	ipcMain.handle("save-wallpaper-property", async (_, id: string, key: string, value: string) => {
+		logger.ipcReceived("save-wallpaper-property", id, key, value);
+		return await socketClient.send("save-wallpaper-property", { id, key, value });
+	});
 
-	ipcMain.handle(
-		"reset-wallpaper-property",
-		async (_, id: string, key: string) => {
-			logger.ipcReceived("reset-wallpaper-property", id, key);
-			await resetWallpaperProperty(id, key);
-			return await socketClient.send("apply-wallpapers");
-		},
-	);
+	ipcMain.handle("reset-wallpaper-property", async (_, id: string, key: string) => {
+		logger.ipcReceived("reset-wallpaper-property", id, key);
+		return await socketClient.send("reset-wallpaper-property", { id, key });
+	});
 
 	ipcMain.handle("reset-wallpaper-properties", async (_, id: string) => {
 		logger.ipcReceived("reset-wallpaper-properties", id);
-		await resetWallpaperProperties(id);
-		return await socketClient.send("apply-wallpapers");
+		return await socketClient.send("reset-wallpaper-properties", { id });
 	});
 
 	ipcMain.handle("get-wallpaper-base-path", async () => {

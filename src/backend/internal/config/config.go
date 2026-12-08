@@ -59,6 +59,7 @@ func NewDefaultConfig() AppConfig {
 		UiTransparency:         90,
 		EnableScrollMask:       true,
 		DoubleClickApply:       false,
+		UIBackend:              UIBackendElectron,
 		HookEnabled:            false,
 		HideTrayLabel:          false,
 		WallpaperChangeCommand: "",
@@ -92,6 +93,11 @@ func NewDefaultConfig() AppConfig {
 		},
 	}
 }
+
+const (
+	UIBackendElectron = "electron"
+	UIBackendQt       = "qt"
+)
 
 type corruptConfigAction int
 

@@ -92,6 +92,11 @@ func ElectronLog(msg string) {
 	broadcast("electron", msg)
 }
 
+func QtLog(msg string) {
+	log.Printf("%s[QT]%s %s", colorBlue, colorReset, msg)
+	broadcast("qt", msg)
+}
+
 func Error(format string, v ...interface{}) {
 	msg := fmt.Sprintf(format, v...)
 	log.Printf("%s[BACKEND] FATAL: %s%s", colorRed, msg, colorReset)

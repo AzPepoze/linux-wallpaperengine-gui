@@ -7,7 +7,8 @@ import (
 
 	"linux-wallpaperengine-gui/src/backend/internal/api/models"
 	"linux-wallpaperengine-gui/src/backend/internal/logger"
-	"linux-wallpaperengine-gui/src/backend/internal/ui/electron"
+	"linux-wallpaperengine-gui/src/backend/internal/platform/requirements"
+	"linux-wallpaperengine-gui/src/backend/internal/ui/launcher"
 	"linux-wallpaperengine-gui/src/backend/internal/ui/tray"
 )
 
@@ -27,12 +28,18 @@ func (handler *Handler) HandleSystem(request models.Request, encoder *models.Syn
 		handler.cleanupFunc()
 		os.Exit(0)
 	case "open-ui":
-		if !electron.IsRunning() {
-			go electron.Start()
+		if !launcher.IsRunning() {
+			go launcher.Start()
 			response.Result = map[string]string{"status": "starting"}
 		} else {
 			response.Result = map[string]string{"status": "already_running"}
 		}
+	case "get-startup-problems":
+		problems := handler.startupProblems
+		if problems == nil {
+			problems = []requirements.Problem{}
+		}
+		response.Result = problems
 	case "restart-ui":
 		response.Result = "ok"
 		if err := encoder.Encode(response); err != nil {
@@ -41,9 +48,9 @@ func (handler *Handler) HandleSystem(request models.Request, encoder *models.Syn
 		go func() {
 			// Give the frontend time to exit gracefully, or kill it if it doesn't
 			time.Sleep(500 * time.Millisecond)
-			electron.Stop()
+			launcher.Stop()
 			time.Sleep(500 * time.Millisecond)
-			electron.Start()
+			launcher.Start()
 		}()
 	case "set-language":
 		var language string

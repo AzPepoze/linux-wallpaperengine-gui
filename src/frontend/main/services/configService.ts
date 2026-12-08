@@ -2,13 +2,12 @@ import { ipcMain } from "electron";
 import { socketClient } from "../socket-client";
 import { logger } from "../logger";
 import type { AppConfig } from "../../shared/types";
-import { getConfig, updateConfig } from "../utils/configHelper";
 
 export function registerConfigService() {
 	ipcMain.handle("get-config", async () => {
 		logger.ipcReceived("get-config");
 		try {
-			const config = await getConfig();
+			const config = await socketClient.send("get-config");
 			return { success: true, ...config };
 		} catch (err: any) {
 			return { success: false, error: err.message };
@@ -17,15 +16,14 @@ export function registerConfigService() {
 
 	ipcMain.handle("read-config", async () => {
 		logger.ipcReceived("read-config");
-		return await getConfig();
+		return await socketClient.send("get-config");
 	});
 
 	ipcMain.handle(
 		"save-config",
 		async (_, newConfig: Omit<AppConfig, "screens">) => {
 			logger.ipcReceived("save-config");
-			await updateConfig(newConfig);
-			return { success: true };
+			return await socketClient.send("update-config", newConfig);
 		},
 	);
 
@@ -46,7 +44,7 @@ export function registerConfigService() {
 
 	ipcMain.handle("get-wallpaper-executable", async () => {
 		logger.ipcReceived("get-wallpaper-executable");
-		const config = await getConfig();
+		const config = await socketClient.send("get-config");
 		return config.customExecutableLocation || "linux-wallpaperengine";
 	});
 
