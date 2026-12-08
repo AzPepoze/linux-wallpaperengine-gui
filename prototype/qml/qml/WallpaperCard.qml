@@ -26,15 +26,31 @@ Item {
     readonly property int tipPadding: 5
     readonly property int tipBorderWidth: 2
     readonly property int tipRadius: 10
-    readonly property int tipSideGap: 16
     readonly property int tipInset: tipPadding + tipBorderWidth
     readonly property int appFontSize: Qt.application.font.pixelSize > 0 ? Qt.application.font.pixelSize : 14
     readonly property int tipFontSize: Math.round(appFontSize * 0.85)
+    readonly property real tipWidthRatio: 0.9
+    readonly property int tipHiddenBottom: -10
+    readonly property int tipShownBottom: 10
+    readonly property int hoverLift: 5
+    readonly property var cssEaseCurve: [0.25, 0.1, 0.25, 1, 1, 1]
+    readonly property bool hovered: hover.containsMouse
 
     signal activated()
 
     width: cardSize
     height: cardSize
+
+    transform: Translate {
+        y: card.hovered ? -card.hoverLift : 0
+
+        Behavior on y {
+            NumberAnimation {
+                duration: card.animationDuration
+                easing.type: Easing.OutCubic
+            }
+        }
+    }
 
     // ============================
     // Main logic
@@ -118,20 +134,30 @@ Item {
 
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 10
-            width: tipText.width + 2 * card.tipInset
+            anchors.bottomMargin: tipShown ? card.tipShownBottom : card.tipHiddenBottom
+            width: Math.round(card.cardSize * card.tipWidthRatio)
             height: tipText.height + 2 * card.tipInset
             color: Qt.rgba(0, 0, 0, 0.87)
             radius: card.tipRadius
             border.width: card.tipBorderWidth
             border.color: card.selectedColor
-            opacity: hover.containsMouse && card.itemTitle.length > 0 ? 1 : 0
+            opacity: tipShown ? 1 : 0
+
+            readonly property bool tipShown: card.hovered && card.itemTitle.length > 0
 
             Behavior on opacity {
                 NumberAnimation {
                     duration: card.animationDuration
                     easing.type: Easing.BezierSpline
-                    easing.bezierCurve: card.easeCurve
+                    easing.bezierCurve: card.cssEaseCurve
+                }
+            }
+
+            Behavior on anchors.bottomMargin {
+                NumberAnimation {
+                    duration: card.animationDuration
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: card.cssEaseCurve
                 }
             }
 
@@ -139,7 +165,8 @@ Item {
                 id: tipText
 
                 anchors.centerIn: parent
-                width: Math.min(implicitWidth, card.cardSize - card.tipSideGap - 2 * card.tipInset)
+                width: parent.width - 2 * card.tipInset
+                horizontalAlignment: Text.AlignHCenter
                 text: card.itemTitle
                 color: Qt.rgba(1, 1, 1, 0.87)
                 font.pixelSize: card.tipFontSize
