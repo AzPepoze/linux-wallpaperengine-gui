@@ -54,7 +54,6 @@ TestCase {
             property var defaults: ({})
 
             signal loaded()
-            signal filtersChanged()
 
             function load() {
                 loaded()
@@ -63,18 +62,18 @@ TestCase {
             function toggleTag(key, item) {
                 void key
                 void item
-                filtersChanged()
+                filters = Object.assign({}, filters)
             }
 
             function setTags(key, items, state) {
                 void key
                 void items
                 void state
-                filtersChanged()
+                filters = Object.assign({}, filters)
             }
 
             function reset() {
-                filtersChanged()
+                filters = ({})
             }
         }
     }
@@ -363,8 +362,8 @@ TestCase {
     // Tests: filter panel and sidebar
     // ============================
     function test_filter_button_toggles_panel_and_change_researches() {
-        const filters = suite.track(suite.filtersComponent.createObject(suite))
-        verify(filters !== null, suite.filtersComponent.errorString())
+        const filters = suite.track(filtersComponent.createObject(suite))
+        verify(filters !== null, filtersComponent.errorString())
         const built = suite.build(true, {}, filters)
         compare(built.controller.showFilterPanel, false)
         verify(built.view.filterPanel.item !== null)
@@ -388,6 +387,7 @@ TestCase {
     function test_card_click_selects_item_and_search_closes_sidebar() {
         const built = suite.build(true)
         tryVerify(() => suite.cardFor(built.view, "1") !== null)
+        waitForRendering(built.view)
         mouseClick(suite.cardFor(built.view, "1"))
         compare(built.view.browse.selectedItemId, "1")
         verify(built.view.browse.selectedWallpaper !== null)

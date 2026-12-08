@@ -5,6 +5,7 @@
 #include <QGuiApplication>
 #include <QImage>
 #include <QQmlContext>
+#include <QQmlError>
 #include <QQuickView>
 #include <QTimer>
 #include <QUrl>
@@ -45,6 +46,8 @@ int main(int argc, char *argv[]) {
     view.rootContext()->setContextProperty(QStringLiteral("i18nService"), &i18n);
     view.setSource(QUrl::fromLocalFile(QStringLiteral(WPE_SHOT_QML_FILE)));
     if (view.status() != QQuickView::Ready) {
+        for (const QQmlError &error : view.errors())
+            qWarning().noquote() << error.toString();
         return 1;
     }
     view.resize(width, height);

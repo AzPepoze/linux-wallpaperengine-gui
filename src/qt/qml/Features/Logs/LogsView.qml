@@ -611,17 +611,14 @@ Item {
                 shadowVerticalOffset: scrollBottomArea.containsMouse ? 8 : 4
                 shadowOpacity: 1
             }
-            transform: Scale {
-                origin.x: scrollButton.width / 2
-                origin.y: scrollButton.height / 2
-                scale: scrollBottomArea.pressed ? 0.95 : (scrollBottomArea.containsMouse ? 1.08 : 1)
+            transformOrigin: Item.Center
+            scale: scrollBottomArea.pressed ? 0.95 : (scrollBottomArea.containsMouse ? 1.08 : 1)
 
-                Behavior on scale {
-                    NumberAnimation {
-                        duration: root.scrollButtonFadeMs
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Theme.springCurve
-                    }
+            Behavior on scale {
+                NumberAnimation {
+                    duration: root.scrollButtonFadeMs
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.springCurve
                 }
             }
 

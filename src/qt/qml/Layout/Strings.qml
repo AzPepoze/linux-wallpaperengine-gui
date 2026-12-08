@@ -3,11 +3,14 @@ pragma Singleton
 // qmllint disable unqualified
 
 import QtQuick
-import Wpe.App
 
 QtObject {
+    property var i18n: null
+
     function t(key, params) {
-        void I18n.revision
-        return I18n.t(key, params ?? {})
+        if (i18n === null)
+            return key
+        void i18n.revision
+        return i18n.t(key, params ?? {})
     }
 }

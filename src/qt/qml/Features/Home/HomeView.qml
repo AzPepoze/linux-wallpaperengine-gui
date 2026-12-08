@@ -42,7 +42,7 @@ Item {
     property string viewMode: "grid"
     property string selectedFolder: ""
     readonly property string previewingId: root.previewState ? root.previewState.previewingId : ""
-    readonly property bool steamRunning: root.steam ? root.steam.available : true
+    property bool steamRunning: true
     readonly property var sidebarTokens: root.themes.tokensFor(root.selectedWallpaper ? (root.selectedWallpaper.previewPath || "") : "", root.settings.dynamicSidebarTheme)
     readonly property var effectiveWorkshop: root.workshop ?? root.fallbackWorkshop
     readonly property var fallbackWorkshop: ({
@@ -96,6 +96,16 @@ Item {
     // ============================
     anchors.fill: parent
     anchors.margins: root.pagePadding
+
+    Component.onCompleted: root.steamRunning = root.steam ? root.steam.available : true
+
+    Connections {
+        target: root.steam
+
+        function onAvailabilityChanged() {
+            root.steamRunning = root.steam.available
+        }
+    }
 
     Item {
         visible: false

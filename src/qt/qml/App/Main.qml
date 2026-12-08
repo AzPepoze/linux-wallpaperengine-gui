@@ -222,6 +222,12 @@ Window {
         value: SettingsStore.performanceMode
     }
 
+    Binding {
+        target: Strings
+        property: "i18n"
+        value: I18n
+    }
+
     Connections {
         target: Backend
 

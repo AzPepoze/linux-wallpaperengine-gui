@@ -15,7 +15,7 @@ target("wpe-home-qml-tests")
     add_files("tst_home_main.cpp", { rules = "qt.moc" })
     add_includedirs(".")
     add_deps("wpe_core", { public = true })
-    wpe_link_whole("wpe_features_home", "wpe_features_wallpaper", "wpe_features_sidebar", "wpe_layout", "wpe_controls", "wpe_theme")
+    wpe_link_whole("wpe_features_home", "wpe_features_wallpaper", "wpe_features_sidebar", "wpe_features_display", "wpe_features_playlist", "wpe_features_filter", "wpe_layout", "wpe_controls", "wpe_theme")
     add_frameworks("QtQuick", "QtQuickTest", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
     add_tests("default", {
         runargs = { "-input", path.join(os.scriptdir(), "qml") },
