@@ -1,0 +1,167 @@
+import QtQuick
+import Wpe.Theme
+import "../Wallpaper/Format.js" as Format
+import "../Wallpaper/Strings.js" as Strings
+import "SidebarFormat.js" as SidebarFormat
+
+Column {
+    id: root
+
+    // ============================
+    // Config
+    // ============================
+    readonly property int sectionGap: 20
+    readonly property real titleSize: 22.4
+    readonly property int titleBottomMargin: 8
+    readonly property int pillGap: 8
+    readonly property int infoGap: 8
+    readonly property int ruleHeight: 1
+
+    // ============================
+    // Inputs
+    // ============================
+    required property var wallpaper
+    required property var tokens
+    required property var i18n
+    required property var markup
+    required property var properties
+    property real fileSize: 0
+    property string previewingId: ""
+
+    signal openFolderRequested(string folderId)
+    signal previewToggleRequested(string folderId)
+
+    // ============================
+    // State
+    // ============================
+    readonly property string folderId: root.wallpaper.id
+    readonly property var projectData: root.wallpaper.projectData || ({})
+    readonly property string title: root.projectData.title || root.folderId
+    readonly property bool previewing: root.previewingId === root.folderId
+    readonly property real displaySize: root.fileSize || (root.projectData.file_size ? parseInt(root.projectData.file_size) : root.projectData.fileSize || 0)
+    readonly property string description: root.projectData.description || ""
+    readonly property string descriptionMarkdown: root.markup.toMarkdown(root.description)
+    readonly property real installedMs: SidebarFormat.timestampMs(root.wallpaper.installDate)
+
+    // ============================
+    // Main logic
+    // ============================
+    width: parent ? parent.width : 0
+    spacing: root.sectionGap
+
+    Column {
+        width: root.width
+
+        Text {
+            width: parent.width
+            text: root.title
+            wrapMode: Text.Wrap
+            font.family: Theme.fontFamily
+            font.pixelSize: root.titleSize
+            font.weight: Font.DemiBold
+            color: root.tokens.text
+        }
+
+        Item {
+            width: 1
+            height: root.titleBottomMargin
+        }
+
+        Flow {
+            width: parent.width
+            spacing: root.pillGap
+
+            SidebarPill {
+                tokens: root.tokens
+                glyph: "folder_open"
+                label: Strings.tr(root.i18n, "sidebar.local.folder") + " " + root.folderId
+                onClicked: root.openFolderRequested(root.folderId)
+            }
+
+            SidebarPill {
+                tokens: root.tokens
+                glyph: root.previewing ? "stop" : "open_in_browser"
+                label: root.previewing ? Strings.tr(root.i18n, "sidebar.local.stopPreview") : Strings.tr(root.i18n, "sidebar.local.livePreview")
+                active: root.previewing
+                iconSize: 14
+                onClicked: root.previewToggleRequested(root.folderId)
+            }
+        }
+    }
+
+    SidebarSection {
+        tokens: root.tokens
+        title: Strings.tr(root.i18n, "sidebar.local.fileInfo")
+
+        Column {
+            width: parent.width
+            spacing: root.infoGap
+
+            SidebarInfoRow {
+                visible: root.displaySize > 0
+                tokens: root.tokens
+                label: Strings.tr(root.i18n, "sidebar.local.size")
+                value: Format.bytes(root.displaySize)
+            }
+
+            SidebarInfoRow {
+                visible: !!root.projectData.type
+                tokens: root.tokens
+                label: Strings.tr(root.i18n, "sidebar.local.type")
+                value: root.projectData.type || ""
+            }
+
+            SidebarInfoRow {
+                visible: !!root.projectData.version
+                tokens: root.tokens
+                label: Strings.tr(root.i18n, "sidebar.local.version")
+                value: root.projectData.version || ""
+            }
+
+            SidebarInfoRow {
+                visible: !!root.projectData.contentrating
+                tokens: root.tokens
+                label: Strings.tr(root.i18n, "sidebar.local.rating")
+                value: root.projectData.contentrating || ""
+            }
+
+            SidebarInfoRow {
+                visible: root.installedMs > 0
+                tokens: root.tokens
+                label: Strings.tr(root.i18n, "sidebar.local.installed")
+                value: root.installedMs > 0 ? SidebarFormat.dateTime(root.installedMs) : ""
+            }
+        }
+    }
+
+    SidebarSection {
+        visible: root.description !== ""
+        tokens: root.tokens
+        title: Strings.tr(root.i18n, "sidebar.local.description")
+
+        SidebarMarkdown {
+            width: parent.width
+            markdown: root.descriptionMarkdown
+            tokens: root.tokens
+        }
+    }
+
+    Rectangle {
+        width: root.width
+        height: root.ruleHeight
+        color: root.tokens.borderColor
+    }
+
+    SidebarSection {
+        framed: false
+        tokens: root.tokens
+        title: Strings.tr(root.i18n, "sidebar.local.properties")
+
+        WallpaperProperties {
+            properties: root.properties
+            wallpaperId: root.folderId
+            tokens: root.tokens
+            i18n: root.i18n
+        }
+    }
+}

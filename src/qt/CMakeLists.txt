@@ -36,6 +36,7 @@ add_library(wpe_core OBJECT
     src/core/i18n.cpp
     src/core/log_categories.cpp
     src/core/logger.cpp
+    src/core/markup_convert.cpp
     src/core/median_cut.cpp
     src/core/network_factory.cpp
     src/core/settings_store.cpp
@@ -103,3 +104,4 @@ add_subdirectory(tests/home)
 add_subdirectory(tests/display)
 add_subdirectory(tests/playlist)
 add_subdirectory(tests/filter)
+add_subdirectory(tests/sidebar)
