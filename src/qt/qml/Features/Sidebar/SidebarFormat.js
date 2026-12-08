@@ -2,12 +2,12 @@
 
 function dateOnly(milliseconds) {
     const date = new Date(milliseconds)
-    return Qt.formatDate(date, Qt.locale().dateFormat(Locale.ShortFormat))
+    return Qt.formatDate(date, Qt.locale())
 }
 
 function dateTime(milliseconds) {
     const date = new Date(milliseconds)
-    return Qt.formatDate(date, Qt.locale().dateFormat(Locale.ShortFormat)) + " " + Qt.formatTime(date, Qt.locale().timeFormat(Locale.ShortFormat))
+    return Qt.formatDate(date, Qt.locale()) + " " + Qt.formatTime(date, Qt.locale())
 }
 
 function timestampMs(seconds) {

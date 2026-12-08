@@ -113,7 +113,7 @@ Item {
     // ============================
 
     SettingsState {
-        id: settings
+        id: settingsState
 
         store: root.store
     }
@@ -330,7 +330,7 @@ Item {
                 y: Schema.contentPaddingTop
                 width: root.wrapperWidth - Schema.contentPaddingX * 2
                 height: item ? item.implicitHeight : 0
-                active: settings.loaded
+                active: settingsState.loaded
                 sourceComponent: contentComponent
             }
 
@@ -354,7 +354,7 @@ Item {
                         title: root.tr(root.sectionKeys.general)
 
                         GeneralSettings {
-                            settings: settings
+                            settings: settingsState
                             tr: root.tr
                             i18n: root.i18n
                             onActionRequested: (action, payload) => root.actionRequested(action, payload)
@@ -370,7 +370,7 @@ Item {
                         title: root.tr(root.sectionKeys.engine)
 
                         WallpaperEngineSettings {
-                            settings: settings
+                            settings: settingsState
                             tr: root.tr
                         }
                     }
@@ -384,7 +384,7 @@ Item {
                         title: root.tr(root.sectionKeys.audio)
 
                         AudioSettings {
-                            settings: settings
+                            settings: settingsState
                             tr: root.tr
                         }
                     }
@@ -398,7 +398,7 @@ Item {
                         title: root.tr(root.sectionKeys.interaction)
 
                         InteractionSettings {
-                            settings: settings
+                            settings: settingsState
                             tr: root.tr
                         }
                     }
@@ -412,7 +412,7 @@ Item {
                         title: root.tr(root.sectionKeys.executable)
 
                         ExecutableSettings {
-                            settings: settings
+                            settings: settingsState
                             tr: root.tr
                             desktop: root.desktop
                             detectedPaths: root.detectedPaths
@@ -429,7 +429,7 @@ Item {
                         title: root.tr(root.sectionKeys.advanced)
 
                         AdvancedSettings {
-                            settings: settings
+                            settings: settingsState
                             tr: root.tr
                             desktop: root.desktop
                             onActionRequested: (action, payload) => root.actionRequested(action, payload)
@@ -466,7 +466,7 @@ Item {
 
         EdgeFadeMask {
             anchors.fill: scroller
-            visible: settings.value(Schema.keys.enableScrollMask) === true
+            visible: settingsState.value(Schema.keys.enableScrollMask) === true
             fadeColor: Theme.bgApp
             fadeTopPx: root.scrollMaskTop
             fadeBottomRatio: root.scrollMaskBottom
@@ -475,7 +475,7 @@ Item {
         Column {
             anchors.centerIn: parent
             spacing: 20
-            visible: !settings.loaded
+            visible: !settingsState.loaded
 
             Item {
                 x: (parent.width - width) / 2
@@ -522,7 +522,7 @@ Item {
                     to: 360
                     duration: root.loadingSpinnerDuration
                     loops: Animation.Infinite
-                    running: !settings.loaded
+                    running: !settingsState.loaded
                 }
             }
 
