@@ -5,7 +5,8 @@ WheelHandler {
 
     required property Flickable flickable
     property real stepPx: 120
-    property int durationMs: 220
+    property real glideMs: 70
+    property real settlePx: 0.5
 
     property real _targetY: 0
 
@@ -19,27 +20,31 @@ WheelHandler {
     }
 
     onWheel: (event) => {
-        const fromY = scrollAnim.running ? handler._targetY : flickable.contentY
-        const usePixels = event.device.type === PointerDevice.TouchPad && event.pixelDelta.y !== 0
-        const delta = usePixels ? event.pixelDelta.y : event.angleDelta.y / 120 * handler.stepPx
-        handler._targetY = handler.clampY(fromY - delta)
+        const isTouchpad = event.phase !== Qt.NoScrollPhase && event.pixelDelta.y !== 0
         flickable.cancelFlick()
-        if (usePixels) {
-            scrollAnim.stop()
-            flickable.contentY = handler._targetY
+        if (isTouchpad) {
+            glide.stop()
+            flickable.contentY = handler.clampY(flickable.contentY - event.pixelDelta.y)
         } else {
-            scrollAnim.to = handler._targetY
-            scrollAnim.restart()
+            const fromY = glide.running ? handler._targetY : flickable.contentY
+            handler._targetY = handler.clampY(fromY - event.angleDelta.y / 120 * handler.stepPx)
+            glide.start()
         }
         event.accepted = true
     }
 
-    property NumberAnimation _anim: NumberAnimation {
-        id: scrollAnim
+    property FrameAnimation _glide: FrameAnimation {
+        id: glide
 
-        target: handler.flickable
-        property: "contentY"
-        duration: handler.durationMs
-        easing.type: Easing.OutCubic
+        onTriggered: {
+            const remaining = handler._targetY - handler.flickable.contentY
+            if (Math.abs(remaining) <= handler.settlePx) {
+                handler.flickable.contentY = handler._targetY
+                stop()
+                return
+            }
+            const blend = 1 - Math.exp(-frameTime * 1000 / handler.glideMs)
+            handler.flickable.contentY += remaining * blend
+        }
     }
 }
