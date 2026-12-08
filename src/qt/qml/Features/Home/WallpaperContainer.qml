@@ -228,6 +228,14 @@ Item {
                     sourceComponent: root.viewMode === "grid" ? gridView : listView
                 }
 
+                EdgeFadeMask {
+                    source: wallpaperGrid.item
+                    maskEnabled: root.settings.value("enableScrollMask") === true
+                    anchors.fill: wallpaperGrid
+                    fadeTopPx: 20
+                    fadeBottomRatio: 0.03
+                }
+
                 Component {
                     id: gridView
 

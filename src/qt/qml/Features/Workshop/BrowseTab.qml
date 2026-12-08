@@ -407,6 +407,14 @@ Item {
                 }
             }
         }
+
+        EdgeFadeMask {
+            anchors.fill: parent
+            source: root.viewMode === "grid" ? gridView.grid : listView.list
+            maskEnabled: root.settings !== null && root.settings.value("enableScrollMask") === true
+            fadeTopPx: 20
+            fadeBottomRatio: 0.03
+        }
     }
 
     BrowsePagination {
