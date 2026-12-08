@@ -24,11 +24,15 @@ Window {
     readonly property int toastBottom: 32
     readonly property int toastWidth: 420
     readonly property int toastGap: 12
+    readonly property string previewGeometry: "0x0x1280x720"
 
     // ============================
     // State
     // ============================
     property var startupProblems: []
+    property string previewingId: ""
+
+    signal previewToggleRequested(string folderId)
 
     readonly property var viewInputs: ({
         wallpapers: {
@@ -146,6 +150,31 @@ Window {
         topbar.steamRunning = SteamService.available
     }
 
+    function refreshPreviewState() {
+        Backend.request("is-preview-running", null, (result, error) => {
+            if (error === "" && !(result && result.running))
+                root.previewingId = ""
+        })
+    }
+
+    function togglePreview(folderId) {
+        if (folderId === "")
+            return
+        if (root.previewingId === folderId) {
+            Backend.request("stop-preview", null, (result, error) => {
+                if (error === "")
+                    root.previewingId = ""
+                root.refreshPreviewState()
+            })
+        } else {
+            Backend.request("start-preview", { wallpaperId: folderId, geometry: root.previewGeometry }, (result, error) => {
+                if (error === "")
+                    root.previewingId = folderId
+                root.refreshPreviewState()
+            })
+        }
+    }
+
     function handleSettingsAction(action, payload) {
         if (action === "openPath") {
             DesktopActions.openPath(payload)
@@ -169,6 +198,8 @@ Window {
         if (!root.visible)
             Qt.quit()
     }
+
+    onPreviewToggleRequested: (folderId) => root.togglePreview(folderId)
 
     onStartupProblemsChanged: {
         if (root.startupProblems.length > 0)
@@ -203,6 +234,15 @@ Window {
 
         function onValueChanged() {
             applyTimer.restart()
+        }
+    }
+
+    Connections {
+        target: Wallpapers
+
+        function onLoadingChanged() {
+            if (!Wallpapers.loading)
+                root.refreshPreviewState()
         }
     }
 

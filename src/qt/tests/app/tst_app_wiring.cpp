@@ -47,6 +47,8 @@ constexpr int kStartupPumpMs = 1000;
 constexpr int kPumpSliceMs = 10;
 constexpr int kRequestTimeoutMs = 3000;
 constexpr char kToggleMethod[] = "toggle-autostart";
+constexpr char kPreviewGeometry[] = "0x0x1280x720";
+constexpr char kPreviewFolderId[] = "local-alpha";
 const QStringList kViews{QStringLiteral("wallpapers"), QStringLiteral("workshop"), QStringLiteral("logs"),
                          QStringLiteral("settings")};
 
@@ -143,6 +145,7 @@ class tst_AppWiring : public QObject {
   private:
     void pumpBackend(int ms);
     QJsonObject waitForRequest(const QString &method);
+    QJsonObject waitForRequestReply(const QString &method, const QJsonValue &reply);
 
     FakeBackend m_backend;
     std::unique_ptr<AppServices> m_services;
@@ -162,6 +165,7 @@ class tst_AppWiring : public QObject {
     void appVersionReachesSettingsView();
     void backendObjectParamsRequest();
     void workshopTagsFollowHomeFilters();
+    void livePreviewToggleRequestsBackend();
     void noQmlWarningsAfterAllViews();
     void cleanupTestCase();
 };
@@ -189,6 +193,24 @@ QJsonObject tst_AppWiring::waitForRequest(const QString &method) {
         const QString requested = request.value(QStringLiteral("method")).toString();
         if (requested == method) {
             m_backend.reply(request, QJsonValue());
+            return request;
+        }
+        m_backend.reply(request, resultFor(requested));
+    }
+    return {};
+}
+
+QJsonObject tst_AppWiring::waitForRequestReply(const QString &method, const QJsonValue &reply) {
+    QElapsedTimer timer;
+    timer.start();
+    while (timer.elapsed() < kRequestTimeoutMs) {
+        if (!m_backend.hasRequest(kPumpSliceMs)) {
+            continue;
+        }
+        const QJsonObject request = m_backend.nextRequest();
+        const QString requested = request.value(QStringLiteral("method")).toString();
+        if (requested == method) {
+            m_backend.reply(request, reply);
             return request;
         }
         m_backend.reply(request, resultFor(requested));
@@ -367,6 +389,32 @@ void tst_AppWiring::workshopTagsFollowHomeFilters() {
                excluded.contains(QStringLiteral("Mature"));
     };
     QTRY_VERIFY(tagsReady());
+}
+
+void tst_AppWiring::livePreviewToggleRequestsBackend() {
+    const QString folderId = QString::fromLatin1(kPreviewFolderId);
+    QVERIFY(QMetaObject::invokeMethod(m_root, "previewToggleRequested", Q_ARG(QString, folderId)));
+    const QJsonObject start = waitForRequest(QStringLiteral("start-preview"));
+    QCOMPARE(start.value(QStringLiteral("method")).toString(), QStringLiteral("start-preview"));
+    const QJsonObject startParams = start.value(QStringLiteral("params")).toObject();
+    QCOMPARE(startParams.value(QStringLiteral("wallpaperId")).toString(), folderId);
+    QCOMPARE(startParams.value(QStringLiteral("geometry")).toString(), QString::fromLatin1(kPreviewGeometry));
+    QTRY_COMPARE_WITH_TIMEOUT(m_root->property("previewingId").toString(), folderId, kRequestTimeoutMs);
+
+    const QJsonObject running = waitForRequestReply(QStringLiteral("is-preview-running"),
+                                                    QJsonObject{{{QStringLiteral("running"), true}}});
+    QCOMPARE(running.value(QStringLiteral("method")).toString(), QStringLiteral("is-preview-running"));
+    QCOMPARE(m_root->property("previewingId").toString(), folderId);
+
+    QVERIFY(QMetaObject::invokeMethod(m_root, "previewToggleRequested", Q_ARG(QString, folderId)));
+    const QJsonObject stop = waitForRequest(QStringLiteral("stop-preview"));
+    QCOMPARE(stop.value(QStringLiteral("method")).toString(), QStringLiteral("stop-preview"));
+    QTRY_COMPARE_WITH_TIMEOUT(m_root->property("previewingId").toString(), QString(), kRequestTimeoutMs);
+
+    const QJsonObject stopped = waitForRequestReply(QStringLiteral("is-preview-running"),
+                                                    QJsonObject{{{QStringLiteral("running"), false}}});
+    QCOMPARE(stopped.value(QStringLiteral("method")).toString(), QStringLiteral("is-preview-running"));
+    QCOMPARE(m_root->property("previewingId").toString(), QString());
 }
 
 void tst_AppWiring::noQmlWarningsAfterAllViews() {
