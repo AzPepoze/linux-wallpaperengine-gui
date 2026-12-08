@@ -106,6 +106,7 @@ QtObject {
     // State
     // ============================
     property bool performanceMode: false
+    property var _warnedTokens: ({})
 
     // Base text and background
     property color textColor: _defaults["--text-color"]
@@ -204,12 +205,28 @@ QtObject {
     readonly property int durationBase: duration(200)
     readonly property int durationSlow: duration(300)
 
+    function isColorValue(value) {
+        return typeof value === "object" && value !== null && value.a !== undefined
+    }
+
+    function warnNonColor(cssName) {
+        if (_warnedTokens[cssName])
+            return
+        _warnedTokens[cssName] = true
+        console.warn("Theme.applyOverrides: ignored non-color value for " + cssName)
+    }
+
     // Overrides for dynamic tokens. Keys are CSS names, values are colors.
     function applyOverrides(map) {
         for (const cssName in map) {
             const propName = overrideNames[cssName]
-            if (propName)
-                theme[propName] = map[cssName]
+            if (!propName)
+                continue
+            const value = map[cssName]
+            if (isColorValue(value))
+                theme[propName] = value
+            else
+                warnNonColor(cssName)
         }
     }
 

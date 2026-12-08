@@ -40,10 +40,22 @@ TestCase {
     }
 
     function test_apply_and_reset_overrides() {
-        Theme.applyOverrides({ "--bg-app": "#ff0000" })
+        Theme.applyOverrides({ "--bg-app": Qt.color("#ff0000") })
         compare(Theme.bgApp, Qt.color("#ff0000"))
         Theme.resetOverrides()
         compare(Theme.bgApp, Qt.rgba(29 / 255, 29 / 255, 29 / 255, 1))
+    }
+
+    function test_color_override_changes_bg_app() {
+        Theme.applyOverrides({ "--bg-app": Qt.rgba(0, 1, 0, 1) })
+        compare(Theme.bgApp, Qt.rgba(0, 1, 0, 1))
+    }
+
+    function test_string_override_is_ignored() {
+        const before = Theme.bgApp
+        Theme.applyOverrides({ "--bg-app": "rgba(0, 255, 0, 1)" })
+        compare(Theme.bgApp, before)
+        verify(Theme.bgApp !== Qt.color("#000000"))
     }
 
     function test_toast_queue_newest_first_and_expires() {

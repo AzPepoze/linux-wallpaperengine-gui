@@ -3,6 +3,7 @@
 #include "log_categories.h"
 #include "median_cut.h"
 
+#include <QColor>
 #include <QImageReader>
 
 // ============================
@@ -12,6 +13,8 @@
 namespace {
 
 constexpr int kSampleSide = 64;
+constexpr RgbColor kBlack{0, 0, 0};
+constexpr RgbColor kWhite{255, 255, 255};
 constexpr int kPaletteSize = 8;
 constexpr double kBackgroundBrightness = 0.4;
 constexpr double kOverlayAlpha = 0.8;
@@ -38,58 +41,58 @@ constexpr int kBorderHoverMixPercent = 25;
 
 namespace {
 
-QString cssRgb(const RgbColor &color) {
-    return QStringLiteral("rgb(%1)").arg(toCssList(color));
+QColor opaque(const RgbColor &color) {
+    return QColor(color.red, color.green, color.blue);
 }
 
-QString cssRgba(const RgbColor &color, double alpha) {
-    return QStringLiteral("rgba(%1, %2)").arg(toCssList(color), QString::number(alpha));
+QColor withAlpha(const RgbColor &color, double alpha) {
+    QColor result = opaque(color);
+    result.setAlphaF(alpha);
+    return result;
 }
 
-QString textOpacity(bool onLight, double opacity) {
-    const QString channel = onLight ? QStringLiteral("0,0,0") : QStringLiteral("255,255,255");
-    return QStringLiteral("rgba(%1,%2)").arg(channel, QString::number(opacity));
+double blendChannel(double base, double other, double otherWeight) {
+    return base * (1.0 - otherWeight) + other * otherWeight;
 }
 
-QString mixed(const QString &base, const QString &mixColor, int percent) {
-    return QStringLiteral("color-mix(in srgb, %1, %2 %3%)").arg(base, mixColor).arg(percent);
+// Same as CSS color-mix(in srgb, base, other percent%) for opaque inputs.
+QColor mixed(const QColor &base, const RgbColor &other, int percent) {
+    const double weight = percent / 100.0;
+    const QColor target = opaque(other);
+    return QColor::fromRgbF(blendChannel(base.redF(), target.redF(), weight),
+                            blendChannel(base.greenF(), target.greenF(), weight),
+                            blendChannel(base.blueF(), target.blueF(), weight),
+                            blendChannel(base.alphaF(), target.alphaF(), weight));
 }
 
-QString mixWith(const RgbColor &color, bool light, int percent) {
-    const QString mixColor = light ? QStringLiteral("black") : QStringLiteral("white");
-    return mixed(cssRgb(color), mixColor, percent);
+QColor mixWith(const RgbColor &color, bool light, int percent) {
+    return mixed(opaque(color), light ? kBlack : kWhite, percent);
 }
 
-QString resetBackground(double alpha) {
-    return QStringLiteral("rgba(%1, %2, %3, %4)")
-        .arg(kResetBackground.red)
-        .arg(kResetBackground.green)
-        .arg(kResetBackground.blue)
-        .arg(QString::number(alpha));
+QColor textOpacity(bool onLight, double opacity) {
+    return withAlpha(onLight ? kBlack : kWhite, opacity);
 }
 
 QVariantMap buildTokens(const RgbColor &dominant, double alpha) {
     const RgbColor capped = adjustBrightness(dominant, kBackgroundBrightness);
     const bool cappedLight = isLight(capped);
     const bool dominantLight = isLight(dominant);
-    const QString cappedCss = cssRgb(capped);
+    const QColor cappedColor = opaque(capped);
 
     QVariantMap tokens;
-    tokens[QStringLiteral("--bg-app")] = cssRgba(capped, alpha);
+    tokens[QStringLiteral("--bg-app")] = withAlpha(capped, alpha);
     tokens[QStringLiteral("--text-color")] = textOpacity(cappedLight, kTextOpacity);
     tokens[QStringLiteral("--text-inverse")] = textOpacity(!cappedLight, kTextOpacity);
     tokens[QStringLiteral("--text-muted")] = textOpacity(cappedLight, kMutedOpacity);
     tokens[QStringLiteral("--bg-modal")] = mixWith(capped, cappedLight, kModalMixPercent);
-    tokens[QStringLiteral("--bg-overlay")] = cssRgba(capped, kOverlayAlpha);
-    tokens[QStringLiteral("--bg-surface")] = mixed(cappedCss, QStringLiteral("black"), kSurfaceMixPercent);
-    tokens[QStringLiteral("--bg-surface-hover")] =
-        mixed(cappedCss, QStringLiteral("black"), kSurfaceHoverMixPercent);
-    tokens[QStringLiteral("--bg-surface-active")] =
-        mixed(cappedCss, QStringLiteral("black"), kSurfaceActiveMixPercent);
+    tokens[QStringLiteral("--bg-overlay")] = withAlpha(capped, kOverlayAlpha);
+    tokens[QStringLiteral("--bg-surface")] = mixed(cappedColor, kBlack, kSurfaceMixPercent);
+    tokens[QStringLiteral("--bg-surface-hover")] = mixed(cappedColor, kBlack, kSurfaceHoverMixPercent);
+    tokens[QStringLiteral("--bg-surface-active")] = mixed(cappedColor, kBlack, kSurfaceActiveMixPercent);
     tokens[QStringLiteral("--btn-primary-bg")] = mixWith(dominant, dominantLight, kPrimaryMixPercent);
     tokens[QStringLiteral("--btn-primary-hover-bg")] =
         mixWith(dominant, dominantLight, kPrimaryHoverMixPercent);
-    tokens[QStringLiteral("--primary-raw-rgb")] = toCssList(dominant);
+    tokens[QStringLiteral("--primary-raw-rgb")] = opaque(dominant);
     tokens[QStringLiteral("--btn-secondary-bg")] = mixWith(capped, cappedLight, kSecondaryMixPercent);
     tokens[QStringLiteral("--btn-secondary-hover-bg")] =
         mixWith(capped, cappedLight, kSecondaryHoverMixPercent);
@@ -189,6 +192,6 @@ void ThemeEngine::publish(const RgbColor &dominant, const QList<RgbColor> &palet
 
 void ThemeEngine::publishReset() {
     QVariantMap tokens;
-    tokens[QStringLiteral("--bg-app")] = resetBackground(m_alpha);
+    tokens[QStringLiteral("--bg-app")] = withAlpha(kResetBackground, m_alpha);
     emit colorsChanged(tokens);
 }
