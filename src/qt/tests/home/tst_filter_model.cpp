@@ -56,6 +56,7 @@ struct Fixture {
     FakeBackend backend;
     std::unique_ptr<WallpaperModel> wallpapers;
     std::unique_ptr<FilterModel> filters;
+    std::unique_ptr<FilterModel> workshopFilters;
 
     bool load() {
         if (!backend.start()) {
@@ -64,6 +65,8 @@ struct Fixture {
         wallpapers = std::make_unique<WallpaperModel>(&backend.client(), 340);
         filters = std::make_unique<FilterModel>(&backend.client());
         filters->setSourceModel(wallpapers.get());
+        workshopFilters = std::make_unique<FilterModel>(&backend.client(), FilterModel::Scope::Workshop);
+        workshopFilters->setSourceModel(wallpapers.get());
         wallpapers->reload();
         backend.reply(backend.nextRequest(), QJsonObject{{QStringLiteral("wallpapers"), sampleWallpapers()}});
         return QTest::qWaitFor([this] { return wallpapers->count() == 4; }, fake_backend::kWaitMs);
@@ -87,6 +90,8 @@ class TstFilterModel : public QObject {
     void resetRestoresDefaults();
     void loadMergesSavedTagsOverDefaults();
     void saveSendsFilterObject();
+    void loadMergesWorkshopFiltersOverWorkshopDefaults();
+    void workshopToggleSavesWorkshopFilters();
 };
 
 void TstFilterModel::defaultsHideItemsOutsideEnabledTags() {
@@ -178,6 +183,63 @@ void TstFilterModel::saveSendsFilterObject() {
     QCOMPARE(request.value(QStringLiteral("method")).toString(), QStringLiteral("save-installed-filters"));
     const QJsonObject sent = request.value(QStringLiteral("params")).toObject();
     QCOMPARE(sent.value(QStringLiteral("sourcetags")).toObject().value(QStringLiteral("Local")).toBool(), false);
+}
+
+void TstFilterModel::loadMergesWorkshopFiltersOverWorkshopDefaults() {
+    Fixture fixture;
+    QVERIFY(fixture.load());
+    fixture.workshopFilters->load();
+    const QJsonObject request = fixture.backend.nextRequest();
+    QCOMPARE(request.value(QStringLiteral("method")).toString(), QStringLiteral("get-workshop-filters"));
+    fixture.backend.reply(request, QJsonObject{{QStringLiteral("success"), true},
+                                                {QStringLiteral("filters"),
+                                                 QJsonObject{{QStringLiteral("ratingtags"),
+                                                              QJsonObject{{QStringLiteral("Mature"), true}},
+                                                          {QStringLiteral("typetags"),
+                                                           QJsonObject{{QStringLiteral("Application"), true}}}}}});
+    QVERIFY(QTest::qWaitFor([&] {
+        return fixture.workshopFilters->filters()
+            .value(QStringLiteral("ratingtags"))
+            .toMap()
+            .value(QStringLiteral("Mature"))
+            .toBool();
+    }, fake_backend::kWaitMs));
+
+    QVERIFY(fixture.workshopFilters->filters()
+                .value(QStringLiteral("typetags"))
+                .toMap()
+                .value(QStringLiteral("Application"))
+                .toBool());
+    QCOMPARE(fixture.workshopFilters->filters().value(QStringLiteral("sort")).toString(),
+             QStringLiteral("trend_year"));
+    QCOMPARE(fixture.workshopFilters->defaults()
+                 .value(QStringLiteral("tags"))
+                 .toMap()
+                 .value(QStringLiteral("Unspecified"))
+                 .toBool(),
+             false);
+    QCOMPARE(fixture.workshopFilters->defaults()
+                 .value(QStringLiteral("typetags"))
+                 .toMap()
+                 .value(QStringLiteral("Application"))
+                 .toBool(),
+             false);
+    QCOMPARE(fixture.filters->filters().value(QStringLiteral("ratingtags")).toMap().value(QStringLiteral("Mature")).toBool(),
+             false);
+}
+
+void TstFilterModel::workshopToggleSavesWorkshopFilters() {
+    Fixture fixture;
+    QVERIFY(fixture.load());
+    fixture.workshopFilters->toggleTag(QStringLiteral("tags"), QStringLiteral("Nature"));
+
+    const QJsonObject request = fixture.backend.nextRequest();
+    QCOMPARE(request.value(QStringLiteral("method")).toString(), QStringLiteral("save-workshop-filters"));
+    const QJsonObject sent = request.value(QStringLiteral("params")).toObject();
+    QCOMPARE(sent.value(QStringLiteral("tags")).toObject().value(QStringLiteral("Nature")).toBool(), false);
+    QCOMPARE(sent.value(QStringLiteral("sort")).toString(), QStringLiteral("trend_year"));
+    QCOMPARE(sent.value(QStringLiteral("typetags")).toObject().value(QStringLiteral("Application")).toBool(), false);
+    QVERIFY(fixture.filters->filters().value(QStringLiteral("tags")).toMap().value(QStringLiteral("Nature")).toBool());
 }
 
 QTEST_GUILESS_MAIN(TstFilterModel)

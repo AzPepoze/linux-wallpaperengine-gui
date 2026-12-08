@@ -41,6 +41,7 @@ class AppServices {
     BackendClient m_client;
     WallpaperModel m_wallpapers;
     FilterModel m_library;
+    FilterModel m_workshopFilters;
     ScreenModel m_screens;
     PlaylistModel m_playlists;
     SettingsStore m_settings;

@@ -39,6 +39,7 @@ constexpr char kNavigationType[] = "Navigation";
 constexpr char kAppModule[] = "Wpe.App";
 constexpr char kWallpapersType[] = "Wallpapers";
 constexpr char kLibraryType[] = "FilterModel";
+constexpr char kWorkshopLibraryType[] = "WorkshopFilterModel";
 constexpr char kI18nType[] = "I18n";
 constexpr char kSettingsType[] = "SettingsStore";
 constexpr char kSteamType[] = "SteamService";
@@ -171,7 +172,7 @@ class tst_AppWiring : public QObject {
     void settingsActionRequestsBackend();
     void appVersionReachesSettingsView();
     void backendObjectParamsRequest();
-    void workshopTagsFollowHomeFilters();
+    void workshopTagsFollowWorkshopFilters();
     void livePreviewToggleRequestsBackend();
     void languageChangeRequestsBackendLanguage();
     void steamUnsubscribeKillsWallpaperOnBackend();
@@ -255,8 +256,10 @@ void tst_AppWiring::rootLoadsWithoutQmlWarnings() {
 void tst_AppWiring::backendDataReachesModels() {
     QObject *wallpapers = m_engine->singletonInstance<QObject *>(kAppModule, kWallpapersType);
     QObject *library = m_engine->singletonInstance<QObject *>(kAppModule, kLibraryType);
+    QObject *workshopLibrary = m_engine->singletonInstance<QObject *>(kAppModule, kWorkshopLibraryType);
     QVERIFY(wallpapers != nullptr);
     QVERIFY(library != nullptr);
+    QVERIFY(workshopLibrary != nullptr);
     QTRY_COMPARE_WITH_TIMEOUT(wallpapers->property("count").toInt(), home_fixture::kWallpaperCount, kRequestTimeoutMs);
     QVERIFY(!wallpapers->property("loading").toBool());
     QCOMPARE(library->property("count").toInt(), home_fixture::kWallpaperCount);
@@ -376,7 +379,7 @@ void tst_AppWiring::backendObjectParamsRequest() {
     delete created;
 }
 
-void tst_AppWiring::workshopTagsFollowHomeFilters() {
+void tst_AppWiring::workshopTagsFollowWorkshopFilters() {
     QVERIFY(m_navigation != nullptr);
     QMetaObject::invokeMethod(m_navigation, "setView", Q_ARG(QVariant, QVariant(QStringLiteral("workshop"))));
     QTRY_VERIFY(findViewSlot(m_root, QStringLiteral("workshop")) != nullptr);
@@ -389,10 +392,21 @@ void tst_AppWiring::workshopTagsFollowHomeFilters() {
     QVERIFY(tagsSource != nullptr);
 
     QObject *library = m_engine->singletonInstance<QObject *>(kAppModule, kLibraryType);
+    QObject *workshopLibrary = m_engine->singletonInstance<QObject *>(kAppModule, kWorkshopLibraryType);
     QVERIFY(library != nullptr);
-    QVERIFY(QMetaObject::invokeMethod(library, "toggleTag", Q_ARG(QString, QStringLiteral("tags")),
+    QVERIFY(workshopLibrary != nullptr);
+    QVERIFY(QMetaObject::invokeMethod(workshopLibrary, "toggleTag", Q_ARG(QString, QStringLiteral("tags")),
                                       Q_ARG(QString, QStringLiteral("Anime"))));
-    pumpBackend(kStartupPumpMs);
+    const QJsonObject saveRequest = waitForRequest(QStringLiteral("save-workshop-filters"));
+    QCOMPARE(saveRequest.value(QStringLiteral("method")).toString(), QStringLiteral("save-workshop-filters"));
+    QCOMPARE(saveRequest.value(QStringLiteral("params"))
+                 .toObject()
+                 .value(QStringLiteral("tags"))
+                 .toObject()
+                 .value(QStringLiteral("Anime"))
+                 .toBool(),
+             false);
+    QVERIFY(library->property("filters").toMap().value(QStringLiteral("tags")).toMap().value(QStringLiteral("Anime")).toBool());
 
     auto tagsReady = [tagsSource] {
         const QStringList required = tagsSource->property("requiredTags").toStringList();

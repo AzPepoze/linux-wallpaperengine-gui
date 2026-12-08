@@ -14,6 +14,7 @@ QtObject {
     required property var model
     required property var i18n
     property var tagsSource: null
+    property var workshopFilters: null
     property var requiredTags: []
     property var excludedTags: []
     property int launchRecheckMs: 5000
@@ -32,6 +33,7 @@ QtObject {
     property string viewMode: "grid"
     property bool searching: false
     property bool browseLoading: false
+    property bool filtersLoaded: false
     property bool initialLoadDone: false
     property int requestSeq: 0
     readonly property int itemsPerPage: parseInt(root.pageSize)
@@ -51,6 +53,13 @@ QtObject {
         ToastManager.show(message, type)
     }
 
+    function maybeSearchInitial() {
+        if (root.initialLoadDone || !root.filtersLoaded || !root.steamRunning)
+            return
+        root.initialLoadDone = true
+        root.search()
+    }
+
     // ============================
     // Main logic
     // ============================
@@ -59,6 +68,15 @@ QtObject {
 
         function onAvailabilityChanged() {
             root.steamRunning = root.steam.available
+        }
+    }
+
+    readonly property Connections _filters: Connections {
+        target: root.workshopFilters
+
+        function onLoaded() {
+            root.filtersLoaded = true
+            root.maybeSearchInitial()
         }
     }
 
@@ -151,11 +169,10 @@ QtObject {
 
     Component.onCompleted: {
         root.model.itemsPerPage = root.itemsPerPage
-        root.refreshSteam(() => {
-            if (root.steamRunning && !root.initialLoadDone) {
-                root.initialLoadDone = true
-                root.search()
-            }
-        })
+        if (root.workshopFilters)
+            root.workshopFilters.load()
+        else
+            root.filtersLoaded = true
+        root.refreshSteam(() => root.maybeSearchInitial())
     }
 }

@@ -19,7 +19,9 @@ class FilterModel : public QSortFilterProxyModel {
     Q_PROPERTY(QVariantMap defaults READ defaults CONSTANT)
 
   public:
-    explicit FilterModel(BackendClient *client, QObject *parent = nullptr);
+    enum class Scope { Installed, Workshop };
+
+    explicit FilterModel(BackendClient *client, Scope scope = Scope::Installed, QObject *parent = nullptr);
 
     int count() const;
     QString searchText() const;
@@ -42,6 +44,7 @@ class FilterModel : public QSortFilterProxyModel {
     void searchTextChanged();
     void sortMethodChanged();
     void filtersChanged();
+    void loaded();
 
   protected:
     bool filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const override;
@@ -55,6 +58,8 @@ class FilterModel : public QSortFilterProxyModel {
     const WallpaperItem *itemFor(const QModelIndex &sourceIndex) const;
 
     BackendClient *m_client;
+    QString m_getMethod;
+    QString m_saveMethod;
     QVariantMap m_defaults;
     QVariantMap m_filters;
     QHash<QString, QStringList> m_activeTags;

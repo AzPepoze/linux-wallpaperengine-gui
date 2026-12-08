@@ -40,7 +40,8 @@ Window {
             steam: SteamService,
             model: WorkshopModel,
             i18n: I18n,
-            tagsSource: workshopTags
+            tagsSource: workshopTags,
+            workshopFilters: WorkshopFilterModel
         },
         logs: {
             logs: LogFilterModel,
@@ -63,7 +64,7 @@ Window {
 
     readonly property var filterCategories: ["tags", "typetags", "ratingtags", "resolutiontags", "categorytags",
                                              "sourcetags", "utilitytags"]
-    readonly property var workshopTagParams: root.computeWorkshopTags(FilterModel.filters, FilterModel.defaults)
+    readonly property var workshopTagParams: root.computeWorkshopTags(WorkshopFilterModel.filters, WorkshopFilterModel.defaults)
     readonly property var workshopRequiredTags: root.workshopTagParams.required
     readonly property var workshopExcludedTags: root.workshopTagParams.excluded
 

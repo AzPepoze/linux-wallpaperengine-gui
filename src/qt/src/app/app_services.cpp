@@ -37,6 +37,7 @@ AppServices::AppServices(const QString &socketPath, int thumbSize, std::unique_p
     : m_client(socketPath),
       m_wallpapers(&m_client, thumbSize),
       m_library(&m_client),
+      m_workshopFilters(&m_client, FilterModel::Scope::Workshop),
       m_screens(&m_client),
       m_playlists(&m_client),
       m_settings(&m_client),
@@ -44,6 +45,7 @@ AppServices::AppServices(const QString &socketPath, int thumbSize, std::unique_p
       m_logFilter(&m_logs),
       m_steam(std::move(steam)) {
     m_library.setSourceModel(&m_wallpapers);
+    m_workshopFilters.setSourceModel(&m_wallpapers);
 
     QObject::connect(&m_client, &BackendClient::connectedChanged, &m_settings, [this] { handleConnectedChanged(); });
     QObject::connect(&m_settings, &SettingsStore::loaded, &m_settings, [this] { applyLanguage(); });
@@ -73,6 +75,7 @@ void AppServices::registerSingletons(QJSEngine *engine) {
     registerSingleton("Backend", &m_client);
     registerSingleton("Wallpapers", &m_wallpapers);
     registerSingleton("FilterModel", &m_library);
+    registerSingleton("WorkshopFilterModel", &m_workshopFilters);
     registerSingleton("ScreenModel", &m_screens);
     registerSingleton("PlaylistModel", &m_playlists);
     registerSingleton("SettingsStore", &m_settings);

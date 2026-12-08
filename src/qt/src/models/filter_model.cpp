@@ -16,6 +16,8 @@ namespace {
 
 constexpr char kGetFilters[] = "get-installed-filters";
 constexpr char kSaveFilters[] = "save-installed-filters";
+constexpr char kGetWorkshopFilters[] = "get-workshop-filters";
+constexpr char kSaveWorkshopFilters[] = "save-workshop-filters";
 constexpr char kUnspecifiedTag[] = "unspecified";
 constexpr char kSortDateDesc[] = "date-desc";
 constexpr char kSortDateAsc[] = "date-asc";
@@ -52,7 +54,17 @@ QVariantMap tagMap(const QStringList &names, bool state) {
     return map;
 }
 
-QVariantMap defaultFilters() {
+QString getMethodFor(FilterModel::Scope scope) {
+    return scope == FilterModel::Scope::Workshop ? QStringLiteral(kGetWorkshopFilters)
+                                                  : QStringLiteral(kGetFilters);
+}
+
+QString saveMethodFor(FilterModel::Scope scope) {
+    return scope == FilterModel::Scope::Workshop ? QStringLiteral(kSaveWorkshopFilters)
+                                                  : QStringLiteral(kSaveFilters);
+}
+
+QVariantMap defaultFilters(FilterModel::Scope scope) {
     const QStringList commonResolutions{
         QStringLiteral("1280 x 720"),
         QStringLiteral("1366 x 768"),
@@ -98,7 +110,7 @@ QVariantMap defaultFilters() {
     ratings.insert(QStringLiteral("Mature"), false);
     ratings.insert(QStringLiteral("Questionable"), false);
 
-    return {
+    QVariantMap filters{
         {QStringLiteral("categorytags"), tagMap({QStringLiteral("Preset"), QStringLiteral("Wallpaper")}, true)},
         {QStringLiteral("descending"), false},
         {QStringLiteral("ratingtags"), ratings},
@@ -113,6 +125,16 @@ QVariantMap defaultFilters() {
                 true)},
         {QStringLiteral("utilitytags"), QVariantMap{}},
     };
+    if (scope == FilterModel::Scope::Workshop) {
+        filters.insert(QStringLiteral("sort"), QStringLiteral("trend_year"));
+        QVariantMap workshopTags = filters.value(QStringLiteral("tags")).toMap();
+        workshopTags.insert(QStringLiteral("Unspecified"), false);
+        filters.insert(QStringLiteral("tags"), workshopTags);
+        QVariantMap typeTags = filters.value(QStringLiteral("typetags")).toMap();
+        typeTags.insert(QStringLiteral("Application"), false);
+        filters.insert(QStringLiteral("typetags"), typeTags);
+    }
+    return filters;
 }
 
 bool isTagMap(const QVariant &value) {
@@ -170,8 +192,9 @@ QString sortKeyName(const WallpaperItem &item) {
 // Main logic
 // ============================
 
-FilterModel::FilterModel(BackendClient *client, QObject *parent)
-    : QSortFilterProxyModel(parent), m_client(client), m_defaults(defaultFilters()), m_filters(m_defaults),
+FilterModel::FilterModel(BackendClient *client, Scope scope, QObject *parent)
+    : QSortFilterProxyModel(parent), m_client(client), m_getMethod(getMethodFor(scope)),
+      m_saveMethod(saveMethodFor(scope)), m_defaults(defaultFilters(scope)), m_filters(m_defaults),
       m_sortMethod(QLatin1String(kSortDateDesc)) {
     setDynamicSortFilter(true);
     rebuildActiveTags();
@@ -226,25 +249,28 @@ void FilterModel::setSourceModel(QAbstractItemModel *model) {
 
 void FilterModel::load() {
     QPointer<FilterModel> self(this);
-    m_client->call(kGetFilters, {}, [self](QJsonValue result, QString error) {
+    m_client->call(m_getMethod, {}, [self](QJsonValue result, QString error) {
         if (!self) {
             return;
         }
         if (!error.isEmpty()) {
-            qCWarning(lcWallpaper) << kGetFilters << "failed:" << error;
+            qCWarning(lcWallpaper) << self->m_getMethod << "failed:" << error;
+            emit self->loaded();
             return;
         }
         const QVariantMap saved = result.toObject().value(QStringLiteral("filters")).toObject().toVariantMap();
-        self->setFilters(mergeFilterConfig(defaultFilters(), saved));
+        self->setFilters(mergeFilterConfig(self->m_defaults, saved));
+        emit self->loaded();
     });
 }
 
 void FilterModel::save() {
-    m_client->call(kSaveFilters, QJsonObject::fromVariantMap(m_filters), [](QJsonValue, QString error) {
-        if (!error.isEmpty()) {
-            qCWarning(lcWallpaper) << kSaveFilters << "failed:" << error;
-        }
-    });
+    m_client->call(m_saveMethod, QJsonObject::fromVariantMap(m_filters),
+                   [saveMethod = m_saveMethod](QJsonValue, QString error) {
+                       if (!error.isEmpty()) {
+                           qCWarning(lcWallpaper) << saveMethod << "failed:" << error;
+                       }
+                   });
 }
 
 void FilterModel::toggleTag(const QString &key, const QString &item) {
