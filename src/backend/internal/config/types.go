@@ -81,7 +81,6 @@ type AppConfig struct {
 	EnableGridWarpAnimation  bool           `json:"enableGridWarpAnimation,omitempty"`
 	PerformanceMode          bool           `json:"performanceMode,omitempty"`
 	DoubleClickApply         bool           `json:"doubleClickApply"`
-	UIBackend                string         `json:"uiBackend"`
 
 	// Fixed Filters
 	InstalledFilters *FilterConfig `json:"installedFilters,omitempty"`

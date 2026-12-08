@@ -1,6 +1,6 @@
 # Backend API
 
-The Go backend talks to every UI (Electron today, Qt later) over a Unix socket.
+The Go backend talks to the Qt UI over a Unix socket.
 The socket path is `<temp dir>/linux-wallpaperengine-gui.sock`.
 
 ## Wire format
@@ -112,4 +112,4 @@ Events have no `id`. Any connected client receives them.
 ## Related
 
 - Startup checks: `src/backend/internal/platform/requirements` (what is checked and the message format).
-- UI launch choice (`uiBackend` config): `src/backend/internal/ui/launcher`.
+- UI launch (Qt only): `src/backend/internal/ui/launcher`.
