@@ -5,6 +5,7 @@
 
 #include <QJsonArray>
 #include <QPointer>
+#include <QRegularExpression>
 
 #include <algorithm>
 #include <utility>
@@ -26,6 +27,9 @@ constexpr char kUpdateInterval[] = "update-playlist-interval";
 constexpr char kGetStatus[] = "get-playlist-status";
 constexpr char kGetBasePath[] = "get-wallpaper-base-path";
 constexpr char kGlobalScreen[] = "Global";
+constexpr char kWallpaperEngineAppId[] = "431960";
+constexpr char kBuiltinFolder[] = "defaultprojects";
+constexpr double kSecondsPerMinute = 60.0;
 constexpr char kWeConfigMissing[] = "Wallpaper Engine configuration not found";
 constexpr char kTypeSuccess[] = "success";
 constexpr char kTypeInfo[] = "info";
@@ -57,6 +61,11 @@ QStringList stringList(const QJsonValue &value) {
 
 QString screenKey(bool cloneMode, const QString &screen) {
     return cloneMode ? QString::fromLatin1(kGlobalScreen) : screen;
+}
+
+QRegularExpression itemIdPattern() {
+    return QRegularExpression(QStringLiteral("(?:%1|%2)[\\\\/]([^\\\\/]+)[\\\\/]")
+                                  .arg(QLatin1String(kWallpaperEngineAppId), QLatin1String(kBuiltinFolder)));
 }
 
 QString withoutTrailingSlashes(QString path) {
@@ -114,10 +123,25 @@ bool PlaylistModel::weConfigError() const {
 QVariantMap PlaylistModel::find(const QString &name) const {
     for (const PlaylistItem &playlist : m_playlists) {
         if (playlist.name == name) {
-            return {{QStringLiteral("name"), playlist.name}, {QStringLiteral("items"), playlist.items}};
+            return {{QStringLiteral("name"), playlist.name},
+                    {QStringLiteral("items"), playlist.items},
+                    {QStringLiteral("intervalMinutes"), playlist.intervalMinutes}};
         }
     }
     return {};
+}
+
+QString PlaylistModel::wallpaperIdFromItem(const QString &itemPath) const {
+    return itemIdPattern().match(itemPath).captured(1);
+}
+
+QVariantList PlaylistModel::summaries() const {
+    QVariantList list;
+    for (const PlaylistItem &playlist : m_playlists) {
+        list.append(QVariantMap{{QStringLiteral("name"), playlist.name},
+                                {QStringLiteral("count"), static_cast<int>(playlist.items.size())}});
+    }
+    return list;
 }
 
 void PlaylistModel::reload() {
@@ -134,8 +158,11 @@ void PlaylistModel::reload() {
         QList<PlaylistItem> playlists;
         for (const QJsonValue &entry : result.toObject().value(QStringLiteral("playlists")).toArray()) {
             const QJsonObject object = entry.toObject();
+            const double delaySeconds =
+                object.value(QStringLiteral("settings")).toObject().value(QStringLiteral("delay")).toDouble();
             playlists.append(PlaylistItem{object.value(QStringLiteral("name")).toString(),
-                                          stringList(object.value(QStringLiteral("items")))});
+                                          stringList(object.value(QStringLiteral("items"))),
+                                          delaySeconds / kSecondsPerMinute});
         }
         self->setPlaylists(std::move(playlists), false);
     });
@@ -223,7 +250,7 @@ void PlaylistModel::removeItem(const QString &name, int index) {
     setItems(name, items);
 }
 
-void PlaylistModel::start(const QString &name, int intervalMinutes, bool cloneMode, const QString &screen) {
+void PlaylistModel::start(const QString &name, double intervalMinutes, bool cloneMode, const QString &screen) {
     const QJsonObject params{
         {QStringLiteral("playlistName"), name},
         {QStringLiteral("intervalMinutes"), intervalMinutes},
@@ -237,7 +264,7 @@ void PlaylistModel::stop(bool cloneMode, const QString &screen) {
            QStringLiteral("Failed to stop playlist"));
 }
 
-void PlaylistModel::updateInterval(const QString &name, int intervalMinutes, bool cloneMode, const QString &screen) {
+void PlaylistModel::updateInterval(const QString &name, double intervalMinutes, bool cloneMode, const QString &screen) {
     const QJsonObject params{
         {QStringLiteral("playlistName"), name},
         {QStringLiteral("intervalMinutes"), intervalMinutes},

@@ -100,3 +100,5 @@ foreach(test_name IN LISTS WPE_TESTS)
 endforeach()
 
 add_subdirectory(tests/home)
+add_subdirectory(tests/display)
+add_subdirectory(tests/playlist)

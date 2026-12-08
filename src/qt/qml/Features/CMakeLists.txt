@@ -1,5 +1,7 @@
 add_subdirectory(Wallpaper)
 add_subdirectory(Home)
+add_subdirectory(Display)
+add_subdirectory(Playlist)
 add_subdirectory(Logs)
 add_subdirectory(Settings)
 add_subdirectory(Workshop)

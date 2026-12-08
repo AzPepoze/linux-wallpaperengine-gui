@@ -12,6 +12,7 @@ class BackendClient;
 struct PlaylistItem {
     QString name;
     QStringList items;
+    double intervalMinutes = 0;
 };
 
 class PlaylistModel : public QAbstractListModel {
@@ -34,7 +35,9 @@ class PlaylistModel : public QAbstractListModel {
 
     int count() const;
     bool weConfigError() const;
-    QVariantMap find(const QString &name) const;
+    Q_INVOKABLE QVariantMap find(const QString &name) const;
+    Q_INVOKABLE QString wallpaperIdFromItem(const QString &itemPath) const;
+    Q_INVOKABLE QVariantList summaries() const;
 
     Q_INVOKABLE void reload();
     Q_INVOKABLE void create(const QString &name);
@@ -44,9 +47,9 @@ class PlaylistModel : public QAbstractListModel {
     Q_INVOKABLE void toggleWallpaper(const QString &playlistName, const QString &folderName,
                                      const QString &folderPath, const QString &file);
     Q_INVOKABLE void removeItem(const QString &name, int index);
-    Q_INVOKABLE void start(const QString &name, int intervalMinutes, bool cloneMode, const QString &screen);
+    Q_INVOKABLE void start(const QString &name, double intervalMinutes, bool cloneMode, const QString &screen);
     Q_INVOKABLE void stop(bool cloneMode, const QString &screen);
-    Q_INVOKABLE void updateInterval(const QString &name, int intervalMinutes, bool cloneMode, const QString &screen);
+    Q_INVOKABLE void updateInterval(const QString &name, double intervalMinutes, bool cloneMode, const QString &screen);
     Q_INVOKABLE void refreshStatus();
 
   signals:
