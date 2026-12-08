@@ -43,6 +43,10 @@ T.ComboBox {
         return index < 0 ? root.placeholder : root.model[index].label
     }
 
+    function longestLabel() {
+        return root.options.reduce((longest, option) => option.label.length > longest.length ? option.label : longest, root.placeholder)
+    }
+
     function optionColor(selected, hovered) {
         if (selected)
             return Theme.bgSurfaceActive
@@ -64,11 +68,18 @@ T.ComboBox {
     model: root.options
     textRole: "label"
     valueRole: "value"
-    implicitWidth: 200
+    implicitWidth: labelMetrics.advanceWidth + root.paddingX * 2 + root.chevronSize + root.chevronMargin + root.borderWidth * 2
     implicitHeight: root.labelSize * 1.5 + root.paddingY * 2 + root.borderWidth * 2
     font.family: Theme.fontFamily
     font.pixelSize: root.labelSize
     font.weight: Font.Medium
+
+    TextMetrics {
+        id: labelMetrics
+
+        font: root.font
+        text: root.longestLabel()
+    }
 
     onValueChanged: root.syncIndex()
     onModelChanged: root.syncIndex()
