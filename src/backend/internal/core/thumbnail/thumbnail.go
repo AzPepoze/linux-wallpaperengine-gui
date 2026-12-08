@@ -6,8 +6,7 @@ import (
 	"image/gif"
 	"os"
 	"path/filepath"
-	"strconv"
-	"strings"
+	"regexp"
 )
 
 // ============================
@@ -19,6 +18,7 @@ const (
 	thumbsDir      = "thumbs"
 	gifExtension   = ".gif"
 	protocolScheme = "wallpaper://"
+	cacheVersion   = 2
 )
 
 // ============================
@@ -61,7 +61,7 @@ func NewJob(id, srcPath string, thumbSize int) (Job, error) {
 	if err != nil {
 		return Job{}, err
 	}
-	name := fmt.Sprintf("%s-%d-%d%s", id, info.ModTime().Unix(), outSize, gifExtension)
+	name := fmt.Sprintf("%s-%d-%d-v%d%s", id, info.ModTime().Unix(), outSize, cacheVersion, gifExtension)
 	return Job{ID: id, SrcPath: srcPath, DstPath: filepath.Join(cacheDir, name), OutSize: outSize}, nil
 }
 
@@ -93,22 +93,11 @@ func decodeConfig(path string) (image.Config, error) {
 	return gif.DecodeConfig(file)
 }
 
-// isOwnedThumb reports whether name is a cache file "<id>-<mtime>-<size>.gif" for this id.
+// isOwnedThumb reports whether name is a cache file of id: "<id>-<mtime>-<size>[-v<version>].gif".
+// Files without a version are older cache formats and count as owned, so they get removed.
 func isOwnedThumb(name, id string) bool {
-	prefix := id + "-"
-	if !strings.HasPrefix(name, prefix) || !strings.HasSuffix(name, gifExtension) {
-		return false
-	}
-	parts := strings.Split(strings.TrimSuffix(strings.TrimPrefix(name, prefix), gifExtension), "-")
-	if len(parts) != 2 {
-		return false
-	}
-	for _, part := range parts {
-		if _, err := strconv.ParseInt(part, 10, 64); err != nil {
-			return false
-		}
-	}
-	return true
+	pattern := regexp.MustCompile("^" + regexp.QuoteMeta(id) + `-\d+-\d+(-v\d+)?` + regexp.QuoteMeta(gifExtension) + "$")
+	return pattern.MatchString(name)
 }
 
 // removeStaleThumbs deletes older cache files of the same wallpaper after a new one is written.

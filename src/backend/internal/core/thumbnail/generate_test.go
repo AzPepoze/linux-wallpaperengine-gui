@@ -3,6 +3,7 @@ package thumbnail
 import (
 	"image"
 	"image/color"
+	"image/draw"
 	"image/gif"
 	"os"
 	"path/filepath"
@@ -190,13 +191,14 @@ func TestGenerateWritesCacheAndRemovesStale(t *testing.T) {
 		t.Fatal(err)
 	}
 	stale := filepath.Join(cacheDir, "wp-1-170.gif")
-	other := filepath.Join(cacheDir, "wp-other-1-2-170.gif")
-	for _, path := range []string{stale, other} {
+	staleV1 := filepath.Join(cacheDir, "wp-1-170-v1.gif")
+	other := filepath.Join(cacheDir, "wp-other-1-2-170-v2.gif")
+	for _, path := range []string{stale, staleV1, other} {
 		if err := os.WriteFile(path, []byte("old"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
-	job := Job{ID: "wp", SrcPath: srcPath, DstPath: filepath.Join(cacheDir, "wp-5-170.gif"), OutSize: 170}
+	job := Job{ID: "wp", SrcPath: srcPath, DstPath: filepath.Join(cacheDir, "wp-5-170-v2.gif"), OutSize: 170}
 
 	if err := Generate(job); err != nil {
 		t.Fatalf("Generate: %v", err)
@@ -214,12 +216,71 @@ func TestGenerateWritesCacheAndRemovesStale(t *testing.T) {
 	if decoded.Config.Width != 170 || decoded.Config.Height != 170 {
 		t.Fatalf("output size = %dx%d, want 170x170", decoded.Config.Width, decoded.Config.Height)
 	}
-	if _, err := os.Stat(stale); !os.IsNotExist(err) {
-		t.Fatalf("stale thumbnail still exists: %v", err)
+	for _, path := range []string{stale, staleV1} {
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Fatalf("stale thumbnail %s still exists: %v", path, err)
+		}
 	}
 	if _, err := os.Stat(other); err != nil {
 		t.Fatalf("thumbnail of another wallpaper was removed: %v", err)
 	}
+}
+
+func TestRenderFramesMatchCompositeWithLocalPalette(t *testing.T) {
+	const size = 64
+	green := color.RGBA{0, 200, 0, 255}
+	redPalette := color.Palette{testRed, color.RGBA{120, 0, 0, 255}}
+	full := solidFrame(image.Rect(0, 0, size, size), color.Palette{green}, green)
+	dot := image.NewPaletted(image.Rect(10, 10, 11, 11), redPalette)
+	dot.SetColorIndex(10, 10, 0)
+	src := &gif.GIF{
+		Config:   image.Config{Width: size, Height: size},
+		Image:    []*image.Paletted{full, dot},
+		Delay:    []int{10, 10},
+		Disposal: []byte{gif.DisposalNone, gif.DisposalNone},
+	}
+
+	out, err := Render(src, size)
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	if len(out.Image) != 2 {
+		t.Fatalf("frames = %d, want 2", len(out.Image))
+	}
+	canvas := image.NewRGBA(image.Rect(0, 0, size, size))
+	for index, frame := range src.Image {
+		draw.Draw(canvas, frame.Bounds(), frame, frame.Bounds().Min, draw.Over)
+		if got := meanAbsError(paletteToRGBA(out.Image[index]), canvas); got >= 6 {
+			t.Fatalf("frame %d mean error = %.2f, want < 6", index, got)
+		}
+	}
+}
+
+func paletteToRGBA(frame *image.Paletted) *image.RGBA {
+	rgba := image.NewRGBA(frame.Bounds())
+	draw.Draw(rgba, rgba.Bounds(), frame, frame.Bounds().Min, draw.Src)
+	return rgba
+}
+
+func meanAbsError(a, b *image.RGBA) float64 {
+	var sum float64
+	pixels := 0
+	for y := a.Bounds().Min.Y; y < a.Bounds().Max.Y; y++ {
+		for x := a.Bounds().Min.X; x < a.Bounds().Max.X; x++ {
+			ar, ag, ab, _ := a.At(x, y).RGBA()
+			br, bg, bb, _ := b.At(x, y).RGBA()
+			sum += float64(absDiff(ar, br)+absDiff(ag, bg)+absDiff(ab, bb)) / 257
+			pixels++
+		}
+	}
+	return sum / float64(3*pixels)
+}
+
+func absDiff(a, b uint32) uint32 {
+	if a > b {
+		return a - b
+	}
+	return b - a
 }
 
 func TestGenerateBrokenGIFReturnsError(t *testing.T) {
@@ -228,7 +289,7 @@ func TestGenerateBrokenGIFReturnsError(t *testing.T) {
 	if err := os.WriteFile(srcPath, []byte("not a gif"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	job := Job{ID: "broken", SrcPath: srcPath, DstPath: filepath.Join(dir, "broken-1-170.gif"), OutSize: 170}
+	job := Job{ID: "broken", SrcPath: srcPath, DstPath: filepath.Join(dir, "broken-1-170-v2.gif"), OutSize: 170}
 
 	if err := Generate(job); err == nil {
 		t.Fatal("Generate on broken gif returned nil error")
@@ -237,12 +298,15 @@ func TestGenerateBrokenGIFReturnsError(t *testing.T) {
 
 func TestIsOwnedThumb(t *testing.T) {
 	cases := map[string]bool{
-		"wp-1-170.gif":       true,
-		"wp-1-2-170.gif":     false,
-		"wp-x-170.gif":       false,
-		"wp-1-170.png":       false,
-		"other-1-170.gif":    false,
-		"wp-1-170.gif.final": false,
+		"wp-1-170.gif":        true,
+		"wp-1-170-v1.gif":     true,
+		"wp-1-170-v2.gif":     true,
+		"wp-1-2-170-v2.gif":   false,
+		"wp-1-2-170.gif":      false,
+		"wp-x-170-v2.gif":     false,
+		"wp-1-170.png":        false,
+		"other-1-170-v2.gif":  false,
+		"wp-1-170-v2.gif.tmp": false,
 	}
 	for name, want := range cases {
 		if got := isOwnedThumb(name, "wp"); got != want {

@@ -86,8 +86,8 @@ func TestNewJobUsesCacheDirAndOutputSize(t *testing.T) {
 	if filepath.Dir(job.DstPath) != wantDir {
 		t.Fatalf("DstPath dir = %s, want %s", filepath.Dir(job.DstPath), wantDir)
 	}
-	if !strings.HasSuffix(job.DstPath, "-170.gif") {
-		t.Fatalf("DstPath = %s, want suffix -170.gif", job.DstPath)
+	if !strings.HasSuffix(job.DstPath, "-170-v2.gif") {
+		t.Fatalf("DstPath = %s, want suffix -170-v2.gif", job.DstPath)
 	}
 }
 

@@ -3,7 +3,6 @@ package thumbnail
 import (
 	"errors"
 	"image"
-	"image/color"
 	"image/draw"
 	"image/gif"
 	"os"
@@ -80,16 +79,6 @@ func disposalAt(src *gif.GIF, index int) byte {
 	return gif.DisposalNone
 }
 
-func framePalette(src *gif.GIF, frame *image.Paletted) (color.Palette, error) {
-	if len(frame.Palette) > 0 {
-		return frame.Palette, nil
-	}
-	if palette, ok := src.Config.ColorModel.(color.Palette); ok && len(palette) > 0 {
-		return palette, nil
-	}
-	return nil, errors.New("gif frame has no palette")
-}
-
 func scaledSize(width, height, outSize int) (int, int) {
 	if width >= height {
 		return outSize, max(1, (height*outSize+width/2)/width)
@@ -107,15 +96,11 @@ func scaleCanvas(canvas *image.RGBA, outWidth, outHeight int) *image.RGBA {
 	return scaled
 }
 
-func toPaletted(src *gif.GIF, frame *image.Paletted, canvas *image.RGBA, outWidth, outHeight int) (*image.Paletted, error) {
-	palette, err := framePalette(src, frame)
-	if err != nil {
-		return nil, err
-	}
+func toPaletted(canvas *image.RGBA, outWidth, outHeight int) *image.Paletted {
 	scaled := scaleCanvas(canvas, outWidth, outHeight)
-	out := image.NewPaletted(scaled.Bounds(), palette)
+	out := image.NewPaletted(scaled.Bounds(), buildPalette(scaled, maxPaletteColors))
 	draw.FloydSteinberg.Draw(out, out.Bounds(), scaled, scaled.Bounds().Min)
-	return out, nil
+	return out
 }
 
 func cloneRGBA(src *image.RGBA) *image.RGBA {
@@ -169,11 +154,7 @@ func Render(src *gif.GIF, thumbSize int) (*gif.GIF, error) {
 		draw.Draw(canvas, frame.Bounds(), frame, frame.Bounds().Min, draw.Over)
 
 		if next < len(schedule) && schedule[next].index == index {
-			paletted, err := toPaletted(src, frame, canvas, outWidth, outHeight)
-			if err != nil {
-				return nil, err
-			}
-			out.Image = append(out.Image, paletted)
+			out.Image = append(out.Image, toPaletted(canvas, outWidth, outHeight))
 			out.Delay = append(out.Delay, schedule[next].delay)
 			out.Disposal = append(out.Disposal, gif.DisposalNone)
 			next++
