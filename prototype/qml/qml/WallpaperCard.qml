@@ -81,7 +81,7 @@ Item {
             }
         }
 
-        Image {
+        AnimatedImage {
             id: preview
 
             anchors.fill: parent
