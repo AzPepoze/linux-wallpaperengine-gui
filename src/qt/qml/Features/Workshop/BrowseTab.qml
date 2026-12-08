@@ -6,7 +6,6 @@ import Wpe.Features.Wallpaper
 import Wpe.Theme
 import Wpe.Features.Sidebar
 import Wpe.Layout
-import "../Sidebar/SidebarTokens.js" as SidebarTokens
 
 Item {
     id: root
@@ -18,8 +17,9 @@ Item {
     required property var store
     property var i18n: null
     property var screens: null
-    property var tokens: null
+    property var themes: null
     property var markup: null
+    property var settings: null
     property bool browseLoading: false
     property bool infiniteScroll: false
     property string viewMode: "grid"
@@ -58,8 +58,9 @@ Item {
     signal pageRequested(int pageNumber)
 
     property string selectedItemId: ""
-    readonly property var sidebarTokens: root.tokens ?? SidebarTokens.staticTokens()
-    readonly property var sidebarMarkup: root.markup ?? fallbackMarkup
+    readonly property bool dynamicSidebarTheme: root.settings ? root.settings.dynamicSidebarTheme : false
+    readonly property var sidebarTokens: root.themes ? root.themes.tokensFor(root.selectedWallpaper ? root.selectedWallpaper.previewUrl : "", root.dynamicSidebarTheme) : ({})
+    readonly property var sidebarMarkup: root.markup
     readonly property bool steamRunning: root.store && root.store.steam ? root.store.steam.available : true
     readonly property var selectedWallpaper: root.wallpaperFor(root.selectedItemId)
 
@@ -136,10 +137,6 @@ Item {
             if (!root.infiniteScroll && root.currentPage === 0)
                 root.activeFlick.positionViewAtBeginning()
         }
-    }
-
-    SidebarMarkup {
-        id: fallbackMarkup
     }
 
     Item {

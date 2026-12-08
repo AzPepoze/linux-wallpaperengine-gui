@@ -48,7 +48,10 @@ Window {
             i18n: I18n,
             tagsSource: workshopTags,
             workshopFilters: WorkshopFilterModel,
-            screens: ScreenModel
+            screens: ScreenModel,
+            themes: SidebarThemeProvider,
+            markup: MarkupConverter,
+            settings: SettingsStore
         },
         logs: {
             logs: LogFilterModel,

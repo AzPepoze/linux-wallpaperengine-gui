@@ -14,6 +14,9 @@ Item {
     property var tagsSource: null
     property var workshopFilters: null
     property var screens: null
+    property var themes: null
+    property var markup: null
+    property var settings: null
     readonly property int contentMargin: 20
     readonly property int sectionGap: 10
     readonly property int enterDelay: 200
@@ -127,6 +130,9 @@ Item {
                 store: workshopStore
                 i18n: root.i18n
                 screens: root.screens
+                themes: root.themes
+                markup: root.markup
+                settings: root.settings
                 browseLoading: workshopController.browseLoading
                 infiniteScroll: workshopController.infiniteScroll
                 viewMode: workshopController.viewMode
