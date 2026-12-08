@@ -79,11 +79,14 @@ Item {
             shadowOpacity: 1
         }
 
-        Image {
+        AnimatedPreviewImage {
             anchors.fill: parent
             source: root.preview
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
+            cache: false
+            sourceSize.width: root.cardSize - 2 * root.frameBorderWidth
+            sourceSize.height: root.cardSize - 2 * root.frameBorderWidth
         }
 
         MouseArea {

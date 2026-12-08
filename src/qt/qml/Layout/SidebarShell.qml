@@ -172,7 +172,7 @@ Item {
                             height: preview.visible ? root.previewMarginTop : 0
                         }
 
-                        Image {
+                        AnimatedPreviewImage {
                             id: preview
 
                             width: parent.width
@@ -181,6 +181,8 @@ Item {
                             visible: root.previewSource !== ""
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
+                            sourceSize.width: width
+                            sourceSize.height: height
                             layer.enabled: true
                             layer.effect: MultiEffect {
                                 maskEnabled: true
