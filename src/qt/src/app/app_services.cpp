@@ -1,6 +1,7 @@
 #include "app_services.h"
 
 #include "SteamService.h"
+#include "log_categories.h"
 
 #include <QQmlEngine>
 
@@ -47,6 +48,19 @@ AppServices::AppServices(const QString &socketPath, int thumbSize, std::unique_p
     QObject::connect(&m_client, &BackendClient::connectedChanged, &m_settings, [this] { handleConnectedChanged(); });
     QObject::connect(&m_settings, &SettingsStore::loaded, &m_settings, [this] { applyLanguage(); });
     QObject::connect(&m_settings, &SettingsStore::languageChanged, &m_settings, [this] { applyLanguage(); });
+    if (m_steam) {
+        QObject::connect(m_steam.get(), &wpe::steam::SteamService::killWallpaperRequested, &m_client,
+                         [this](const QString &fileId) {
+                             const QJsonObject params{{QStringLiteral("folderName"), fileId}};
+                             m_client.call(QStringLiteral("kill-wallpaper"), params,
+                                           [fileId](QJsonValue, QString error) {
+                                               if (!error.isEmpty()) {
+                                                   qCWarning(lcBackend) << "Cannot kill wallpaper" << fileId << ":"
+                                                                        << error;
+                                               }
+                                           });
+                         });
+    }
     applyLanguage();
     handleConnectedChanged();
 }

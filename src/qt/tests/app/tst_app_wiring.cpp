@@ -168,6 +168,7 @@ class tst_AppWiring : public QObject {
     void workshopTagsFollowHomeFilters();
     void livePreviewToggleRequestsBackend();
     void languageChangeRequestsBackendLanguage();
+    void steamUnsubscribeKillsWallpaperOnBackend();
     void noQmlWarningsAfterAllViews();
     void cleanupTestCase();
 };
@@ -436,6 +437,19 @@ void tst_AppWiring::languageChangeRequestsBackendLanguage() {
                                       Q_ARG(QVariant, QVariant(QStringLiteral("en")))));
     waitForRequest(QStringLiteral("update-config"));
     waitForRequest(QStringLiteral("set-language"));
+}
+
+void tst_AppWiring::steamUnsubscribeKillsWallpaperOnBackend() {
+    QObject *steam = m_engine->singletonInstance<QObject *>(kAppModule, kSteamType);
+    QVERIFY(steam != nullptr);
+    int requestId = -1;
+    QVERIFY(QMetaObject::invokeMethod(steam, "unsubscribe", Q_RETURN_ARG(int, requestId),
+                                      Q_ARG(QString, QStringLiteral("42"))));
+    QVERIFY(requestId >= 0);
+    const QJsonObject request = waitForRequest(QStringLiteral("kill-wallpaper"));
+    QCOMPARE(request.value(QStringLiteral("method")).toString(), QStringLiteral("kill-wallpaper"));
+    QCOMPARE(request.value(QStringLiteral("params")).toObject().value(QStringLiteral("folderName")).toString(),
+             QStringLiteral("42"));
 }
 
 void tst_AppWiring::noQmlWarningsAfterAllViews() {
