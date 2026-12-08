@@ -1,13 +1,17 @@
 #include "backend_client.h"
 #include "desktop_actions.h"
 #include "i18n.h"
+#include "log_categories.h"
 #include "logger.h"
 #include "network_factory.h"
 #include "settings_store.h"
 #include "theme_engine.h"
 #include "wallpaper_model.h"
 
+#include <QCoreApplication>
 #include <QGuiApplication>
+#include <QJsonArray>
+#include <memory>
 #include <QQmlApplicationEngine>
 #include <QQmlEngine>
 #include <QScreen>
@@ -23,6 +27,7 @@ constexpr int kModuleMajor = 1;
 constexpr int kModuleMinor = 0;
 constexpr char kRootComponent[] = "Main";
 constexpr int kCardSize = 170;
+constexpr char kStartupProblems[] = "get-startup-problems";
 
 } // namespace
 
@@ -42,6 +47,16 @@ void registerSingleton(const char *name, QObject *instance) {
     qmlRegisterSingletonInstance(kModuleUri, kModuleMajor, kModuleMinor, name, instance);
 }
 
+void requestStartupProblems(BackendClient &client, QObject *root) {
+    client.call(QString::fromLatin1(kStartupProblems), {}, [root](QJsonValue result, QString error) {
+        if (!error.isEmpty()) {
+            qCWarning(lcBackend) << kStartupProblems << "failed:" << error;
+            return;
+        }
+        root->setProperty("startupProblems", result.toArray().toVariantList());
+    });
+}
+
 } // namespace
 
 // ============================
@@ -50,6 +65,8 @@ void registerSingleton(const char *name, QObject *instance) {
 
 int main(int argc, char *argv[]) {
     Logger::install();
+    QCoreApplication::setOrganizationName(QStringLiteral("linux-wallpaperengine-gui"));
+    QCoreApplication::setApplicationName(QStringLiteral("linux-wallpaperengine-gui-qt"));
     QGuiApplication app(argc, argv);
 
     BackendClient client;
@@ -86,5 +103,16 @@ int main(int argc, char *argv[]) {
     if (engine.rootObjects().isEmpty()) {
         return 1;
     }
+    QObject *root = engine.rootObjects().first();
+    const auto problemsRequested = std::make_shared<bool>(false);
+    const auto requestOnce = [&client, root, problemsRequested] {
+        if (*problemsRequested || !client.isConnected()) {
+            return;
+        }
+        *problemsRequested = true;
+        requestStartupProblems(client, root);
+    };
+    QObject::connect(&client, &BackendClient::connectedChanged, root, requestOnce);
+    requestOnce();
     return app.exec();
 }

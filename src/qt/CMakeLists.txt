@@ -11,7 +11,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 add_compile_options(-Wall -Wextra -Werror)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Network Test QuickTest)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 QuickDialogs2 Network Test QuickTest)
 qt_standard_project_setup(REQUIRES 6.5)
 qt_policy(SET QTP0001 NEW)
 qt_policy(SET QTP0004 NEW)
@@ -69,11 +69,13 @@ add_subdirectory(tests/logs)
 # ============================
 
 qt_add_executable(linux-wallpaperengine-gui-qt src/main.cpp)
-target_link_libraries(linux-wallpaperengine-gui-qt PRIVATE wpe_core Qt6::Quick Qt6::QuickControls2)
+target_link_libraries(linux-wallpaperengine-gui-qt PRIVATE wpe_core wpe_layout Qt6::Quick Qt6::QuickControls2)
 qt_add_qml_module(linux-wallpaperengine-gui-qt
     URI Wpe.App
     VERSION 1.0
-    QML_FILES qml/App/Main.qml
+    QML_FILES
+        qml/App/Main.qml
+        qml/App/ThemeSync.qml
 )
 
 # ============================

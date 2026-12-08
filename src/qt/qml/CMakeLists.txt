@@ -17,6 +17,8 @@ enable_testing()
 
 add_subdirectory(Theme)
 add_subdirectory(Controls)
+add_subdirectory(Layout)
 add_subdirectory(Gallery)
 add_subdirectory(Features/Logs)
 add_subdirectory(../tests/qml tests)
+add_subdirectory(../tests/shell shell)
