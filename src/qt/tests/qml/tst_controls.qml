@@ -306,4 +306,110 @@ TestCase {
         verify(moved >= 200 && moved <= 280, "one notch should scroll ~240px, moved " + moved + " contentY " + view.contentY + " start " + start + " target " + (handler ? handler._target : "none"))
         grid.destroy()
     }
+
+    function makeWheelGrid() {
+        const grid = suite.make("VirtualGrid { x: 10; y: 10; width: 500; height: 300; itemWidth: 100; itemHeight: 80; gap: 10; padding: 10; model: 200; delegate: Rectangle { width: 100; height: 80 } }")
+        waitForRendering(grid)
+        return grid
+    }
+
+    function wheelNotch(grid, deltaY) {
+        mouseMove(grid, 15, 15)
+        mouseWheel(grid, 15, 15, 0, deltaY)
+    }
+
+    function waitSettled(view, handler, expected) {
+        for (let i = 0; i < 80; i++) {
+            if (handler && !handler._glide.running && Math.abs(view.contentY - expected) <= 3)
+                return true
+            if (!handler && Math.abs(view.contentY - expected) <= 3)
+                return true
+            wait(25)
+        }
+        return Math.abs(view.contentY - expected) <= 3
+    }
+
+    function test_wheel_single_notch_settles_monotonic_no_overshoot() {
+        const grid = suite.makeWheelGrid()
+        const view = grid.grid
+        const handler = suite.findWheelScroll(grid)
+        const start = view.contentY
+        const expected = start + 240
+        suite.wheelNotch(grid, -120)
+        let prev = view.contentY
+        let maxSeen = prev
+        let monotonic = true
+        for (let i = 0; i < 80 && handler._glide.running; i++) {
+            wait(10)
+            const y = view.contentY
+            if (y < prev - 0.5)
+                monotonic = false
+            prev = y
+            maxSeen = Math.max(maxSeen, y)
+        }
+        verify(suite.waitSettled(view, handler, expected), "should settle at " + expected + ", contentY " + view.contentY + " target " + handler._target)
+        verify(monotonic, "single notch should move monotonically")
+        verify(Math.abs(view.contentY - expected) <= 3, "settled near target, contentY " + view.contentY + " expected " + expected)
+        verify(maxSeen <= expected + 5, "overshoot beyond target: max " + maxSeen + " expected " + expected)
+        grid.destroy()
+    }
+
+    function test_wheel_rapid_same_direction_notches_never_backward() {
+        const grid = suite.makeWheelGrid()
+        const view = grid.grid
+        const handler = suite.findWheelScroll(grid)
+        const start = view.contentY
+        const expected = start + 480
+        suite.wheelNotch(grid, -120)
+        wait(40)
+        suite.wheelNotch(grid, -120)
+        let prev = view.contentY
+        let backward = false
+        let minAfterFirst = prev
+        for (let i = 0; i < 100 && handler._glide.running; i++) {
+            wait(10)
+            const y = view.contentY
+            if (y < prev - 0.5)
+                backward = true
+            minAfterFirst = Math.min(minAfterFirst, y)
+            prev = y
+        }
+        verify(suite.waitSettled(view, handler, expected), "should settle at accumulated " + expected + ", contentY " + view.contentY + " target " + handler._target)
+        verify(!backward, "rapid same-direction notches moved backward, minAfterSecond " + minAfterFirst)
+        verify(Math.abs(view.contentY - expected) <= 3, "settled at accumulated target, contentY " + view.contentY)
+        grid.destroy()
+    }
+
+    function test_wheel_reversal_midflight_does_not_snap_back() {
+        const grid = suite.makeWheelGrid()
+        const view = grid.grid
+        const handler = suite.findWheelScroll(grid)
+        const start = view.contentY
+        suite.wheelNotch(grid, -120)
+        let reachedMid = false
+        for (let i = 0; i < 200; i++) {
+            if (view.contentY >= start + 80) {
+                reachedMid = true
+                break
+            }
+            wait(5)
+        }
+        verify(reachedMid, "should reach mid-flight, contentY " + view.contentY)
+        verify(view.contentY < start + 200, "reversal should happen mid-flight, contentY " + view.contentY)
+        const pre = view.contentY
+        suite.wheelNotch(grid, 120)
+        let prev = pre
+        let minAfter = pre
+        let maxStep = 0
+        for (let i = 0; i < 8; i++) {
+            wait(10)
+            maxStep = Math.max(maxStep, Math.abs(view.contentY - prev))
+            prev = view.contentY
+            minAfter = Math.min(minAfter, view.contentY)
+        }
+        verify(minAfter >= pre - 20, "reversal snapped/teleported back within ~80ms: pre " + pre + " minAfter " + minAfter + " after " + view.contentY + " maxStep " + maxStep)
+        verify(maxStep <= 60, "jump >60px in one sampled frame after reversal: maxStep " + maxStep + " pre " + pre + " after " + view.contentY)
+        verify(suite.waitSettled(view, handler, start), "should settle back at start " + start + ", contentY " + view.contentY + " target " + handler._target)
+        grid.destroy()
+    }
 }

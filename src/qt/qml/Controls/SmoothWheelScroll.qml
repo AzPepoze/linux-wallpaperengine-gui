@@ -1,12 +1,12 @@
 import QtQuick
 import Wpe.Theme
 
-// Chromium-style wheel scrolling: 120px per notch times wheelScale, ease-in-out
-// cubic-bezier (0.42, 0, 0.58, 1) with initial-slope preservation on retarget,
-// duration by inverse delta (120px -> 200ms, 480px -> 100ms), velocity-bounded
-// retargets.
-// Touchpad pixel deltas stay direct, as in Chromium precise scrolling.
-// Horizontal mode applies the same vertical-wheel deltas to contentX.
+// Ports Chromium cc/animation/scroll_offset_animation_curve.cc UpdateTarget:
+// ease-in-out cubic-bezier (0.42, 0, 0.58, 1), inverse-delta duration
+// (120px -> 12 frames, 480px -> 6 frames), signed velocity bound, and
+// initial-slope preservation on retarget. TouchPad pixel deltas stay direct;
+// Mouse wheel deltas smooth-scroll (incl. pixelDelta-only mice). Horizontal
+// mode applies the same vertical-wheel deltas to contentX.
 WheelHandler {
     id: handler
 
@@ -15,6 +15,7 @@ WheelHandler {
     property real wheelScale: 1
 
     readonly property bool _horizontal: handler.orientation === Qt.Horizontal
+    readonly property real _epsilon: 0.01
 
     property real _target: 0
     property real _from: 0
@@ -63,11 +64,12 @@ WheelHandler {
         return 3 * u * u * t * handler._y1 + 3 * u * t * t + t * t * t
     }
 
-    function easeInOut(p) {
-        if (p <= 0)
-            return 0
-        if (p >= 1)
-            return 1
+    function easeDY(t) {
+        const u = 1 - t
+        return 3 * u * u * handler._y1 + 6 * u * t * (1 - handler._y1)
+    }
+
+    function solveT(p) {
         let t = p
         for (let i = 0; i < 8; i++) {
             const dx = handler.easeDX(t)
@@ -75,7 +77,15 @@ WheelHandler {
                 break
             t -= (handler.easeX(t) - p) / dx
         }
-        return handler.easeY(t)
+        return t
+    }
+
+    function easeInOut(p) {
+        if (p <= 0)
+            return 0
+        if (p >= 1)
+            return 1
+        return handler.easeY(handler.solveT(p))
     }
 
     function positionAt(now) {
@@ -84,43 +94,88 @@ WheelHandler {
         const p = (now - handler._startMs) / handler._durationMs
         if (p >= 1)
             return handler._target
+        if (p <= 0)
+            return handler._from
         return handler._from + (handler._target - handler._from) * handler.easeInOut(p)
     }
 
     function velocityAt(now) {
-        const step = 4
-        return (handler.positionAt(now + step) - handler.positionAt(now)) / step
+        if (handler._durationMs <= 0)
+            return 0
+        const p = Math.min(1, Math.max(0, (now - handler._startMs) / handler._durationMs))
+        const t = handler.solveT(p)
+        const dx = handler.easeDX(t)
+        if (Math.abs(dx) < 1e-6)
+            return 0
+        const slope = handler.easeDY(t) / dx
+        return slope * ((handler._target - handler._from) / (handler._durationMs / 1000))
+    }
+
+    function inverseDeltaDurationMs(dist) {
+        return Math.min(12, Math.max(6, 14 - Math.abs(dist) / 60)) * 1000 / 60
+    }
+
+    function startSegment(from, target, durationMs, y1, now) {
+        handler._from = from
+        handler._target = target
+        handler._durationMs = durationMs
+        handler._y1 = y1
+        handler._startMs = now
+        handler.setPos(from)
+        glide.start()
     }
 
     function retarget(newTarget) {
         const now = Date.now()
         const wasRunning = glide.running
-        const current = wasRunning ? handler.positionAt(now) : handler.pos()
-        const velocity = wasRunning ? handler.velocityAt(now) : 0
-        handler._target = handler.clampPos(newTarget)
-        const dist = handler._target - current
-        if (Math.abs(dist) < 0.5) {
-            glide.stop()
-            handler.setPos(handler._target)
+        const target = handler.clampPos(newTarget)
+        if (wasRunning && Math.abs(target - handler._target) < handler._epsilon) {
+            handler._target = target
             return
         }
-        let duration = Math.min(12, Math.max(6, 14 - Math.abs(dist) / 60)) * 1000 / 60
-        if (wasRunning && Math.abs(velocity) > 1e-6) {
-            const bound = Math.abs(dist) / Math.abs(velocity) * 2.5
-            if (bound > 0)
-                duration = Math.min(duration, bound)
+        const current = wasRunning ? handler.positionAt(now) : handler.pos()
+        const dist = target - current
+        if (Math.abs(dist) < handler._epsilon) {
+            glide.stop()
+            handler._from = target
+            handler._target = target
+            handler._durationMs = 0
+            handler._y1 = 0
+            handler.setPos(target)
+            return
         }
-        const slope = wasRunning && Math.abs(dist) > 1e-6 ? velocity * duration / dist : 0
-        handler._y1 = Math.max(-2, Math.min(2, 0.42 * slope))
-        handler._from = current
-        handler._durationMs = Math.max(duration, 1)
-        handler._startMs = now
-        handler.setPos(current)
-        glide.start()
+        if (!wasRunning || handler._durationMs <= 0) {
+            handler.startSegment(current, target, handler.inverseDeltaDurationMs(dist), 0, now)
+            return
+        }
+        const velocity = handler.velocityAt(now)
+        let durationMs = handler.inverseDeltaDurationMs(dist)
+        if (Math.abs(velocity) >= handler._epsilon) {
+            const boundSec = (dist / velocity) * 2.5
+            if (boundSec >= 0)
+                durationMs = Math.min(durationMs, boundSec * 1000)
+        }
+        if (durationMs / 1000 < handler._epsilon) {
+            glide.stop()
+            handler._from = target
+            handler._target = target
+            handler._durationMs = 0
+            handler.setPos(target)
+            return
+        }
+        let slope = velocity * ((durationMs / 1000) / dist)
+        slope = Math.max(-1000, Math.min(1000, slope))
+        handler.startSegment(current, target, durationMs, 0.42 * slope, now)
     }
 
     onWheel: (event) => {
-        const isTouchpad = event.phase !== Qt.NoScrollPhase && event.pixelDelta.y !== 0
+        let isTouchpad = event.phase !== Qt.NoScrollPhase && event.pixelDelta.y !== 0
+        if (event.device && event.device.type !== undefined) {
+            if ((event.device.type & InputDevice.TouchPad) !== 0)
+                isTouchpad = true
+            else if ((event.device.type & InputDevice.Mouse) !== 0)
+                isTouchpad = false
+        }
         flickable.cancelFlick()
         if (isTouchpad) {
             const current = glide.running ? handler.positionAt(Date.now()) : handler.pos()
@@ -133,7 +188,8 @@ WheelHandler {
             handler._target = handler.pos()
         } else {
             const base = glide.running ? handler._target : handler.pos()
-            handler.retarget(base - event.angleDelta.y * handler.wheelScale)
+            const delta = event.angleDelta.y !== 0 ? event.angleDelta.y * handler.wheelScale : event.pixelDelta.y
+            handler.retarget(base - delta)
         }
         event.accepted = true
     }
