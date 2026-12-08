@@ -223,6 +223,20 @@ TestCase {
         general.destroy()
     }
 
+    function test_scroll_mask_follows_setting() {
+        fakeStore.stored = ({ enableScrollMask: false })
+        fakeStore.loaded()
+        const fade = findChild(shell, "scrollFadeMask")
+        verify(fade !== null, "scroll fade mask should exist")
+        verify(fade.source !== null, "mask should target the scroller")
+        compare(fade.maskEnabled, false)
+        compare(fade.source.layer.enabled, false)
+        fakeStore.stored = ({ enableScrollMask: true })
+        fakeStore.loaded()
+        compare(fade.maskEnabled, true)
+        compare(fade.source.layer.enabled, true)
+    }
+
     function test_range_setting_keeps_fractional_steps() {
         fakeStore.setCalls = []
         const setting = Qt.createQmlObject(

@@ -465,9 +465,10 @@ Item {
         }
 
         EdgeFadeMask {
+            objectName: "scrollFadeMask"
+            source: scroller
+            maskEnabled: settingsState.value(Schema.keys.enableScrollMask) === true
             anchors.fill: scroller
-            visible: settingsState.value(Schema.keys.enableScrollMask) === true
-            fadeColor: Theme.bgApp
             fadeTopPx: root.scrollMaskTop
             fadeBottomRatio: root.scrollMaskBottom
         }

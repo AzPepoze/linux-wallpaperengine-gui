@@ -193,6 +193,41 @@ TestCase {
         bar.destroy()
     }
 
+    function test_tmp_mask_diag() {
+        const host = Qt.createQmlObject(
+            "import QtQuick; import QtQuick.Effects; Item { width: 100; height: 100; "
+            + "Rectangle { objectName: \"src\"; width: 100; height: 100; color: \"red\"; "
+            + "layer.enabled: true; layer.effect: MultiEffect { maskEnabled: true; maskSource: m } } "
+            + "ShaderEffectSource { id: m; width: 0; height: 0; textureSize: Qt.size(100, 100); "
+            + "sourceItem: maskContent; hideSource: true; live: true } "
+            + "Item { id: maskContent; width: 100; height: 100; "
+            + "Rectangle { anchors.fill: parent; gradient: Gradient { "
+            + "GradientStop { position: 0; color: \"transparent\" } "
+            + "GradientStop { position: 0.5; color: \"white\" } "
+            + "GradientStop { position: 1; color: \"white\" } } } } }", stage, "diag")
+        waitForRendering(host)
+        wait(100)
+        host.grabToImage(function (result) { result.saveToFile("/tmp/diag.png") })
+        wait(500)
+    }
+
+    function test_edge_fade_mask_layers_source() {
+        const host = Qt.createQmlObject(
+            "import QtQuick; import Wpe.Controls; Item { width: 200; height: 100; "
+            + "Rectangle { objectName: \"fadeSource\"; id: src; anchors.fill: parent } "
+            + "EdgeFadeMask { objectName: \"fadeMask\"; id: fade; source: src; anchors.fill: src } }", stage, "edgeFade")
+        const src = findChild(host, "fadeSource")
+        const fade = findChild(host, "fadeMask")
+        verify(fade.fadeColor === undefined, "mask must not paint a fade color")
+        compare(fade.maskEnabled, true)
+        compare(src.layer.enabled, true)
+        fade.maskEnabled = false
+        compare(src.layer.enabled, false)
+        fade.maskEnabled = true
+        compare(src.layer.enabled, true)
+        host.destroy()
+    }
+
     function test_input_shows_placeholder_when_empty() {
         const input = suite.make("Input { placeholderText: \"Search workshop\" }")
         const placeholder = suite.findText(input, "Search workshop")
