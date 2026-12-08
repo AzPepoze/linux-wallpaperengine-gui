@@ -36,6 +36,7 @@ qt_add_qml_module(wallpaper-proto
         qml/WallpaperCard.qml
         qml/SmoothWheelScroll.qml
         qml/AppScrollBar.qml
+        qml/EdgeFadeMask.qml
 )
 
 qt_add_executable(tst_backend_client tests/tst_backend_client.cpp)

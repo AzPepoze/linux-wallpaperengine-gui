@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 
 ApplicationWindow {
     id: window
@@ -62,6 +63,14 @@ ApplicationWindow {
 
                 boundsBehavior: Flickable.StopAtBounds
 
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    maskEnabled: true
+                    maskSource: gridFade
+                    maskThresholdMin: 0
+                    maskSpreadAtMin: 1
+                }
+
                 ScrollBar.vertical: AppScrollBar {}
 
                 SmoothWheelScroll {
@@ -77,6 +86,12 @@ ApplicationWindow {
                     selected: model.selected
                     onActivated: window.wallpaperModel.apply(model.id)
                 }
+            }
+
+            EdgeFadeMask {
+                id: gridFade
+
+                anchors.fill: grid
             }
 
             Text {
