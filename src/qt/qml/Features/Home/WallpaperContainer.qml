@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Wpe.Controls
 import Wpe.Features.Filter
+import Wpe.Features.Playlist
 import Wpe.Features.Wallpaper
 import Wpe.Layout
 import Wpe.Theme
@@ -20,7 +21,6 @@ Item {
     readonly property int warningGap: 20
     readonly property int warningMargin: 40
     readonly property int emptyPadding: 40
-    readonly property string keyPlaylist: "playlist"
 
     // ============================
     // Inputs
@@ -47,7 +47,7 @@ Item {
     property int playlistRevision: 0
     readonly property bool hasQuery: library.searchText.trim().length > 0
     readonly property bool showEmpty: !wallpapers.loading && !wallpapers.error && library.count === 0
-    readonly property var activePlaylist: root.findActivePlaylist()
+    readonly property var activePlaylist: PlaylistState.findActive(root.playlists, String(root.settings.value(PlaylistState.keyPlaylist) || ""), root.playlistRevision)
 
     // ============================
     // Helpers
@@ -64,15 +64,6 @@ Item {
         root.selectFolder(folder);
         if (!root.settings.doubleClickApply)
             root.applyRequested(folder);
-    }
-
-    function findActivePlaylist() {
-        void root.playlistRevision;
-        const name = String(root.settings.value(root.keyPlaylist) || "");
-        if (name === "" || root.playlists === null)
-            return null;
-        const found = root.playlists.find(name);
-        return found.name === undefined ? null : found;
     }
 
     function inActivePlaylist(folderId) {

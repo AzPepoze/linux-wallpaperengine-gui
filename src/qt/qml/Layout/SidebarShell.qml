@@ -18,6 +18,9 @@ Item {
     readonly property int paddingY: 5
     readonly property color panelColor: "#1e1e1e"
     readonly property color panelOverlay: Qt.rgba(0, 0, 0, 0.3)
+    readonly property color staticText: Qt.rgba(1, 1, 1, 0.87)
+    readonly property color staticTextMuted: Qt.rgba(1, 1, 1, 0.4)
+    readonly property color staticSurfaceHover: Qt.rgba(1, 1, 1, 0.15)
     readonly property int previewRadius: 20
     readonly property int previewMarginTop: 20
     readonly property int previewMarginBottom: 15
@@ -47,6 +50,12 @@ Item {
     // ============================
     function calculateWidth(sceneX) {
         return Window.width - sceneX - root.resizeHandleOffset
+    }
+
+    function tokenColor(key, fallback) {
+        if (root.tokens === null || root.tokens[key] === undefined)
+            return fallback;
+        return Qt.color(root.tokens[key]);
     }
 
     function topBarColor() {
@@ -81,7 +90,7 @@ Item {
         width: Navigation.sidebarWidth
         height: root.height
         radius: root.radius
-        color: root.tokens ? root.tokens.background : root.panelColor
+        color: root.tokenColor("background", root.panelColor)
         clip: true
         visible: root.shown
 
@@ -117,6 +126,8 @@ Item {
             SidebarEmpty {
                 anchors.fill: parent
                 visible: !root.hasContent
+                textColor: root.tokenColor("text", root.staticText)
+                mutedColor: root.tokenColor("textMuted", root.staticTextMuted)
             }
 
             Flickable {
@@ -233,12 +244,13 @@ Item {
             height: root.closeSize
             radius: width / 2
             visible: root.hasContent
-            color: closeHover.hovered ? (root.tokens ? root.tokens.bgSurfaceHover : Theme.bgSurfaceHover) : root.topBarColor()
+            color: closeHover.hovered ? root.tokenColor("bgSurfaceHover", root.staticSurfaceHover) : root.topBarColor()
 
             Icon {
                 anchors.centerIn: parent
                 name: "close"
                 size: root.closeIconSize
+                color: root.tokenColor("text", root.staticText)
             }
 
             HoverHandler {

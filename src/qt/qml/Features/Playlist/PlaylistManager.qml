@@ -19,7 +19,6 @@ Item {
     readonly property string allDisplaysLabel: "all displays"
     readonly property string defaultDisplayLabel: "display"
     readonly property string intervalUpdatedSuffix: " updated"
-    readonly property string keyPlaylist: "playlist"
     readonly property string keyInterval: "playlistInterval"
     readonly property int saveDelayMs: 500
     readonly property int defaultRandomInterval: 1
@@ -62,7 +61,7 @@ Item {
     property string pendingKind: ""
     property string pendingName: ""
 
-    readonly property var activePlaylist: root.findActive(root.playlistName, root.playlistRevision)
+    readonly property var activePlaylist: PlaylistState.findActive(root.playlists, root.playlistName, root.playlistRevision)
     readonly property bool hasActive: root.activePlaylist !== null
     readonly property string activeName: root.hasActive ? root.activePlaylist.name : ""
     readonly property var playlistItems: root.hasActive ? root.activePlaylist.items : []
@@ -80,12 +79,6 @@ Item {
 
     function toast(message, type) {
         ToastManager.show(message, type);
-    }
-
-    function findActive(name, revision) {
-        void revision;
-        const found = root.playlists.find(name);
-        return found.name === undefined ? null : found;
     }
 
     function optionFor(entry) {
@@ -143,7 +136,7 @@ Item {
     }
 
     function syncFromSettings() {
-        root.playlistName = String(root.settings.value(root.keyPlaylist) || "");
+        root.playlistName = String(root.settings.value(PlaylistState.keyPlaylist) || "");
         root.restoreInterval();
     }
 
@@ -161,7 +154,7 @@ Item {
 
     function selectPlaylist(name) {
         root.playlistName = name;
-        root.settings.setValue(root.keyPlaylist, name);
+        root.settings.setValue(PlaylistState.keyPlaylist, name);
         if (root.hasActive) {
             root.setIntervalText(root.roundedMinutes(root.activePlaylist.intervalMinutes));
             root.setInterval(root.tempInterval);
@@ -259,7 +252,7 @@ Item {
         } else if (kind === root.pendingRenamed) {
             settingsPanel.cancel();
             root.playlistName = name;
-            root.settings.setValue(root.keyPlaylist, name);
+            root.settings.setValue(PlaylistState.keyPlaylist, name);
             root.restoreInterval();
             root.toast(root.label("playlist.messages.renamed"), "success");
         } else if (kind === root.pendingDeleted) {
@@ -321,7 +314,7 @@ Item {
         }
 
         function onValueChanged(key, value) {
-            if (key === root.keyPlaylist) {
+            if (key === PlaylistState.keyPlaylist) {
                 root.playlistName = String(value || "");
                 root.restoreInterval();
             }

@@ -19,6 +19,12 @@ Item {
     readonly property var easeOut: [0, 0, 0.58, 1, 1, 1]
 
     // ============================
+    // Inputs
+    // ============================
+    property color textColor: Theme.textColor
+    property color mutedColor: Theme.textMuted
+
+    // ============================
     // Main logic
     // ============================
     implicitHeight: body.implicitHeight + root.paddingY * 2
@@ -36,7 +42,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             name: "wallpaper"
             size: root.iconSize
-            color: Theme.textMuted
+            color: root.mutedColor
             opacity: 0
             transform: Translate { id: iconShift; y: root.riseDistance }
 
@@ -52,7 +58,7 @@ Item {
 
             anchors.horizontalCenter: parent.horizontalCenter
             text: Strings.t("sidebar.empty.title")
-            color: Theme.textColor
+            color: root.textColor
             font.family: Theme.fontFamily
             font.pixelSize: root.titleSize
             font.weight: Font.DemiBold
