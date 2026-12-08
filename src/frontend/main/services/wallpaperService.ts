@@ -81,9 +81,9 @@ export function registerWallpaperService() {
 		return await socketClient.send("apply-wallpapers");
 	});
 
-	ipcMain.handle("load-wallpapers", async () => {
-		logger.ipcReceived("load-wallpapers");
-		return await socketClient.send("load-wallpapers");
+	ipcMain.handle("load-wallpapers", async (_, params) => {
+		logger.ipcReceived("load-wallpapers", params);
+		return await socketClient.send("load-wallpapers", params);
 	});
 
 	ipcMain.handle("get-wallpaper-preview", async (_, path: string) => {

@@ -169,6 +169,8 @@ app.whenReady().then(async () => {
 				win?.webContents.send("screens-changed");
 			} else if (method === "wallpaper-folder-changed") {
 				win?.webContents.send("wallpaper-folder-changed", params);
+			} else if (method === "thumbnail-ready") {
+				win?.webContents.send("thumbnail-ready", params);
 			}
 		});
 

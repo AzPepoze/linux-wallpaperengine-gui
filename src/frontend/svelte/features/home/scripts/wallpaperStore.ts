@@ -1,5 +1,6 @@
 import { writable, derived } from 'svelte/store';
 import type { WallpaperData, Wallpaper } from '@shared/types';
+import { WALLPAPER_CARD_SIZE } from '@shared/constants';
 
 export const wallpapers = writable<Record<string, WallpaperData>>({});
 export const loading = writable<boolean>(true);
@@ -31,6 +32,17 @@ export const activeWallpaper = derived(
 		} as Wallpaper;
 	}
 );
+
+export function getThumbSize(): number {
+	return Math.round(WALLPAPER_CARD_SIZE * window.devicePixelRatio);
+}
+
+export function setWallpaperThumb(id: string, thumbPath: string) {
+	wallpapers.update((current) => {
+		if (!(id in current)) return current;
+		return { ...current, [id]: { ...current[id], thumbPath } };
+	});
+}
 
 // Helper to update wallpapers from backend data
 export function setWallpaperData(data: any) {

@@ -42,6 +42,7 @@
 		handleDoubleClick
 	}: Props = $props();
 
+	let imageSrc = $derived(wallpaper.thumbPath ?? wallpaper.previewPath);
 	let loaded = $state(false);
 	let errored = $state(false);
 	let imgEl: HTMLImageElement | null = $state(null);
@@ -95,13 +96,13 @@
 	onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && handleSelect()}
 >
 	<div class="preview-container">
-		{#if wallpaper.previewPath}
+		{#if imageSrc}
 			{#if !loaded && !errored && !isPerformanceMode}
 				<div class="skeleton" out:fade={{ duration: 220 }}></div>
 			{/if}
 			<img
 				bind:this={imgEl}
-				src={wallpaper.previewPath}
+				src={imageSrc}
 				alt={wallpaper.projectData?.title}
 				class="preview-img"
 				class:loaded

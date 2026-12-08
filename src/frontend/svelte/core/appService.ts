@@ -4,6 +4,8 @@ import {
 	loading, 
 	error, 
 	setWallpaperData,
+	setWallpaperThumb,
+	getThumbSize,
 	selectedFolderName,
 	activeFolderName
 } from '@/features/home/scripts/wallpaperStore';
@@ -23,7 +25,7 @@ export async function initializeApp() {
 	}
 
 	try {
-		const result = await window.electronAPI.loadWallpapers();
+		const result = await window.electronAPI.loadWallpapers({ thumbSize: getThumbSize() });
 		setWallpaperData(result);
 		error.set(result.error || null);
 		
@@ -65,6 +67,13 @@ export function setupGlobalListeners() {
 			duration?: number;
 		}) => {
 			showToast(data.message, data.type, data.duration);
+		}
+	);
+
+	window.electronAPI.on(
+		'thumbnail-ready',
+		(data: { id: string; thumbPath: string }) => {
+			setWallpaperThumb(data.id, data.thumbPath);
 		}
 	);
 

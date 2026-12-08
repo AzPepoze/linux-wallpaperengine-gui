@@ -1,6 +1,7 @@
 export const EXECUTABLE_NAME = "linux-wallpaperengine";
 export const IPC_LOG_CHANNEL = "ipc-log-message";
 export const WALLPAPER_ENGINE_APP_ID = 431960;
+export const WALLPAPER_CARD_SIZE = 170;
 
 export const STEAM_PATHS = [
     ".local/share/Steam",

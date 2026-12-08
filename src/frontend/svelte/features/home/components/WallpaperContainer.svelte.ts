@@ -2,6 +2,7 @@ import { logger } from '@/core/logger';
 import type { FilterConfig, Playlist, WallpaperData } from '@shared/types';
 import { DEFAULT_INSTALLED_FILTER_CONFIG } from '@shared/filterConstants';
 import { mergeFilterConfig } from '@/core/utils/filterConfig';
+import { getThumbSize } from '@/features/home/scripts/wallpaperStore';
 
 export async function checkSteamStatus(): Promise<boolean> {
 	try {
@@ -73,7 +74,7 @@ interface WallpapersLoadResult {
 }
 
 export async function fetchWallpapers(): Promise<WallpapersLoadResult> {
-	const result = await window.electronAPI.loadWallpapers();
+	const result = await window.electronAPI.loadWallpapers({ thumbSize: getThumbSize() });
 	logger.log(`[DEBUG] refreshWallpapers loaded ${Object.keys(result.wallpapers).length} wallpapers`);
 	return {
 		wallpapers: result.wallpapers,
