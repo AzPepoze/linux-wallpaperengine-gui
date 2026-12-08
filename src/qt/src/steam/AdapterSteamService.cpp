@@ -1,0 +1,292 @@
+#include "AdapterSteamService.h"
+
+#include "SteamItemMapper.h"
+#include "SteamLogging.h"
+#include "SteamQueryOptions.h"
+#include "SteamQueryRunner.h"
+
+namespace wpe::steam {
+
+// ============================
+// Types
+// ============================
+
+namespace {
+
+    struct DownloadEntry {
+        quint64 id = 0;
+        SteamDownloadInfo info;
+        quint32 state = 0;
+    };
+
+    // ============================
+    // Helpers
+    // ============================
+
+    bool isDownloading(quint32 state) { return (state & (kStateDownloading | kStateDownloadPending)) != 0; }
+
+    QList<DownloadEntry> collectDownloads(const SteamAdapter& adapter)
+    {
+        QList<DownloadEntry> entries;
+        for (const quint64 id : adapter.subscribedItems()) {
+            const quint32 state = adapter.itemState(id);
+            if (!isDownloading(state)) {
+                continue;
+            }
+            const std::optional<SteamDownloadInfo> info = adapter.downloadInfo(id);
+            if (info) {
+                entries.append(DownloadEntry { id, *info, state });
+            }
+        }
+        return entries;
+    }
+
+    QVariant downloadEntryMap(const DownloadEntry& entry)
+    {
+        return QVariantMap {
+            { "fileId", QString::number(entry.id) },
+            { "current", QString::number(entry.info.current) },
+            { "total", QString::number(entry.info.total) },
+            { "state", entry.state },
+        };
+    }
+
+    QVariant successReply(bool) { return QVariantMap { { "success", true } }; }
+
+    // ============================
+    // Main logic
+    // ============================
+
+} // namespace
+
+AdapterSteamService::AdapterSteamService(std::unique_ptr<SteamAdapter> adapter, QObject* parent)
+    : SteamService(parent)
+    , m_adapter(std::move(adapter))
+{
+    m_pump.setInterval(kPumpIntervalMs);
+    connect(&m_pump, &QTimer::timeout, this, &AdapterSteamService::onPumpTick);
+}
+
+bool AdapterSteamService::available() { return ensureReady(); }
+
+QString AdapterSteamService::reason()
+{
+    ensureReady();
+    return m_ready ? QString() : m_adapter->unavailableReason();
+}
+
+bool AdapterSteamService::isPumping() const { return m_pump.isActive(); }
+
+bool AdapterSteamService::ensureReady()
+{
+    if (m_ready) {
+        return true;
+    }
+    const bool ready = m_adapter->initialize(kWallpaperEngineAppId);
+    if (ready != m_ready) {
+        m_ready = ready;
+        emit availabilityChanged();
+    }
+    if (!m_ready) {
+        qCDebug(lcSteam) << "Steam not available:" << m_adapter->unavailableReason();
+    }
+    return m_ready;
+}
+
+int AdapterSteamService::isRunning() { return completeNow(ensureReady()); }
+
+int AdapterSteamService::getItems(const QStringList& fileIds)
+{
+    if (fileIds.isEmpty()) {
+        return completeNow(QVariantList());
+    }
+    if (!ensureReady()) {
+        return completeNow(QVariant(), kNotInitializedError);
+    }
+    const std::optional<QList<quint64>> ids = parseItemIds(fileIds);
+    if (!ids) {
+        return completeNow(QVariant(), kInvalidItemIdError);
+    }
+    const int requestId = beginRequest();
+    m_adapter->getItems(*ids, replyWith<QList<SteamItem>>(requestId, [](const QList<SteamItem>& items) {
+        return QVariant(toUiItems(items));
+    }));
+    return requestId;
+}
+
+int AdapterSteamService::query(const QVariantMap& options)
+{
+    if (!ensureReady()) {
+        return completeNow(QVariant(), kNotInitializedError);
+    }
+    const int requestId = beginRequest();
+    runSteamQuery(*m_adapter, parseQueryOptions(options), [self = QPointer(this), requestId](SteamPage page) {
+        if (self) {
+            self->endRequest(requestId, QVariant(toUiQueryResult(page)), { });
+        }
+    });
+    return requestId;
+}
+
+int AdapterSteamService::getItem(const QString& fileId)
+{
+    if (!ensureReady()) {
+        return completeNow(QVariant(), kNotInitializedError);
+    }
+    const std::optional<quint64> id = parseItemId(fileId);
+    if (!id) {
+        return completeNow(QVariant(), kInvalidItemIdError);
+    }
+    const int requestId = beginRequest();
+    m_adapter->getItem(*id, replyWith<std::optional<SteamItem>>(requestId, toUiItemOrNull));
+    return requestId;
+}
+
+int AdapterSteamService::subscribe(const QString& fileId)
+{
+    if (!ensureReady()) {
+        return completeNow(QVariant(), kNotInitializedError);
+    }
+    const std::optional<quint64> id = parseItemId(fileId);
+    if (!id) {
+        return completeNow(QVariant(), kInvalidItemIdError);
+    }
+    startDownloadWatch();
+    const int requestId = beginRequest();
+    m_adapter->subscribe(*id, replyWith<bool>(requestId, successReply));
+    return requestId;
+}
+
+int AdapterSteamService::unsubscribe(const QString& fileId)
+{
+    if (!ensureReady()) {
+        return completeNow(QVariant(), kNotInitializedError);
+    }
+    const std::optional<quint64> id = parseItemId(fileId);
+    if (!id) {
+        return completeNow(QVariant(), kInvalidItemIdError);
+    }
+    emit killWallpaperRequested(fileId);
+    const int requestId = beginRequest();
+    m_adapter->unsubscribe(*id, replyWith<bool>(requestId, successReply));
+    return requestId;
+}
+
+int AdapterSteamService::downloadInfo(const QString& fileId)
+{
+    const std::optional<quint64> id = parseItemId(fileId);
+    if (!ensureReady() || !id) {
+        return completeNow(QVariant());
+    }
+    return completeNow(toUiDownloadInfo(m_adapter->downloadInfo(*id)));
+}
+
+int AdapterSteamService::installInfo(const QString& fileId)
+{
+    const std::optional<quint64> id = parseItemId(fileId);
+    if (!ensureReady() || !id) {
+        return completeNow(QVariant());
+    }
+    return completeNow(toUiInstallInfo(m_adapter->installInfo(*id)));
+}
+
+int AdapterSteamService::subscribedItems()
+{
+    if (!ensureReady()) {
+        return completeNow(QStringList());
+    }
+    QStringList ids;
+    for (const quint64 id : m_adapter->subscribedItems()) {
+        ids.append(QString::number(id));
+    }
+    return completeNow(ids);
+}
+
+int AdapterSteamService::downloadingItems()
+{
+    if (!ensureReady()) {
+        return completeNow(QVariantList());
+    }
+    QVariantList list;
+    for (const DownloadEntry& entry : collectDownloads(*m_adapter)) {
+        list.append(downloadEntryMap(entry));
+    }
+    return completeNow(list);
+}
+
+int AdapterSteamService::beginRequest()
+{
+    ++m_pendingRequests;
+    updatePump();
+    return m_nextRequestId++;
+}
+
+int AdapterSteamService::completeNow(const QVariant& result, const QString& error)
+{
+    const int requestId = m_nextRequestId++;
+    emit requestFinished(requestId, result, error);
+    return requestId;
+}
+
+void AdapterSteamService::endRequest(int requestId, const QVariant& result, const QString& error)
+{
+    --m_pendingRequests;
+    updatePump();
+    emit requestFinished(requestId, result, error);
+}
+
+template <typename T, typename Mapper>
+ResultCallback<T> AdapterSteamService::replyWith(int requestId, Mapper toVariant)
+{
+    return [self = QPointer(this), requestId, toVariant](SteamResult<T> result) {
+        if (!self) {
+            return;
+        }
+        const QVariant value = result.ok() ? toVariant(result.value) : QVariant();
+        self->endRequest(requestId, value, result.error);
+    };
+}
+
+void AdapterSteamService::startDownloadWatch()
+{
+    m_watchingDownloads = true;
+    m_ticksSincePoll = 0;
+    updatePump();
+}
+
+void AdapterSteamService::updatePump()
+{
+    const bool needed = m_pendingRequests > 0 || m_watchingDownloads;
+    if (needed && !m_pump.isActive()) {
+        m_pump.start();
+    } else if (!needed && m_pump.isActive()) {
+        m_pump.stop();
+    }
+}
+
+void AdapterSteamService::onPumpTick()
+{
+    m_adapter->pumpCallbacks();
+    if (!m_watchingDownloads) {
+        return;
+    }
+    if (++m_ticksSincePoll < kDownloadPollTicks) {
+        return;
+    }
+    m_ticksSincePoll = 0;
+    pollDownloads();
+}
+
+void AdapterSteamService::pollDownloads()
+{
+    const QList<DownloadEntry> entries = collectDownloads(*m_adapter);
+    for (const DownloadEntry& entry : entries) {
+        emit downloadProgress(QString::number(entry.id), entry.info.current, entry.info.total);
+    }
+    if (entries.isEmpty()) {
+        m_watchingDownloads = false;
+        updatePump();
+    }
+}
+
+} // namespace wpe::steam

@@ -1,0 +1,92 @@
+#include "AdapterSteamService.h"
+#include "FakeAdapter.h"
+
+#include <QSignalSpy>
+#include <QTest>
+
+#include <memory>
+
+using namespace wpe::steam;
+
+namespace {
+
+constexpr char kCannedJson[] = R"({
+    "items": [{"publishedFileId": "42", "title": "Known", "tags": ["Anime"]}],
+    "subscriptions": [{"fileId": "42", "state": 1}]
+})";
+constexpr char kMissingLibReason[] = "libsteam_api.so not found (looked in: /opt/steam/lib)";
+constexpr int kIdleTimeoutMs = 3000;
+
+} // namespace
+
+class TstSteamService : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void unsubscribeEmitsKillBeforeUnsubscribing()
+    {
+        auto adapter = std::make_unique<FakeAdapter>(QByteArray(kCannedJson));
+        FakeAdapter* raw = adapter.get();
+        AdapterSteamService service(std::move(adapter));
+        bool unsubscribedBeforeKill = true;
+        bool killSeen = false;
+        QObject::connect(&service, &SteamService::killWallpaperRequested, [&](const QString& fileId) {
+            killSeen = true;
+            unsubscribedBeforeKill = raw->callLog().contains(QStringLiteral("unsubscribe 42"));
+            QCOMPARE(fileId, QStringLiteral("42"));
+        });
+
+        service.unsubscribe(QStringLiteral("42"));
+
+        QVERIFY(killSeen);
+        QVERIFY(!unsubscribedBeforeKill);
+        QVERIFY(raw->callLog().contains(QStringLiteral("unsubscribe 42")));
+    }
+
+    void pumpRunsOnlyWhileRequestIsPending()
+    {
+        auto adapter = std::make_unique<FakeAdapter>(QByteArray(kCannedJson));
+        FakeAdapter* raw = adapter.get();
+        raw->setDeferred(true);
+        AdapterSteamService service(std::move(adapter));
+        QSignalSpy spy(&service, &SteamService::requestFinished);
+
+        QVERIFY(!service.isPumping());
+        service.getItem(QStringLiteral("42"));
+        QVERIFY(service.isPumping());
+
+        raw->flush();
+        QCOMPARE(spy.count(), 1);
+        QVERIFY(!service.isPumping());
+    }
+
+    void pumpStopsWhenNoDownloadsAfterSubscribe()
+    {
+        auto adapter = std::make_unique<FakeAdapter>(QByteArray(kCannedJson));
+        AdapterSteamService service(std::move(adapter));
+
+        service.subscribe(QStringLiteral("42"));
+        QVERIFY(service.isPumping());
+
+        QTRY_VERIFY_WITH_TIMEOUT(!service.isPumping(), kIdleTimeoutMs);
+    }
+
+    void missingLibraryReportsUnavailable()
+    {
+        auto adapter = std::make_unique<FakeAdapter>(QByteArray(kCannedJson));
+        adapter->setInitFailure(QString::fromLatin1(kMissingLibReason));
+        AdapterSteamService service(std::move(adapter));
+        QSignalSpy spy(&service, &SteamService::requestFinished);
+
+        QVERIFY(!service.available());
+        QCOMPARE(service.reason(), QString::fromLatin1(kMissingLibReason));
+
+        service.isRunning();
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.at(0).at(1).toBool(), false);
+    }
+};
+
+QTEST_MAIN(TstSteamService)
+#include "tst_steam_service.moc"
