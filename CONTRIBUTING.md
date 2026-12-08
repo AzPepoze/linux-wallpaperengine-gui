@@ -38,7 +38,7 @@ To set up your development environment:
 This project uses a dynamically loaded, namespace-based translation system. English (`en`) is the source of truth for all localization.
 
 ### How to add or edit translations
-1. **Always edit English first**: Add or modify keys in `src/frontend/svelte/i18n/locales/en/`.
+1. **Always edit English first**: Add or modify keys in `assets/i18n/locales/en/`.
 2. **Sync structure**: Run `bun run check` (or specifically `bun run i18n:generate`). 
    - This automatically copies missing files and keys into other languages (like `zh`).
    - Missing translations are prepended with `[NYT_LANG]` (Not Yet Translated) so translators can easily spot them. 
@@ -46,7 +46,7 @@ This project uses a dynamically loaded, namespace-based translation system. Engl
 3. **Translate**: Open the other language files and translate the strings that have the `[NYT_LANG]` prefix, removing the prefix once done.
 4. **Verify**: Use `bun run check:frontend` (or `bun run i18n:check`) to see a report of any missing keys.
 
-Some strings are drawn outside the web view (currently the system tray menu). The generator mirrors those namespaces into `src/backend/internal/i18n/locales/`, which the Go binary embeds at build time. Those files are generated - edit the locales under `src/frontend/svelte/core/i18n/locales/` and rerun the generator, then commit the mirrored files along with them.
+Some strings are drawn outside the web view (currently the system tray menu). The generator mirrors those namespaces into `src/backend/internal/i18n/locales/`, which the Go binary embeds at build time. Those files are generated - edit the locales under `assets/i18n/locales/` and rerun the generator, then commit the mirrored files along with them.
 
 ## Branch Structure
 

@@ -1,6 +1,6 @@
 // Package i18n gives the Go side of the app access to the same translations as
 // the frontend. The locale files under locales/ are generated from
-// src/frontend/svelte/core/i18n/locales by utils/i18n-generate.ts, so English
+// assets/i18n/locales by utils/i18n-generate.ts, so English
 // stays the single source of truth for every string.
 package i18n
 

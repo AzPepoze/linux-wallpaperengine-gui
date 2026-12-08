@@ -1,6 +1,6 @@
 includes("models", "steam", "app")
 
-local locales = path.join(os.projectdir(), "src", "frontend", "svelte", "core", "i18n", "locales")
+local locales = path.join(os.projectdir(), "assets", "i18n", "locales")
 local localeFiles = {}
 for _, file in ipairs(os.files(path.join(locales, "*", "*.json"))) do
     table.insert(localeFiles, path.relative(file, locales))
