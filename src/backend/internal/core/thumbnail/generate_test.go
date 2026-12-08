@@ -101,14 +101,72 @@ func TestKeepScheduleKeepsSlowFrames(t *testing.T) {
 }
 
 func TestKeepScheduleFoldsSkippedDelayIntoKeptFrame(t *testing.T) {
-	delays := []int{2, 2, 2, 2, 2, 2, 2, 2, 2, 2}
+	delays := []int{1, 1, 1, 1, 1, 1, 1, 1, 1, 1}
 	slots := keepSchedule(delays)
 
 	if sumDelays(slotDelays(slots)) != sumDelays(delays) {
 		t.Fatalf("total delay changed: %v", slotDelays(slots))
 	}
-	if len(slots) > 3 {
-		t.Fatalf("kept %d frames for 20 hundredths, want at most 3", len(slots))
+	if len(slots) != 6 {
+		t.Fatalf("kept %d frames for 10 hundredths at 100fps, want 6 at the 60fps cap", len(slots))
+	}
+}
+
+func TestRenderKeepsAllDelayThreeFrames(t *testing.T) {
+	src := solidGIF(t, 32, 10, 3)
+
+	out, err := Render(src, 32)
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	if len(out.Image) != 10 {
+		t.Fatalf("frames = %d, want 10", len(out.Image))
+	}
+	for i, delay := range out.Delay {
+		if delay != 3 {
+			t.Fatalf("delay %d = %d, want 3", i, delay)
+		}
+	}
+	if got := sumDelays(out.Delay); got != 30 {
+		t.Fatalf("total delay = %d, want 30", got)
+	}
+}
+
+func TestRenderDelayOneCapsAtSixtyFPS(t *testing.T) {
+	src := solidGIF(t, 8, 120, 1)
+
+	out, err := Render(src, 8)
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	if len(out.Image) != 72 {
+		t.Fatalf("frames = %d, want 72 from 120 frames at 100fps capped to 60fps", len(out.Image))
+	}
+	if len(out.Delay) != len(out.Image) {
+		t.Fatalf("delays = %d, frames = %d", len(out.Delay), len(out.Image))
+	}
+	if got := sumDelays(out.Delay); got != 120 {
+		t.Fatalf("total delay = %d, want 120", got)
+	}
+}
+
+func TestRenderDelayZeroTreatedAsDelayTwo(t *testing.T) {
+	src := solidGIF(t, 16, 10, 0)
+
+	out, err := Render(src, 16)
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	if len(out.Image) != 10 {
+		t.Fatalf("frames = %d, want 10", len(out.Image))
+	}
+	for i, delay := range out.Delay {
+		if delay != 2 {
+			t.Fatalf("delay %d = %d, want 2", i, delay)
+		}
+	}
+	if got := sumDelays(out.Delay); got != 2*len(src.Image) {
+		t.Fatalf("total delay = %d, want %d", got, 2*len(src.Image))
 	}
 }
 
@@ -192,13 +250,13 @@ func TestGenerateWritesCacheAndRemovesStale(t *testing.T) {
 	}
 	stale := filepath.Join(cacheDir, "wp-1-170.gif")
 	staleV1 := filepath.Join(cacheDir, "wp-1-170-v1.gif")
-	other := filepath.Join(cacheDir, "wp-other-1-2-170-v2.gif")
+	other := filepath.Join(cacheDir, "wp-other-1-2-170-v3.gif")
 	for _, path := range []string{stale, staleV1, other} {
 		if err := os.WriteFile(path, []byte("old"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
-	job := Job{ID: "wp", SrcPath: srcPath, DstPath: filepath.Join(cacheDir, "wp-5-170-v2.gif"), OutSize: 170}
+	job := Job{ID: "wp", SrcPath: srcPath, DstPath: filepath.Join(cacheDir, "wp-5-170-v3.gif"), OutSize: 170}
 
 	if err := Generate(job); err != nil {
 		t.Fatalf("Generate: %v", err)
@@ -289,7 +347,7 @@ func TestGenerateBrokenGIFReturnsError(t *testing.T) {
 	if err := os.WriteFile(srcPath, []byte("not a gif"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	job := Job{ID: "broken", SrcPath: srcPath, DstPath: filepath.Join(dir, "broken-1-170-v2.gif"), OutSize: 170}
+	job := Job{ID: "broken", SrcPath: srcPath, DstPath: filepath.Join(dir, "broken-1-170-v3.gif"), OutSize: 170}
 
 	if err := Generate(job); err == nil {
 		t.Fatal("Generate on broken gif returned nil error")
@@ -300,13 +358,13 @@ func TestIsOwnedThumb(t *testing.T) {
 	cases := map[string]bool{
 		"wp-1-170.gif":        true,
 		"wp-1-170-v1.gif":     true,
-		"wp-1-170-v2.gif":     true,
-		"wp-1-2-170-v2.gif":   false,
+		"wp-1-170-v3.gif":     true,
+		"wp-1-2-170-v3.gif":   false,
 		"wp-1-2-170.gif":      false,
-		"wp-x-170-v2.gif":     false,
+		"wp-x-170-v3.gif":     false,
 		"wp-1-170.png":        false,
-		"other-1-170-v2.gif":  false,
-		"wp-1-170-v2.gif.tmp": false,
+		"other-1-170-v3.gif":  false,
+		"wp-1-170-v3.gif.tmp": false,
 	}
 	for name, want := range cases {
 		if got := isOwnedThumb(name, "wp"); got != want {

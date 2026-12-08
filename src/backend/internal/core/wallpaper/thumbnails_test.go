@@ -103,6 +103,52 @@ func TestAttachThumbnailsDisabledWithZeroSize(t *testing.T) {
 	}
 }
 
+func TestReadThumbnailIgnoresStaleCachedDstPath(t *testing.T) {
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	wallpaper := wallpaperWithPreview(t, "gif", "preview.gif")
+	previewPath := filepath.Join(wallpaper.FolderPath, "preview.gif")
+	info, err := os.Stat(previewPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	job, err := thumbnail.NewJob("gif", previewPath, 170)
+	if err != nil {
+		t.Fatalf("NewJob: %v", err)
+	}
+	stalePath := filepath.Join(filepath.Dir(job.DstPath), "gif-stale.gif")
+	if err := os.MkdirAll(filepath.Dir(stalePath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(stalePath, []byte("old thumb"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	cache := &metadataCache{
+		Version: wallpaperCacheVersion,
+		Entries: map[string]cachedWallpaper{
+			wallpaper.FolderPath: {Thumb: &cachedThumb{
+				ThumbSize:  170,
+				SrcSize:    info.Size(),
+				SrcModTime: info.ModTime().UnixNano(),
+				DstPath:    stalePath,
+				OutSize:    job.OutSize,
+			}},
+		},
+	}
+	target := thumbTarget{folderName: "gif", previewPath: previewPath, folderPath: wallpaper.FolderPath}
+	result := readThumbnail(target, 170, cache)
+
+	if !result.ok {
+		t.Fatal("readThumbnail ok = false, want true")
+	}
+	if result.dstPath != job.DstPath {
+		t.Fatalf("dstPath = %s, want fresh %s", result.dstPath, job.DstPath)
+	}
+	if result.exists {
+		t.Fatal("exists = true for fresh path that was not created, want false")
+	}
+}
+
 func TestThumbPathOmittedWhenEmpty(t *testing.T) {
 	data, err := json.Marshal(WallpaperData{})
 	if err != nil {

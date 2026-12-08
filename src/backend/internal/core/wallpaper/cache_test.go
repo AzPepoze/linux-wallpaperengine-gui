@@ -380,7 +380,7 @@ func TestLoadWallpapersMatchesUncached(t *testing.T) {
 	}
 }
 
-func TestAttachThumbnailsUsesCachedGifInfo(t *testing.T) {
+func TestAttachThumbnailsUsesCachedThumbInfo(t *testing.T) {
 	dir := t.TempDir()
 	folderPath := writeTestWallpaper(t, dir, "gif", "Gif", "preview.gif")
 	writeTestGIF(t, filepath.Join(folderPath, "preview.gif"))
@@ -402,23 +402,6 @@ func TestAttachThumbnailsUsesCachedGifInfo(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(job.DstPath, []byte("thumb"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	gifPath := filepath.Join(folderPath, "preview.gif")
-	info, err := os.Stat(gifPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	content, err := os.ReadFile(gifPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	content[0] ^= 0xff
-	if err := os.WriteFile(gifPath, content, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chtimes(gifPath, info.ModTime(), info.ModTime()); err != nil {
 		t.Fatal(err)
 	}
 

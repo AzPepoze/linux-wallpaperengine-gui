@@ -18,10 +18,9 @@ import (
 // ============================
 
 const (
-	maxFPS              = 12
+	maxFPS              = 60
 	hundredthsPerSecond = 100
-	minFrameDelay       = 2
-	defaultFrameDelay   = 10
+	defaultFrameDelay   = 2
 	tempPattern         = ".tmp-*.gif"
 )
 
@@ -41,7 +40,7 @@ type frameSlot struct {
 // ============================
 
 func frameDelay(delay int) int {
-	if delay < minFrameDelay {
+	if delay <= 0 {
 		return defaultFrameDelay
 	}
 	return delay

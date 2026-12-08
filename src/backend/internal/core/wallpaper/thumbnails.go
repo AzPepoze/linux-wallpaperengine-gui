@@ -105,7 +105,14 @@ func readThumbnail(target thumbTarget, thumbSize int, cache *metadataCache) thum
 		return thumbResult{}
 	}
 
+	job, err := thumbnail.NewJob(target.folderName, target.previewPath, thumbSize)
+	if err != nil {
+		logger.Printf("Skipping thumbnail for %s: %v", target.folderName, err)
+		return thumbResult{}
+	}
+
 	if entry, ok := cache.Entries[target.folderPath]; ok && entry.Thumb != nil &&
+		entry.Thumb.DstPath == job.DstPath &&
 		entry.Thumb.ThumbSize == thumbSize &&
 		entry.Thumb.SrcSize == info.Size() &&
 		entry.Thumb.SrcModTime == info.ModTime().UnixNano() {
@@ -117,12 +124,6 @@ func readThumbnail(target thumbTarget, thumbSize int, cache *metadataCache) thum
 			exists:  thumbnail.Exists(thumbnail.Job{DstPath: entry.Thumb.DstPath}),
 			ok:      true,
 		}
-	}
-
-	job, err := thumbnail.NewJob(target.folderName, target.previewPath, thumbSize)
-	if err != nil {
-		logger.Printf("Skipping thumbnail for %s: %v", target.folderName, err)
-		return thumbResult{}
 	}
 
 	return thumbResult{

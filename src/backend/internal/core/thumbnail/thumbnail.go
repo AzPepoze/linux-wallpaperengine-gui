@@ -18,7 +18,7 @@ const (
 	thumbsDir      = "thumbs"
 	gifExtension   = ".gif"
 	protocolScheme = "wallpaper://"
-	cacheVersion   = 2
+	cacheVersion   = 3
 )
 
 // ============================
