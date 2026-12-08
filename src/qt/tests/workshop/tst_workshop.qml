@@ -47,6 +47,39 @@ TestCase {
     }
 
     Component {
+        id: filtersComponent
+
+        QtObject {
+            property var filters: ({})
+            property var defaults: ({})
+
+            signal loaded()
+            signal filtersChanged()
+
+            function load() {
+                loaded()
+            }
+
+            function toggleTag(key, item) {
+                void key
+                void item
+                filtersChanged()
+            }
+
+            function setTags(key, items, state) {
+                void key
+                void items
+                void state
+                filtersChanged()
+            }
+
+            function reset() {
+                filtersChanged()
+            }
+        }
+    }
+
+    Component {
         id: viewComponent
 
         WorkshopView {}
@@ -73,7 +106,7 @@ TestCase {
         return { result: { items: suite.pagedItems(args[0].page), total: suite.totalItems }, error: "" }
     }
 
-    function build(synchronous, overrides) {
+    function build(synchronous, overrides, workshopFilters) {
         const steam = suite.track(steamComponent.createObject(suite, { synchronous: synchronous }))
         steam.answers = Object.assign({}, steam.answers, { query: suite.pagedAnswer }, overrides || {})
         const model = suite.track(modelComponent.createObject(suite))
@@ -82,10 +115,33 @@ TestCase {
             steam: steam,
             model: model,
             i18n: i18n,
+            workshopFilters: workshopFilters || null,
             width: 1200,
             height: 800
         }))
         return { steam: steam, model: model, view: view, controller: view.controller, store: view.store }
+    }
+
+    function findDeep(item, check) {
+        if (item === null || item === undefined)
+            return null
+        if (check(item))
+            return item
+        const children = item.children || []
+        for (let i = 0; i < children.length; i += 1) {
+            const found = suite.findDeep(children[i], check)
+            if (found !== null)
+                return found
+        }
+        return null
+    }
+
+    function buttonWithText(rootItem, text) {
+        return suite.findDeep(rootItem, item => item.clicked !== undefined && suite.findDeep(item, child => child !== item && child.text === text) !== null)
+    }
+
+    function cardFor(rootItem, folderId) {
+        return suite.findDeep(rootItem, item => item.folderId === folderId)
     }
 
     function lastQuery(steam) {
@@ -300,6 +356,45 @@ TestCase {
         built.store.subscribe("4")
         compare(built.store.progress["4"], undefined)
         compare(built.store.stateFor("4").isSubscribed, false)
+        suite.cleanup()
+    }
+
+    // ============================
+    // Tests: filter panel and sidebar
+    // ============================
+    function test_filter_button_toggles_panel_and_change_researches() {
+        const filters = suite.track(suite.filtersComponent.createObject(suite))
+        verify(filters !== null, suite.filtersComponent.errorString())
+        const built = suite.build(true, {}, filters)
+        compare(built.controller.showFilterPanel, false)
+        verify(built.view.filterPanel.item !== null)
+        compare(built.view.filterPanel.item.width, 0)
+
+        const filterButton = suite.buttonWithText(built.view, "workshop.controls.filter")
+        verify(filterButton !== null)
+        mouseClick(filterButton)
+        compare(built.controller.showFilterPanel, true)
+        tryVerify(() => built.view.filterPanel.item.width > 0)
+
+        const queries = built.steam.callsFor("query").length
+        filters.toggleTag("tags", "Anime")
+        compare(built.steam.callsFor("query").length, queries + 1)
+
+        mouseClick(filterButton)
+        compare(built.controller.showFilterPanel, false)
+        suite.cleanup()
+    }
+
+    function test_card_click_selects_item_and_search_closes_sidebar() {
+        const built = suite.build(true)
+        tryVerify(() => suite.cardFor(built.view, "1") !== null)
+        mouseClick(suite.cardFor(built.view, "1"))
+        compare(built.view.browse.selectedItemId, "1")
+        verify(built.view.browse.selectedWallpaper !== null)
+
+        built.controller.search()
+        compare(built.view.browse.selectedItemId, "")
+        verify(built.view.browse.selectedWallpaper === null)
         suite.cleanup()
     }
 }

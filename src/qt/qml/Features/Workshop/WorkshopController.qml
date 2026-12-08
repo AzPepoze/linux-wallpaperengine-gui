@@ -33,6 +33,7 @@ QtObject {
     property string viewMode: "grid"
     property bool searching: false
     property bool browseLoading: false
+    property bool showFilterPanel: false
     property bool filtersLoaded: false
     property bool initialLoadDone: false
     property int requestSeq: 0
@@ -77,6 +78,12 @@ QtObject {
         function onLoaded() {
             root.filtersLoaded = true
             root.maybeSearchInitial()
+        }
+
+        function onFiltersChanged() {
+            // load() emits filtersChanged before loaded; initialLoadDone avoids a second search.
+            if (root.initialLoadDone)
+                root.search()
         }
     }
 

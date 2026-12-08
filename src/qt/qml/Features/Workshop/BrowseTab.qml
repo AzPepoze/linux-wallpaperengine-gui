@@ -286,10 +286,12 @@ Item {
                         preview: gridDelegate.previewUrl
                         approved: gridDelegate.approved
                         isWorkshop: true
+                        selected: root.selectedItemId === gridDelegate.fileId
                         isSubscribed: root.store.stateFor(gridDelegate.fileId).isSubscribed
                         isDownloaded: root.store.stateFor(gridDelegate.fileId).isDownloaded
                         isDownloading: root.store.stateFor(gridDelegate.fileId).isDownloading
                         percent: root.store.stateFor(gridDelegate.fileId).percent
+                        onActivated: root.handleItemSelect(gridDelegate.fileId)
                         onDownloadRequested: root.store.subscribe(gridDelegate.fileId)
                     }
                 }
@@ -331,10 +333,12 @@ Item {
                         type: ""
                         views: listDelegate.views
                         subscriptions: listDelegate.subscriptions
+                        selected: root.selectedItemId === listDelegate.fileId
                         isSubscribed: root.store.stateFor(listDelegate.fileId).isSubscribed
                         isDownloaded: root.store.stateFor(listDelegate.fileId).isDownloaded
                         isDownloading: root.store.stateFor(listDelegate.fileId).isDownloading
                         percent: root.store.stateFor(listDelegate.fileId).percent
+                        onActivated: root.handleItemSelect(listDelegate.fileId)
                         onDownloadRequested: root.store.subscribe(listDelegate.fileId)
                     }
                 }

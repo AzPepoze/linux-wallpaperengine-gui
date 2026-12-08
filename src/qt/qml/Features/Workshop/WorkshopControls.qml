@@ -14,7 +14,7 @@ Rectangle {
     readonly property int paddingY: 10
     readonly property int rowHeight: 36
     readonly property int wrapSpacing: 10
-    readonly property int actionGap: 10
+    readonly property int actionGap: 12
     readonly property int groupGap: 20
     readonly property int labelGap: 8
     readonly property int statusGap: 16
@@ -22,6 +22,8 @@ Rectangle {
     readonly property int statusMarginRight: 10
     readonly property int viewToggleMarginRight: 10
     readonly property int searchWidth: 300
+    readonly property int filterButtonPadding: 8
+    readonly property int filterButtonRadius: 10
     readonly property int cornerRadius: 20
     readonly property real labelSize: 12
     readonly property real statusSize: 14
@@ -99,6 +101,33 @@ Rectangle {
             width: childrenRect.width
             height: root.rowHeight
             spacing: root.actionGap
+
+            Button {
+                id: filterButton
+
+                height: root.rowHeight
+                leftPadding: root.filterButtonPadding
+                rightPadding: root.filterButtonPadding
+                topPadding: root.filterButtonPadding
+                bottomPadding: root.filterButtonPadding
+                radius: root.filterButtonRadius
+                variant: root.controller.showFilterPanel ? "primary" : "secondary"
+                onClicked: root.controller.showFilterPanel = !root.controller.showFilterPanel
+
+                Icon {
+                    name: "filter_list"
+                    size: 20
+                    color: filterButton.labelColor
+                }
+
+                Text {
+                    text: root.tr("workshop.controls.filter")
+                    color: filterButton.labelColor
+                    font.family: Theme.fontFamily
+                    font.pixelSize: root.buttonTextSize
+                    font.weight: Font.DemiBold
+                }
+            }
 
             Input {
                 id: searchInput

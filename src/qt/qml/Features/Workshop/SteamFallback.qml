@@ -16,6 +16,7 @@ Rectangle {
     readonly property int padding: 40
     readonly property int maxContentWidth: 520
     readonly property int noticeMaxWidth: 400
+    readonly property int descriptionMaxWidth: 400
     readonly property int noticePaddingX: 16
     readonly property int noticePaddingY: 12
     readonly property int noticeBorderWidth: 1
@@ -25,7 +26,7 @@ Rectangle {
     readonly property real imageOpacity: 0.7
     readonly property int bodySpacing: 14
     readonly property int actionsGap: 12
-    readonly property int actionsTopMargin: 14
+    readonly property int actionsTopMargin: 6
     readonly property int titleSize: 22
     readonly property int descriptionSize: 16
     readonly property int cornerRadius: 20
@@ -68,7 +69,8 @@ Rectangle {
         }
 
         Text {
-            width: parent.width
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(root.descriptionMaxWidth, parent.width)
             text: root.description
             color: Theme.textMuted
             horizontalAlignment: Text.AlignHCenter
@@ -106,7 +108,8 @@ Rectangle {
         }
 
         Flow {
-            width: parent.width
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(implicitWidth, parent.width)
             spacing: root.actionsGap
             topPadding: root.actionsTopMargin
 
