@@ -1,0 +1,248 @@
+import QtQuick
+import QtQuick.Effects
+import QtQuick.Window
+import Wpe.Controls
+import Wpe.Theme
+
+Item {
+    id: root
+
+    // ============================
+    // Config
+    // ============================
+    readonly property int minPanelWidth: 250
+    readonly property int maxPanelWidth: 800
+    readonly property int marginLeft: 20
+    readonly property int radius: 15
+    readonly property int paddingX: 10
+    readonly property int paddingY: 5
+    readonly property color panelColor: "#1e1e1e"
+    readonly property color panelOverlay: Qt.rgba(0, 0, 0, 0.3)
+    readonly property int previewRadius: 20
+    readonly property int previewMarginTop: 20
+    readonly property int previewMarginBottom: 15
+    readonly property int closeSize: 32
+    readonly property int closeInset: 12
+    readonly property int closeIconSize: 18
+    readonly property int swapMs: 300
+    readonly property int resizeHandleOffset: 40
+
+    // ============================
+    // State
+    // ============================
+    property bool hasContent: false
+    property string previewSource: ""
+    property string contentKey: ""
+    property bool resizing: false
+    readonly property bool open: !Navigation.sidebarHidden
+
+    onContentKeyChanged: swapIn.restart()
+
+    // ============================
+    // Helpers
+    // ============================
+    function calculateWidth(sceneX) {
+        return Window.width - sceneX - root.resizeHandleOffset
+    }
+
+    // ============================
+    // Main logic
+    // ============================
+    signal closeRequested()
+
+    property alias actions: actionsSlot.data
+    property alias content: contentSlot.data
+    property alias footer: footerSlot.data
+
+    width: root.open ? Navigation.sidebarWidth + root.marginLeft : 0
+    clip: true
+
+    Behavior on width {
+        enabled: !root.resizing
+        NumberAnimation { duration: Theme.durationSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.bezierCurve }
+    }
+
+    Rectangle {
+        id: panel
+
+        x: root.marginLeft
+        y: 0
+        width: Navigation.sidebarWidth
+        height: root.height
+        radius: root.radius
+        color: root.panelColor
+        clip: true
+        visible: root.open
+
+        ResizeHandle {
+            id: resizeHandle
+
+            visible: root.open
+            position: "left"
+            minWidth: root.minPanelWidth
+            maxWidth: root.maxPanelWidth
+            sidebarWidth: Navigation.sidebarWidth
+            calculateWidth: root.calculateWidth
+            onResized: Navigation.sidebarWidth = newWidth
+            z: 10
+        }
+
+        Binding {
+            target: root
+            property: "resizing"
+            value: resizeHandle.resizing
+        }
+
+        Item {
+            id: body
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.bottom: footerArea.top
+            anchors.leftMargin: root.paddingX
+            anchors.rightMargin: root.paddingX
+
+            SidebarEmpty {
+                anchors.fill: parent
+                visible: !root.hasContent
+            }
+
+            Flickable {
+                id: scroller
+
+                anchors.fill: parent
+                visible: root.hasContent
+                clip: true
+                contentWidth: width
+                contentHeight: column.height
+
+                Item {
+                    id: swapItem
+
+                    width: scroller.width
+                    height: column.height
+                    opacity: 1
+
+                    NumberAnimation {
+                        id: swapIn
+
+                        target: swapItem
+                        property: "opacity"
+                        from: 0
+                        to: 1
+                        duration: Theme.duration(root.swapMs)
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: [0, 0, 0.58, 1, 1, 1]
+                    }
+
+                    Column {
+                        id: column
+
+                        width: parent.width
+
+                        Item {
+                            width: 1
+                            height: preview.visible ? root.previewMarginTop : 0
+                        }
+
+                        Image {
+                            id: preview
+
+                            width: parent.width
+                            height: width
+                            source: root.previewSource
+                            visible: root.previewSource !== ""
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                maskEnabled: true
+                                maskSource: previewMask
+                                maskThresholdMin: 0.5
+                                maskSpreadAtMin: 1
+                            }
+                        }
+
+                        Item {
+                            width: 1
+                            height: preview.visible ? root.previewMarginBottom : 0
+                        }
+
+                        Column {
+                            id: actionsSlot
+
+                            width: parent.width
+                        }
+
+                        Column {
+                            id: contentSlot
+
+                            width: parent.width
+                        }
+                    }
+                }
+            }
+
+            AppScrollBar {
+                flickable: scroller
+                visible: root.hasContent
+            }
+        }
+
+        Rectangle {
+            id: footerArea
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: root.paddingX
+            anchors.rightMargin: root.paddingX
+            height: footerSlot.height
+            visible: root.hasContent
+            color: "transparent"
+
+            Column {
+                id: footerSlot
+
+                width: parent.width
+            }
+        }
+
+        Rectangle {
+            id: closeButton
+
+            x: panel.width - root.closeSize - root.closeInset
+            y: root.closeInset
+            width: root.closeSize
+            height: root.closeSize
+            radius: width / 2
+            visible: root.hasContent
+            color: closeHover.hovered ? Theme.bgSurfaceHover : Qt.rgba(0, 0, 0, 0.3)
+
+            Icon {
+                anchors.centerIn: parent
+                name: "close"
+                size: root.closeIconSize
+            }
+
+            HoverHandler {
+                id: closeHover
+            }
+
+            TapHandler {
+                onTapped: root.closeRequested()
+            }
+        }
+    }
+
+    Rectangle {
+        id: previewMask
+
+        visible: false
+        width: preview.width
+        height: preview.height
+        radius: root.previewRadius
+        color: "white"
+    }
+}
