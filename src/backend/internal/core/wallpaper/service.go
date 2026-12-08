@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"linux-wallpaperengine-gui/src/backend/internal/config"
+	"linux-wallpaperengine-gui/src/backend/internal/core/thumbnail"
 	"linux-wallpaperengine-gui/src/backend/internal/logger"
 	"linux-wallpaperengine-gui/src/backend/internal/platform/display"
 	"linux-wallpaperengine-gui/src/backend/internal/platform/engine"
@@ -17,12 +18,14 @@ import (
 
 type Service struct {
 	processManager *process.Manager
+	thumbnails     *thumbnail.Queue
 	wallpapers     map[string]WallpaperData
 }
 
-func NewService(processManager *process.Manager) *Service {
+func NewService(processManager *process.Manager, thumbnails *thumbnail.Queue) *Service {
 	return &Service{
 		processManager: processManager,
+		thumbnails:     thumbnails,
 	}
 }
 
@@ -376,12 +379,13 @@ func (service *Service) buildWallpaperCommandInternal(appConfig config.AppConfig
 	return executable, arguments, cmdStr
 }
 
-func (service *Service) LoadWallpapers() (map[string]interface{}, error) {
+func (service *Service) LoadWallpapers(thumbSize int) (map[string]interface{}, error) {
 	wallpapers, err := GetWallpapers()
 	if err != nil {
 		return nil, err
 	}
 	service.wallpapers = wallpapers
+	service.attachThumbnails(wallpapers, thumbSize)
 
 	appConfig, _ := config.GetConfig()
 	workshopPathValid := false

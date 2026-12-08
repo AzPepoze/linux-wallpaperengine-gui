@@ -21,10 +21,19 @@ func (handler *Handler) HandleWallpaper(request models.Request) models.Response 
 			response.Result = map[string]bool{"success": true}
 		}
 	case "load-wallpapers":
+		var parameters struct {
+			ThumbSize int `json:"thumbSize"`
+		}
+		if len(request.Params) > 0 {
+			if err := json.Unmarshal(request.Params, &parameters); err != nil {
+				response.Error = err.Error()
+				return response
+			}
+		}
 		if err := config.EnsureInitialized(); err != nil {
 			logger.Printf("Failed to ensure config initialized in load-wallpapers: %v", err)
 		}
-		result, err := handler.wallpaperService.LoadWallpapers()
+		result, err := handler.wallpaperService.LoadWallpapers(parameters.ThumbSize)
 		if err != nil {
 			response.Error = err.Error()
 		} else {

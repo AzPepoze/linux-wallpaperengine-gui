@@ -14,6 +14,7 @@ import (
 	"linux-wallpaperengine-gui/src/backend/internal/api/models"
 	"linux-wallpaperengine-gui/src/backend/internal/config"
 	"linux-wallpaperengine-gui/src/backend/internal/core/playlist"
+	"linux-wallpaperengine-gui/src/backend/internal/core/thumbnail"
 	"linux-wallpaperengine-gui/src/backend/internal/core/wallpaper"
 	"linux-wallpaperengine-gui/src/backend/internal/logger"
 	"linux-wallpaperengine-gui/src/backend/internal/platform/display"
@@ -25,6 +26,8 @@ import (
 	"linux-wallpaperengine-gui/src/backend/internal/ui/tray"
 )
 
+const thumbnailWorkers = 2
+
 type App struct {
 	socketPath       string
 	options          Options
@@ -35,7 +38,10 @@ type App struct {
 
 func NewApp(options Options) *App {
 	processManager := process.NewManager()
-	wallpaperService := wallpaper.NewService(processManager)
+	thumbnails := thumbnail.NewQueue(thumbnailWorkers, func(ready thumbnail.Ready) {
+		api.BroadcastEvent("thumbnail-ready", ready)
+	})
+	wallpaperService := wallpaper.NewService(processManager, thumbnails)
 	playlistService := playlist.NewService(wallpaperService)
 
 	return &App{
