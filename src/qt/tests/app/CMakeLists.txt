@@ -1,0 +1,6 @@
+qt_add_executable(tst_app_wiring tst_app_wiring.cpp)
+target_compile_definitions(tst_app_wiring PRIVATE WPE_APP_VERSION="${WPE_APP_VERSION_FROM_PACKAGE}")
+target_include_directories(tst_app_wiring PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../home)
+target_link_libraries(tst_app_wiring PRIVATE wpe_app wpe_app_qml wpe_steam Qt6::Quick Qt6::Test)
+add_test(NAME tst_app_wiring COMMAND tst_app_wiring)
+set_tests_properties(tst_app_wiring PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

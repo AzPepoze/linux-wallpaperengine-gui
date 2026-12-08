@@ -10,6 +10,7 @@ Item {
     required property var steam
     required property var model
     required property var i18n
+    property var tagsSource: null
     readonly property int contentMargin: 20
     readonly property int sectionGap: 10
     readonly property int enterDelay: 200
@@ -48,6 +49,7 @@ Item {
         store: workshopStore
         model: root.model
         i18n: root.i18n
+        tagsSource: root.tagsSource
     }
 
     WorkshopControls {

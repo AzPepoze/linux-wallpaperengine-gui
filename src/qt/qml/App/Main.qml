@@ -30,9 +30,132 @@ Window {
     // ============================
     property var startupProblems: []
 
+    readonly property var viewInputs: ({
+        wallpapers: {
+            i18n: I18n,
+            settings: SettingsStore,
+            wallpapers: Wallpapers,
+            library: FilterModel,
+            screens: ScreenModel,
+            playlists: PlaylistModel
+        },
+        workshop: {
+            steam: SteamService,
+            model: WorkshopModel,
+            i18n: I18n,
+            tagsSource: workshopTags
+        },
+        logs: {
+            logs: LogFilterModel,
+            tr: root.tr
+        },
+        settings: {
+            store: SettingsStore,
+            i18n: I18n,
+            desktop: DesktopActions,
+            appVersion: Qt.application.version,
+            detectedPaths: detected
+        }
+    })
+
+    readonly property var settingsMethods: ({
+        autostart: "toggle-autostart",
+        restart: "restart-ui",
+        openConfig: "open-config-editor"
+    })
+
+    readonly property var filterCategories: ["tags", "typetags", "ratingtags", "resolutiontags", "categorytags",
+                                             "sourcetags", "utilitytags"]
+    readonly property var workshopTagParams: root.computeWorkshopTags(FilterModel.filters, FilterModel.defaults)
+    readonly property var workshopRequiredTags: root.workshopTagParams.required
+    readonly property var workshopExcludedTags: root.workshopTagParams.excluded
+
+    QtObject {
+        id: workshopTags
+
+        property var requiredTags: root.workshopRequiredTags
+        property var excludedTags: root.workshopExcludedTags
+    }
+
+    QtObject {
+        id: detected
+
+        property string wallpaperPath: ""
+        property string assetsPath: ""
+        readonly property bool workshopValid: detected.wallpaperPath !== ""
+        readonly property bool assetsValid: detected.assetsPath !== ""
+    }
+
     // ============================
     // Helpers
     // ============================
+    function tr(key, params) {
+        void I18n.revision
+        return I18n.t(key, params ?? {})
+    }
+
+    function computeWorkshopTags(filters, defaults) {
+        const required = []
+        const excluded = []
+        for (let c = 0; c < root.filterCategories.length; ++c) {
+            const category = root.filterCategories[c]
+            const all = Object.keys((defaults && defaults[category]) || {})
+            if (all.length === 0)
+                continue
+            const activeMap = (filters && filters[category]) || {}
+            const active = all.filter(tag => activeMap[tag] === true)
+            if (active.length === all.length)
+                continue
+            if (category === "ratingtags" || category === "typetags") {
+                for (let t = 0; t < all.length; ++t) {
+                    if (activeMap[all[t]] !== true)
+                        excluded.push(all[t])
+                }
+            } else {
+                for (let t = 0; t < active.length; ++t)
+                    required.push(active[t])
+            }
+        }
+        return { required: required, excluded: excluded }
+    }
+
+    function requestStartupProblems() {
+        Backend.request("get-startup-problems", null, (result, error) => {
+            if (error === "")
+                root.startupProblems = result
+        })
+    }
+
+    function loadBackendInfo() {
+        root.requestStartupProblems()
+        root.refreshDetectedPaths()
+    }
+
+    function refreshDetectedPaths() {
+        Backend.request("get-wallpaper-base-path", null, (result, error) => {
+            if (error === "")
+                detected.wallpaperPath = result || ""
+        })
+        Backend.request("get-assets-base-path", null, (result, error) => {
+            if (error === "")
+                detected.assetsPath = result || ""
+        })
+    }
+
+    function syncSteamStatus() {
+        topbar.steamRunning = SteamService.available
+    }
+
+    function handleSettingsAction(action, payload) {
+        if (action === "openPath") {
+            DesktopActions.openPath(payload)
+            return
+        }
+        const method = root.settingsMethods[action]
+        if (method !== undefined)
+            Backend.request(method, payload, null)
+    }
+
     // ============================
     // Main logic
     // ============================
@@ -56,6 +179,41 @@ Window {
         target: Theme
         property: "performanceMode"
         value: SettingsStore.performanceMode
+    }
+
+    Connections {
+        target: Backend
+
+        function onConnectedChanged() {
+            if (Backend.connected)
+                root.loadBackendInfo()
+        }
+    }
+
+    Connections {
+        target: SteamService
+
+        function onAvailabilityChanged() {
+            root.syncSteamStatus()
+        }
+    }
+
+    Connections {
+        target: SettingsStore
+
+        function onValueChanged() {
+            applyTimer.restart()
+        }
+    }
+
+    Timer {
+        id: applyTimer
+
+        interval: 0
+        onTriggered: {
+            root.refreshDetectedPaths()
+            Backend.request("apply-wallpapers", null, null)
+        }
     }
 
     ThemeSync {
@@ -130,10 +288,45 @@ Window {
                     }
                 }
 
-                ViewSlot { anchors.fill: parent; view: "wallpapers" }
-                ViewSlot { anchors.fill: parent; view: "workshop" }
-                ViewSlot { anchors.fill: parent; view: "logs" }
-                ViewSlot { anchors.fill: parent; view: "settings" }
+                ViewSlot {
+                    anchors.fill: parent
+                    view: "wallpapers"
+                    inputs: root.viewInputs.wallpapers
+                }
+                ViewSlot {
+                    anchors.fill: parent
+                    view: "workshop"
+                    inputs: root.viewInputs.workshop
+                }
+                ViewSlot {
+                    anchors.fill: parent
+                    view: "logs"
+                    inputs: root.viewInputs.logs
+                }
+                ViewSlot {
+                    id: settingsSlot
+
+                    anchors.fill: parent
+                    view: "settings"
+                    inputs: root.viewInputs.settings
+                }
+
+                Connections {
+                    target: settingsSlot.item
+
+                    function onActionRequested(action, payload) {
+                        root.handleSettingsAction(action, payload)
+                    }
+                }
+
+                Connections {
+                    target: settingsSlot
+
+                    function onItemChanged() {
+                        if (settingsSlot.item !== null && Backend.connected)
+                            SettingsStore.load()
+                    }
+                }
             }
         }
 
@@ -195,5 +388,8 @@ Window {
     Component.onCompleted: {
         Overlays.contextMenu = contextMenu
         Overlays.applyNotice = applyNotice
+        root.syncSteamStatus()
+        if (Backend.connected)
+            root.loadBackendInfo()
     }
 }

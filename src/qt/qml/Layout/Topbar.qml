@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
-import QtQuick.Window
 import Wpe.Controls
 import Wpe.Theme
 
@@ -29,7 +28,6 @@ Item {
     readonly property int steamPaddingY: 6
     readonly property int steamGap: 8
     readonly property int steamIconSize: 18
-    readonly property int steamPollMs: 5000
     readonly property real steamLabelSize: 13.6
     readonly property real navOpacity: 0.8
     readonly property int indicatorMs: 320
@@ -38,9 +36,6 @@ Item {
     // State
     // ============================
     property bool steamRunning: false
-
-    // Optional sync probe: a function returning true when Steam runs. Null keeps the status Disconnected.
-    property var steamProbe: null
 
     readonly property int selectedIndex: navIndex(Navigation.activeView)
 
@@ -55,25 +50,10 @@ Item {
         return -1
     }
 
-    function pollSteam() {
-        if (typeof root.steamProbe === "function")
-            root.steamRunning = root.steamProbe() === true
-    }
-
     // ============================
     // Main logic
     // ============================
     implicitHeight: Math.max(root.minHeight, capsule.height + root.paddingY * 2)
-
-    readonly property bool windowVisible: Window.window !== null && Window.window.visible
-
-    Timer {
-        interval: root.steamPollMs
-        running: root.visible && root.windowVisible
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: root.pollSteam()
-    }
 
     Item {
         id: steamStatus

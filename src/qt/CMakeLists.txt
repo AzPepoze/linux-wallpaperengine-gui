@@ -25,6 +25,8 @@ enable_testing()
 set(WPE_REPO_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 set(WPE_LOCALES_DIR ${WPE_REPO_ROOT}/src/frontend/svelte/core/i18n/locales)
 file(GLOB WPE_LOCALE_FILES CONFIGURE_DEPENDS ${WPE_LOCALES_DIR}/*/*.json)
+file(READ ${WPE_REPO_ROOT}/package.json WPE_PACKAGE_JSON)
+string(JSON WPE_APP_VERSION_FROM_PACKAGE GET "${WPE_PACKAGE_JSON}" version)
 
 # ============================
 # Core library
@@ -58,6 +60,7 @@ qt_add_resources(wpe_core wpe_locales
 # ============================
 
 add_subdirectory(src/models)
+add_subdirectory(src/app)
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/src/steam/CMakeLists.txt)
     add_subdirectory(src/steam)
 endif()
@@ -65,20 +68,15 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/qml/CMakeLists.txt)
     add_subdirectory(qml)
 endif()
 add_subdirectory(tests/logs)
+add_subdirectory(tests/app)
 
 # ============================
 # Application
 # ============================
 
 qt_add_executable(linux-wallpaperengine-gui-qt src/main.cpp)
-target_link_libraries(linux-wallpaperengine-gui-qt PRIVATE wpe_core wpe_layout Qt6::Quick Qt6::QuickControls2)
-qt_add_qml_module(linux-wallpaperengine-gui-qt
-    URI Wpe.App
-    VERSION 1.0
-    QML_FILES
-        qml/App/Main.qml
-        qml/App/ThemeSync.qml
-)
+target_compile_definitions(linux-wallpaperengine-gui-qt PRIVATE WPE_APP_VERSION="${WPE_APP_VERSION_FROM_PACKAGE}")
+target_link_libraries(linux-wallpaperengine-gui-qt PRIVATE wpe_app wpe_app_qml wpe_steam Qt6::Quick Qt6::QuickControls2)
 
 # ============================
 # Tests

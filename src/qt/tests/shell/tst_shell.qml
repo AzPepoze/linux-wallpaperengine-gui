@@ -35,10 +35,14 @@ TestCase {
     }
 
     function test_viewSourceUrls() {
-        compare(Navigation.viewSource("wallpapers"), "qrc:/qt/qml/Wpe/Features/Home/HomeView.qml")
-        compare(Navigation.viewSource("workshop"), "qrc:/qt/qml/Wpe/Features/Workshop/WorkshopView.qml")
-        compare(Navigation.viewSource("logs"), "qrc:/qt/qml/Wpe/Features/Logs/LogsView.qml")
-        compare(Navigation.viewSource("settings"), "qrc:/qt/qml/Wpe/Features/Settings/SettingsView.qml")
+        compare(Navigation.viewSource("wallpapers"), "../Features/Home/HomeView.qml")
+        compare(Navigation.viewSource("workshop"), "../Features/Workshop/WorkshopView.qml")
+        compare(Navigation.viewSource("logs"), "../Features/Logs/LogsView.qml")
+        compare(Navigation.viewSource("settings"), "../Features/Settings/SettingsView.qml")
+        compare(Navigation.titleKey("wallpapers"), "topbar.home")
+        compare(Navigation.titleKey("workshop"), "topbar.workshop")
+        compare(Navigation.titleKey("logs"), "topbar.logs")
+        compare(Navigation.titleKey("settings"), "topbar.settings")
     }
 
     function test_sidebarStateDefaults() {

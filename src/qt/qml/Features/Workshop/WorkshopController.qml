@@ -13,6 +13,9 @@ QtObject {
     required property var store
     required property var model
     required property var i18n
+    property var tagsSource: null
+    property var requiredTags: []
+    property var excludedTags: []
     property int launchRecheckMs: 5000
     readonly property string steamUrl: "steam://open/main"
 
@@ -112,8 +115,8 @@ QtObject {
             root.model.clear()
         const params = Query.queryParams({
             searchText: root.searchText,
-            requiredTags: [],
-            excludedTags: [],
+            requiredTags: root.tagsSource ? (root.tagsSource.requiredTags || []) : root.requiredTags,
+            excludedTags: root.tagsSource ? (root.tagsSource.excludedTags || []) : root.excludedTags,
             sortOrder: root.sortOrder,
             itemType: root.itemType,
             pageSize: root.pageSize,

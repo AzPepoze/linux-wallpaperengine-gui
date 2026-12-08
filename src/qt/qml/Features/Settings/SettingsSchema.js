@@ -77,7 +77,9 @@ var defaults = {
     enableGridWarpAnimation: true,
     performanceMode: false,
     doubleClickApply: false,
-    language: "en"
+    language: "en",
+    uiTransparency: 80,
+    volume: 100
 }
 
 var scalingOptions = [

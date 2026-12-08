@@ -130,6 +130,19 @@ TestCase {
         suite.cleanup()
     }
 
+    function test_tags_are_sent_to_steam_query() {
+        const built = build(true)
+        built.controller.requiredTags = ["Anime"]
+        built.controller.excludedTags = ["Mature"]
+        built.controller.search()
+        const params = suite.lastQuery(built.steam)
+        compare(params.requiredtags.length, 1)
+        compare(params.requiredtags[0], "Anime")
+        compare(params.excludedtags.length, 1)
+        compare(params.excludedtags[0], "Mature")
+        suite.cleanup()
+    }
+
     function test_pagination_replaces_pages_and_appends_when_infinite() {
         const built = build(true)
         compare(built.model.count, suite.pageItems)

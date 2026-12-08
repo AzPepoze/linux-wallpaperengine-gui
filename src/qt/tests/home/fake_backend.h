@@ -30,13 +30,21 @@ class FakeBackend {
     FakeBackend() = default;
 
     bool start() {
-        if (!m_dir.isValid() || !m_server.listen(m_dir.filePath(QStringLiteral("backend.sock")))) {
+        if (!listen()) {
             return false;
         }
         m_client = std::make_unique<BackendClient>(m_server.fullServerName());
         if (!QTest::qWaitFor([this] { return m_client->isConnected(); }, fake_backend::kWaitMs)) {
             return false;
         }
+        return acceptPeer();
+    }
+
+    bool listen() { return m_dir.isValid() && m_server.listen(socketPath()); }
+
+    QString socketPath() const { return m_dir.filePath(QStringLiteral("backend.sock")); }
+
+    bool acceptPeer() {
         if (!m_server.waitForNewConnection(fake_backend::kWaitMs)) {
             return false;
         }

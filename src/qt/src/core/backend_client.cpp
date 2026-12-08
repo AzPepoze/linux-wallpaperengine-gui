@@ -3,6 +3,7 @@
 
 #include <QDir>
 #include <QJsonDocument>
+#include <QJSEngine>
 #include <QJsonParseError>
 #include <QLatin1StringView>
 #include <QTimer>
@@ -56,7 +57,28 @@ bool BackendClient::isConnected() const {
     return m_connected;
 }
 
+void BackendClient::setScriptEngine(QJSEngine *engine) {
+    m_scriptEngine = engine;
+}
+
 void BackendClient::call(const QString &method, const QJsonObject &params, Callback callback) {
+    send(method, params, std::move(callback));
+}
+
+void BackendClient::request(const QString &method, const QJSValue &params, const QJSValue &callback) {
+    send(method, QJsonValue::fromVariant(params.toVariant()), [this, method, callback](QJsonValue result, QString error) {
+        if (!error.isEmpty()) {
+            qCWarning(lcBackend) << method << "failed:" << error;
+        }
+        if (!callback.isCallable() || !m_scriptEngine) {
+            return;
+        }
+        callback.call({m_scriptEngine->toScriptValue(result.toVariant()),
+                       m_scriptEngine->toScriptValue(error)});
+    });
+}
+
+void BackendClient::send(const QString &method, const QJsonValue &params, Callback callback) {
     if (!m_connected) {
         callback(QJsonValue(), QStringLiteral("Socket client not connected"));
         return;
@@ -65,12 +87,12 @@ void BackendClient::call(const QString &method, const QJsonObject &params, Callb
     const qint64 id = m_nextId++;
     m_pending.insert(id, std::move(callback));
 
-    const QJsonObject request{
+    const QJsonObject message{
         {QStringLiteral("id"), id},
         {QStringLiteral("method"), method},
         {QStringLiteral("params"), params},
     };
-    m_socket.write(QJsonDocument(request).toJson(QJsonDocument::Compact) + '\n');
+    m_socket.write(QJsonDocument(message).toJson(QJsonDocument::Compact) + '\n');
 }
 
 void BackendClient::attemptConnect() {

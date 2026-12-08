@@ -16,6 +16,12 @@ QtObject {
         "logs": "Logs",
         "settings": "Settings"
     })
+    readonly property var titleKeys: ({
+        "wallpapers": "topbar.home",
+        "workshop": "topbar.workshop",
+        "logs": "topbar.logs",
+        "settings": "topbar.settings"
+    })
     readonly property int defaultSidebarWidth: 350
     readonly property int defaultFilterPanelWidth: 300
 
@@ -45,7 +51,11 @@ QtObject {
 
     function viewSource(view) {
         const name = featureNames[view]
-        return "qrc:/qt/qml/Wpe/Features/" + name + "/" + name + "View.qml"
+        return "../Features/" + name + "/" + name + "View.qml"
+    }
+
+    function titleKey(view) {
+        return titleKeys[view] !== undefined ? titleKeys[view] : view
     }
 
     // ============================

@@ -52,7 +52,7 @@ Rectangle {
     readonly property color wallpaperPrefixText: "#33b5e5"
     readonly property color frontendPrefixText: "#c58cff"
     readonly property color backendPrefixText: Theme.mix(Theme.successBg, Theme.colorWhite, 0.4)
-    readonly property var palette: ({
+    readonly property var levelPalette: ({
         error: Theme.errorColor,
         warning: Theme.mix(Theme.warnBg, Theme.colorWhite, 0.2),
         success: Theme.mix(Theme.successBg, Theme.colorWhite, 0.3),
@@ -205,7 +205,7 @@ Rectangle {
 
         Text {
             width: root.wrapText ? Math.max(0, root.viewportWidth - root.fixedColumnsWidth - root.paddingX) : implicitWidth
-            text: LogText.render(root.message, root.searchText, root.palette)
+            text: LogText.render(root.message, root.searchText, root.levelPalette)
             textFormat: Text.RichText
             wrapMode: root.wrapText ? Text.WrapAnywhere : Text.NoWrap
             color: Theme.textColor

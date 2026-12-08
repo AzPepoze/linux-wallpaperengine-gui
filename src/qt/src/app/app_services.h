@@ -1,0 +1,53 @@
+#pragma once
+
+#include "backend_client.h"
+#include "desktop_actions.h"
+#include "filter_model.h"
+#include "i18n.h"
+#include "log_model.h"
+#include "playlist_model.h"
+#include "screen_model.h"
+#include "settings_store.h"
+#include "theme_engine.h"
+#include "wallpaper_model.h"
+#include "workshop_model.h"
+
+#include <QJSEngine>
+
+#include <memory>
+
+namespace wpe::steam {
+class SteamService;
+}
+
+// Owns every C++ object the QML views bind to and exposes them as Wpe.App singletons.
+class AppServices {
+  public:
+    AppServices(const QString &socketPath, int thumbSize, std::unique_ptr<wpe::steam::SteamService> steam);
+    AppServices(const AppServices &) = delete;
+    AppServices &operator=(const AppServices &) = delete;
+    ~AppServices();
+
+    void registerSingletons(QJSEngine *engine);
+
+    BackendClient &client();
+
+  private:
+    void handleConnectedChanged();
+    void loadBackendState();
+    void applyLanguage();
+
+    BackendClient m_client;
+    WallpaperModel m_wallpapers;
+    FilterModel m_library;
+    ScreenModel m_screens;
+    PlaylistModel m_playlists;
+    SettingsStore m_settings;
+    I18n m_i18n;
+    ThemeEngine m_theme;
+    DesktopActions m_desktop;
+    LogModel m_logs;
+    LogFilterModel m_logFilter;
+    WorkshopModel m_workshop;
+    std::unique_ptr<wpe::steam::SteamService> m_steam;
+};

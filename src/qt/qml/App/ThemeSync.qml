@@ -37,9 +37,9 @@ Item {
     }
 
     function previewChanged(item) {
-        if (item.selected && item.preview !== "")
+        if (item.active && item.preview !== "")
             root.previewUrl = item.preview
-        else if (!item.selected && root.previewUrl === item.preview)
+        else if (!item.active && root.previewUrl === item.preview)
             root.previewUrl = ""
     }
 
@@ -66,10 +66,10 @@ Item {
         delegate: QtObject {
             id: entry
 
-            required property bool selected
+            required property bool active
             required property string preview
 
-            onSelectedChanged: root.previewChanged(entry)
+            onActiveChanged: root.previewChanged(entry)
             onPreviewChanged: root.previewChanged(entry)
             Component.onCompleted: root.previewChanged(entry)
         }
