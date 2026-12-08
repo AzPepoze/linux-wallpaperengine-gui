@@ -1,6 +1,5 @@
 import { app, BrowserWindow, protocol, net } from "electron";
 import path from "node:path";
-import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -15,11 +14,11 @@ import { registerSystemService } from "./services/systemService";
 import { setMainWindow, logger } from "./logger";
 import { registerWorkshopService } from "./services/workshopService";
 import { registerImageService } from "./services/imageService";
+import { getAppCacheDir, getThumbsDir } from "./utils/pathHelper";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const xdgCacheHome = process.env.XDG_CACHE_HOME || path.join(os.homedir(), ".cache");
-const cacheDir = path.join(xdgCacheHome, "linux-wallpaperengine-gui");
+const cacheDir = getAppCacheDir();
 app.setPath("cache", cacheDir);
 app.setPath("sessionData", cacheDir);
 app.setPath("crashDumps", cacheDir);
@@ -53,7 +52,7 @@ async function getAllowedWallpaperPaths(): Promise<string[]> {
 			"get-builtin-wallpaper-base-path",
 		);
 	}
-	return [cachedWallpaperBasePath, cachedBuiltInWallpaperBasePath];
+	return [cachedWallpaperBasePath, cachedBuiltInWallpaperBasePath, getThumbsDir()];
 }
 
 const VITE_DEV_SERVER_URL = process.env["VITE_DEV_SERVER_URL"];
