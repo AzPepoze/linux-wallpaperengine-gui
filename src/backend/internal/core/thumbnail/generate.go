@@ -117,6 +117,20 @@ func applyDisposal(canvas *image.RGBA, backup *image.RGBA, frame *image.Paletted
 	}
 }
 
+// walkComposed calls visit with the composed canvas for each source frame, applying disposal after each visit.
+func walkComposed(src *gif.GIF, visit func(index int, canvas *image.RGBA)) {
+	canvas := image.NewRGBA(image.Rect(0, 0, src.Config.Width, src.Config.Height))
+	for index, frame := range src.Image {
+		var backup *image.RGBA
+		if disposalAt(src, index) == gif.DisposalPrevious {
+			backup = cloneRGBA(canvas)
+		}
+		draw.Draw(canvas, frame.Bounds(), frame, frame.Bounds().Min, draw.Over)
+		visit(index, canvas)
+		applyDisposal(canvas, backup, frame, disposalAt(src, index))
+	}
+}
+
 // ============================
 // Main logic
 // ============================
@@ -137,30 +151,20 @@ func Render(src *gif.GIF, thumbSize int) (*gif.GIF, error) {
 	}
 	schedule := keepSchedule(delays)
 
-	canvas := image.NewRGBA(image.Rect(0, 0, width, height))
 	out := &gif.GIF{
 		Config:    image.Config{Width: outWidth, Height: outHeight},
 		LoopCount: src.LoopCount,
 	}
 
 	next := 0
-	for index, frame := range src.Image {
-		var backup *image.RGBA
-		if disposalAt(src, index) == gif.DisposalPrevious {
-			backup = cloneRGBA(canvas)
-		}
-
-		draw.Draw(canvas, frame.Bounds(), frame, frame.Bounds().Min, draw.Over)
-
+	walkComposed(src, func(index int, canvas *image.RGBA) {
 		if next < len(schedule) && schedule[next].index == index {
 			out.Image = append(out.Image, toPaletted(canvas, outWidth, outHeight))
 			out.Delay = append(out.Delay, schedule[next].delay)
 			out.Disposal = append(out.Disposal, gif.DisposalNone)
 			next++
 		}
-
-		applyDisposal(canvas, backup, frame, disposalAt(src, index))
-	}
+	})
 	return out, nil
 }
 
@@ -183,32 +187,44 @@ func Generate(job Job) error {
 	if err != nil {
 		return err
 	}
-	return writeAtomic(job, rendered)
+	if err := writeAtomic(job, rendered); err != nil {
+		return err
+	}
+	if err := writeStripArtifacts(job, src); err != nil {
+		logger.Printf("Failed to write strip for %s: %v", job.ID, err)
+	}
+	return nil
 }
 
 func writeAtomic(job Job, rendered *gif.GIF) error {
-	dir := filepath.Dir(job.DstPath)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
-	temp, err := os.CreateTemp(dir, tempPattern)
-	if err != nil {
-		return err
-	}
-	defer os.Remove(temp.Name())
-
-	if err := gif.EncodeAll(temp, rendered); err != nil {
-		temp.Close()
-		return err
-	}
-	if err := temp.Close(); err != nil {
-		return err
-	}
-	if err := os.Rename(temp.Name(), job.DstPath); err != nil {
+	if err := writeFileAtomic(job.DstPath, tempPattern, func(temp *os.File) error {
+		return gif.EncodeAll(temp, rendered)
+	}); err != nil {
 		return err
 	}
 	if err := removeStaleThumbs(job); err != nil {
 		logger.Printf("Failed to remove old thumbnails for %s: %v", job.ID, err)
 	}
 	return nil
+}
+
+func writeFileAtomic(dstPath, pattern string, write func(temp *os.File) error) error {
+	dir := filepath.Dir(dstPath)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	temp, err := os.CreateTemp(dir, pattern)
+	if err != nil {
+		return err
+	}
+	defer os.Remove(temp.Name())
+
+	if err := write(temp); err != nil {
+		temp.Close()
+		return err
+	}
+	if err := temp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(temp.Name(), dstPath)
 }

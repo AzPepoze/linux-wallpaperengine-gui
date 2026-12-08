@@ -250,13 +250,14 @@ func TestGenerateWritesCacheAndRemovesStale(t *testing.T) {
 	}
 	stale := filepath.Join(cacheDir, "wp-1-170.gif")
 	staleV1 := filepath.Join(cacheDir, "wp-1-170-v1.gif")
-	other := filepath.Join(cacheDir, "wp-other-1-2-170-v3.gif")
-	for _, path := range []string{stale, staleV1, other} {
+	staleStrip := filepath.Join(cacheDir, "wp-1-170-v1-strip.png")
+	other := filepath.Join(cacheDir, "wp-other-1-2-170-v4.gif")
+	for _, path := range []string{stale, staleV1, staleStrip, other} {
 		if err := os.WriteFile(path, []byte("old"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
-	job := Job{ID: "wp", SrcPath: srcPath, DstPath: filepath.Join(cacheDir, "wp-5-170-v3.gif"), OutSize: 170}
+	job := Job{ID: "wp", SrcPath: srcPath, DstPath: filepath.Join(cacheDir, "wp-5-170-v4.gif"), OutSize: 170}
 
 	if err := Generate(job); err != nil {
 		t.Fatalf("Generate: %v", err)
@@ -274,7 +275,7 @@ func TestGenerateWritesCacheAndRemovesStale(t *testing.T) {
 	if decoded.Config.Width != 170 || decoded.Config.Height != 170 {
 		t.Fatalf("output size = %dx%d, want 170x170", decoded.Config.Width, decoded.Config.Height)
 	}
-	for _, path := range []string{stale, staleV1} {
+	for _, path := range []string{stale, staleV1, staleStrip} {
 		if _, err := os.Stat(path); !os.IsNotExist(err) {
 			t.Fatalf("stale thumbnail %s still exists: %v", path, err)
 		}
@@ -347,7 +348,7 @@ func TestGenerateBrokenGIFReturnsError(t *testing.T) {
 	if err := os.WriteFile(srcPath, []byte("not a gif"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	job := Job{ID: "broken", SrcPath: srcPath, DstPath: filepath.Join(dir, "broken-1-170-v3.gif"), OutSize: 170}
+	job := Job{ID: "broken", SrcPath: srcPath, DstPath: filepath.Join(dir, "broken-1-170-v4.gif"), OutSize: 170}
 
 	if err := Generate(job); err == nil {
 		t.Fatal("Generate on broken gif returned nil error")
@@ -359,6 +360,7 @@ func TestIsOwnedThumb(t *testing.T) {
 		"wp-1-170.gif":        true,
 		"wp-1-170-v1.gif":     true,
 		"wp-1-170-v3.gif":     true,
+		"wp-1-170-v4.gif":     true,
 		"wp-1-2-170-v3.gif":   false,
 		"wp-1-2-170.gif":      false,
 		"wp-x-170-v3.gif":     false,
