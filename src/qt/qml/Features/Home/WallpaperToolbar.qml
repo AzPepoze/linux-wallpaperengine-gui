@@ -140,8 +140,10 @@ Rectangle {
         }
 
         ViewToggle {
+            id: viewToggle
+
             viewMode: root.viewMode
-            onViewModeChanged: root.viewModeRequested(root.viewMode)
+            onViewModeChanged: root.viewModeRequested(viewToggle.viewMode)
         }
 
         SidebarToggle {
