@@ -81,7 +81,13 @@ Item {
     // ============================
     width: root.cardSize
     height: root.cardSize
-    transform: Translate { y: root.hovered ? -root.hoverLift : 0 }
+    transform: Translate {
+        y: root.hovered ? -root.hoverLift : 0
+
+        Behavior on y {
+            NumberAnimation { duration: Theme.duration(root.hoverDuration) }
+        }
+    }
 
     Item {
         id: glow
