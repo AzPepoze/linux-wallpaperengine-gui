@@ -75,6 +75,7 @@ ApplicationWindow {
                     itemTitle: model.title
                     previewSource: model.preview
                     selected: model.selected
+                    inView: y + height > grid.contentY && y < grid.contentY + grid.height
                     onActivated: window.wallpaperModel.apply(model.id)
                 }
             }

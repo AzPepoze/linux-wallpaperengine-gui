@@ -12,6 +12,7 @@ Item {
     property string itemId: ""
     property string itemTitle: ""
     property string previewSource: ""
+    property bool inView: true
     property bool selected: false
 
     readonly property int cardSize: 170
@@ -102,10 +103,11 @@ Item {
 
             anchors.fill: parent
             anchors.margins: card.borderWidth
-            source: card.previewSource
+            source: card.inView ? card.previewSource : ""
+            playing: card.inView && card.Window.window !== null && card.Window.window.visibility !== Window.Minimized
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
-            cache: true
+            cache: false
             sourceSize: Qt.size(card.cardSize, card.cardSize)
 
             layer.enabled: true
