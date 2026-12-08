@@ -20,19 +20,12 @@ Item {
     readonly property real cellHeight: root.itemHeight + root.gap
     readonly property int columns: Math.max(1, Math.floor((root.width - 2 * root.padding + root.gap) / root.cellWidth))
     readonly property int warpDuration: 300
-    readonly property var warpCurve: [0.25, 1, 0.5, 1, 1, 1]
-    readonly property real warpMinMs: 200
-    readonly property real warpMaxMs: 500
-    readonly property real warpMsPerPx: 0.7
-    readonly property real warpMaxPx: 800
 
     // ============================
     // State
     // ============================
     property int _anchorIndex: 0
     property real _anchorOffset: 0
-    property int _lastColumns: 0
-    property int _warpFromColumns: 0
 
     // ============================
     // Helpers
@@ -63,97 +56,15 @@ Item {
         root.grid.contentY = Math.min(Math.max(root.grid.contentY - root._anchorOffset, minY), maxY);
     }
 
-    // Electron's warp runs after a column change: each card slides from its old cell.
-    function warpOffsetX(index) {
-        const from = root._warpFromColumns > 0 ? root._warpFromColumns : root.columns;
-        return ((index % from) - (index % root.columns)) * root.cellWidth;
-    }
-
-    function warpOffsetY(index) {
-        const from = root._warpFromColumns > 0 ? root._warpFromColumns : root.columns;
-        return (Math.floor(index / from) - Math.floor(index / root.columns)) * root.cellHeight;
-    }
-
-    function warpActive(dx, dy) {
-        return root.warpEnabled && Math.abs(dx) <= root.warpMaxPx && Math.abs(dy) <= root.warpMaxPx;
-    }
-
-    function warpDurationFor(dx, dy) {
-        const distance = Math.hypot(dx, dy);
-        return Theme.duration(Math.min(root.warpMaxMs, Math.max(root.warpMinMs, distance * root.warpMsPerPx)));
-    }
-
-    signal columnsWarped()
-
-    onColumnsChanged: {
-        root._warpFromColumns = root._lastColumns;
-        root._lastColumns = root.columns;
-        root.columnsWarped();
-        Qt.callLater(root._restoreAnchor);
-    }
-
-    Component.onCompleted: root._lastColumns = root.columns
+    onColumnsChanged: Qt.callLater(root._restoreAnchor)
 
     // ============================
     // Main logic
     // ============================
     readonly property alias grid: grid
 
-    Component {
-        id: cellComponent
-
-        Item {
-            id: cell
-
-            readonly property real warpDx: root.warpOffsetX(index)
-            readonly property real warpDy: root.warpOffsetY(index)
-            property real slideX: 0
-            property real slideY: 0
-
-            width: root.itemWidth
-            height: root.itemHeight
-            transform: Translate {
-                x: cell.slideX
-                y: cell.slideY
-            }
-
-            Connections {
-                target: root
-                function onColumnsWarped() {
-                    if (root.warpActive(cell.warpDx, cell.warpDy))
-                        slideAnimation.restart();
-                }
-            }
-
-            ParallelAnimation {
-                id: slideAnimation
-
-                NumberAnimation {
-                    target: cell
-                    property: "slideX"
-                    from: cell.warpDx
-                    to: 0
-                    duration: root.warpDurationFor(cell.warpDx, cell.warpDy)
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: root.warpCurve
-                }
-                NumberAnimation {
-                    target: cell
-                    property: "slideY"
-                    from: cell.warpDy
-                    to: 0
-                    duration: root.warpDurationFor(cell.warpDx, cell.warpDy)
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: root.warpCurve
-                }
-            }
-
-            Loader {
-                anchors.fill: parent
-                sourceComponent: root.delegate
-            }
-        }
-    }
+    implicitWidth: root.cellWidth
+    implicitHeight: root.cellHeight
 
     GridView {
         id: grid
@@ -169,7 +80,7 @@ Item {
         reuseItems: root.reuseItems
         clip: true
         model: root.model
-        delegate: cellComponent
+        delegate: root.delegate
         boundsBehavior: Flickable.StopAtBounds
 
         onContentYChanged: root._captureAnchor()
@@ -180,7 +91,7 @@ Item {
                 properties: "x,y"
                 duration: Theme.duration(root.warpDuration)
                 easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.warpCurve
+                easing.bezierCurve: Theme.bezierCurve
             }
         }
 
@@ -190,7 +101,7 @@ Item {
                 properties: "x,y"
                 duration: Theme.duration(root.warpDuration)
                 easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.warpCurve
+                easing.bezierCurve: Theme.bezierCurve
             }
         }
     }

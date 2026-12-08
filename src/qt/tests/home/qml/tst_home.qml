@@ -138,28 +138,4 @@ TestCase {
         }
         grid.destroy()
     }
-
-    function makeWarpGrid() {
-        return Qt.createQmlObject('import QtQuick; import Wpe.Controls; VirtualGrid { width: 1200; height: 600; itemWidth: 170; itemHeight: 170; gap: 5; padding: 10; warpEnabled: true; model: 200; delegate: Rectangle { width: 170; height: 170 } }', stage, "gridWarp")
-    }
-
-    function test_virtual_grid_warp_animates_on_column_change() {
-        const grid = suite.makeWarpGrid()
-        waitForRendering(grid)
-        compare(grid.columns, 6)
-        const before = grid.grid.itemAtIndex(7)
-        verify(before !== null)
-        compare(before.x, 175)
-        grid.width = 900
-        compare(grid.columns, 5)
-        wait(50)
-        const moving = grid.grid.itemAtIndex(7)
-        const visualX = moving.x + moving.slideX
-        verify(visualX > 175 && visualX < 350, "card should be mid-slide, got x=" + visualX)
-        wait(600)
-        const settled = grid.grid.itemAtIndex(7)
-        compare(settled.x + settled.slideX, 350)
-        compare(settled.y + settled.slideY, 175)
-        grid.destroy()
-    }
 }
