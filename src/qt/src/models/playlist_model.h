@@ -1,0 +1,66 @@
+#pragma once
+
+#include <QAbstractListModel>
+#include <QJsonObject>
+#include <QString>
+#include <QStringList>
+#include <QVariant>
+#include <QVariantMap>
+
+class BackendClient;
+
+struct PlaylistItem {
+    QString name;
+    QStringList items;
+};
+
+class PlaylistModel : public QAbstractListModel {
+    Q_OBJECT
+    Q_PROPERTY(int count READ count NOTIFY playlistsChanged)
+    Q_PROPERTY(bool weConfigError READ weConfigError NOTIFY playlistsChanged)
+
+  public:
+    enum Role {
+        NameRole = Qt::UserRole + 1,
+        ItemsRole,
+        CountRole,
+    };
+
+    explicit PlaylistModel(BackendClient *client, QObject *parent = nullptr);
+
+    int rowCount(const QModelIndex &parent = QModelIndex()) const override;
+    QVariant data(const QModelIndex &index, int role) const override;
+    QHash<int, QByteArray> roleNames() const override;
+
+    int count() const;
+    bool weConfigError() const;
+    QVariantMap find(const QString &name) const;
+
+    Q_INVOKABLE void reload();
+    Q_INVOKABLE void create(const QString &name);
+    Q_INVOKABLE void rename(const QString &oldName, const QString &newName);
+    Q_INVOKABLE void remove(const QString &name);
+    Q_INVOKABLE void setItems(const QString &name, const QStringList &items);
+    Q_INVOKABLE void toggleWallpaper(const QString &playlistName, const QString &folderName,
+                                     const QString &folderPath, const QString &file);
+    Q_INVOKABLE void removeItem(const QString &name, int index);
+    Q_INVOKABLE void start(const QString &name, int intervalMinutes, bool cloneMode, const QString &screen);
+    Q_INVOKABLE void stop(bool cloneMode, const QString &screen);
+    Q_INVOKABLE void updateInterval(const QString &name, int intervalMinutes, bool cloneMode, const QString &screen);
+    Q_INVOKABLE void refreshStatus();
+
+  signals:
+    void playlistsChanged();
+    void statusChanged(const QVariantMap &status);
+    void errorOccurred(const QString &message);
+    void noticed(const QString &message, const QString &type);
+
+  private:
+    void setPlaylists(QList<PlaylistItem> playlists, bool weConfigError);
+    void mutate(const char *method, const QJsonObject &params, const QString &failure);
+    void mutateThen(const char *method, const QJsonObject &params, const QString &failure, const QString &notice);
+
+    BackendClient *m_client;
+    QList<PlaylistItem> m_playlists;
+    bool m_weConfigError = false;
+};

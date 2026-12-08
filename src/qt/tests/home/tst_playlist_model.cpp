@@ -1,0 +1,150 @@
+#include "fake_backend.h"
+#include "playlist_model.h"
+
+#include <QJsonArray>
+
+// ============================
+// Helpers
+// ============================
+
+namespace {
+
+QJsonObject playlistsReply(const QJsonArray &playlists) {
+    return QJsonObject{{QStringLiteral("success"), true}, {QStringLiteral("playlists"), playlists}};
+}
+
+QJsonObject calmPlaylist(const QJsonArray &items) {
+    return QJsonObject{{QStringLiteral("name"), QStringLiteral("Calm")}, {QStringLiteral("items"), items}};
+}
+
+QJsonObject paramsOf(const QJsonObject &request) {
+    return request.value(QStringLiteral("params")).toObject();
+}
+
+} // namespace
+
+// ============================
+// Tests
+// ============================
+
+class TstPlaylistModel : public QObject {
+    Q_OBJECT
+
+  private slots:
+    void reloadParsesPlaylists();
+    void missingWeConfigSetsFlag();
+    void createReloadsAfterSuccess();
+    void toggleAddsWallpaperWhenAbsent();
+    void toggleRemovesWallpaperWhenPresent();
+    void toggleResolvesBaseWhenFolderPathMissing();
+    void startUsesGlobalScreenInCloneMode();
+};
+
+void TstPlaylistModel::reloadParsesPlaylists() {
+    FakeBackend backend;
+    QVERIFY(backend.start());
+    PlaylistModel model(&backend.client());
+
+    model.reload();
+    const QJsonObject request = backend.nextRequest();
+    QCOMPARE(request.value(QStringLiteral("method")).toString(), QStringLiteral("get-playlists"));
+    backend.reply(request, playlistsReply(QJsonArray{calmPlaylist(QJsonArray{QStringLiteral("Z:/a/x.pkg")})}));
+
+    QVERIFY(QTest::qWaitFor([&] { return model.count() == 1; }, fake_backend::kWaitMs));
+    QCOMPARE(model.data(model.index(0), PlaylistModel::NameRole).toString(), QStringLiteral("Calm"));
+    QCOMPARE(model.data(model.index(0), PlaylistModel::CountRole).toInt(), 1);
+    QVERIFY(!model.weConfigError());
+}
+
+void TstPlaylistModel::missingWeConfigSetsFlag() {
+    FakeBackend backend;
+    QVERIFY(backend.start());
+    PlaylistModel model(&backend.client());
+
+    model.reload();
+    backend.replyError(backend.nextRequest(), QStringLiteral("Wallpaper Engine configuration not found"));
+
+    QVERIFY(QTest::qWaitFor([&] { return model.weConfigError(); }, fake_backend::kWaitMs));
+    QCOMPARE(model.count(), 0);
+}
+
+void TstPlaylistModel::createReloadsAfterSuccess() {
+    FakeBackend backend;
+    QVERIFY(backend.start());
+    PlaylistModel model(&backend.client());
+
+    model.create(QStringLiteral("New"));
+    const QJsonObject request = backend.nextRequest();
+    QCOMPARE(request.value(QStringLiteral("method")).toString(), QStringLiteral("create-playlist"));
+    QCOMPARE(paramsOf(request).value(QStringLiteral("name")).toString(), QStringLiteral("New"));
+    backend.reply(request, QJsonObject{{QStringLiteral("success"), true}});
+
+    QCOMPARE(backend.nextRequest().value(QStringLiteral("method")).toString(), QStringLiteral("get-playlists"));
+}
+
+void TstPlaylistModel::toggleAddsWallpaperWhenAbsent() {
+    FakeBackend backend;
+    QVERIFY(backend.start());
+    PlaylistModel model(&backend.client());
+    model.reload();
+    backend.reply(backend.nextRequest(), playlistsReply(QJsonArray{calmPlaylist({})}));
+    QVERIFY(QTest::qWaitFor([&] { return model.count() == 1; }, fake_backend::kWaitMs));
+
+    model.toggleWallpaper(QStringLiteral("Calm"), QStringLiteral("abc"), QStringLiteral("/base/abc"),
+                          QStringLiteral("scene.json"));
+    const QJsonObject request = backend.nextRequest();
+    QCOMPARE(request.value(QStringLiteral("method")).toString(), QStringLiteral("update-playlist-wallpapers"));
+    QCOMPARE(paramsOf(request).value(QStringLiteral("name")).toString(), QStringLiteral("Calm"));
+    QCOMPARE(paramsOf(request).value(QStringLiteral("items")).toArray(),
+             QJsonArray{QStringLiteral("Z:/base/abc/scene.pkg")});
+}
+
+void TstPlaylistModel::toggleRemovesWallpaperWhenPresent() {
+    FakeBackend backend;
+    QVERIFY(backend.start());
+    PlaylistModel model(&backend.client());
+    model.reload();
+    backend.reply(backend.nextRequest(),
+                  playlistsReply(QJsonArray{calmPlaylist(QJsonArray{QStringLiteral("Z:/base/abc/scene.pkg"),
+                                                                    QStringLiteral("Z:/base/keep/video.mp4")})}));
+    QVERIFY(QTest::qWaitFor([&] { return model.count() == 1; }, fake_backend::kWaitMs));
+
+    model.toggleWallpaper(QStringLiteral("Calm"), QStringLiteral("abc"), QStringLiteral("/base/abc"),
+                          QStringLiteral("scene.json"));
+    const QJsonObject request = backend.nextRequest();
+    QCOMPARE(paramsOf(request).value(QStringLiteral("items")).toArray(),
+             QJsonArray{QStringLiteral("Z:/base/keep/video.mp4")});
+}
+
+void TstPlaylistModel::toggleResolvesBaseWhenFolderPathMissing() {
+    FakeBackend backend;
+    QVERIFY(backend.start());
+    PlaylistModel model(&backend.client());
+    model.reload();
+    backend.reply(backend.nextRequest(), playlistsReply(QJsonArray{calmPlaylist({})}));
+    QVERIFY(QTest::qWaitFor([&] { return model.count() == 1; }, fake_backend::kWaitMs));
+
+    model.toggleWallpaper(QStringLiteral("Calm"), QStringLiteral("abc"), QString(), QStringLiteral("video.mp4"));
+    const QJsonObject baseRequest = backend.nextRequest();
+    QCOMPARE(baseRequest.value(QStringLiteral("method")).toString(), QStringLiteral("get-wallpaper-base-path"));
+    backend.reply(baseRequest, QStringLiteral("/base/"));
+
+    const QJsonObject request = backend.nextRequest();
+    QCOMPARE(paramsOf(request).value(QStringLiteral("items")).toArray(),
+             QJsonArray{QStringLiteral("Z:/base/abc/video.mp4")});
+}
+
+void TstPlaylistModel::startUsesGlobalScreenInCloneMode() {
+    FakeBackend backend;
+    QVERIFY(backend.start());
+    PlaylistModel model(&backend.client());
+
+    model.start(QStringLiteral("Calm"), 5, true, QStringLiteral("DP-1"));
+    const QJsonObject request = backend.nextRequest();
+    QCOMPARE(request.value(QStringLiteral("method")).toString(), QStringLiteral("start-playlist"));
+    QCOMPARE(paramsOf(request).value(QStringLiteral("intervalMinutes")).toInt(), 5);
+    QCOMPARE(paramsOf(request).value(QStringLiteral("screenName")).toString(), QStringLiteral("Global"));
+}
+
+QTEST_GUILESS_MAIN(TstPlaylistModel)
+#include "tst_playlist_model.moc"

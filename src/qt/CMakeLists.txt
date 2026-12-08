@@ -56,6 +56,7 @@ qt_add_resources(wpe_core wpe_locales
 # Optional parts owned by other modules
 # ============================
 
+add_subdirectory(src/models)
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/src/steam/CMakeLists.txt)
     add_subdirectory(src/steam)
 endif()
@@ -97,3 +98,5 @@ foreach(test_name IN LISTS WPE_TESTS)
     target_link_libraries(${test_name} PRIVATE wpe_core Qt6::Test)
     add_test(NAME ${test_name} COMMAND ${test_name})
 endforeach()
+
+add_subdirectory(tests/home)
