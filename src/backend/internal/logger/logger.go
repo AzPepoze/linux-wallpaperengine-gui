@@ -22,7 +22,7 @@ const (
 )
 
 var ansiRegex = regexp.MustCompile("\033\\[[0-9;]*m")
-var frontendLogRegex = regexp.MustCompile(`^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[(ELECTRON|BACKEND|FRONTEND|WALLPAPER)\] `)
+var frontendLogRegex = regexp.MustCompile(`^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[(BACKEND|FRONTEND|WALLPAPER)\] `)
 
 type LogEntry struct {
 	Type    string
@@ -32,7 +32,7 @@ type LogEntry struct {
 var (
 	listeners           []chan LogEntry
 	mu                  sync.Mutex
-	ignoredElectronLogs = []string{
+	ignoredFrontendLogs = []string{
 		"[S_API] SteamAPI_Init()",
 	}
 )
@@ -80,16 +80,16 @@ func WallpaperLog(screen, msg string) {
 	broadcast("wallpaper", formatted)
 }
 
-func ElectronLog(msg string) {
+func FrontendLog(msg string) {
 	// Strip redundant frontend timestamps and prefixes
 	msg = frontendLogRegex.ReplaceAllString(msg, "")
-	for _, term := range ignoredElectronLogs {
+	for _, term := range ignoredFrontendLogs {
 		if strings.Contains(msg, term) {
 			return
 		}
 	}
-	log.Printf("%s[ELECTRON]%s %s", colorBlue, colorReset, msg)
-	broadcast("electron", msg)
+	log.Printf("%s[FRONTEND]%s %s", colorBlue, colorReset, msg)
+	broadcast("frontend", msg)
 }
 
 func QtLog(msg string) {

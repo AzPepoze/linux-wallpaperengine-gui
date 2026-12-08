@@ -1,28 +1,66 @@
 package launcher
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
 
-func TestChooseBackend(t *testing.T) {
-	tests := []struct {
-		name              string
-		requested         string
-		qtBlocker         string
-		electronAvailable bool
-		wantChoice        string
-		wantReason        string
-	}{
-		{"electron requested", "electron", "", true, "electron", ""},
-		{"unknown value uses electron", "gtk", "", true, "electron", ""},
-		{"qt ready", "qt", "", true, "qt", ""},
-		{"qt blocked, electron exists", "qt", "Qt 6.4.2 found, 6.5 or newer needed", true, "electron", "Qt 6.4.2 found, 6.5 or newer needed"},
-		{"qt blocked, no electron", "qt", "Qt UI binary not found at /x", false, "", "Qt UI binary not found at /x"},
+	"linux-wallpaperengine-gui/src/backend/internal/platform/requirements"
+)
+
+func writeFakeQtBinary(t *testing.T) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), qtBinaryName)
+	if err := os.WriteFile(path, []byte("fake qt binary\n"), 0755); err != nil {
+		t.Fatal(err)
 	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			choice, reason := chooseBackend(test.requested, test.qtBlocker, test.electronAvailable)
-			if choice != test.wantChoice || reason != test.wantReason {
-				t.Fatalf("chooseBackend() = (%q, %q), want (%q, %q)", choice, reason, test.wantChoice, test.wantReason)
-			}
-		})
+	return path
+}
+
+func TestLaunchPlanQtPresent(t *testing.T) {
+	binaryPath := writeFakeQtBinary(t)
+	qt := target{name: binaryPath}
+
+	blocker := qtBlockerWith(qt.name, nil)
+	launch, reason := launchPlan(qt, blocker)
+	if blocker != "" || reason != "" {
+		t.Fatalf("present Qt: blocker=%q reason=%q, want both empty", blocker, reason)
+	}
+	if launch.name != binaryPath {
+		t.Fatalf("present Qt: launch.name=%q, want %q", launch.name, binaryPath)
+	}
+}
+
+func TestLaunchPlanQtMissing(t *testing.T) {
+	binaryPath := filepath.Join(t.TempDir(), "missing", qtBinaryName)
+	qt := target{name: binaryPath}
+
+	blocker := qtBlockerWith(qt.name, nil)
+	wantBlocker := "Qt UI binary not found at " + binaryPath
+	launch, reason := launchPlan(qt, blocker)
+	if blocker != wantBlocker || reason != wantBlocker {
+		t.Fatalf("missing Qt: blocker=%q reason=%q, want %q", blocker, reason, wantBlocker)
+	}
+	if launch.name != "" {
+		t.Fatalf("missing Qt: launch.name=%q, want no launch (empty)", launch.name)
+	}
+}
+
+func TestLaunchPlanQtTooOld(t *testing.T) {
+	binaryPath := writeFakeQtBinary(t)
+	qt := target{name: binaryPath}
+	problems := []requirements.Problem{{
+		Kind:    requirements.KindQt,
+		Message: "Qt 6.4.2 found, 6.5 or newer needed",
+	}}
+
+	blocker := qtBlockerWith(qt.name, problems)
+	wantBlocker := "Qt 6.4.2 found, 6.5 or newer needed"
+	launch, reason := launchPlan(qt, blocker)
+	if blocker != wantBlocker || reason != wantBlocker {
+		t.Fatalf("too-old Qt: blocker=%q reason=%q, want %q", blocker, reason, wantBlocker)
+	}
+	if launch.name != "" {
+		t.Fatalf("too-old Qt: launch.name=%q, want no launch (empty)", launch.name)
 	}
 }
