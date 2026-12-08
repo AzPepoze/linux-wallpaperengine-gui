@@ -13,7 +13,6 @@ Rectangle {
     readonly property int paddingX: 15
     readonly property int paddingY: 10
     readonly property int rowHeight: 36
-    readonly property int wrapSpacing: 10
     readonly property int actionGap: 12
     readonly property int groupGap: 20
     readonly property int labelGap: 8
@@ -22,6 +21,7 @@ Rectangle {
     readonly property int statusMarginRight: 10
     readonly property int viewToggleMarginRight: 10
     readonly property int searchWidth: 300
+    readonly property int searchMinWidth: 120
     readonly property int filterButtonPadding: 8
     readonly property int filterButtonRadius: 10
     readonly property int cornerRadius: 20
@@ -72,7 +72,7 @@ Rectangle {
     // ============================
     // Main logic
     // ============================
-    implicitHeight: toolbar.implicitHeight + root.paddingY * 2
+    implicitHeight: toolbar.height + root.paddingY * 2
     height: implicitHeight
     color: Theme.topBarBg
     radius: root.cornerRadius
@@ -86,7 +86,7 @@ Rectangle {
         }
     }
 
-    Flow {
+    Item {
         id: toolbar
 
         anchors.left: parent.left
@@ -95,16 +95,27 @@ Rectangle {
         anchors.leftMargin: root.paddingX
         anchors.rightMargin: root.paddingX
         anchors.topMargin: root.paddingY
-        spacing: root.groupGap
+        height: wrapped ? root.rowHeight * 2 + root.groupGap : root.rowHeight
+
+        readonly property real actionsWidth: filterButton.implicitWidth + searchButton.implicitWidth + root.actionGap * 2
+        readonly property real leftMinWidth: toolbar.actionsWidth + root.searchMinWidth
+        readonly property real centerWidth: centerGroup.implicitWidth
+        readonly property real rightWidth: rightGroup.implicitWidth
+        readonly property bool wrapped: toolbar.leftMinWidth + toolbar.centerWidth + toolbar.rightWidth + root.groupGap * 2 > toolbar.width
+        readonly property real centerX: Math.min((toolbar.width - toolbar.centerWidth) / 2, toolbar.width - toolbar.centerWidth - toolbar.rightWidth - root.groupGap)
+        readonly property real leftMaxWidth: toolbar.wrapped ? toolbar.width - toolbar.centerWidth - root.groupGap : toolbar.centerX - root.groupGap
+        readonly property real searchFieldWidth: Math.max(root.searchMinWidth, Math.min(root.searchWidth, toolbar.leftMaxWidth - toolbar.actionsWidth))
 
         Row {
-            width: childrenRect.width
+            id: leftGroup
+
             height: root.rowHeight
             spacing: root.actionGap
 
             Button {
                 id: filterButton
 
+                anchors.verticalCenter: parent.verticalCenter
                 height: root.rowHeight
                 leftPadding: root.filterButtonPadding
                 rightPadding: root.filterButtonPadding
@@ -132,7 +143,8 @@ Rectangle {
             Input {
                 id: searchInput
 
-                width: root.searchWidth
+                anchors.verticalCenter: parent.verticalCenter
+                width: toolbar.searchFieldWidth
                 height: root.rowHeight
                 placeholderText: root.tr("workshop.controls.searchPlaceholder")
                 text: root.controller.searchText
@@ -141,8 +153,11 @@ Rectangle {
             }
 
             Button {
-                variant: "primary"
+                id: searchButton
+
+                anchors.verticalCenter: parent.verticalCenter
                 height: root.rowHeight
+                variant: "primary"
                 enabled: !root.controller.searching
                 onClicked: root.controller.search()
 
@@ -163,7 +178,9 @@ Rectangle {
         }
 
         Row {
-            width: childrenRect.width
+            id: centerGroup
+
+            x: toolbar.wrapped ? leftGroup.width + root.groupGap : toolbar.centerX
             height: root.rowHeight
             spacing: root.groupGap
 
@@ -244,7 +261,10 @@ Rectangle {
         }
 
         Row {
-            width: childrenRect.width
+            id: rightGroup
+
+            x: toolbar.width - rightGroup.implicitWidth
+            y: toolbar.wrapped ? root.rowHeight + root.groupGap : 0
             height: root.rowHeight
             spacing: root.statusGap
 
@@ -282,12 +302,14 @@ Rectangle {
             }
 
             ViewToggle {
+                anchors.verticalCenter: parent.verticalCenter
                 height: root.rowHeight
                 viewMode: root.controller.viewMode
                 onViewModeChanged: root.controller.viewMode = viewMode
             }
 
             SidebarToggle {
+                anchors.verticalCenter: parent.verticalCenter
                 checked: !Navigation.sidebarHidden
                 onToggled: Navigation.sidebarHidden = !checked
             }

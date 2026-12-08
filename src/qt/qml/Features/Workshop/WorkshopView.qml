@@ -68,6 +68,7 @@ Item {
             height: parent.height
             filterModel: root.workshopFilters
             i18n: root.i18n
+            hiddenCategories: ["sourcetags"]
             show: workshopController.showFilterPanel
             onCloseRequested: workshopController.showFilterPanel = false
         }
@@ -100,7 +101,6 @@ Item {
 
             anchors.fill: parent
             visible: !workshopController.steamRunning
-            reason: root.steam.reason
             searchError: workshopController.searchError
             onLaunchRequested: workshopController.launchSteam()
             onRetryRequested: workshopController.retry()

@@ -220,10 +220,22 @@ Item {
         Item {
             id: results
 
-            anchors.fill: parent
+            objectName: "results"
+            width: parent.width
+            height: parent.height
+            y: root.resultsOffsetY
+            opacity: 0
             visible: root.showResults
 
             onVisibleChanged: {
+                if (visible) {
+                    results.y = root.resultsOffsetY
+                    results.opacity = 0
+                    resultsEnter.restart()
+                }
+            }
+
+            Component.onCompleted: {
                 if (visible)
                     resultsEnter.restart()
             }

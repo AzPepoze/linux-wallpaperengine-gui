@@ -18,6 +18,7 @@ TestCase {
     // ============================
     readonly property int pageItems: 50
     readonly property int totalItems: 120
+    readonly property int searchMaxWidth: 300
 
     // ============================
     // State
@@ -230,6 +231,18 @@ TestCase {
         suite.cleanup()
     }
 
+    function test_page_error_shows_error_browsing_toast() {
+        let calls = 0
+        const built = build(true, { query: args => {
+            calls += 1
+            return calls === 1 ? suite.pagedAnswer([args]) : { result: undefined, error: "page failed" }
+        } })
+        built.controller.changePage(1)
+        compare(built.controller.searchError, "page failed")
+        compare(ToastManager.model.get(0).message, "playlist.messages.errorBrowsing")
+        suite.cleanup()
+    }
+
     function test_async_answers_arrive_after_flush() {
         const built = build(false)
         built.steam.flush()
@@ -242,6 +255,22 @@ TestCase {
         suite.cleanup()
     }
 
+    function test_results_enter_starts_from_animation_from_values() {
+        const built = suite.build(true)
+        const results = suite.findDeep(built.view, item => item.objectName === "results")
+        verify(results !== null)
+
+        built.model.clear()
+        verify(!results.visible)
+        built.controller.search()
+        verify(results.visible)
+        compare(results.opacity, 0)
+        compare(results.y, built.view.browse.resultsOffsetY)
+        tryVerify(() => results.opacity === 1)
+        compare(results.y, 0)
+        suite.cleanup()
+    }
+
     // ============================
     // Tests: Steam availability
     // ============================
@@ -250,7 +279,7 @@ TestCase {
         compare(built.controller.steamRunning, false)
         compare(built.view.fallback.visible, true)
         compare(built.view.browse.visible, false)
-        compare(built.view.fallback.noticeMessage, built.steam.reason)
+        compare(built.view.fallback.noticeMessage, "")
         compare(built.steam.callsFor("query").length, 0)
         suite.cleanup()
     }
@@ -263,6 +292,7 @@ TestCase {
         compare(built.controller.steamRunning, false)
         compare(built.controller.searchError, message)
         compare(built.view.fallback.visible, true)
+        compare(built.view.fallback.noticeMessage, message)
         verify(ToastManager.model.count > before)
         suite.cleanup()
     }
@@ -381,6 +411,29 @@ TestCase {
 
         mouseClick(filterButton)
         compare(built.controller.showFilterPanel, false)
+        suite.cleanup()
+    }
+
+    function test_filter_panel_hides_source_category_only() {
+        const filters = suite.track(filtersComponent.createObject(suite))
+        const built = suite.build(true, {}, filters)
+        verify(built.view.filterPanel.item !== null)
+        verify(suite.findDeep(built.view.filterPanel.item, item => item.objectName === "filterCategory-tags") !== null)
+        verify(suite.findDeep(built.view.filterPanel.item, item => item.objectName === "filterCategory-sourcetags") === null)
+        suite.cleanup()
+    }
+
+    function test_search_input_grows_to_max_width_and_shrinks() {
+        const built = suite.build(true)
+        const search = suite.findDeep(built.view, item => item.placeholderText === "workshop.controls.searchPlaceholder")
+        verify(search !== null)
+
+        built.view.width = 3000
+        tryVerify(() => search.width === suite.searchMaxWidth)
+
+        built.view.width = 600
+        tryVerify(() => search.width < suite.searchMaxWidth)
+        verify(search.width > 0)
         suite.cleanup()
     }
 

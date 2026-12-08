@@ -34,13 +34,14 @@ Item {
     required property var filterModel
     required property var i18n
     property bool show: true
+    property var hiddenCategories: []
 
     signal closeRequested()
 
     // ============================
     // State
     // ============================
-    readonly property var categories: Catalog.CATEGORIES
+    readonly property var categories: Catalog.CATEGORIES.filter(category => root.hiddenCategories.indexOf(category.internalKey) === -1)
     readonly property var filters: root.filterModel.filters
     readonly property var searchTags: Query.searchParameters(root.filters, root.categories)
     readonly property var requiredTags: root.searchTags.required

@@ -8,7 +8,6 @@ Rectangle {
     // ============================
     // Config
     // ============================
-    property string reason: ""
     property string searchError: ""
     readonly property string steamIcon: "qrc:/workshop/steam.png"
     readonly property string title: "Steam is not running"
@@ -30,7 +29,7 @@ Rectangle {
     readonly property int titleSize: 22
     readonly property int descriptionSize: 16
     readonly property int cornerRadius: 20
-    readonly property string noticeMessage: root.reason !== "" ? root.reason : root.searchError
+    readonly property string noticeMessage: root.searchError
 
     // ============================
     // Main logic
