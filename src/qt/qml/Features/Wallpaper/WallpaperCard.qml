@@ -55,6 +55,7 @@ Item {
     readonly property real subscribeHoverScale: 1.1
     readonly property real subscribePressScale: 0.95
     readonly property int queuedIconSize: 32
+    readonly property int scrollPauseMs: 150
     readonly property var hoverCurve: Theme.easeOutCurve
     readonly property var previewCurve: [0.22, 1, 0.36, 1, 1, 1]
     readonly property var cssEaseCurve: [0.25, 0.1, 0.25, 1, 1, 1]
@@ -69,6 +70,7 @@ Item {
     required property string preview
     required property bool approved
     required property bool isWorkshop
+    required property bool previewIsThumb
 
     property bool selected: false
     property bool inPlaylist: false
@@ -76,6 +78,7 @@ Item {
     property bool isDownloaded: false
     property bool isDownloading: false
     property int percent: 0
+    property bool scrollPaused: false
 
     signal activated()
     signal doubleActivated()
@@ -92,6 +95,7 @@ Item {
     readonly property int staggerDelay: Theme.performanceMode ? 0 : (root.index % root.staggerSlots) * root.staggerStep
     readonly property bool imageReady: image.status === Image.Ready
     readonly property bool imageFailed: image.status === Image.Error
+    readonly property var scrollView: GridView.view
     property bool revealed: false
 
     // ============================
@@ -201,7 +205,9 @@ Item {
                 anchors.fill: parent
                 source: root.preview
                 asynchronous: true
-                cache: false
+                animate: root.previewIsThumb
+                scrolling: root.scrollPaused
+                cache: root.previewIsThumb
                 fillMode: Image.PreserveAspectCrop
                 sourceSize.width: root.cardSize - 2 * root.borderWidth
                 sourceSize.height: root.cardSize - 2 * root.borderWidth
@@ -439,6 +445,22 @@ Item {
                 elide: Text.ElideRight
             }
         }
+    }
+
+    Connections {
+        target: root.scrollView
+
+        function onContentYChanged() {
+            root.scrollPaused = true
+            scrollPauseTimer.restart()
+        }
+    }
+
+    Timer {
+        id: scrollPauseTimer
+
+        interval: root.scrollPauseMs
+        onTriggered: root.scrollPaused = false
     }
 
     MouseArea {

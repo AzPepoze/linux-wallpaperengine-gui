@@ -44,6 +44,7 @@ Rectangle {
     readonly property int metaSize: 14
     readonly property int typeBadgeSize: 12
     readonly property int iconSize: 22
+    readonly property int scrollPauseMs: 150
 
     // ============================
     // Inputs
@@ -56,6 +57,7 @@ Rectangle {
     required property bool isWorkshop
     required property var tags
     required property string type
+    required property bool previewIsThumb
 
     property bool selected: false
     property bool inPlaylist: false
@@ -67,6 +69,7 @@ Rectangle {
     property real views: 0
     property real subscriptions: 0
     property real fileSize: 0
+    property bool scrollPaused: false
 
     signal activated()
     signal doubleActivated()
@@ -85,6 +88,7 @@ Rectangle {
     readonly property bool hasPreview: root.preview.length > 0
     readonly property int staggerDelay: Theme.performanceMode ? 0 : (root.index % root.staggerSlots) * root.staggerStep
     readonly property bool imageFailed: image.status === Image.Error
+    readonly property var scrollView: ListView.view
     property bool revealed: false
     readonly property color textColor: root.selected ? Theme.colorWhite : Theme.textColor
     readonly property color mutedColor: root.selected ? Qt.rgba(1, 1, 1, 0.9) : Theme.textMuted
@@ -158,7 +162,9 @@ Rectangle {
                     anchors.fill: parent
                     source: root.preview
                     asynchronous: true
-                    cache: false
+                    animate: root.previewIsThumb
+                    scrolling: root.scrollPaused
+                    cache: root.previewIsThumb
                     fillMode: Image.PreserveAspectCrop
                     sourceSize.width: root.thumbSize
                     sourceSize.height: root.thumbSize
@@ -457,6 +463,22 @@ Rectangle {
                 }
             }
         }
+    }
+
+    Connections {
+        target: root.scrollView
+
+        function onContentYChanged() {
+            root.scrollPaused = true
+            scrollPauseTimer.restart()
+        }
+    }
+
+    Timer {
+        id: scrollPauseTimer
+
+        interval: root.scrollPauseMs
+        onTriggered: root.scrollPaused = false
     }
 
     MouseArea {

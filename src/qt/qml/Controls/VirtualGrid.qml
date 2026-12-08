@@ -76,7 +76,7 @@ Item {
         cellHeight: root.cellHeight
         topMargin: root.padding
         bottomMargin: root.padding
-        cacheBuffer: root.cellHeight
+        cacheBuffer: root.cellHeight * 3
         reuseItems: root.reuseItems
         clip: true
         model: root.model

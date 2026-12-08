@@ -131,6 +131,8 @@ QVariant WallpaperModel::data(const QModelIndex &index, int role) const {
         return QVariant::fromValue(item.installDate);
     case FolderPathRole:
         return item.folderPath;
+    case PreviewIsThumbRole:
+        return !item.thumbPath.isEmpty();
     }
     return {};
 }
@@ -148,6 +150,7 @@ QHash<int, QByteArray> WallpaperModel::roleNames() const {
         {WorkshopRole, "isWorkshop"},
         {InstallDateRole, "installDate"},
         {FolderPathRole, "folderPath"},
+        {PreviewIsThumbRole, "previewIsThumb"},
     };
 }
 
@@ -258,7 +261,7 @@ void WallpaperModel::applyThumbnail(const QString &id, const QString &thumbPath)
         }
         item.thumbPath = thumbPath;
         const QModelIndex modelIndex = index(row);
-        emit dataChanged(modelIndex, modelIndex, {PreviewRole});
+        emit dataChanged(modelIndex, modelIndex, {PreviewRole, PreviewIsThumbRole});
         return;
     }
 }

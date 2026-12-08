@@ -65,6 +65,11 @@ Item {
         return entry ? entry.preview : "";
     }
 
+    function previewIsThumbOf(path) {
+        const entry = root.entryOf(path);
+        return entry ? !!entry.previewIsThumb : false;
+    }
+
     function isSelected(path) {
         return root.selectedFolder !== "" && path.includes(root.selectedFolder);
     }
@@ -154,6 +159,8 @@ Item {
 
                             title: root.titleOf(card.modelData)
                             preview: root.previewOf(card.modelData)
+                            previewIsThumb: root.previewIsThumbOf(card.modelData)
+                            scrolling: strip.moving
                             selected: root.isSelected(card.modelData)
                             onActivated: root.itemActivated(card.modelData)
                             onRemoveRequested: root.removeRequested(card.index)

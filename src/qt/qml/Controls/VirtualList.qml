@@ -32,7 +32,7 @@ Item {
         bottomMargin: root.padding
         leftMargin: root.padding
         rightMargin: root.padding
-        cacheBuffer: root.cellHeight
+        cacheBuffer: root.cellHeight * 2
         reuseItems: root.reuseItems
         clip: true
         model: root.model

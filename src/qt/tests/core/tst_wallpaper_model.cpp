@@ -91,6 +91,9 @@ void TstWallpaperModel::reloadSendsThumbSizeAndUsesThumbnailForPreview() {
     QCOMPARE(model.data(alpha, WallpaperModel::PreviewRole).toString(),
              QStringLiteral("file:///cache/a.webp"));
     QCOMPARE(model.data(beta, WallpaperModel::PreviewRole).toString(), QStringLiteral("file:///cache/b.png"));
+    QCOMPARE(model.data(alpha, WallpaperModel::PreviewIsThumbRole).toBool(), true);
+    QCOMPARE(model.data(beta, WallpaperModel::PreviewIsThumbRole).toBool(), false);
+    QCOMPARE(model.roleNames().value(WallpaperModel::PreviewIsThumbRole), QByteArray("previewIsThumb"));
 }
 
 void TstWallpaperModel::thumbnailReadyUpdatesOnlyMatchingRow() {
@@ -126,6 +129,7 @@ void TstWallpaperModel::thumbnailReadyUpdatesOnlyMatchingRow() {
                         {QStringLiteral("result"), QJsonObject{{QStringLiteral("wallpapers"), wallpapers}}},
                     });
     QVERIFY(QTest::qWaitFor([&] { return model.count() == 2; }, kWaitMs));
+    QCOMPARE(model.data(model.index(1), WallpaperModel::PreviewIsThumbRole).toBool(), false);
 
     QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
     writeLine(peer, QJsonObject{
@@ -148,11 +152,14 @@ void TstWallpaperModel::thumbnailReadyUpdatesOnlyMatchingRow() {
 
     QCOMPARE(changed.at(0).at(0).value<QModelIndex>().row(), 1);
     QCOMPARE(changed.at(0).at(1).value<QModelIndex>().row(), 1);
-    QCOMPARE(changed.at(0).at(2).value<QList<int>>(), QList<int>{WallpaperModel::PreviewRole});
+    const QList<int> expectedRoles{WallpaperModel::PreviewRole, WallpaperModel::PreviewIsThumbRole};
+    QCOMPARE(changed.at(0).at(2).value<QList<int>>(), expectedRoles);
+    QCOMPARE(model.data(model.index(1), WallpaperModel::PreviewIsThumbRole).toBool(), true);
     QCOMPARE(model.data(model.index(1), WallpaperModel::PreviewRole).toString(),
              QStringLiteral("file:///cache/b.webp"));
     QCOMPARE(model.data(model.index(0), WallpaperModel::PreviewRole).toString(),
              QStringLiteral("file:///cache/a.png"));
+    QCOMPARE(model.data(model.index(0), WallpaperModel::PreviewIsThumbRole).toBool(), false);
 }
 
 QTEST_GUILESS_MAIN(TstWallpaperModel)

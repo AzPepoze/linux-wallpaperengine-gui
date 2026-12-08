@@ -47,6 +47,7 @@ Item {
             required property string title
             required property string preview
             required property string folderPath
+            property bool previewIsThumb: false
         }
     }
 }

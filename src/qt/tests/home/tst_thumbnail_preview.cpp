@@ -216,6 +216,7 @@ class ThumbnailPreviewTest : public QObject {
     void cardLoadsRealThumbFile();
     void homeGridCardsLoadRealThumbFiles();
     void animatedGifPreviewAdvancesFrames();
+    void previewGifWithoutThumbDoesNotPlay();
 };
 
 void ThumbnailPreviewTest::cardLoadsRealThumbFile() {
@@ -400,6 +401,71 @@ void ThumbnailPreviewTest::animatedGifPreviewAdvancesFrames() {
     theme->setProperty("performanceMode", false);
     QVERIFY2(QTest::qWaitFor([image] { return image->property("playing").toBool(); }, kImageWaitMs),
              "animated preview did not resume after performance mode");
+    delete host;
+}
+
+void ThumbnailPreviewTest::previewGifWithoutThumbDoesNotPlay() {
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    const QString dir = root.filePath(QString::fromUtf8(kDirName));
+    QVERIFY(QDir().mkpath(dir));
+    const QString gifPath = writeAnimatedGif(dir);
+    QVERIFY(!gifPath.isEmpty());
+
+    const QJsonObject entry{
+        {QStringLiteral("previewPath"), QStringLiteral("wallpaper://") + gifPath},
+        {QStringLiteral("thumbPath"), QStringLiteral("")},
+        {QStringLiteral("folderPath"), QStringLiteral("/canned/thumb")},
+        {QStringLiteral("installDate"), 1700000100},
+        {QStringLiteral("projectData"), QJsonObject{
+            {QStringLiteral("title"), QStringLiteral("Thumb")},
+            {QStringLiteral("type"), QStringLiteral("Scene")},
+            {QStringLiteral("tags"), QJsonArray{}},
+            {QStringLiteral("contentrating"), QStringLiteral("everyone")},
+            {QStringLiteral("approved"), false},
+            {QStringLiteral("workshopid"), QStringLiteral("1234567890")},
+        }},
+    };
+
+    FakeBackend backend;
+    QVERIFY(backend.start());
+    WallpaperModel model(&backend.client(), 340);
+    model.reload();
+    backend.reply(backend.nextRequest(),
+                  QJsonObject{{QStringLiteral("wallpapers"),
+                               QJsonObject{{QString::fromLatin1(kFolderName), entry}}},
+                              {QStringLiteral("workshopPathValid"), true},
+                              {QStringLiteral("wallpaperEnginePathValid"), true}});
+    QVERIFY(QTest::qWaitFor([&model] { return model.count() == 1; }, fake_backend::kWaitMs));
+    QCOMPARE(model.data(model.index(0), WallpaperModel::PreviewIsThumbRole).toBool(), false);
+
+    QQmlEngine engine;
+    engine.rootContext()->setContextProperty(QStringLiteral("ctxWallpapers"), &model);
+    QQmlComponent component(&engine);
+    component.setData(kCardHostQml.toUtf8(), QUrl());
+    QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+    QObject *host = component.create();
+    QVERIFY(host);
+
+    QQuickItem *card = nullptr;
+    QVERIFY(QTest::qWaitFor([host, &card] {
+        card = qobject_cast<QQuickItem *>(host->property("card").value<QObject *>());
+        return card != nullptr;
+    }, fake_backend::kWaitMs));
+    QCOMPARE(card->property("previewIsThumb").toBool(), false);
+    QVERIFY2(QTest::qWaitFor([card] { return card->property("imageReady").toBool(); }, kImageWaitMs),
+             qPrintable(QStringLiteral("image not ready, failed=%1").arg(card->property("imageFailed").toBool())));
+
+    const QString expectedUrl = QUrl::fromLocalFile(gifPath).toString(QUrl::FullyEncoded);
+    QList<QQuickItem *> images;
+    collectImagesWithSource(card, expectedUrl, images);
+    QCOMPARE(images.size(), 1);
+    QQuickItem *image = images.first();
+    QVERIFY(image->property("frameCount").toInt() > 1);
+    QVERIFY2(!image->property("playing").toBool(), "preview gif without thumb must not play");
+    QTest::qWait(300);
+    QVERIFY2(image->property("status").toInt() == 1, "preview gif should be Ready");
+    QVERIFY2(!image->property("playing").toBool(), "preview gif without thumb started playing");
     delete host;
 }
 

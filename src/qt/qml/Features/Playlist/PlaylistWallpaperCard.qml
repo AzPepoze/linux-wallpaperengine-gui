@@ -35,6 +35,8 @@ Item {
     property string title: ""
     property string preview: ""
     property bool selected: false
+    property bool previewIsThumb: false
+    property bool scrolling: false
 
     // ============================
     // Signals
@@ -84,7 +86,9 @@ Item {
             source: root.preview
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
-            cache: false
+            animate: root.previewIsThumb
+            scrolling: root.scrolling
+            cache: root.previewIsThumb
             sourceSize.width: root.cardSize - 2 * root.frameBorderWidth
             sourceSize.height: root.cardSize - 2 * root.frameBorderWidth
         }

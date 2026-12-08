@@ -38,6 +38,7 @@ Item {
     // ============================
     property bool hasContent: false
     property string previewSource: ""
+    property bool previewAnimated: false
     property string contentKey: ""
     property var tokens: null
     property bool resizing: false
@@ -178,6 +179,8 @@ Item {
                             width: parent.width
                             height: width
                             source: root.previewSource
+                            animate: root.previewAnimated
+                            cache: root.previewAnimated
                             visible: root.previewSource !== ""
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true

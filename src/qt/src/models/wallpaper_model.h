@@ -45,6 +45,7 @@ class WallpaperModel : public QAbstractListModel {
         WorkshopRole,
         InstallDateRole,
         FolderPathRole,
+        PreviewIsThumbRole,
     };
 
     WallpaperModel(BackendClient *client, int thumbSize, QObject *parent = nullptr);

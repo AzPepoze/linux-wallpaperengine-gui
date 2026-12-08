@@ -24,10 +24,10 @@ TestCase {
     }
 
     function test_wallpaper_cards_instantiate() {
-        const grid = suite.make('WallpaperCard { index: 0; folderId: "x"; title: "Alpha"; preview: ""; approved: false; isWorkshop: false }')
+        const grid = suite.make('WallpaperCard { index: 0; folderId: "x"; title: "Alpha"; preview: ""; approved: false; isWorkshop: false; previewIsThumb: false }')
         verify(grid !== null)
         grid.destroy()
-        const list = suite.make('WallpaperCardList { index: 0; folderId: "x"; title: "Alpha"; preview: ""; approved: false; isWorkshop: true; tags: []; type: "" }')
+        const list = suite.make('WallpaperCardList { index: 0; folderId: "x"; title: "Alpha"; preview: ""; approved: false; isWorkshop: true; tags: []; type: ""; previewIsThumb: false }')
         verify(list !== null)
         list.destroy()
     }

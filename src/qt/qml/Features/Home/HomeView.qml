@@ -78,6 +78,8 @@ Item {
                     installDate: row.installDate,
                     folderPath: row.folderPath,
                     previewPath: row.preview,
+                    thumbPath: row.previewIsThumb ? row.preview : "",
+                    previewIsThumb: !!row.previewIsThumb,
                     projectData: {
                         title: row.title,
                         type: row.type,
@@ -126,6 +128,7 @@ Item {
                 required property bool isWorkshop
                 required property var installDate
                 required property string folderPath
+                property bool previewIsThumb: false
             }
         }
     }
@@ -267,7 +270,8 @@ Item {
 
             height: parent.height
             hasContent: root.selectedWallpaper !== null
-            previewSource: root.selectedWallpaper ? (root.selectedWallpaper.previewPath || "") : ""
+            previewSource: root.selectedWallpaper ? (root.selectedWallpaper.thumbPath || root.selectedWallpaper.previewPath || "") : ""
+            previewAnimated: root.selectedWallpaper ? !!root.selectedWallpaper.thumbPath : false
             contentKey: root.selectedFolder
             tokens: root.sidebarTokens
             onCloseRequested: root.selectedFolder = ""

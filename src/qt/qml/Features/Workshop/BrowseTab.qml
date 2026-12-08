@@ -295,6 +295,7 @@ Item {
                         preview: gridDelegate.previewUrl
                         approved: gridDelegate.approved
                         isWorkshop: true
+                        previewIsThumb: false
                         selected: root.selectedItemId === gridDelegate.fileId
                         isSubscribed: root.store.stateFor(gridDelegate.fileId).isSubscribed
                         isDownloaded: root.store.stateFor(gridDelegate.fileId).isDownloaded
@@ -338,6 +339,7 @@ Item {
                         preview: listDelegate.previewUrl
                         approved: listDelegate.approved
                         isWorkshop: true
+                        previewIsThumb: false
                         tags: listDelegate.tags
                         type: ""
                         views: listDelegate.views
