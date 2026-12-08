@@ -37,6 +37,7 @@ constexpr char kAppModule[] = "Wpe.App";
 constexpr char kWallpapersType[] = "Wallpapers";
 constexpr char kLibraryType[] = "FilterModel";
 constexpr char kI18nType[] = "I18n";
+constexpr char kSettingsType[] = "SettingsStore";
 constexpr char kSteamType[] = "SteamService";
 constexpr char kConnectedText[] = "Connected";
 constexpr char kDisconnectedText[] = "Disconnected";
@@ -166,6 +167,7 @@ class tst_AppWiring : public QObject {
     void backendObjectParamsRequest();
     void workshopTagsFollowHomeFilters();
     void livePreviewToggleRequestsBackend();
+    void languageChangeRequestsBackendLanguage();
     void noQmlWarningsAfterAllViews();
     void cleanupTestCase();
 };
@@ -415,6 +417,25 @@ void tst_AppWiring::livePreviewToggleRequestsBackend() {
                                                     QJsonObject{{{QStringLiteral("running"), false}}});
     QCOMPARE(stopped.value(QStringLiteral("method")).toString(), QStringLiteral("is-preview-running"));
     QCOMPARE(m_root->property("previewingId").toString(), QString());
+}
+
+void tst_AppWiring::languageChangeRequestsBackendLanguage() {
+    QObject *settings = m_engine->singletonInstance<QObject *>(kAppModule, kSettingsType);
+    QVERIFY(settings != nullptr);
+    QVERIFY(QMetaObject::invokeMethod(settings, "setValue", Q_ARG(QString, QStringLiteral("language")),
+                                      Q_ARG(QVariant, QVariant(QStringLiteral("ru")))));
+    const QJsonObject update = waitForRequest(QStringLiteral("update-config"));
+    QCOMPARE(update.value(QStringLiteral("params")).toObject().value(QStringLiteral("language")).toString(),
+             QStringLiteral("ru"));
+    const QJsonObject request = waitForRequest(QStringLiteral("set-language"));
+    QCOMPARE(request.value(QStringLiteral("method")).toString(), QStringLiteral("set-language"));
+    QVERIFY(request.value(QStringLiteral("params")).isString());
+    QCOMPARE(request.value(QStringLiteral("params")).toString(), QStringLiteral("ru"));
+
+    QVERIFY(QMetaObject::invokeMethod(settings, "setValue", Q_ARG(QString, QStringLiteral("language")),
+                                      Q_ARG(QVariant, QVariant(QStringLiteral("en")))));
+    waitForRequest(QStringLiteral("update-config"));
+    waitForRequest(QStringLiteral("set-language"));
 }
 
 void tst_AppWiring::noQmlWarningsAfterAllViews() {

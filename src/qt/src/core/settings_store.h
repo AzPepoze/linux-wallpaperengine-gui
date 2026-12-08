@@ -70,6 +70,7 @@ class SettingsStore : public QObject {
     void applyConfig(const QJsonObject &config);
     void storeLocal(const QString &key, const QVariant &value);
     void sendUpdate(const QString &key, const QVariant &value);
+    void sendLanguage(const QString &code);
 
     BackendClient *m_client;
     QVariantMap m_values;

@@ -4,6 +4,7 @@
 #include "log_categories.h"
 
 #include <QHash>
+#include <QJSValue>
 #include <QJsonObject>
 #include <QPointer>
 
@@ -15,6 +16,7 @@ namespace {
 
 const QString kGetConfig = QStringLiteral("get-config");
 const QString kUpdateConfig = QStringLiteral("update-config");
+const QString kSetLanguage = QStringLiteral("set-language");
 const QString kSuccessKey = QStringLiteral("success");
 const QString kEnableScrollMask = QStringLiteral("enableScrollMask");
 const QString kEnableGridWarpAnimation = QStringLiteral("enableGridWarpAnimation");
@@ -111,6 +113,9 @@ QVariant SettingsStore::value(const QString &key) const {
 void SettingsStore::setValue(const QString &key, const QVariant &value) {
     storeLocal(key, value);
     sendUpdate(key, value);
+    if (key == kLanguage) {
+        sendLanguage(value.toString());
+    }
 }
 
 void SettingsStore::applyConfig(const QJsonObject &config) {
@@ -145,4 +150,12 @@ void SettingsStore::sendUpdate(const QString &key, const QVariant &value) {
         const QString reason = error.isEmpty() ? QStringLiteral("rejected") : error;
         qCWarning(lcSettings) << "Cannot save setting" << key << ":" << reason;
     });
+}
+
+// Only setValue reaches here, so config loads never echo set-language back.
+void SettingsStore::sendLanguage(const QString &code) {
+    if (code.isEmpty()) {
+        return;
+    }
+    m_client->request(kSetLanguage, QJSValue(code), QJSValue());
 }
