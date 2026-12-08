@@ -3,8 +3,8 @@ import QtQuick.Window
 import Wpe.Features.Settings
 
 Window {
-    width: 1200
-    height: 800
+    width: previewWidth
+    height: previewHeight
     visible: true
     color: Qt.rgba(29 / 255, 29 / 255, 29 / 255, 1)
 

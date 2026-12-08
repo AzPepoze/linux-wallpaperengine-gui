@@ -15,11 +15,15 @@ int main(int argc, char *argv[]) {
         return 2;
     }
     const QString outputPath = QString::fromLocal8Bit(argv[1]);
+    const int width = argc > 2 ? QString::fromLocal8Bit(argv[2]).toInt() : 1200;
+    const int height = argc > 3 ? QString::fromLocal8Bit(argv[3]).toInt() : 800;
 
     I18n i18n;
     DesktopActions desktop;
     QQmlApplicationEngine engine;
     engine.addImportPath(QStringLiteral(WPE_QML_IMPORT_DIR));
+    engine.rootContext()->setContextProperty(QStringLiteral("previewWidth"), width);
+    engine.rootContext()->setContextProperty(QStringLiteral("previewHeight"), height);
     engine.rootContext()->setContextProperty(QStringLiteral("previewI18n"), &i18n);
     engine.rootContext()->setContextProperty(QStringLiteral("previewDesktop"), &desktop);
     engine.load(QUrl::fromLocalFile(QStringLiteral(WPE_SETTINGS_PREVIEW_QML)));

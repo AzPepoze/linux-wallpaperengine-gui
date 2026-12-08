@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Shapes
 import Wpe.Theme
 import Wpe.Controls
 import "SettingsSchema.js" as Schema
@@ -29,6 +30,8 @@ Item {
     readonly property int sectionGap: 64
     readonly property int scrollMaskTop: 60
     readonly property real scrollMaskBottom: 0.05
+    readonly property real glowAlpha: 0.05
+    readonly property real glowRadiusRatio: 0.4
     readonly property real visibilityRatio: 0.5
     readonly property real wrapperWidth: Math.min(Schema.contentMaxWidth, scroller.width)
     readonly property var sectionKeys: ({
@@ -150,26 +153,45 @@ Item {
             }
         }
 
-        Column {
-            id: nav
+        Flickable {
+            id: navScroll
 
             x: root.sidebarPaddingX
             y: header.y + header.height
             width: sidebar.width - root.sidebarPaddingX * 2
-            spacing: root.navGap
+            height: Math.max(0, actions.y - y)
+            clip: true
+            contentWidth: width
+            contentHeight: nav.height
+            boundsBehavior: Flickable.StopAtBounds
 
-            Repeater {
-                model: root.navGroups
+            Column {
+                id: nav
 
-                SettingsNavGroup {
-                    required property var modelData
+                width: navScroll.width
+                spacing: root.navGap
 
-                    title: root.tr(modelData.labelKey)
-                    items: root.navItems(modelData.sectionIds)
-                    activeId: root.activeId
-                    onSelected: id => root.scrollToSection(id)
+                Repeater {
+                    model: root.navGroups
+
+                    SettingsNavGroup {
+                        required property var modelData
+
+                        title: root.tr(modelData.labelKey)
+                        items: root.navItems(modelData.sectionIds)
+                        activeId: root.activeId
+                        onSelected: id => root.scrollToSection(id)
+                    }
                 }
             }
+        }
+
+        SmoothWheelScroll {
+            flickable: navScroll
+        }
+
+        AppScrollBar {
+            flickable: navScroll
         }
 
         Item {
@@ -226,6 +248,33 @@ Item {
         x: Schema.sidebarWidth
         width: root.width - Schema.sidebarWidth
         height: root.height
+
+        Shape {
+            id: mainGlow
+
+            anchors.fill: parent
+
+            ShapePath {
+                startX: 0
+                startY: 0
+
+                PathLine { x: mainGlow.width; y: 0 }
+                PathLine { x: mainGlow.width; y: mainGlow.height }
+                PathLine { x: 0; y: mainGlow.height }
+                strokeColor: "transparent"
+                fillGradient: RadialGradient {
+                    centerX: mainGlow.width
+                    centerY: 0
+                    focalX: mainGlow.width
+                    focalY: 0
+                    centerRadius: Math.sqrt(mainGlow.width * mainGlow.width + mainGlow.height * mainGlow.height) * root.glowRadiusRatio
+                    spread: Gradient.PadSpread
+
+                    GradientStop { position: 0; color: Qt.alpha(Theme.primaryRawRgb, root.glowAlpha) }
+                    GradientStop { position: 1; color: "transparent" }
+                }
+            }
+        }
 
         Flickable {
             id: scroller
