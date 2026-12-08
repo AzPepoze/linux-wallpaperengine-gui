@@ -15,7 +15,7 @@ Rectangle {
     readonly property int checkboxBorderWidth: 2
     readonly property int checkboxRadius: 4
     readonly property int checkIconSize: 14
-    readonly property real labelSize: 14.4
+    readonly property int labelSize: 14
     readonly property real hoverScale: 1.02
     readonly property real hoverTintAlpha: 0.05
     readonly property real activeTintAlpha: 0.15

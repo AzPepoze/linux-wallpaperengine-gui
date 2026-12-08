@@ -11,7 +11,7 @@ Column {
     // Config
     // ============================
     readonly property int sectionGap: 20
-    readonly property real titleSize: 22.4
+    readonly property int titleSize: 22
     readonly property int titleBottomMargin: 8
     readonly property int pillGap: 8
     readonly property int infoGap: 8

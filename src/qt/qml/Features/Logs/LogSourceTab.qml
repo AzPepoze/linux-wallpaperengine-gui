@@ -20,8 +20,8 @@ Rectangle {
     readonly property int rowGap: 8
     readonly property int chipSize: 22
     readonly property int iconSize: 16
-    readonly property real labelSize: 13.6
-    readonly property real badgeSize: 10.88
+    readonly property int labelSize: 14
+    readonly property int badgeSize: 11
     readonly property int badgePaddingX: 6
     readonly property int badgePaddingY: 1
     readonly property color activeFill: Qt.rgba(1, 1, 1, 0.06)

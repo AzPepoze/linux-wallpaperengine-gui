@@ -9,7 +9,7 @@ Rectangle {
     // ============================
     readonly property int framePadding: 16
     readonly property int frameRadius: 8
-    readonly property real titleSize: 13.6
+    readonly property int titleSize: 14
     readonly property int titlePaddingBottom: 4
     readonly property int titleBorderWidth: 2
     readonly property int titleMarginBottom: 12

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Wpe.Controls
+import Wpe.Features.Wallpaper
 import Wpe.Theme
 
 Item {
@@ -136,8 +137,31 @@ Item {
                 itemHeight: root.gridItemSize
                 gap: root.gridGap
                 padding: root.scrollPadding
-                delegate: WorkshopCard {
-                    store: root.store
+                delegate: Item {
+                    id: gridDelegate
+
+                    required property int index
+                    required property string fileId
+                    required property string title
+                    required property string previewUrl
+                    required property bool approved
+
+                    width: root.gridItemSize
+                    height: root.gridItemSize
+
+                    WallpaperCard {
+                        index: gridDelegate.index
+                        folderId: gridDelegate.fileId
+                        title: gridDelegate.title
+                        preview: gridDelegate.previewUrl
+                        approved: gridDelegate.approved
+                        isWorkshop: true
+                        isSubscribed: root.store.stateFor(gridDelegate.fileId).isSubscribed
+                        isDownloaded: root.store.stateFor(gridDelegate.fileId).isDownloaded
+                        isDownloading: root.store.stateFor(gridDelegate.fileId).isDownloading
+                        percent: root.store.stateFor(gridDelegate.fileId).percent
+                        onDownloadRequested: root.store.subscribe(gridDelegate.fileId)
+                    }
                 }
             }
 
@@ -149,9 +173,40 @@ Item {
                 model: root.model
                 itemHeight: root.listItemHeight
                 gap: root.listGap
-                delegate: WorkshopRow {
-                    width: ListView.view ? ListView.view.width : 0
-                    store: root.store
+                padding: root.scrollPadding
+                delegate: Item {
+                    id: listDelegate
+
+                    required property int index
+                    required property string fileId
+                    required property string title
+                    required property string previewUrl
+                    required property bool approved
+                    required property var tags
+                    required property int subscriptions
+                    required property int views
+
+                    width: ListView.view ? ListView.view.width - 2 * root.scrollPadding : 0
+                    height: root.listItemHeight
+
+                    WallpaperCardList {
+                        anchors.verticalCenter: parent.verticalCenter
+                        index: listDelegate.index
+                        folderId: listDelegate.fileId
+                        title: listDelegate.title
+                        preview: listDelegate.previewUrl
+                        approved: listDelegate.approved
+                        isWorkshop: true
+                        tags: listDelegate.tags
+                        type: ""
+                        views: listDelegate.views
+                        subscriptions: listDelegate.subscriptions
+                        isSubscribed: root.store.stateFor(listDelegate.fileId).isSubscribed
+                        isDownloaded: root.store.stateFor(listDelegate.fileId).isDownloaded
+                        isDownloading: root.store.stateFor(listDelegate.fileId).isDownloading
+                        percent: root.store.stateFor(listDelegate.fileId).percent
+                        onDownloadRequested: root.store.subscribe(listDelegate.fileId)
+                    }
                 }
             }
         }

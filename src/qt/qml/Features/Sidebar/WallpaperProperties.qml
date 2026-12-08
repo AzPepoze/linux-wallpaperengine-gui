@@ -10,7 +10,7 @@ Column {
     // ============================
     readonly property int resetAllGap: 4
     readonly property int statusPadding: 8
-    readonly property real statusSize: 14.4
+    readonly property int statusSize: 14
     readonly property string resetAllLabel: "Reset all"
 
     // ============================

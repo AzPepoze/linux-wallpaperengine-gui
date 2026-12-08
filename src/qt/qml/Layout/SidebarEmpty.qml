@@ -12,7 +12,7 @@ Item {
     readonly property int paddingY: 24
     readonly property int spacing: 12
     readonly property int iconSize: 56
-    readonly property real titleSize: 16.8
+    readonly property int titleSize: 17
     readonly property int riseDistance: 8
     readonly property int riseMs: 600
     readonly property int titleDelayMs: 100

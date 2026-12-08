@@ -8,7 +8,7 @@ Item {
     // Config
     // ============================
     readonly property int previewSize: 150
-    readonly property real placeholderLabelSize: 12.8
+    readonly property int placeholderLabelSize: 13
     readonly property int placeholderPadding: 8
     readonly property int fadeMs: 300
     readonly property var fadeCurve: [0.25, 1, 0.5, 1, 1, 1]

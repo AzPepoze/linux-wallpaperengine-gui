@@ -2,7 +2,7 @@ wpe_qml_module({
     name = "wpe_workshop",
     uri = "Wpe.Features.Workshop",
     dir = os.scriptdir(),
-    deps = { "wpe_workshop_model", "wpe_controls", "wpe_theme" },
+    deps = { "wpe_workshop_model", "wpe_controls", "wpe_theme", "wpe_features_wallpaper" },
 })
 
 target("wpe_workshop")

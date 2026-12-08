@@ -17,7 +17,7 @@ Item {
     readonly property int separatorGap: 6
     readonly property int separatorWidth: 1
     readonly property color separatorColor: Qt.rgba(1, 1, 1, 0.05)
-    readonly property real titleSize: 14.4
+    readonly property int titleSize: 14
 
     // ============================
     // Inputs

@@ -17,7 +17,7 @@ Item {
     readonly property int panelSpacing: 12
     readonly property int headerPaddingBottom: 8
     readonly property int headerMarginBottom: 4
-    readonly property real headerSize: 17.6
+    readonly property int headerSize: 18
     readonly property int borderWidth: 1
     readonly property int formSpacing: 10
     readonly property int controlSpacing: 8
@@ -27,7 +27,7 @@ Item {
     readonly property int tagPaddingX: 8
     readonly property int tagPaddingY: 4
     readonly property int tagRadius: 4
-    readonly property real tagSize: 12.8
+    readonly property int tagSize: 13
     readonly property int iconSize: 18
     readonly property int selectHeight: 36
     readonly property string modeNone: ""

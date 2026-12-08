@@ -16,7 +16,7 @@ Rectangle {
     readonly property int itemGap: 10
     readonly property int refreshPadding: 5
     readonly property int refreshIconSize: 20
-    readonly property real titleSize: 14.4
+    readonly property int titleSize: 14
     readonly property int cornerRadius: 20
 
     // ============================

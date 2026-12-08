@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import Wpe.Controls
 import Wpe.Theme
 import "Format.js" as Format
@@ -16,11 +17,24 @@ Rectangle {
     readonly property int paddingX: 16
     readonly property int paddingY: 12
     readonly property int gap: 16
-    readonly property int cornerRadius: 8
+    readonly property int cornerRadius: 10
     readonly property int maxTags: 3
     readonly property int actionSize: 36
     readonly property int revealDuration: 350
     readonly property int hoverDuration: 150
+    readonly property int subscribeDuration: 250
+    readonly property int progressFillDuration: 300
+    readonly property real subscribeIdleOpacity: 0.7
+    readonly property real subscribeIdleScale: 0.95
+    readonly property real subscribeHoverScale: 1.1
+    readonly property real subscribePressScale: 0.95
+    readonly property real progressFillOpacity: 0.5
+    readonly property int progressBorderWidth: 2
+    readonly property int progressIconSize: 18
+    readonly property int progressTextSize: 12
+    readonly property color downloadedBorderHover: Qt.rgba(76 / 255, 175 / 255, 80 / 255, 0.55)
+    readonly property var cssEaseCurve: [0.25, 0.1, 0.25, 1, 1, 1]
+    readonly property var previewCurve: [0.22, 1, 0.36, 1, 1, 1]
     readonly property int staggerSlots: 10
     readonly property int staggerStep: 20
     readonly property real tintAlpha: 0.02
@@ -82,17 +96,28 @@ Rectangle {
     implicitHeight: content.implicitHeight + 2 * root.paddingY
     radius: root.cornerRadius
     color: root.selected ? Theme.btnPrimaryBg : (hovered ? Theme.bgSurfaceHover : Qt.rgba(1, 1, 1, root.tintAlpha))
+    gradient: (root.isWorkshop && root.isDownloaded && !root.selected) ? (hovered ? downloadedHoverGradient : downloadedGradient) : null
     border.width: 1
-    border.color: root.selected ? Theme.btnPrimaryBg : (hovered ? Theme.borderColorHover : Theme.borderColor)
-    Behavior on color { ColorAnimation { duration: root.hoverDuration } }
+    border.color: root.selected ? Theme.btnPrimaryBg : ((root.isWorkshop && root.isDownloaded) ? (hovered ? root.downloadedBorderHover : Qt.rgba(root.downloadedColor.r, root.downloadedColor.g, root.downloadedColor.b, root.downloadedAlpha)) : (hovered ? Theme.borderColorHover : Theme.borderColor))
+    Behavior on color { ColorAnimation { duration: Theme.duration(root.hoverDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.cssEaseCurve } }
+    Behavior on border.color { ColorAnimation { duration: Theme.duration(root.hoverDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.cssEaseCurve } }
 
-    Rectangle {
-        anchors.fill: parent
-        visible: root.isWorkshop && root.isDownloaded && !root.selected
-        radius: root.cornerRadius
-        color: "transparent"
-        border.width: 1
-        border.color: Qt.rgba(root.downloadedColor.r, root.downloadedColor.g, root.downloadedColor.b, root.downloadedAlpha)
+    Gradient {
+        id: downloadedGradient
+
+        orientation: Gradient.Horizontal
+        GradientStop { position: 0; color: Qt.rgba(76 / 255, 175 / 255, 80 / 255, 0.12) }
+        GradientStop { position: 0.6; color: Qt.rgba(76 / 255, 175 / 255, 80 / 255, 0.03) }
+        GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0.02) }
+    }
+
+    Gradient {
+        id: downloadedHoverGradient
+
+        orientation: Gradient.Horizontal
+        GradientStop { position: 0; color: Qt.rgba(76 / 255, 175 / 255, 80 / 255, 0.18) }
+        GradientStop { position: 0.6; color: Qt.rgba(76 / 255, 175 / 255, 80 / 255, 0.06) }
+        GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0.05) }
     }
 
     Row {
@@ -114,23 +139,47 @@ Rectangle {
             color: Qt.rgba(0, 0, 0, 0.2)
             clip: true
 
-            Image {
-                id: image
+            Item {
+                id: thumbImageFrame
 
                 anchors.fill: parent
-                source: root.preview
-                asynchronous: true
-                cache: false
-                fillMode: Image.PreserveAspectCrop
-                sourceSize.width: root.thumbSize
-                sourceSize.height: root.thumbSize
-                opacity: root.revealed ? 1 : 0
-                x: root.revealed ? 0 : -8
-                scale: root.revealed ? 1 : 0.98
+                visible: root.hasPreview
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    maskEnabled: true
+                    maskSource: thumbMask
+                    maskThresholdMin: 0.5
+                    maskSpreadAtMin: 1.0
+                }
 
-                Behavior on opacity { NumberAnimation { duration: Theme.duration(root.revealDuration) } }
-                Behavior on x { NumberAnimation { duration: Theme.duration(root.revealDuration) } }
-                Behavior on scale { NumberAnimation { duration: Theme.duration(root.revealDuration) } }
+                Image {
+                    id: image
+
+                    anchors.fill: parent
+                    source: root.preview
+                    asynchronous: true
+                    cache: false
+                    fillMode: Image.PreserveAspectCrop
+                    sourceSize.width: root.thumbSize
+                    sourceSize.height: root.thumbSize
+                    opacity: root.revealed ? 1 : 0
+                    x: root.revealed ? 0 : -8
+                    scale: root.revealed ? 1 : 0.98
+
+                    Behavior on opacity { NumberAnimation { duration: Theme.duration(root.revealDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.cssEaseCurve } }
+                    Behavior on x { NumberAnimation { duration: Theme.duration(root.revealDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.previewCurve } }
+                    Behavior on scale { NumberAnimation { duration: Theme.duration(root.revealDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.previewCurve } }
+                }
+
+            }
+
+            Rectangle {
+                id: thumbMask
+
+                anchors.fill: thumbImageFrame
+                visible: false
+                radius: root.thumbRadius
+                color: "white"
             }
 
             Timer {
@@ -168,7 +217,7 @@ Rectangle {
                 visible: root.approved
                 name: "emoji_events"
                 size: 22
-                color: "#ffd700"
+                color: root.textColor
             }
         }
 
@@ -309,7 +358,7 @@ Rectangle {
                 visible: root.showDownloaded
                 name: "cloud_done"
                 size: root.iconSize
-                color: root.textColor
+                color: root.selected ? Theme.colorWhite : root.downloadedColor
             }
 
             Icon {
@@ -317,7 +366,8 @@ Rectangle {
                 visible: root.showSubscribed
                 name: "cloud_download"
                 size: root.iconSize
-                color: root.textColor
+                opacity: root.selected ? 1 : 0.8
+                color: root.selected ? Theme.colorWhite : Theme.btnPrimaryBg
             }
 
             Icon {
@@ -328,14 +378,49 @@ Rectangle {
                 color: root.textColor
             }
 
-            Text {
+            Rectangle {
                 anchors.centerIn: parent
                 visible: root.showProgress
-                text: root.percent === 0 ? "" : root.percent + "%"
-                color: root.textColor
-                font.family: Theme.fontFamily
-                font.pixelSize: root.metaSize
-                font.weight: Font.Black
+                width: root.actionSize
+                height: root.actionSize
+                radius: width / 2
+                color: Qt.rgba(0, 0, 0, 0.2)
+                border.width: root.progressBorderWidth
+                border.color: Theme.borderColor
+                clip: true
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: parent.height * root.percent / 100
+                    color: Theme.downloadProgress
+                    opacity: root.progressFillOpacity
+
+                    Behavior on height {
+                        NumberAnimation {
+                            duration: Theme.duration(root.progressFillDuration)
+                        }
+                    }
+                }
+
+                Icon {
+                    anchors.centerIn: parent
+                    visible: root.percent === 0
+                    name: "hourglass_empty"
+                    size: root.progressIconSize
+                    color: Theme.colorWhite
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    visible: root.percent > 0
+                    text: root.percent + "%"
+                    color: Theme.colorWhite
+                    font.family: Theme.fontFamily
+                    font.pixelSize: root.progressTextSize
+                    font.weight: Font.ExtraBold
+                }
             }
 
             Rectangle {
@@ -346,19 +431,27 @@ Rectangle {
                 height: root.actionSize
                 radius: width / 2
                 visible: root.showSubscribeButton
-                color: "transparent"
+                opacity: (root.hovered || subscribeArea.containsMouse) ? 1 : root.subscribeIdleOpacity
+                scale: subscribeArea.pressed ? root.subscribePressScale : (subscribeArea.containsMouse ? root.subscribeHoverScale : (root.hovered ? 1 : root.subscribeIdleScale))
+                color: subscribeArea.containsMouse ? Theme.btnPrimaryBg : Qt.rgba(1, 1, 1, 0.12)
                 border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.3)
+                border.color: subscribeArea.containsMouse ? Theme.btnPrimaryHoverBg : Qt.rgba(1, 1, 1, 0.15)
+
+                Behavior on opacity { NumberAnimation { duration: Theme.duration(root.subscribeDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springCurve } }
+                Behavior on scale { NumberAnimation { duration: Theme.duration(root.subscribeDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springCurve } }
 
                 Icon {
                     anchors.centerIn: parent
                     name: "add"
                     size: root.iconSize
-                    color: root.textColor
+                    color: subscribeArea.containsMouse ? Theme.colorWhite : root.textColor
                 }
 
                 MouseArea {
+                    id: subscribeArea
+
                     anchors.fill: parent
+                    hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.downloadRequested()
                 }

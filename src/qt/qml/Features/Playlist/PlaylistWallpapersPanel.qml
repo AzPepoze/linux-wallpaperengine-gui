@@ -15,7 +15,7 @@ Item {
     readonly property string emptyPlaylistText: "No wallpapers in this playlist. Click on wallpapers below to add them."
     readonly property int headerPaddingBottom: 8
     readonly property int headerMarginBottom: 4
-    readonly property real headerSize: 17.6
+    readonly property int headerSize: 18
     readonly property int borderWidth: 1
     readonly property int stripPadding: 10
     readonly property int cardSpacing: 15

@@ -32,6 +32,7 @@ Window {
 
     HomeView {
         anchors.fill: parent
+        viewMode: shotViewMode
         i18n: ctxI18n
         settings: ctxSettings
         wallpapers: ctxWallpapers
@@ -51,6 +52,9 @@ Window {
 int main(int argc, char *argv[]) {
     QGuiApplication app(argc, argv);
     const QString output = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QString::fromLatin1(kDefaultOutput);
+    const int width = argc > 2 ? QString::fromLocal8Bit(argv[2]).toInt() : kWidth;
+    const int height = argc > 3 ? QString::fromLocal8Bit(argv[3]).toInt() : kHeight;
+    const QString viewMode = argc > 4 ? QString::fromLocal8Bit(argv[4]) : QStringLiteral("grid");
 
     home_fixture::HomeFixture fixture;
     if (!fixture.load()) {
@@ -59,6 +63,7 @@ int main(int argc, char *argv[]) {
 
     QQmlApplicationEngine engine;
     QQmlContext *context = engine.rootContext();
+    context->setContextProperty(QStringLiteral("shotViewMode"), viewMode);
     context->setContextProperty(QStringLiteral("ctxI18n"), fixture.i18n());
     context->setContextProperty(QStringLiteral("ctxSettings"), fixture.settings());
     context->setContextProperty(QStringLiteral("ctxWallpapers"), fixture.wallpapers());
@@ -66,7 +71,7 @@ int main(int argc, char *argv[]) {
     context->setContextProperty(QStringLiteral("ctxScreens"), fixture.screens());
     context->setContextProperty(QStringLiteral("ctxPlaylists"), fixture.playlists());
 
-    const QString source = QString::fromLatin1(kRootQml).arg(kWidth).arg(kHeight);
+    const QString source = QString::fromLatin1(kRootQml).arg(width).arg(height);
     engine.loadData(source.toUtf8(), QUrl(QStringLiteral("file:///home_screenshot/Root.qml")));
     if (engine.rootObjects().isEmpty()) {
         return 1;

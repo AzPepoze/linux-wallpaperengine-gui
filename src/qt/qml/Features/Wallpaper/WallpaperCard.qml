@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
 import Wpe.Controls
 import Wpe.Theme
 
@@ -41,6 +42,22 @@ Item {
     readonly property real playlistTintAlpha: 0.1
     readonly property real glowRadius: 15
     readonly property color overlayFill: Qt.rgba(0, 0, 0, 0.4)
+    readonly property int waveHeight: 20
+    readonly property int waveDuration: 3000
+    readonly property int waveDrop: 19
+    readonly property int waveTileWidth: 1200
+    readonly property int waveTileHeight: 120
+    readonly property int fillDuration: 400
+    readonly property int subscribeDuration: 250
+    readonly property int downloadButtonIdleOffsetY: -4
+    readonly property real subscribeIdleScale: 0.8
+    readonly property real subscribeHoverScale: 1.1
+    readonly property real subscribePressScale: 0.95
+    readonly property int queuedIconSize: 32
+    readonly property var hoverCurve: [0, 0, 0.58, 1, 1, 1]
+    readonly property var previewCurve: [0.22, 1, 0.36, 1, 1, 1]
+    readonly property var cssEaseCurve: [0.25, 0.1, 0.25, 1, 1, 1]
+    readonly property string wavePath: "M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V120H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z"
 
     // ============================
     // Inputs
@@ -85,7 +102,11 @@ Item {
         y: root.hovered ? -root.hoverLift : 0
 
         Behavior on y {
-            NumberAnimation { duration: Theme.duration(root.hoverDuration) }
+            NumberAnimation {
+                duration: Theme.duration(root.hoverDuration)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.hoverCurve
+            }
         }
     }
 
@@ -190,24 +211,20 @@ Item {
                 scale: root.revealed ? 1 : 0.97
                 y: root.revealed ? 0 : 10
 
-                Behavior on opacity { NumberAnimation { duration: Theme.duration(root.revealDuration) } }
-                Behavior on scale { NumberAnimation { duration: Theme.duration(root.revealDuration) } }
-                Behavior on y { NumberAnimation { duration: Theme.duration(root.revealDuration) } }
+                Behavior on opacity { NumberAnimation { duration: Theme.duration(root.revealDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.cssEaseCurve } }
+                Behavior on scale { NumberAnimation { duration: Theme.duration(root.revealDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.previewCurve } }
+                Behavior on y { NumberAnimation { duration: Theme.duration(root.revealDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.previewCurve } }
             }
 
-            Item {
-                id: mask
+        }
 
-                anchors.fill: parent
-                visible: false
-                layer.enabled: true
+        Rectangle {
+            id: mask
 
-                Rectangle {
-                    anchors.fill: parent
-                    radius: root.imageRadius
-                    color: "white"
-                }
-            }
+            anchors.fill: imageFrame
+            visible: false
+            radius: root.imageRadius
+            color: "white"
         }
 
         Timer {
@@ -257,7 +274,7 @@ Item {
             visible: root.approved
             name: "emoji_events"
             size: root.badgeIconSize
-            color: "#ffd700"
+            color: Theme.textColor
         }
 
         DownloadedBadge {
@@ -274,17 +291,66 @@ Item {
             visible: root.showProgress
             color: root.overlayFill
 
-            Rectangle {
+            Item {
+                id: waveFill
+
+                anchors.left: parent.left
+                anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                width: parent.width
                 height: parent.height * root.percent / 100
-                color: Theme.downloadProgress
-                opacity: 0.8
+
+                Behavior on height {
+                    NumberAnimation {
+                        duration: Theme.duration(root.fillDuration)
+                    }
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: Theme.downloadProgress
+                    opacity: 0.8
+                }
+
+                Shape {
+                    id: wave
+
+                    width: root.waveTileWidth
+                    height: root.waveTileHeight
+                    y: -root.waveDrop
+                    transform: Scale {
+                        xScale: waveFill.width * 2 / root.waveTileWidth
+                        yScale: root.waveHeight / root.waveTileHeight
+                    }
+
+                    NumberAnimation on x {
+                        from: 0
+                        to: -waveFill.width
+                        duration: Theme.duration(root.waveDuration)
+                        loops: Animation.Infinite
+                    }
+
+                    ShapePath {
+                        fillColor: Theme.downloadProgress
+                        strokeColor: "transparent"
+
+                        PathSvg {
+                            path: root.wavePath
+                        }
+                    }
+                }
             }
 
             Column {
                 anchors.centerIn: parent
                 spacing: 0
+
+                Icon {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: root.percent === 0
+                    name: "hourglass_empty"
+                    size: root.queuedIconSize
+                    color: Theme.colorWhite
+                }
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -306,21 +372,27 @@ Item {
                     font.weight: Font.Bold
                 }
             }
+
         }
 
         Rectangle {
             id: downloadButton
 
             x: parent.width - width - root.downloadButtonInset
-            y: root.downloadButtonInset
+            y: root.downloadButtonInset + (root.hovered || downloadArea.containsMouse ? 0 : root.downloadButtonIdleOffsetY)
             width: root.downloadButtonSize
             height: root.downloadButtonSize
             radius: width / 2
             visible: root.showDownloadButton
             opacity: root.hovered ? 1 : 0
+            scale: downloadArea.pressed ? root.subscribePressScale : (downloadArea.containsMouse ? root.subscribeHoverScale : (root.hovered ? 1 : root.subscribeIdleScale))
             color: downloadArea.containsMouse ? Theme.btnPrimaryBg : Qt.rgba(0, 0, 0, 0.85)
             border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.15)
+            border.color: downloadArea.containsMouse ? Theme.btnPrimaryHoverBg : Qt.rgba(1, 1, 1, 0.15)
+
+            Behavior on opacity { NumberAnimation { duration: Theme.duration(root.subscribeDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springCurve } }
+            Behavior on scale { NumberAnimation { duration: Theme.duration(root.subscribeDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springCurve } }
+            Behavior on y { NumberAnimation { duration: Theme.duration(root.subscribeDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springCurve } }
 
             Icon {
                 anchors.centerIn: parent
@@ -353,8 +425,8 @@ Item {
             border.width: root.titleBorder
             border.color: Theme.btnPrimaryBg
 
-            Behavior on opacity { NumberAnimation { duration: Theme.duration(root.hoverDuration) } }
-            Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.duration(root.hoverDuration) } }
+            Behavior on opacity { NumberAnimation { duration: Theme.duration(root.hoverDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.cssEaseCurve } }
+            Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.duration(root.hoverDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.cssEaseCurve } }
 
             Text {
                 id: titleText

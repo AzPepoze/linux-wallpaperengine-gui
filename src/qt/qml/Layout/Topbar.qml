@@ -28,7 +28,7 @@ Item {
     readonly property int steamPaddingY: 6
     readonly property int steamGap: 8
     readonly property int steamIconSize: 18
-    readonly property real steamLabelSize: 13.6
+    readonly property int steamLabelSize: 14
     readonly property real navOpacity: 0.8
     readonly property int indicatorMs: 320
 

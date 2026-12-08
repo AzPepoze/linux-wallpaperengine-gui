@@ -21,7 +21,7 @@ Item {
     readonly property real titleWidthRatio: 0.9
     readonly property int titleInsetRest: -10
     readonly property int titleInsetHover: 10
-    readonly property real titleLabelSize: 12.8
+    readonly property int titleLabelSize: 13
     readonly property int removeSize: 24
     readonly property int removeInset: 4
     readonly property real removeHoverScale: 1.1

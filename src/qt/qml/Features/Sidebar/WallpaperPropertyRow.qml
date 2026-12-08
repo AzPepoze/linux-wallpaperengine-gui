@@ -24,7 +24,7 @@ Column {
     readonly property int resetRadius: 8
     readonly property int resetIconSize: 16
     readonly property int borderHeight: 1
-    readonly property real labelSize: 14.72
+    readonly property int labelSize: 15
 
     // ============================
     // Inputs

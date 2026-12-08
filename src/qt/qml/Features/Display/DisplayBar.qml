@@ -15,7 +15,7 @@ Item {
     readonly property int barPaddingTop: 10
     readonly property int barPaddingBottom: 12
     readonly property int barSpacing: 10
-    readonly property real labelSize: 13.6
+    readonly property int labelSize: 14
     readonly property int selectWidth: 140
     readonly property int selectHeight: 36
     readonly property string modeIndividual: "individual"

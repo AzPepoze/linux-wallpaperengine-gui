@@ -10,7 +10,7 @@ Rectangle {
     readonly property int paddingX: 12
     readonly property int paddingY: 8
     readonly property int accentWidth: 3
-    readonly property real textSize: 14.4
+    readonly property int textSize: 14
     readonly property int radiusSize: 6
 
     // ============================

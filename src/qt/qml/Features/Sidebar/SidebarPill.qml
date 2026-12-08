@@ -9,7 +9,7 @@ Rectangle {
     // ============================
     readonly property int paddingY: 4
     readonly property int gap: 6
-    readonly property real textSize: 13.6
+    readonly property int textSize: 14
     readonly property int borderWidth: 1
     readonly property color activeText: "#ffffff"
 

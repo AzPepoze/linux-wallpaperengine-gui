@@ -26,8 +26,8 @@ Item {
     readonly property int clearButtonRadius: 10
     readonly property int clearIconSize: 18
     readonly property int clearButtonGap: 8
-    readonly property real clearLabelSize: 13.6
-    readonly property real toggleLabelSize: 13.6
+    readonly property int clearLabelSize: 14
+    readonly property int toggleLabelSize: 14
     readonly property int toggleIconSize: 18
     readonly property int toggleGap: 8
     readonly property int togglePaddingX: 14
@@ -44,7 +44,7 @@ Item {
     readonly property int statusPaddingX: 14
     readonly property int statusPaddingY: 6
     readonly property int statusGap: 8
-    readonly property real statusSize: 12.48
+    readonly property int statusSize: 12
     readonly property real statusMutedOpacity: 0.8
     readonly property int listMarginX: 6
     readonly property int listMarginY: 12
@@ -52,8 +52,8 @@ Item {
     readonly property int copyFeedbackMs: 2000
     readonly property int emptyWidth: 320
     readonly property int emptyIconSize: 48
-    readonly property real emptyTitleSize: 17.6
-    readonly property real emptyDescriptionSize: 13.6
+    readonly property int emptyTitleSize: 18
+    readonly property int emptyDescriptionSize: 14
     readonly property real emptyGap: 12
     readonly property real emptyOpacity: 0.5
     readonly property int scrollButtonSize: 32

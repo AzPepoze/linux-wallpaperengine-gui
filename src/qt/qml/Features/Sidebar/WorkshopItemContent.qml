@@ -13,11 +13,11 @@ Column {
     // Config
     // ============================
     readonly property int sectionGap: 20
-    readonly property real titleSize: 22.4
+    readonly property int titleSize: 22
     readonly property real titleLineHeight: 1.3
     readonly property int titleBottomMargin: 8
-    readonly property real creatorSize: 14.4
-    readonly property real badgeSize: 12.8
+    readonly property int creatorSize: 14
+    readonly property int badgeSize: 13
     readonly property int badgePaddingX: 8
     readonly property int badgePaddingY: 2
     readonly property int badgeRadius: 12
@@ -26,13 +26,13 @@ Column {
     readonly property int tagRadius: 12
     readonly property int tagPaddingX: 10
     readonly property int tagPaddingY: 4
-    readonly property real tagSize: 12.8
+    readonly property int tagSize: 13
     readonly property int statMinWidth: 80
     readonly property int statGap: 10
     readonly property int statRadius: 6
     readonly property int statPadding: 12
-    readonly property real statValueSize: 17.6
-    readonly property real statLabelSize: 11.2
+    readonly property int statValueSize: 18
+    readonly property int statLabelSize: 11
     readonly property real statLabelSpacing: 0.5
     readonly property int statHoverLift: 2
     readonly property int ruleHeight: 1

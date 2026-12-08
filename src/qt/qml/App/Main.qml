@@ -13,13 +13,6 @@ Window {
     readonly property int windowWidth: 1200
     readonly property int windowHeight: 800
     readonly property int contentPadding: 10
-    readonly property int topbarSlideOffset: -40
-    readonly property int contentSlideOffset: 30
-    readonly property int fadeMs: 600
-    readonly property int topbarSlideMs: 800
-    readonly property int topbarDelayMs: 150
-    readonly property int contentSlideMs: 800
-    readonly property int contentDelayMs: 350
     readonly property int toastRight: 32
     readonly property int toastBottom: 32
     readonly property int toastWidth: 420
@@ -274,14 +267,6 @@ Window {
             id: appContainer
 
             anchors.fill: parent
-            opacity: 0
-
-            NumberAnimation on opacity {
-                running: true
-                from: 0
-                to: 1
-                duration: Theme.duration(root.fadeMs)
-            }
 
             Topbar {
                 id: topbar
@@ -289,20 +274,6 @@ Window {
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
-                transform: Translate { id: topbarShift; y: root.topbarSlideOffset }
-
-                SequentialAnimation {
-                    running: true
-                    PauseAnimation { duration: Theme.duration(root.topbarDelayMs) }
-                    NumberAnimation {
-                        target: topbarShift
-                        property: "y"
-                        from: root.topbarSlideOffset
-                        to: 0
-                        duration: Theme.duration(root.topbarSlideMs)
-                        easing.type: Easing.OutBack
-                    }
-                }
             }
 
             Item {
@@ -313,20 +284,6 @@ Window {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.margins: root.contentPadding
-                transform: Translate { id: contentShift; y: root.contentSlideOffset }
-
-                SequentialAnimation {
-                    running: true
-                    PauseAnimation { duration: Theme.duration(root.contentDelayMs) }
-                    NumberAnimation {
-                        target: contentShift
-                        property: "y"
-                        from: root.contentSlideOffset
-                        to: 0
-                        duration: Theme.duration(root.contentSlideMs)
-                        easing.type: Easing.OutCubic
-                    }
-                }
 
                 ViewSlot {
                     anchors.fill: parent

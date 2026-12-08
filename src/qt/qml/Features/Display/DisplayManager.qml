@@ -16,7 +16,7 @@ Item {
     readonly property int cardBorderWidth: 2
     readonly property int cardSpacing: 10
     readonly property int previewMarginBottom: 8
-    readonly property real nameSize: 14.4
+    readonly property int nameSize: 14
     readonly property real restingOpacity: 0.8
     readonly property int hoverLift: 2
     readonly property real enterScale: 0.8

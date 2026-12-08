@@ -23,9 +23,9 @@ Item {
     readonly property int headerPaddingX: 15
     readonly property int headerPaddingY: 12
     readonly property int headerActionsGap: 6
-    readonly property real titleSize: 15.2
+    readonly property int titleSize: 15
     readonly property int contentPadding: 12
-    readonly property real resetLabelSize: 12.8
+    readonly property int resetLabelSize: 13
     readonly property int borderWidth: 1
 
     // ============================

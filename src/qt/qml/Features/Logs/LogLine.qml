@@ -31,7 +31,7 @@ Rectangle {
     readonly property int prefixWidth: 76
     readonly property int columnGap: 8
     readonly property real fontSize: 12
-    readonly property real prefixFontSize: 11.2
+    readonly property int prefixFontSize: 11
     readonly property real lineHeightRatio: 1.5
     readonly property int prefixRadius: 3
     readonly property int prefixPaddingX: 6
