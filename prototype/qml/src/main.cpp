@@ -25,6 +25,9 @@ int main(int argc, char *argv[])
             wallpapers.reload();
         }
     });
+    if (client.isConnected()) {
+        wallpapers.reload();
+    }
 
     engine.loadFromModule(QStringLiteral("WallpaperProto"), QStringLiteral("Main"));
     if (engine.rootObjects().isEmpty()) {
