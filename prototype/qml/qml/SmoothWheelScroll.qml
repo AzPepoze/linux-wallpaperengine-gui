@@ -20,7 +20,7 @@ WheelHandler {
 
     onWheel: (event) => {
         const fromY = scrollAnim.running ? handler._targetY : flickable.contentY
-        const usePixels = event.pixelDelta.y !== 0
+        const usePixels = event.device.type === PointerDevice.TouchPad && event.pixelDelta.y !== 0
         const delta = usePixels ? event.pixelDelta.y : event.angleDelta.y / 120 * handler.stepPx
         handler._targetY = handler.clampY(fromY - delta)
         flickable.cancelFlick()
