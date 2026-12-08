@@ -54,4 +54,15 @@ TestCase {
         compare(view.autoScroll, true)
         compare(view.scrollButtonShown, false)
     }
+
+    function test_usesAppScrollBarsForBothAxes() {
+        const vertical = findChild(view, "verticalBar")
+        const horizontal = findChild(view, "horizontalBar")
+        verify(vertical !== null, "vertical scrollbar should exist")
+        verify(horizontal !== null, "horizontal scrollbar should exist")
+        compare(vertical.orientation, Qt.Vertical)
+        compare(horizontal.orientation, Qt.Horizontal)
+        compare(vertical.thickness, view.logScrollbarSize)
+        compare(horizontal.thickness, view.logScrollbarSize)
+    }
 }

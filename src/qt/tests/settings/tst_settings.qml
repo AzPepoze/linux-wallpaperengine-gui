@@ -129,4 +129,20 @@ TestCase {
         compare(settingsState.value("layer"), "bottom")
         compare(settingsState.value("language"), "en")
     }
+
+    function test_range_setting_keeps_fractional_steps() {
+        fakeStore.setCalls = []
+        const setting = Qt.createQmlObject(
+            'import Wpe.Features.Settings; RangeSetting { settings: settingsState; settingKey: "rangeProbe"; from: 0; to: 1; stepSize: 0.1 }',
+            suite, "rangeSetting")
+        const control = findChild(setting, "settingControl")
+        verify(control !== null, "range control should exist")
+        control.value = 0.3
+        compare(settingsState.value("rangeProbe"), 0.3)
+        wait(Schema.saveDelayMs + 200)
+        const calls = fakeStore.setCalls.filter(call => call.key === "rangeProbe")
+        compare(calls.length, 1)
+        compare(calls[0].value, 0.3)
+        setting.destroy()
+    }
 }

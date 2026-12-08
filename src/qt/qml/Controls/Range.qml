@@ -33,6 +33,14 @@ Row {
         return String(Math.round(slider.value * 100) / 100)
     }
 
+    function commitText(text) {
+        if (text.trim() === "")
+            return
+        const parsed = Number(text)
+        if (!isNaN(parsed) && parsed !== slider.value)
+            slider.value = parsed
+    }
+
     // ============================
     // Main logic
     // ============================
@@ -127,6 +135,7 @@ Row {
         TextInput {
             id: numberField
 
+            objectName: "rangeNumberInput"
             anchors.fill: parent
             anchors.leftMargin: 6
             anchors.rightMargin: 6
@@ -141,10 +150,9 @@ Row {
             }
             text: root.displayText()
             selectByMouse: true
+            onTextEdited: root.commitText(text)
             onEditingFinished: {
-                const parsed = Number(text)
-                if (!isNaN(parsed))
-                    slider.value = parsed
+                root.commitText(text)
                 text = root.displayText()
             }
         }

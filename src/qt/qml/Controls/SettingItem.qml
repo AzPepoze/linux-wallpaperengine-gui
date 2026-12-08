@@ -1,4 +1,7 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
+import QtQuick.Effects
 import Wpe.Theme
 
 Rectangle {
@@ -15,12 +18,20 @@ Rectangle {
     readonly property int padding: 20
     readonly property int gap: 32
     readonly property int verticalGap: 16
+    readonly property int controlGap: 12
     readonly property int labelSize: 17
     readonly property int descriptionSize: 14
     readonly property real labelSpacing: -0.2
     readonly property int textGap: 6
     readonly property real hoverBrightness: 1.2
     readonly property int borderWidth: 1
+    readonly property var hoverCurve: [0, 0, 0.58, 1, 1, 1]
+    readonly property int restShadowBlur: 8
+    readonly property int hoverShadowBlur: 12
+    readonly property int restShadowOffset: 2
+    readonly property int hoverShadowOffset: 4
+    readonly property color restShadowColor: Qt.rgba(0, 0, 0, 0.1)
+    readonly property color hoverShadowColor: Qt.rgba(0, 0, 0, 0.2)
 
     // ============================
     // Helpers
@@ -32,24 +43,74 @@ Rectangle {
     // ============================
     // Main logic
     // ============================
-    property alias controls: controlRow.data
+    property alias controls: controlFlow.data
     readonly property bool wide: Window.width >= root.wideBreakpoint && !root.vertical
 
     readonly property bool hovered: hoverHandler.hovered
 
     implicitWidth: 400
-    implicitHeight: flow.implicitHeight + root.padding * 2
+    implicitHeight: layoutFlow.implicitHeight + root.padding * 2
     radius: Theme.radiusXl
     color: root.fillColor()
     border.width: root.borderWidth
     border.color: root.hovered ? Theme.borderColorHover : Theme.borderColor
+    layer.enabled: true
+    layer.effect: MultiEffect {
+        shadowEnabled: true
+        shadowBlur: 1
+        shadowOpacity: 1
+        shadowHorizontalOffset: 0
+        shadowColor: root.hovered ? root.hoverShadowColor : root.restShadowColor
+        blurMax: root.hovered ? root.hoverShadowBlur : root.restShadowBlur
+        shadowVerticalOffset: root.hovered ? root.hoverShadowOffset : root.restShadowOffset
+
+        Behavior on shadowColor {
+            ColorAnimation {
+                duration: Theme.durationBase
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.hoverCurve
+            }
+        }
+
+        Behavior on blurMax {
+            NumberAnimation {
+                duration: Theme.durationBase
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.hoverCurve
+            }
+        }
+
+        Behavior on shadowVerticalOffset {
+            NumberAnimation {
+                duration: Theme.durationBase
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.hoverCurve
+            }
+        }
+    }
+
+    Behavior on color {
+        ColorAnimation {
+            duration: Theme.durationBase
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: root.hoverCurve
+        }
+    }
+
+    Behavior on border.color {
+        ColorAnimation {
+            duration: Theme.durationBase
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: root.hoverCurve
+        }
+    }
 
     HoverHandler {
         id: hoverHandler
     }
 
     Flow {
-        id: flow
+        id: layoutFlow
 
         x: root.padding
         y: root.padding
@@ -59,7 +120,7 @@ Rectangle {
         Column {
             id: info
 
-            width: root.wide && root.alignEnd ? flow.width - controlRow.width - root.gap : flow.width
+            width: root.wide && root.alignEnd ? layoutFlow.width - controlFlow.width - root.gap : layoutFlow.width
             spacing: root.textGap
 
             Text {
@@ -87,11 +148,12 @@ Rectangle {
             }
         }
 
-        Row {
-            id: controlRow
+        Flow {
+            id: controlFlow
 
-            spacing: root.textGap * 2
-            width: root.vertical ? flow.width : implicitWidth
+            flow: root.vertical ? Flow.TopToBottom : Flow.LeftToRight
+            spacing: root.vertical ? root.controlGap : root.textGap * 2
+            width: root.vertical ? layoutFlow.width : implicitWidth
         }
     }
 }

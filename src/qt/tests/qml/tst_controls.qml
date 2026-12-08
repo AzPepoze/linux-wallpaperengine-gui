@@ -136,6 +136,63 @@ TestCase {
         host.destroy()
     }
 
+    function test_setting_item_has_resting_shadow() {
+        const item = suite.make("SettingItem { label: \"Setting\" }")
+        waitForItemPolished(item)
+        compare(item.layer.enabled, true)
+        const component = item.layer.effect
+        verify(component !== null, "shadow effect component should exist")
+        const shadow = component.createObject(item)
+        verify(shadow !== null, "shadow effect should instantiate")
+        compare(shadow.shadowEnabled, true)
+        compare(shadow.blurMax, item.restShadowBlur)
+        compare(shadow.shadowVerticalOffset, item.restShadowOffset)
+        compare(shadow.shadowColor, item.restShadowColor)
+        shadow.destroy()
+        item.destroy()
+    }
+
+    function test_setting_item_stacks_controls_vertically() {
+        const item = suite.make(
+            "SettingItem { width: 400; vertical: true; controls: ["
+            + "Rectangle { objectName: \"firstControl\"; width: 100; height: 20 },"
+            + "Rectangle { objectName: \"secondControl\"; width: 100; height: 20 } ] }")
+        waitForItemPolished(item)
+        const first = findChild(item, "firstControl")
+        const second = findChild(item, "secondControl")
+        verify(first !== null && second !== null, "controls should exist")
+        compare(second.x, first.x)
+        compare(second.y, first.y + first.height + item.controlGap)
+        item.destroy()
+    }
+
+    function test_range_number_box_commits_on_edit() {
+        const range = suite.make("Range { from: 0; to: 100; value: 10 }")
+        const field = findChild(range, "rangeNumberInput")
+        verify(field !== null, "number field should exist")
+        field.text = "42"
+        field.textEdited()
+        compare(range.value, 42)
+        range.destroy()
+    }
+
+    function test_app_scrollbar_defaults_to_vertical() {
+        const bar = suite.make("AppScrollBar {}")
+        compare(bar.orientation, Qt.Vertical)
+        compare(bar.thickness, 6)
+        compare(bar.contentItem.implicitWidth, 6)
+        compare(bar.contentItem.color, Theme.btnPrimaryBg)
+        bar.destroy()
+    }
+
+    function test_app_scrollbar_accepts_orientation_thickness_and_colors() {
+        const bar = suite.make("AppScrollBar { orientation: Qt.Horizontal; thickness: 8; thumbColor: \"#111111\"; thumbHoverColor: \"#222222\" }")
+        compare(bar.orientation, Qt.Horizontal)
+        compare(bar.contentItem.implicitHeight, 8)
+        compare(bar.contentItem.color, "#111111")
+        bar.destroy()
+    }
+
     function test_input_shows_placeholder_when_empty() {
         const input = suite.make("Input { placeholderText: \"Search workshop\" }")
         const placeholder = suite.findText(input, "Search workshop")

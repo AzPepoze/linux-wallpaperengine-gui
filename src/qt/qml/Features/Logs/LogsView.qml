@@ -495,32 +495,18 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
             flickableDirection: Flickable.HorizontalAndVerticalFlick
 
-            ScrollBar.vertical: ScrollBar {
-                id: verticalBar
-
-                implicitWidth: root.logScrollbarSize
-                policy: ScrollBar.AsNeeded
-                background: Item {}
-
-                contentItem: Rectangle {
-                    implicitWidth: root.logScrollbarSize
-                    radius: root.logScrollbarSize / 2
-                    color: verticalBar.hovered || verticalBar.pressed ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.08)
-                }
+            ScrollBar.vertical: AppScrollBar {
+                objectName: "verticalBar"
+                thickness: root.logScrollbarSize
+                thumbColor: Qt.rgba(1, 1, 1, 0.08)
+                thumbHoverColor: Qt.rgba(1, 1, 1, 0.18)
             }
 
-            ScrollBar.horizontal: ScrollBar {
-                id: horizontalBar
-
-                implicitHeight: root.logScrollbarSize
-                policy: ScrollBar.AsNeeded
-                background: Item {}
-
-                contentItem: Rectangle {
-                    implicitHeight: root.logScrollbarSize
-                    radius: root.logScrollbarSize / 2
-                    color: horizontalBar.hovered || horizontalBar.pressed ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.08)
-                }
+            ScrollBar.horizontal: AppScrollBar {
+                objectName: "horizontalBar"
+                thickness: root.logScrollbarSize
+                thumbColor: Qt.rgba(1, 1, 1, 0.08)
+                thumbHoverColor: Qt.rgba(1, 1, 1, 0.18)
             }
 
             delegate: LogLine {
