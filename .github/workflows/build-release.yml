@@ -1,115 +1,119 @@
 name: Build Release
 
 on:
-     push:
-          tags:
-             - 'v*'
-     workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
 
 concurrency:
-     group: release-${{ github.ref }}
-     cancel-in-progress: false
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
-     contents: write
+  contents: write
 
 jobs:
-     build_release:
-          runs-on: ubuntu-latest
-          timeout-minutes: 30
+  build_release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
 
-          steps:
-             - uses: actions/checkout@v6
+    steps:
+      - uses: actions/checkout@v6
 
-             - name: Setup Bun
-               uses: oven-sh/setup-bun@v2
-               with:
-                    bun-version: '1'
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: 'stable'
+          cache: true
+          cache-dependency-path: src/backend/go.sum
 
-             - name: Setup Go
-               uses: actions/setup-go@v7
-               with:
-                    go-version: 'stable'
-                    cache: true
-                    cache-dependency-path: src/backend/go.sum
+      - name: Setup xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
 
-             - name: Set package version from release tag
-               run: bun utils/set-package-version.ts --mode=release
+      - name: Set version from release tag
+        run: |
+          bash utils/set-version.sh --mode=release
+          echo "WPE_VERSION=$(cat VERSION)" >> "$GITHUB_ENV"
 
-             - name: Cache dependencies
-               uses: actions/cache@v5
-               with:
-                    path: |
-                         ~/.bun/install/cache
-                         ~/.cache/electron
-                         ~/.cache/electron-builder
-                    key: ${{ runner.os }}-deps-${{ hashFiles('bun.lock', 'package.json') }}
-                    restore-keys: |
-                         ${{ runner.os }}-deps-
+      - name: Install Qt 6
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qt6-base-dev qt6-declarative-dev
+        env:
+          DEBIAN_FRONTEND: noninteractive
 
-             - name: Install system dependencies (Linux)
-               run: |
-                    sudo apt-get update
-                    sudo apt-get install -y --no-install-recommends \
-                      rpm libopenjp2-tools libgtk-3-dev libayatana-appindicator3-dev
-               env:
-                    DEBIAN_FRONTEND: noninteractive
+      - name: Install nfpm
+        run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest
 
-             - name: Install dependencies
-               run: bun install --frozen-lockfile
+      - name: Build backend
+        run: |
+          mkdir -p build/backend
+          cd src/backend
+          go build -o ../../build/backend/linux-wallpaperengine-gui main.go
 
-             - name: Build App
-               run: bun run build:all
-               env:
-                    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build Qt UI
+        run: |
+          xmake f -y -m release
+          xmake build
 
-             - name: Zip linux-unpacked
-               run: |
-                    zip -r "dist/linux-wallpaperengine-gui.zip" dist/linux-unpacked
+      - name: Package deb and rpm
+        run: |
+          mkdir -p dist
+          nfpm package --packager deb --config packaging/nfpm.yaml --target dist
+          nfpm package --packager rpm --config packaging/nfpm.yaml --target dist
 
-             - name: Upload Release Assets
-               uses: softprops/action-gh-release@v2
-               with:
-                    generate_release_notes: true
-                    files: |
-                         dist/*.AppImage
-                         dist/*.deb
-                         dist/*.rpm
-                         dist/*.zip
-                         dist/latest-linux.yml
-               env:
-                    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-wallpaperengine-gui-${{ env.WPE_VERSION }}
+          path: |
+            dist/*.deb
+            dist/*.rpm
 
-             - name: Read published release date
-               if: startsWith(github.ref, 'refs/tags/v')
-               env:
-                    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-               run: |
-                    release_date="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${GITHUB_REF_NAME}" --jq '.published_at | split("T")[0]')"
-                    echo "RELEASE_DATE=${release_date}" >> "$GITHUB_ENV"
+      - name: Upload Release Assets
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/*.deb
+            dist/*.rpm
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-             - name: Update AppStream release history
-               if: startsWith(github.ref, 'refs/tags/v')
-               run: |
-                    # The release-version step intentionally modifies package.json for the build.
-                    # Restore it before switching from the tag checkout to the dev branch.
-                    git restore -- package.json
+      - name: Read published release date
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          release_date="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${GITHUB_REF_NAME}" --jq '.published_at | split("T")[0]')"
+          echo "RELEASE_DATE=${release_date}" >> "$GITHUB_ENV"
 
-                    git fetch origin dev
-                    git checkout -B dev origin/dev
+      - name: Update AppStream release history
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          # The release-version step intentionally modifies VERSION for the build.
+          # Restore it before switching from the tag checkout to the dev branch.
+          git restore -- VERSION
 
-                    bun utils/update-appstream-releases.ts \
-                      --version "$GITHUB_REF_NAME" \
-                      --date "$RELEASE_DATE"
+          git fetch origin dev
+          git checkout -B dev origin/dev
 
-                    metadata='packaging/io.github.AzPepoze.linux-wallpaperengine-gui.metainfo.xml'
-                    if git diff --quiet -- "$metadata"; then
-                      exit 0
-                    fi
+          bash utils/update-appstream-releases.sh \
+            --version "$GITHUB_REF_NAME" \
+            --date "$RELEASE_DATE"
 
-                    git config user.name 'github-actions[bot]'
-                    git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-                    git add "$metadata"
-                    git commit -m "chore: update AppStream releases for ${GITHUB_REF_NAME}"
-                    git pull --rebase origin dev
-                    git push origin HEAD:dev
+          metadata='packaging/io.github.AzPepoze.linux-wallpaperengine-gui.metainfo.xml'
+          if git diff --quiet -- "$metadata"; then
+            exit 0
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "$metadata"
+          git commit -m "chore: update AppStream releases for ${GITHUB_REF_NAME}"
+          git pull --rebase origin dev
+          git push origin HEAD:dev

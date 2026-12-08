@@ -1,0 +1,46 @@
+name: linux-wallpaperengine-gui
+arch: amd64
+platform: linux
+version: "${WPE_VERSION}"
+version_schema: semver
+release: "1"
+section: utils
+priority: optional
+maintainer: linux-wallpaperengine-gui maintainers
+vendor: AzPepoze
+license: GPL-3.0-only
+homepage: https://github.com/AzPepoze/linux-wallpaperengine-gui
+description: |
+  Manage animated wallpapers with linux-wallpaperengine.
+  A graphical user interface for managing wallpapers on Linux, powered by a Go
+  backend and a Qt frontend.
+
+overrides:
+  deb:
+    depends:
+      - libqt6core6 (>= 6.5) | libqt6core6t64 (>= 6.5)
+      - libqt6gui6 (>= 6.5) | libqt6gui6t64 (>= 6.5)
+      - libqt6network6 (>= 6.5) | libqt6network6t64 (>= 6.5)
+      - libqt6qml6 (>= 6.5) | libqt6qml6t64 (>= 6.5)
+      - libqt6quick6 (>= 6.5) | libqt6quick6t64 (>= 6.5)
+      - libqt6quickcontrols2-6 (>= 6.5) | libqt6quickcontrols2-6t64 (>= 6.5)
+      - libqt6quickdialogs2-6 (>= 6.5) | libqt6quickdialogs2-6t64 (>= 6.5)
+      - libqt6quicklayouts6 (>= 6.5) | libqt6quicklayouts6t64 (>= 6.5)
+  rpm:
+    depends:
+      - libQt6Core.so.6()(64bit)
+      - libQt6Gui.so.6()(64bit)
+      - libQt6Network.so.6()(64bit)
+      - libQt6Qml.so.6()(64bit)
+      - libQt6Quick.so.6()(64bit)
+      - libQt6QuickControls2.so.6()(64bit)
+      - libQt6QuickDialogs2.so.6()(64bit)
+      - libQt6QuickLayouts.so.6()(64bit)
+
+contents:
+  - src: build/linux/x64/release/linux-wallpaperengine-gui-qt
+    dst: /usr/bin/linux-wallpaperengine-gui-qt
+  - src: build/backend/linux-wallpaperengine-gui
+    dst: /usr/lib/linux-wallpaperengine-gui/linux-wallpaperengine-gui
+  - src: packaging/io.github.AzPepoze.linux-wallpaperengine-gui.metainfo.xml
+    dst: /usr/share/metainfo/io.github.AzPepoze.linux-wallpaperengine-gui.metainfo.xml

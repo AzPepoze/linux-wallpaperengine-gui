@@ -89,12 +89,12 @@ rule("wpe.qml.module")
         target:add("files", qmldir, { rules = "qt.qml.resource" })
     end)
 
--- Adds WPE_APP_VERSION from the top-level "version" string in package.json, like CMake's
--- string(JSON ...) define. Read here because io is only available inside rule callbacks.
+-- Adds WPE_APP_VERSION from VERSION at the project root. Read here because io is only
+-- available inside rule callbacks.
 rule("wpe.package.version")
     on_config(function (target)
-        local text = io.readfile(path.join(os.projectdir(), "package.json"))
-        local version = assert(text:match('"version"%s*:%s*"([^"]+)"'), "version not found in package.json")
+        local text = io.readfile(path.join(os.projectdir(), "VERSION"))
+        local version = assert(text:match("^%s*(%S+)%s*$"), "version not found in VERSION")
         target:add("defines", 'WPE_APP_VERSION="' .. version .. '"')
     end)
 
@@ -112,7 +112,7 @@ rule("wpe.qrc")
 -- Main logic
 -- ============================
 
--- Adds the wpe.package.version rule to the current target (WPE_APP_VERSION from package.json).
+-- Adds the wpe.package.version rule to the current target (WPE_APP_VERSION from VERSION).
 function wpe_add_package_version()
     add_rules("wpe.package.version")
 end

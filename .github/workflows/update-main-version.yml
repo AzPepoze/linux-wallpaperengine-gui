@@ -18,25 +18,21 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: '1'
-
       - name: Set development version from the latest release
-        run: bun utils/set-package-version.ts --mode=main
+        run: bash utils/set-version.sh --mode=main
 
-      - name: Commit package version when it changed
+      - name: Commit version when it changed
         run: |
-          if git diff --quiet -- package.json; then
+          if git diff --quiet -- VERSION; then
             exit 0
           fi
 
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add package.json
+          git add VERSION
           git commit -m 'chore: update development version'
           git push
