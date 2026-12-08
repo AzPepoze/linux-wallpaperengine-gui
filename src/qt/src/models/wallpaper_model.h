@@ -63,6 +63,7 @@ class WallpaperModel : public QAbstractListModel {
     QString error() const;
 
     Q_INVOKABLE void reload();
+    Q_INVOKABLE QString titleFor(const QString &id) const;
 
   signals:
     void countChanged();

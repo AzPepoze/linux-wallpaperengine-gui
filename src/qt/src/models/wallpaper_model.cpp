@@ -137,7 +137,7 @@ QVariant WallpaperModel::data(const QModelIndex &index, int role) const {
 
 QHash<int, QByteArray> WallpaperModel::roleNames() const {
     return {
-        {IdRole, "id"},
+        {IdRole, "folderId"},
         {TitleRole, "title"},
         {PreviewRole, "preview"},
         {ActiveRole, "active"},
@@ -214,6 +214,15 @@ void WallpaperModel::reload() {
         self->setItems(parseWallpapers(response.value(QStringLiteral("wallpapers")).toObject()));
         self->setLoadState(false, QString());
     });
+}
+
+QString WallpaperModel::titleFor(const QString &id) const {
+    for (const WallpaperItem &item : m_items) {
+        if (item.id == id) {
+            return item.title;
+        }
+    }
+    return id;
 }
 
 void WallpaperModel::setItems(QList<WallpaperItem> items) {
