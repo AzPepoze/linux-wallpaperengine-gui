@@ -12,7 +12,9 @@ Row {
     property alias from: slider.from
     property alias to: slider.to
     property alias stepSize: slider.stepSize
+    readonly property int sliderDefaultWidth: 129
     readonly property int minWidth: 160
+    readonly property int rangeWidth: Math.max(root.minWidth, root.sliderDefaultWidth + root.spacingX + root.boxWidth)
     readonly property int spacingX: 16
     readonly property int boxWidth: 64
     readonly property int boxHeight: 32
@@ -45,7 +47,7 @@ Row {
     // Main logic
     // ============================
     spacing: root.spacingX
-    width: root.minWidth
+    width: root.rangeWidth
 
     T.Slider {
         id: slider

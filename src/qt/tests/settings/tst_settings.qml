@@ -215,10 +215,12 @@ TestCase {
             range = range.parent
         verify(range !== null, "transparency row should hold a range control")
         verify(range.width >= range.minWidth, "range control should get a width, got " + range.width)
+        compare(range.width, 209)
         verify(range.visible, "range control should be visible")
         const slider = range.children[0]
         const box = field.parent
         verify(slider.width > 0, "slider should have a width, got " + slider.width)
+        compare(slider.width, 129)
         verify(box.x >= 0 && box.x + box.width <= range.width, "number box should sit inside the range")
         general.destroy()
     }
