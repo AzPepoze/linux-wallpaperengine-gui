@@ -42,3 +42,7 @@ qt_add_qml_module(wallpaper-proto
 qt_add_executable(tst_backend_client tests/tst_backend_client.cpp)
 target_link_libraries(tst_backend_client PRIVATE wallpaper_core Qt6::Test)
 add_test(NAME tst_backend_client COMMAND tst_backend_client)
+
+qt_add_executable(tst_wallpaper_model tests/tst_wallpaper_model.cpp)
+target_link_libraries(tst_wallpaper_model PRIVATE wallpaper_core Qt6::Test)
+add_test(NAME tst_wallpaper_model COMMAND tst_wallpaper_model)

@@ -2,6 +2,7 @@
 
 #include <QAbstractListModel>
 #include <QHash>
+#include <QJsonValue>
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -12,7 +13,8 @@ struct WallpaperItem
 {
     QString id;
     QString title;
-    QString preview;
+    QString previewPath;
+    QString thumbPath;
     bool selected = false;
 };
 
@@ -29,7 +31,7 @@ public:
         SelectedRole,
     };
 
-    explicit WallpaperModel(BackendClient *client, QObject *parent = nullptr);
+    WallpaperModel(BackendClient *client, int thumbSize, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     QVariant data(const QModelIndex &index, int role) const override;
@@ -49,7 +51,10 @@ private:
     void saveScreenWallpapers(const QString &id, const QStringList &screens, const QJsonObject &config);
     void runApplyWallpapers(const QString &id);
     void markSelected(const QString &id);
+    void handleEvent(const QString &method, const QJsonValue &params);
+    void applyThumbnail(const QString &id, const QString &thumbPath);
 
     BackendClient *m_client;
+    int m_thumbSize;
     QList<WallpaperItem> m_items;
 };

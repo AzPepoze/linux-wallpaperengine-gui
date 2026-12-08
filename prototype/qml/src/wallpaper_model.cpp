@@ -22,6 +22,7 @@ constexpr char kGetScreens[] = "get-screens";
 constexpr char kGetConfig[] = "get-config";
 constexpr char kWriteConfig[] = "write-config";
 constexpr char kApplyWallpapers[] = "apply-wallpapers";
+constexpr char kThumbnailReady[] = "thumbnail-ready";
 
 }
 
@@ -84,7 +85,8 @@ QList<WallpaperItem> parseWallpapers(const QJsonObject &wallpapers, const QStrin
         WallpaperItem item;
         item.id = it.key();
         item.title = projectTitle.isEmpty() ? item.id : projectTitle;
-        item.preview = BackendClient::previewUrl(entry.value(QStringLiteral("previewPath")).toString());
+        item.previewPath = entry.value(QStringLiteral("previewPath")).toString();
+        item.thumbPath = entry.value(QStringLiteral("thumbPath")).toString();
         item.selected = item.id == selectedId;
         items.append(item);
     }
@@ -101,10 +103,12 @@ QList<WallpaperItem> parseWallpapers(const QJsonObject &wallpapers, const QStrin
 // Main logic
 // ============================
 
-WallpaperModel::WallpaperModel(BackendClient *client, QObject *parent)
+WallpaperModel::WallpaperModel(BackendClient *client, int thumbSize, QObject *parent)
     : QAbstractListModel(parent)
     , m_client(client)
+    , m_thumbSize(thumbSize)
 {
+    connect(m_client, &BackendClient::event, this, &WallpaperModel::handleEvent);
 }
 
 int WallpaperModel::rowCount(const QModelIndex &parent) const
@@ -128,7 +132,7 @@ QVariant WallpaperModel::data(const QModelIndex &index, int role) const
     case TitleRole:
         return item.title;
     case PreviewRole:
-        return item.preview;
+        return BackendClient::previewUrl(item.thumbPath.isEmpty() ? item.previewPath : item.thumbPath);
     case SelectedRole:
         return item.selected;
     }
@@ -153,7 +157,8 @@ int WallpaperModel::count() const
 void WallpaperModel::reload()
 {
     QPointer<WallpaperModel> self(this);
-    m_client->call(kLoadWallpapers, {}, [self](QJsonValue result, QString error) {
+    const QJsonObject params{{QStringLiteral("thumbSize"), m_thumbSize}};
+    m_client->call(kLoadWallpapers, params, [self](QJsonValue result, QString error) {
         if (self && succeeded(kLoadWallpapers, error)) {
             const QJsonObject response = result.toObject();
             const QString selectedId = response.value(QStringLiteral("selectedWallpaper")).toObject()
@@ -217,6 +222,30 @@ void WallpaperModel::runApplyWallpapers(const QString &id)
             self->markSelected(id);
         }
     });
+}
+
+void WallpaperModel::handleEvent(const QString &method, const QJsonValue &params)
+{
+    if (method != QLatin1String(kThumbnailReady)) {
+        return;
+    }
+    const QJsonObject payload = params.toObject();
+    applyThumbnail(payload.value(QStringLiteral("id")).toString(),
+                   payload.value(QStringLiteral("thumbPath")).toString());
+}
+
+void WallpaperModel::applyThumbnail(const QString &id, const QString &thumbPath)
+{
+    for (int row = 0; row < m_items.size(); ++row) {
+        WallpaperItem &item = m_items[row];
+        if (item.id != id) {
+            continue;
+        }
+        item.thumbPath = thumbPath;
+        const QModelIndex modelIndex = index(row);
+        emit dataChanged(modelIndex, modelIndex, {PreviewRole});
+        return;
+    }
 }
 
 void WallpaperModel::markSelected(const QString &id)

@@ -4,6 +4,32 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QScreen>
+
+// ============================
+// Config
+// ============================
+
+namespace {
+
+constexpr int kCardSize = 170;
+
+}
+
+// ============================
+// Helpers
+// ============================
+
+namespace {
+
+int thumbSizeForScreen()
+{
+    const QScreen *screen = QGuiApplication::primaryScreen();
+    const qreal devicePixelRatio = screen ? screen->devicePixelRatio() : 1.0;
+    return qRound(kCardSize * devicePixelRatio);
+}
+
+}
 
 // ============================
 // Entry point
@@ -14,7 +40,7 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
 
     BackendClient client;
-    WallpaperModel wallpapers(&client);
+    WallpaperModel wallpapers(&client, thumbSizeForScreen());
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("backend"), &client);
