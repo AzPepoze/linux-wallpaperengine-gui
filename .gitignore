@@ -27,3 +27,11 @@ extracted
 
 # Steamworks headers fetched at build time (never commit)
 build/third_party/
+
+# xmake: generated QML module files, resource files, IDE links and state
+.xmake/
+compile_commands.json
+qmldir
+wpe_locales.qrc
+steam_resources.qrc
+wpe_workshop_assets.qrc

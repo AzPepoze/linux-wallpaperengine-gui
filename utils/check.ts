@@ -94,27 +94,26 @@ async function main() {
 		},
 	];
 
-	const qtBuildDir = "build/qt";
 	const qtTasks: Task[] = [
 		{
-			name: "Qt (CMake Configure)",
-			cmd: "cmake",
-			args: ["-S", "src/qt", "-B", qtBuildDir, "-DCMAKE_BUILD_TYPE=Release"],
+			name: "Qt (xmake Configure)",
+			cmd: "xmake",
+			args: ["f", "-y", "-m", "release"],
 		},
 		{
-			name: "Qt (CMake Build)",
-			cmd: "cmake",
-			args: ["--build", qtBuildDir, "-j"],
+			name: "Qt (xmake Build)",
+			cmd: "xmake",
+			args: ["build", "-j2"],
 		},
 		{
-			name: "Qt (CTest)",
-			cmd: "ctest",
-			args: ["--test-dir", qtBuildDir, "--output-on-failure"],
+			name: "Qt (xmake Test)",
+			cmd: "xmake",
+			args: ["test"],
 		},
 		{
 			name: "Qt (qmllint)",
-			cmd: `cmake --build ${qtBuildDir} --target help | grep -q all_qmllint && cmake --build ${qtBuildDir} --target all_qmllint || echo "all_qmllint target not available"`,
-			args: [],
+			cmd: "xmake",
+			args: ["qmllint"],
 		},
 	];
 
