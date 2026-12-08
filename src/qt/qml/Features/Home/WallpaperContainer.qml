@@ -221,6 +221,8 @@ Item {
                 }
 
                 Loader {
+                    id: wallpaperGrid
+
                     objectName: "wallpaperGrid"
 
                     anchors.fill: parent
