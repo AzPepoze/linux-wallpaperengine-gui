@@ -1,0 +1,82 @@
+#include "home_fixture.h"
+
+#include <QGuiApplication>
+#include <QImage>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickWindow>
+#include <QTest>
+
+// ============================
+// Config
+// ============================
+
+namespace {
+
+constexpr int kWidth = 1200;
+constexpr int kHeight = 800;
+constexpr int kSettleMs = 500;
+constexpr char kDefaultOutput[] = "home.png";
+
+const char kRootQml[] = R"(
+import QtQuick
+import QtQuick.Window
+import Wpe.Features.Home
+import Wpe.Theme
+
+Window {
+    width: %1
+    height: %2
+    visible: true
+    color: Theme.bgApp
+
+    HomeView {
+        anchors.fill: parent
+        i18n: ctxI18n
+        settings: ctxSettings
+        wallpapers: ctxWallpapers
+        library: ctxLibrary
+        screens: ctxScreens
+        playlists: ctxPlaylists
+    }
+}
+)";
+
+} // namespace
+
+// ============================
+// Entry point
+// ============================
+
+int main(int argc, char *argv[]) {
+    QGuiApplication app(argc, argv);
+    const QString output = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QString::fromLatin1(kDefaultOutput);
+
+    home_fixture::HomeFixture fixture;
+    if (!fixture.load()) {
+        return 1;
+    }
+
+    QQmlApplicationEngine engine;
+    QQmlContext *context = engine.rootContext();
+    context->setContextProperty(QStringLiteral("ctxI18n"), fixture.i18n());
+    context->setContextProperty(QStringLiteral("ctxSettings"), fixture.settings());
+    context->setContextProperty(QStringLiteral("ctxWallpapers"), fixture.wallpapers());
+    context->setContextProperty(QStringLiteral("ctxLibrary"), fixture.library());
+    context->setContextProperty(QStringLiteral("ctxScreens"), fixture.screens());
+    context->setContextProperty(QStringLiteral("ctxPlaylists"), fixture.playlists());
+
+    const QString source = QString::fromLatin1(kRootQml).arg(kWidth).arg(kHeight);
+    engine.loadData(source.toUtf8(), QUrl(QStringLiteral("file:///home_screenshot/Root.qml")));
+    if (engine.rootObjects().isEmpty()) {
+        return 1;
+    }
+
+    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
+    if (!window) {
+        return 1;
+    }
+    QTest::qWait(kSettleMs);
+    const QImage frame = window->grabWindow();
+    return frame.save(output) ? 0 : 1;
+}

@@ -1,0 +1,44 @@
+#include "home_fixture.h"
+
+#include <QQmlContext>
+#include <QQmlEngine>
+#include <QtQuickTest>
+
+// ============================
+// Helpers
+// ============================
+
+namespace {
+
+home_fixture::HomeFixture &fixture() {
+    static home_fixture::HomeFixture instance;
+    return instance;
+}
+
+} // namespace
+
+// ============================
+// Entry point
+// ============================
+
+class HomeQmlSetup : public QObject {
+    Q_OBJECT
+
+  public slots:
+    void qmlEngineAvailable(QQmlEngine *engine) {
+        if (!fixture().load()) {
+            qFatal("Home fixture failed to load canned wallpapers");
+        }
+        QQmlContext *context = engine->rootContext();
+        context->setContextProperty(QStringLiteral("ctxI18n"), fixture().i18n());
+        context->setContextProperty(QStringLiteral("ctxSettings"), fixture().settings());
+        context->setContextProperty(QStringLiteral("ctxWallpapers"), fixture().wallpapers());
+        context->setContextProperty(QStringLiteral("ctxLibrary"), fixture().library());
+        context->setContextProperty(QStringLiteral("ctxScreens"), fixture().screens());
+        context->setContextProperty(QStringLiteral("ctxPlaylists"), fixture().playlists());
+    }
+};
+
+QUICK_TEST_MAIN_WITH_SETUP(wpe_home, HomeQmlSetup)
+
+#include "tst_home_main.moc"

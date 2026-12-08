@@ -1,0 +1,111 @@
+#pragma once
+
+#include "fake_backend.h"
+
+#include "filter_model.h"
+#include "i18n.h"
+#include "playlist_model.h"
+#include "screen_model.h"
+#include "settings_store.h"
+#include "wallpaper_model.h"
+
+#include <QJsonArray>
+#include <QJsonObject>
+
+#include <memory>
+
+// ============================
+// Config
+// ============================
+
+namespace home_fixture {
+
+constexpr int kThumbSize = 340;
+constexpr int kWallpaperCount = 4;
+
+} // namespace home_fixture
+
+// ============================
+// Helpers
+// ============================
+
+namespace home_fixture {
+
+inline QJsonObject cannedEntry(const QString &title, const QString &type, const QJsonArray &tags,
+                               const QString &rating, double installDate, bool workshop) {
+    const QString folder = title.toLower();
+    return QJsonObject{
+        {QStringLiteral("previewPath"), QString()},
+        {QStringLiteral("thumbPath"), QString()},
+        {QStringLiteral("folderPath"), QStringLiteral("/canned/") + folder},
+        {QStringLiteral("installDate"), installDate},
+        {QStringLiteral("projectData"),
+         QJsonObject{
+             {QStringLiteral("title"), title},
+             {QStringLiteral("type"), type},
+             {QStringLiteral("tags"), tags},
+             {QStringLiteral("contentrating"), rating},
+             {QStringLiteral("approved"), false},
+             {QStringLiteral("workshopid"), workshop ? QStringLiteral("3000000001") : QString()},
+         }},
+    };
+}
+
+inline QJsonObject cannedWallpapers() {
+    return QJsonObject{
+        {QStringLiteral("local-alpha"),
+         cannedEntry(QStringLiteral("Alpha"), QStringLiteral("Scene"), QJsonArray{QStringLiteral("Nature")},
+                     QStringLiteral("everyone"), 1700000100, false)},
+        {QStringLiteral("local-gamma"),
+         cannedEntry(QStringLiteral("Gamma"), QStringLiteral("Video"), QJsonArray{QStringLiteral("Anime")},
+                     QStringLiteral("everyone"), 1700000200, false)},
+        {QStringLiteral("3000000001"),
+         cannedEntry(QStringLiteral("Beta"), QStringLiteral("Scene"), QJsonArray{QStringLiteral("Abstract")},
+                     QStringLiteral("everyone"), 1700000300, true)},
+        {QStringLiteral("local-delta"),
+         cannedEntry(QStringLiteral("Delta"), QStringLiteral("Web"), QJsonArray{QStringLiteral("Retro")},
+                     QStringLiteral("everyone"), 1700000400, false)},
+    };
+}
+
+// Owns the fake backend and the C++ models the Home QML binds to.
+class HomeFixture {
+  public:
+    bool load() {
+        if (!m_backend.start()) {
+            return false;
+        }
+        m_wallpapers = std::make_unique<WallpaperModel>(&m_backend.client(), kThumbSize);
+        m_library = std::make_unique<FilterModel>(&m_backend.client());
+        m_library->setSourceModel(m_wallpapers.get());
+        m_screens = std::make_unique<ScreenModel>(&m_backend.client());
+        m_playlists = std::make_unique<PlaylistModel>(&m_backend.client());
+        m_settings = std::make_unique<SettingsStore>(&m_backend.client());
+        m_i18n = std::make_unique<I18n>();
+
+        m_wallpapers->reload();
+        m_backend.reply(m_backend.nextRequest(),
+                        QJsonObject{{QStringLiteral("wallpapers"), cannedWallpapers()},
+                                    {QStringLiteral("workshopPathValid"), true},
+                                    {QStringLiteral("wallpaperEnginePathValid"), true}});
+        return QTest::qWaitFor([this] { return m_wallpapers->count() == kWallpaperCount; }, fake_backend::kWaitMs);
+    }
+
+    WallpaperModel *wallpapers() const { return m_wallpapers.get(); }
+    FilterModel *library() const { return m_library.get(); }
+    ScreenModel *screens() const { return m_screens.get(); }
+    PlaylistModel *playlists() const { return m_playlists.get(); }
+    SettingsStore *settings() const { return m_settings.get(); }
+    I18n *i18n() const { return m_i18n.get(); }
+
+  private:
+    FakeBackend m_backend;
+    std::unique_ptr<WallpaperModel> m_wallpapers;
+    std::unique_ptr<FilterModel> m_library;
+    std::unique_ptr<ScreenModel> m_screens;
+    std::unique_ptr<PlaylistModel> m_playlists;
+    std::unique_ptr<SettingsStore> m_settings;
+    std::unique_ptr<I18n> m_i18n;
+};
+
+} // namespace home_fixture
