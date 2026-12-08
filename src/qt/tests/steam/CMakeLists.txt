@@ -9,3 +9,4 @@ endfunction()
 
 wpe_steam_add_test(tst_steam_query)
 wpe_steam_add_test(tst_steam_service)
+wpe_steam_add_test(tst_steam_live)

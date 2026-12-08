@@ -2,12 +2,17 @@
 
 #include "SteamAdapter.h"
 
+#include <memory>
+
 namespace wpe::steam {
 
-// Placeholder until the Steamworks flat API declarations are vendored; always unavailable.
+// Talks to the running Steam client through libsteam_api.so (see SteamApi.h).
 class SteamworksAdapter final : public SteamAdapter
 {
 public:
+    SteamworksAdapter();
+    ~SteamworksAdapter() override;
+
     bool initialize(quint32 appId) override;
     QString unavailableReason() const override;
     void pumpCallbacks() override;
@@ -20,6 +25,10 @@ public:
     quint32 itemState(quint64 id) const override;
     std::optional<SteamDownloadInfo> downloadInfo(quint64 id) const override;
     std::optional<SteamInstallInfo> installInfo(quint64 id) const override;
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> m_impl;
 };
 
 } // namespace wpe::steam

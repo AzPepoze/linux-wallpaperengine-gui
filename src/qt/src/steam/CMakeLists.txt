@@ -21,6 +21,7 @@ set(WPE_STEAM_SOURCES
     AdapterSteamService.cpp
     FakeAdapter.cpp
     FakeSteamService.cpp
+    SteamApi.cpp
     SteamItemMapper.cpp
     SteamLogging.cpp
     SteamQueryOptions.cpp
@@ -35,6 +36,7 @@ set(WPE_STEAM_HEADERS
     FakeAdapter.h
     FakeSteamService.h
     SteamAdapter.h
+    SteamApi.h
     SteamConstants.h
     SteamItemMapper.h
     SteamLogging.h
