@@ -4,6 +4,9 @@ import QtQuick
 import Wpe.Controls
 import Wpe.Features.Wallpaper
 import Wpe.Theme
+import Wpe.Features.Sidebar
+import Wpe.Layout
+import "../Sidebar/SidebarTokens.js" as SidebarTokens
 
 Item {
     id: root
@@ -13,6 +16,10 @@ Item {
     // ============================
     required property var model
     required property var store
+    property var i18n: null
+    property var screens: null
+    property var tokens: null
+    property var markup: null
     property bool browseLoading: false
     property bool infiniteScroll: false
     property string viewMode: "grid"
@@ -50,9 +57,57 @@ Item {
     // ============================
     signal pageRequested(int pageNumber)
 
+    property string selectedItemId: ""
+    readonly property var sidebarTokens: root.tokens ?? SidebarTokens.staticTokens()
+    readonly property var sidebarMarkup: root.markup ?? fallbackMarkup
+    readonly property bool steamRunning: root.store && root.store.steam ? root.store.steam.available : true
+    readonly property var selectedWallpaper: root.wallpaperFor(root.selectedItemId)
+
+    onSelectedItemIdChanged: root.revealOnPick(root.selectedItemId)
+
     // ============================
     // Helpers
     // ============================
+    function revealOnPick(folder) {
+        if (!folder || folder === SidebarState.lastPickedFolder)
+            return
+        SidebarState.lastPickedFolder = folder
+        Navigation.sidebarHidden = false
+    }
+
+    function handleItemSelect(fileId) {
+        root.selectedItemId = fileId
+    }
+
+    function closeSidebar() {
+        root.selectedItemId = ""
+    }
+
+    function wallpaperFor(fileId) {
+        if (!fileId)
+            return null
+        for (let i = 0; i < workshopRows.count; i++) {
+            const row = workshopRows.itemAt(i)
+            if (row.fileId === fileId) {
+                return {
+                    id: row.fileId,
+                    isWorkshop: true,
+                    installDate: 0,
+                    previewUrl: row.previewUrl,
+                    projectData: {
+                        title: row.title,
+                        description: row.description,
+                        tags: row.tags || [],
+                        views: row.views,
+                        subscriptions: row.subscriptions,
+                        approved: row.approved
+                    }
+                }
+            }
+        }
+        return null
+    }
+
     function loadMoreIfNearEnd() {
         const flick = root.activeFlick
         if (!root.infiniteScroll || root.browseLoading || !root.hasMore)
@@ -77,10 +132,85 @@ Item {
         target: root.model
 
         function onModelReset() {
+            root.closeSidebar()
             if (!root.infiniteScroll && root.currentPage === 0)
                 root.activeFlick.positionViewAtBeginning()
         }
     }
+
+    SidebarMarkup {
+        id: fallbackMarkup
+    }
+
+    Item {
+        visible: false
+
+        Repeater {
+            id: workshopRows
+
+            model: root.model
+
+            delegate: Item {
+                required property string fileId
+                required property string title
+                required property string description
+                required property string previewUrl
+                required property var tags
+                required property var subscriptions
+                required property var views
+                required property bool approved
+            }
+        }
+    }
+
+    Component {
+        id: workshopActionsComponent
+
+        WorkshopActions {
+            tokens: root.sidebarTokens
+            i18n: root.i18n
+            workshop: root.store
+            wallpaperId: root.selectedItemId
+            isWorkshop: true
+            canSubscribe: true
+            steamRunning: root.steamRunning
+        }
+    }
+
+    Component {
+        id: workshopContentComponent
+
+        WorkshopItemContent {
+            wallpaper: root.selectedWallpaper
+            tokens: root.sidebarTokens
+            i18n: root.i18n
+            markup: root.sidebarMarkup
+            fileSize: 0
+        }
+    }
+
+    Component {
+        id: applyComponent
+
+        ApplyButton {
+            tokens: root.sidebarTokens
+            screens: root.screens
+            i18n: root.i18n
+            wallpaperId: root.selectedItemId
+            isWorkshop: true
+            workshop: root.store
+        }
+    }
+
+    Row {
+        anchors.fill: parent
+        spacing: 0
+
+        Item {
+            id: browseContent
+
+            width: parent.width - workshopSidebar.width
+            height: parent.height
 
     Item {
         id: scrollArea
@@ -282,5 +412,36 @@ Item {
         hasMore: root.hasMore
         isLoading: root.browseLoading
         onPageRequested: (pageNumber) => root.pageRequested(pageNumber)
+    }
+
+        }
+
+        SidebarShell {
+            id: workshopSidebar
+
+            height: parent.height
+            hasContent: root.selectedWallpaper !== null
+            previewSource: root.selectedWallpaper ? (root.selectedWallpaper.previewUrl || "") : ""
+            contentKey: root.selectedItemId
+            onCloseRequested: root.closeSidebar()
+            actions: [Loader {
+                width: parent.width
+                height: item ? item.height : 0
+                active: root.selectedWallpaper !== null && root.i18n !== null
+                sourceComponent: workshopActionsComponent
+            }]
+            content: [Loader {
+                width: parent.width
+                height: item ? item.height : 0
+                active: root.selectedWallpaper !== null && root.i18n !== null
+                sourceComponent: workshopContentComponent
+            }]
+            footer: [Loader {
+                width: parent.width
+                height: item ? item.height : 0
+                active: root.screens !== null && root.selectedWallpaper !== null && root.i18n !== null
+                sourceComponent: applyComponent
+            }]
+        }
     }
 }

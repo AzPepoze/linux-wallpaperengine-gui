@@ -24,8 +24,8 @@ Column {
     // ============================
     // State
     // ============================
-    readonly property bool showStatus: root.properties.loading || root.properties.count === 0
-    readonly property string statusText: root.properties.loading
+    readonly property bool showStatus: root.properties !== null && (root.properties.loading || root.properties.count === 0)
+    readonly property string statusText: root.properties !== null && root.properties.loading
         ? Strings.tr(root.i18n, "wallpaper.properties.loading")
         : Strings.tr(root.i18n, "wallpaper.properties.noConfigurable")
 
@@ -34,14 +34,16 @@ Column {
     // ============================
     width: parent ? parent.width : 0
 
+    visible: root.properties !== null
+
     onWallpaperIdChanged: {
-        if (root.wallpaperId !== "")
+        if (root.wallpaperId !== "" && root.properties !== null)
             root.properties.load(root.wallpaperId)
     }
 
     Item {
         width: root.width
-        visible: root.properties.hasSavedValues && !root.properties.loading
+        visible: root.properties !== null && root.properties.hasSavedValues && !root.properties.loading
         height: visible ? resetAll.height + root.resetAllGap : 0
 
         SidebarPill {
@@ -55,7 +57,10 @@ Column {
             muted: true
             paddingX: 10
             iconSize: 16
-            onClicked: root.properties.resetAll()
+            onClicked: {
+                if (root.properties !== null)
+                    root.properties.resetAll()
+            }
         }
     }
 
@@ -82,7 +87,7 @@ Column {
         model: root.properties
 
         delegate: WallpaperPropertyRow {
-            visible: !root.properties.loading
+            visible: root.properties !== null && !root.properties.loading
             last: index === root.properties.count - 1
             wallpaperId: root.wallpaperId
             tokens: root.tokens

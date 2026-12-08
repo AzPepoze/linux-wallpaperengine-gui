@@ -28,7 +28,9 @@ Item {
     required property var wallpapers
     required property string viewMode
     required property string selectedFolder
+    property bool sidebarOpen: false
 
+    signal sidebarToggled(bool open)
     signal viewModeRequested(string mode)
     signal folderSelected(string folder)
     signal applyRequested(string folder)
@@ -106,6 +108,8 @@ Item {
             onSearchSubmitted: (text) => root.library.searchText = text
             onSortRequested: (method) => root.library.sortMethod = method
             onViewModeRequested: (mode) => root.viewModeRequested(mode)
+            sidebarOpen: root.sidebarOpen
+            onSidebarToggled: (open) => root.sidebarToggled(open)
             onRefreshRequested: root.wallpapers.reload()
         }
 

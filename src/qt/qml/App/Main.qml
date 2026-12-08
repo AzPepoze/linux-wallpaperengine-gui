@@ -34,14 +34,18 @@ Window {
             wallpapers: Wallpapers,
             library: FilterModel,
             screens: ScreenModel,
-            playlists: PlaylistModel
+            playlists: PlaylistModel,
+            previewState: previewState,
+            steam: SteamService,
+            desktop: DesktopActions
         },
         workshop: {
             steam: SteamService,
             model: WorkshopModel,
             i18n: I18n,
             tagsSource: workshopTags,
-            workshopFilters: WorkshopFilterModel
+            workshopFilters: WorkshopFilterModel,
+            screens: ScreenModel
         },
         logs: {
             logs: LogFilterModel,
@@ -73,6 +77,12 @@ Window {
 
         property var requiredTags: root.workshopRequiredTags
         property var excludedTags: root.workshopExcludedTags
+    }
+
+    QtObject {
+        id: previewState
+
+        property string previewingId: root.previewingId
     }
 
     QtObject {
@@ -287,6 +297,8 @@ Window {
                 anchors.margins: root.contentPadding
 
                 ViewSlot {
+                    id: wallpapersSlot
+
                     anchors.fill: parent
                     view: "wallpapers"
                     inputs: root.viewInputs.wallpapers
@@ -307,6 +319,14 @@ Window {
                     anchors.fill: parent
                     view: "settings"
                     inputs: root.viewInputs.settings
+                }
+
+                Connections {
+                    target: wallpapersSlot.item
+
+                    function onPreviewToggleRequested(folderId) {
+                        root.previewToggleRequested(folderId)
+                    }
                 }
 
                 Connections {

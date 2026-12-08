@@ -4,8 +4,11 @@
 #include <QImage>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQuickItem>
 #include <QQuickWindow>
 #include <QTest>
+
+#include <functional>
 
 // ============================
 // Config
@@ -15,8 +18,9 @@ namespace {
 
 constexpr int kWidth = 1200;
 constexpr int kHeight = 800;
-constexpr int kSettleMs = 500;
+constexpr int kSettleMs = 900;
 constexpr char kDefaultOutput[] = "home.png";
+constexpr char kSelectedFolder[] = "local-alpha";
 
 const char kRootQml[] = R"(
 import QtQuick
@@ -42,6 +46,25 @@ Window {
     }
 }
 )";
+
+QObject *findObject(QObject *object, const std::function<bool(QObject *)> &predicate) {
+    if (predicate(object)) {
+        return object;
+    }
+    for (QObject *child : object->children()) {
+        if (QObject *found = findObject(child, predicate)) {
+            return found;
+        }
+    }
+    if (auto *item = qobject_cast<QQuickItem *>(object)) {
+        for (QQuickItem *child : item->childItems()) {
+            if (QObject *found = findObject(child, predicate)) {
+                return found;
+            }
+        }
+    }
+    return nullptr;
+}
 
 } // namespace
 
@@ -80,6 +103,18 @@ int main(int argc, char *argv[]) {
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
     if (!window) {
         return 1;
+    }
+
+    QObject *homeView = findObject(window, [](QObject *object) {
+        return object->metaObject()->indexOfProperty("previewState") >= 0;
+    });
+    if (!homeView) {
+        return 1;
+    }
+    homeView->setProperty("selectedFolder", QString::fromLatin1(kSelectedFolder));
+    if (QObject *navigation = engine.singletonInstance<QObject *>(QStringLiteral("Wpe.Layout"),
+                                                                  QStringLiteral("Navigation"))) {
+        navigation->setProperty("sidebarHidden", false);
     }
     QTest::qWait(kSettleMs);
     const QImage frame = window->grabWindow();

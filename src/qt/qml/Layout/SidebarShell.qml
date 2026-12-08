@@ -26,6 +26,7 @@ Item {
     readonly property int closeIconSize: 18
     readonly property int swapMs: 300
     readonly property int resizeHandleOffset: 40
+    readonly property int hideBelowWidth: 900
 
     // ============================
     // State
@@ -35,6 +36,8 @@ Item {
     property string contentKey: ""
     property bool resizing: false
     readonly property bool open: !Navigation.sidebarHidden
+    readonly property bool windowNarrow: Window.width <= root.hideBelowWidth
+    readonly property bool shown: root.open && !root.windowNarrow
 
     onContentKeyChanged: swapIn.restart()
 
@@ -54,7 +57,7 @@ Item {
     property alias content: contentSlot.data
     property alias footer: footerSlot.data
 
-    width: root.open ? Navigation.sidebarWidth + root.marginLeft : 0
+    width: root.shown ? Navigation.sidebarWidth + root.marginLeft : 0
     clip: true
 
     Behavior on width {
@@ -72,12 +75,12 @@ Item {
         radius: root.radius
         color: root.panelColor
         clip: true
-        visible: root.open
+        visible: root.shown
 
         ResizeHandle {
             id: resizeHandle
 
-            visible: root.open
+            visible: root.shown
             position: "left"
             minWidth: root.minPanelWidth
             maxWidth: root.maxPanelWidth

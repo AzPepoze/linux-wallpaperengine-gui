@@ -174,6 +174,7 @@ class tst_AppWiring : public QObject {
     void backendObjectParamsRequest();
     void workshopTagsFollowWorkshopFilters();
     void livePreviewToggleRequestsBackend();
+    void sidebarMountsOnSelection();
     void languageChangeRequestsBackendLanguage();
     void steamUnsubscribeKillsWallpaperOnBackend();
     void folderChangeReloadsWallpapers();
@@ -441,6 +442,72 @@ void tst_AppWiring::livePreviewToggleRequestsBackend() {
                                                     QJsonObject{{{QStringLiteral("running"), false}}});
     QCOMPARE(stopped.value(QStringLiteral("method")).toString(), QStringLiteral("is-preview-running"));
     QCOMPARE(m_root->property("previewingId").toString(), QString());
+}
+
+void tst_AppWiring::sidebarMountsOnSelection() {
+    QVERIFY(m_navigation != nullptr);
+    QMetaObject::invokeMethod(m_navigation, "setView", Q_ARG(QVariant, QVariant(QStringLiteral("wallpapers"))));
+    QObject *slot = findViewSlot(m_root, QStringLiteral("wallpapers"));
+    QVERIFY(slot != nullptr);
+    QTRY_VERIFY(slot->property("item").value<QObject *>() != nullptr);
+    QObject *homeView = slot->property("item").value<QObject *>();
+    pumpBackend(kViewSettleMs);
+
+    homeView->setProperty("selectedFolder", QString());
+    m_navigation->setProperty("sidebarHidden", true);
+
+    const QString folderId = QString::fromLatin1(kPreviewFolderId);
+    homeView->setProperty("selectedFolder", folderId);
+
+    QObject *shell = findObject(m_root, [](QObject *object) {
+        return object->metaObject()->indexOfProperty("hasContent") >= 0;
+    });
+    QVERIFY(shell != nullptr);
+    QTRY_VERIFY(shell->property("hasContent").toBool());
+    QTRY_COMPARE_WITH_TIMEOUT(m_navigation->property("sidebarHidden").toBool(), false, kRequestTimeoutMs);
+    QTRY_VERIFY_WITH_TIMEOUT(shell->property("width").toDouble() > 300, kRequestTimeoutMs);
+
+    QObject *toolbar = findObject(m_root, [](QObject *object) {
+        return object->metaObject()->indexOfSignal("sidebarToggled(bool)") >= 0;
+    });
+    QVERIFY(toolbar != nullptr);
+    QVERIFY(QMetaObject::invokeMethod(toolbar, "sidebarToggled", Q_ARG(bool, false)));
+    QTRY_COMPARE_WITH_TIMEOUT(m_navigation->property("sidebarHidden").toBool(), true, kRequestTimeoutMs);
+    QTRY_VERIFY_WITH_TIMEOUT(shell->property("width").toDouble() == 0, kRequestTimeoutMs);
+
+    QVERIFY(QMetaObject::invokeMethod(toolbar, "sidebarToggled", Q_ARG(bool, true)));
+    QObject *pill = findObject(m_root, [](QObject *object) {
+        return object->metaObject()->indexOfProperty("label") >= 0 &&
+               object->property("label").toString() == QStringLiteral("Live Preview") &&
+               object->metaObject()->indexOfSignal("clicked()") >= 0;
+    });
+    QVERIFY(pill != nullptr);
+
+    QVERIFY(QMetaObject::invokeMethod(pill, "clicked"));
+    const QJsonObject start = waitForRequest(QStringLiteral("start-preview"));
+    QCOMPARE(start.value(QStringLiteral("method")).toString(), QStringLiteral("start-preview"));
+    const QJsonObject startParams = start.value(QStringLiteral("params")).toObject();
+    QCOMPARE(startParams.value(QStringLiteral("wallpaperId")).toString(), folderId);
+    QCOMPARE(startParams.value(QStringLiteral("geometry")).toString(), QString::fromLatin1(kPreviewGeometry));
+
+    const QJsonObject running = waitForRequestReply(QStringLiteral("is-preview-running"),
+                                                    QJsonObject{{{QStringLiteral("running"), true}}});
+    QCOMPARE(running.value(QStringLiteral("method")).toString(), QStringLiteral("is-preview-running"));
+    QCOMPARE(m_root->property("previewingId").toString(), folderId);
+
+    QVERIFY(QMetaObject::invokeMethod(pill, "clicked"));
+    const QJsonObject stop = waitForRequest(QStringLiteral("stop-preview"));
+    QCOMPARE(stop.value(QStringLiteral("method")).toString(), QStringLiteral("stop-preview"));
+    QTRY_COMPARE_WITH_TIMEOUT(m_root->property("previewingId").toString(), QString(), kRequestTimeoutMs);
+
+    const QJsonObject stopped = waitForRequestReply(QStringLiteral("is-preview-running"),
+                                                    QJsonObject{{{QStringLiteral("running"), false}}});
+    QCOMPARE(stopped.value(QStringLiteral("method")).toString(), QStringLiteral("is-preview-running"));
+    QCOMPARE(m_root->property("previewingId").toString(), QString());
+
+    homeView->setProperty("selectedFolder", QString());
+    m_navigation->setProperty("sidebarHidden", true);
+    pumpBackend(kStartupPumpMs);
 }
 
 void tst_AppWiring::languageChangeRequestsBackendLanguage() {

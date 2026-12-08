@@ -40,7 +40,7 @@ Column {
     readonly property bool previewing: root.previewingId === root.folderId
     readonly property real displaySize: root.fileSize || (root.projectData.file_size ? parseInt(root.projectData.file_size) : root.projectData.fileSize || 0)
     readonly property string description: root.projectData.description || ""
-    readonly property string descriptionMarkdown: root.markup.toMarkdown(root.description)
+    readonly property string descriptionMarkdown: root.markup ? root.markup.toMarkdown(root.description) : root.description
     readonly property real installedMs: SidebarFormat.timestampMs(root.wallpaper.installDate)
 
     // ============================
@@ -153,6 +153,7 @@ Column {
     }
 
     SidebarSection {
+        visible: root.properties !== null
         framed: false
         tokens: root.tokens
         title: Strings.tr(root.i18n, "sidebar.local.properties")

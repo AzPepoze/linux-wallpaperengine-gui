@@ -1,6 +1,7 @@
 import QtQuick
 import Wpe.Controls
 import Wpe.Theme
+import Wpe.Layout
 
 Rectangle {
     id: root
@@ -255,6 +256,11 @@ Rectangle {
                 height: root.rowHeight
                 viewMode: root.controller.viewMode
                 onViewModeChanged: root.controller.viewMode = viewMode
+            }
+
+            SidebarToggle {
+                checked: !Navigation.sidebarHidden
+                onToggled: Navigation.sidebarHidden = !checked
             }
         }
     }

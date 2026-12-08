@@ -56,7 +56,7 @@ Column {
     readonly property string title: root.projectData.title || root.wallpaper.id
     readonly property real displaySize: root.fileSize || (root.projectData.file_size ? parseInt(root.projectData.file_size) : root.projectData.fileSize || 0)
     readonly property string descriptionRaw: root.projectData.file_description || root.projectData.description || ""
-    readonly property string descriptionMarkdown: root.markup.toMarkdown(root.descriptionRaw)
+    readonly property string descriptionMarkdown: root.markup ? root.markup.toMarkdown(root.descriptionRaw) : root.descriptionRaw
     readonly property var tags: root.projectData.tags || []
     readonly property var engagementStats: root.buildEngagement()
     readonly property var fileInfo: root.buildFileInfo()
