@@ -1,0 +1,183 @@
+#include "backend_client.h"
+#include "log_model.h"
+#include "logger.h"
+
+#include <QAbstractItemModel>
+#include <QJsonObject>
+#include <QSettings>
+#include <QTemporaryDir>
+#include <QTest>
+
+#include <memory>
+
+// ============================
+// Config
+// ============================
+
+namespace {
+
+const QString kNeedle = QStringLiteral("needle");
+const QString kMissingSocket = QStringLiteral("/nonexistent/wpe-logs-test.sock");
+
+} // namespace
+
+// ============================
+// Helpers
+// ============================
+
+namespace {
+
+QString rawAt(const QAbstractItemModel &model, int row) {
+    return model.index(row, 0).data(LogModel::RawRole).toString();
+}
+
+void appendLines(LogModel &model, LogSource source, int count, const QString &prefix) {
+    for (int line = 0; line < count; ++line) {
+        model.appendText(source, prefix + QString::number(line));
+    }
+}
+
+} // namespace
+
+// ============================
+// Tests
+// ============================
+
+class TstLogModel : public QObject {
+    Q_OBJECT
+
+  private slots:
+    void initTestCase() {
+        m_settingsDir = std::make_unique<QTemporaryDir>();
+        QVERIFY(m_settingsDir->isValid());
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_settingsDir->path());
+    }
+
+    void ringBufferDropsOldestAtLimit() {
+        LogModel model;
+        appendLines(model, LogSource::Backend, kLogMaxLinesPerSource + 1, QStringLiteral("line "));
+
+        QCOMPARE(model.rowCount(), kLogMaxLinesPerSource);
+        QCOMPARE(model.backendCount(), kLogMaxLinesPerSource);
+        QVERIFY(rawAt(model, 0).endsWith(QStringLiteral("line 1")));
+        QVERIFY(rawAt(model, kLogMaxLinesPerSource - 1).endsWith(QStringLiteral("line 5000")));
+    }
+
+    void ringBufferIsPerSource() {
+        LogModel model;
+        appendLines(model, LogSource::Frontend, 2, QStringLiteral("ui "));
+        appendLines(model, LogSource::Wallpaper, kLogMaxLinesPerSource, QStringLiteral("wp "));
+
+        QCOMPARE(model.frontendCount(), 2);
+        QCOMPARE(model.wallpaperCount(), kLogMaxLinesPerSource);
+        QCOMPARE(model.rowCount(), kLogMaxLinesPerSource + 2);
+    }
+
+    void filterBySearchText() {
+        LogModel model;
+        model.appendText(LogSource::Backend, QStringLiteral("plain line"));
+        model.appendText(LogSource::Backend, QStringLiteral("has NEEDLE inside"));
+        LogFilterModel filter(&model);
+
+        filter.setSearchText(kNeedle);
+        QCOMPARE(filter.count(), 1);
+        QVERIFY(rawAt(filter, 0).contains(QStringLiteral("NEEDLE")));
+
+        filter.setSearchText(QString());
+        QCOMPARE(filter.count(), 2);
+    }
+
+    void filterBySource() {
+        LogModel model;
+        model.appendText(LogSource::Backend, QStringLiteral("b"));
+        model.appendText(LogSource::Frontend, QStringLiteral("f"));
+        model.appendText(LogSource::Wallpaper, QStringLiteral("w"));
+        LogFilterModel filter(&model);
+
+        filter.setShowFrontend(false);
+        QCOMPARE(filter.count(), 2);
+        QCOMPARE(filter.frontendCount(), 1);
+        filter.setShowBackend(false);
+        filter.setShowWallpaper(false);
+        QCOMPARE(filter.count(), 0);
+    }
+
+    void filterByLevel() {
+        LogModel model;
+        model.appendText(LogSource::Backend, QStringLiteral("all good"));
+        model.appendText(LogSource::Backend, QStringLiteral("Failed to load"));
+        LogFilterModel filter(&model);
+
+        filter.setLevelFilter(QStringLiteral("error"));
+        QCOMPARE(filter.count(), 1);
+        QCOMPARE(filter.index(0, 0).data(LogModel::LevelRole).toString(), QStringLiteral("error"));
+    }
+
+    void backendEventAppendsToRightSource() {
+        BackendClient client(kMissingSocket);
+        LogModel model(&client);
+
+        emit client.event(QStringLiteral("log"), QJsonObject{{QStringLiteral("type"), QStringLiteral("wallpaper")},
+                                                            {QStringLiteral("message"), QStringLiteral("hi")}});
+        QCOMPARE(model.wallpaperCount(), 1);
+        QVERIFY(rawAt(model, 0).endsWith(QStringLiteral("[Wallpaper] hi")));
+
+        emit client.event(QStringLiteral("log"), QJsonObject{{QStringLiteral("type"), QStringLiteral("backend")},
+                                                            {QStringLiteral("message"), QStringLiteral("up")}});
+        QCOMPARE(model.backendCount(), 1);
+        QVERIFY(rawAt(model, 1).endsWith(QStringLiteral("[Backend] up")));
+
+        emit client.event(QStringLiteral("log"), QJsonObject{{QStringLiteral("type"), QStringLiteral("error")},
+                                                            {QStringLiteral("message"), QStringLiteral("bad")}});
+        QCOMPARE(model.frontendCount(), 1);
+        QVERIFY(rawAt(model, 2).endsWith(QStringLiteral("ERROR: bad")));
+    }
+
+    void backendEventIgnoresOtherMethods() {
+        BackendClient client(kMissingSocket);
+        LogModel model(&client);
+
+        emit client.event(QStringLiteral("status"), QJsonObject{{QStringLiteral("type"), QStringLiteral("log")}});
+        QCOMPARE(model.rowCount(), 0);
+    }
+
+    void frontendSinkReceivesQtMessages() {
+        Logger::install();
+        LogModel model;
+
+        qCritical("sink check");
+
+        QCOMPARE(model.frontendCount(), 1);
+        QCOMPARE(model.index(0, 0).data(LogModel::LevelRole).toString(), QStringLiteral("error"));
+        QVERIFY(rawAt(model, 0).endsWith(QStringLiteral("ERROR: sink check")));
+    }
+
+    void wrapTextIsPersisted() {
+        LogModel model;
+        LogFilterModel first(&model);
+        QVERIFY(first.wrapText());
+
+        first.setWrapText(false);
+        LogFilterModel second(&model);
+        QVERIFY(!second.wrapText());
+
+        second.setWrapText(true);
+    }
+
+    void clearAllEmptiesEverySource() {
+        LogModel model;
+        model.appendText(LogSource::Backend, QStringLiteral("a"));
+        model.appendText(LogSource::Frontend, QStringLiteral("b"));
+        model.clearAll();
+
+        QCOMPARE(model.rowCount(), 0);
+        QCOMPARE(model.backendCount(), 0);
+        QCOMPARE(model.frontendCount(), 0);
+    }
+
+private:
+    std::unique_ptr<QTemporaryDir> m_settingsDir;
+};
+
+QTEST_MAIN(TstLogModel)
+#include "tst_log_model.moc"

@@ -1,0 +1,51 @@
+import QtQuick
+import Wpe.Controls
+import Wpe.Theme
+
+Rectangle {
+    id: root
+
+    // ============================
+    // Config
+    // ============================
+    property string icon: ""
+    property bool danger: false
+    readonly property int buttonSize: 32
+    readonly property int iconSize: 16
+    readonly property int borderWidth: 1
+    readonly property int buttonRadius: 10
+    readonly property color idleFill: Qt.rgba(1, 1, 1, 0.04)
+    readonly property color idleBorder: Qt.rgba(1, 1, 1, 0.06)
+    readonly property color hoverFill: Qt.rgba(1, 1, 1, 0.1)
+    readonly property color hoverBorder: Qt.rgba(1, 1, 1, 0.15)
+
+    // ============================
+    // Signals
+    // ============================
+    signal clicked()
+
+    // ============================
+    // Main logic
+    // ============================
+    width: root.buttonSize
+    height: root.buttonSize
+    radius: root.buttonRadius
+    border.width: root.borderWidth
+    color: !hover.hovered ? root.idleFill : (root.danger ? Theme.errorBgTranslucent : root.hoverFill)
+    border.color: !hover.hovered ? root.idleBorder : (root.danger ? Theme.errorBorder : root.hoverBorder)
+
+    HoverHandler {
+        id: hover
+    }
+
+    TapHandler {
+        onTapped: root.clicked()
+    }
+
+    Icon {
+        anchors.centerIn: parent
+        name: root.icon
+        size: root.iconSize
+        color: !hover.hovered ? Theme.textMuted : (root.danger ? Theme.errorColor : Theme.textColor)
+    }
+}

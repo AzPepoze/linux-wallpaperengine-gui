@@ -40,6 +40,7 @@ add_library(wpe_core OBJECT
     src/core/network_factory.cpp
     src/core/settings_store.cpp
     src/core/theme_engine.cpp
+    src/models/log_model.cpp
     src/models/wallpaper_model.cpp
     src/platform/desktop_actions.cpp
 )
@@ -61,6 +62,7 @@ endif()
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/qml/CMakeLists.txt)
     add_subdirectory(qml)
 endif()
+add_subdirectory(tests/logs)
 
 # ============================
 # Application
