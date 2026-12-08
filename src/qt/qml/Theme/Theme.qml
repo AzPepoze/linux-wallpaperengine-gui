@@ -41,6 +41,7 @@ QtObject {
 
     readonly property var bezierCurve: [0.4, 0, 0.2, 1, 1, 1]
     readonly property var springCurve: [0.34, 1.56, 0.64, 1, 1, 1]
+    readonly property var easeOutCurve: [0, 0, 0.58, 1, 1, 1]
 
     readonly property int radiusSm: 8
     readonly property int radiusMd: 10

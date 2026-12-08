@@ -25,7 +25,10 @@ Rectangle {
     readonly property int textGap: 6
     readonly property real hoverBrightness: 1.2
     readonly property int borderWidth: 1
-    readonly property var hoverCurve: [0, 0, 0.58, 1, 1, 1]
+    readonly property QtObject hoverMotion: QtObject {
+        readonly property int duration: Theme.durationBase
+        readonly property var curve: Theme.easeOutCurve
+    }
     readonly property int restShadowBlur: 8
     readonly property int hoverShadowBlur: 12
     readonly property int restShadowOffset: 2
@@ -54,7 +57,7 @@ Rectangle {
     color: root.fillColor()
     border.width: root.borderWidth
     border.color: root.hovered ? Theme.borderColorHover : Theme.borderColor
-    layer.enabled: true
+    layer.enabled: root.visible
     layer.effect: MultiEffect {
         shadowEnabled: true
         shadowBlur: 1
@@ -66,42 +69,42 @@ Rectangle {
 
         Behavior on shadowColor {
             ColorAnimation {
-                duration: Theme.durationBase
+                duration: root.hoverMotion.duration
                 easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.hoverCurve
+                easing.bezierCurve: root.hoverMotion.curve
             }
         }
 
         Behavior on blurMax {
             NumberAnimation {
-                duration: Theme.durationBase
+                duration: root.hoverMotion.duration
                 easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.hoverCurve
+                easing.bezierCurve: root.hoverMotion.curve
             }
         }
 
         Behavior on shadowVerticalOffset {
             NumberAnimation {
-                duration: Theme.durationBase
+                duration: root.hoverMotion.duration
                 easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.hoverCurve
+                easing.bezierCurve: root.hoverMotion.curve
             }
         }
     }
 
     Behavior on color {
         ColorAnimation {
-            duration: Theme.durationBase
+            duration: root.hoverMotion.duration
             easing.type: Easing.BezierSpline
-            easing.bezierCurve: root.hoverCurve
+            easing.bezierCurve: root.hoverMotion.curve
         }
     }
 
     Behavior on border.color {
         ColorAnimation {
-            duration: Theme.durationBase
+            duration: root.hoverMotion.duration
             easing.type: Easing.BezierSpline
-            easing.bezierCurve: root.hoverCurve
+            easing.bezierCurve: root.hoverMotion.curve
         }
     }
 

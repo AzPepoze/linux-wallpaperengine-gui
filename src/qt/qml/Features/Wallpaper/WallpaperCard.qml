@@ -54,7 +54,7 @@ Item {
     readonly property real subscribeHoverScale: 1.1
     readonly property real subscribePressScale: 0.95
     readonly property int queuedIconSize: 32
-    readonly property var hoverCurve: [0, 0, 0.58, 1, 1, 1]
+    readonly property var hoverCurve: Theme.easeOutCurve
     readonly property var previewCurve: [0.22, 1, 0.36, 1, 1, 1]
     readonly property var cssEaseCurve: [0.25, 0.1, 0.25, 1, 1, 1]
     readonly property string wavePath: "M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V120H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z"

@@ -16,7 +16,7 @@ Item {
     readonly property int riseDistance: 8
     readonly property int riseMs: 600
     readonly property int titleDelayMs: 100
-    readonly property var easeOut: [0, 0, 0.58, 1, 1, 1]
+    readonly property var easeOut: Theme.easeOutCurve
 
     // ============================
     // Inputs

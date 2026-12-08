@@ -155,7 +155,7 @@ Item {
                         to: 1
                         duration: Theme.duration(root.swapMs)
                         easing.type: Easing.BezierSpline
-                        easing.bezierCurve: [0, 0, 0.58, 1, 1, 1]
+                        easing.bezierCurve: Theme.easeOutCurve
                     }
 
                     Column {
