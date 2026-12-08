@@ -200,6 +200,29 @@ TestCase {
         compare(settingsState.value("language"), "en")
     }
 
+    function test_range_setting_control_has_width() {
+        fakeStore.stored = ({ "transparentUi": true })
+        fakeStore.loaded()
+        const general = Qt.createQmlObject(
+            'import Wpe.Features.Settings; GeneralSettings { settings: settingsState; tr: suite.tr; i18n: fakeI18n }',
+            suite, "transparencySetting")
+        general.width = 1000
+        wait(700)
+        const field = findChild(general, "rangeNumberInput")
+        verify(field !== null, "transparency range should exist")
+        let range = field
+        while (range !== null && range.objectName !== "settingControl")
+            range = range.parent
+        verify(range !== null, "transparency row should hold a range control")
+        verify(range.width >= range.minWidth, "range control should get a width, got " + range.width)
+        verify(range.visible, "range control should be visible")
+        const slider = range.children[0]
+        const box = field.parent
+        verify(slider.width > 0, "slider should have a width, got " + slider.width)
+        verify(box.x >= 0 && box.x + box.width <= range.width, "number box should sit inside the range")
+        general.destroy()
+    }
+
     function test_range_setting_keeps_fractional_steps() {
         fakeStore.setCalls = []
         const setting = Qt.createQmlObject(

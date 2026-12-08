@@ -45,7 +45,7 @@ Row {
     // Main logic
     // ============================
     spacing: root.spacingX
-    width: parent ? parent.width : implicitWidth
+    width: root.minWidth
 
     T.Slider {
         id: slider
