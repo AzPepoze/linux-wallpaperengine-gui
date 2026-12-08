@@ -110,7 +110,7 @@ Rectangle {
                 onAccepted: root.controller.search()
             }
 
-            ActionButton {
+            Button {
                 variant: "primary"
                 height: root.rowHeight
                 enabled: !root.controller.searching

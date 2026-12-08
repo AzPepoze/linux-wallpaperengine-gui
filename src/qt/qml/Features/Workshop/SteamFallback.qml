@@ -110,7 +110,7 @@ Rectangle {
             spacing: root.actionsGap
             topPadding: root.actionsTopMargin
 
-            ActionButton {
+            Button {
                 variant: "primary"
                 onClicked: root.launchRequested()
 
@@ -123,7 +123,7 @@ Rectangle {
                 }
             }
 
-            ActionButton {
+            Button {
                 variant: "secondary"
                 onClicked: root.retryRequested()
 

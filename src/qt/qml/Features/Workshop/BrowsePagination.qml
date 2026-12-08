@@ -68,7 +68,7 @@ Rectangle {
         anchors.centerIn: parent
         spacing: root.controlGap
 
-        ActionButton {
+        Button {
             Layout.alignment: Qt.AlignVCenter
             variant: "secondary"
             enabled: root.currentPage !== 0 && !root.isLoading
@@ -115,7 +115,7 @@ Rectangle {
             font.pixelSize: root.pageLabelSize
         }
 
-        ActionButton {
+        Button {
             Layout.alignment: Qt.AlignVCenter
             variant: "secondary"
             enabled: !root.isLoading && root.hasMore

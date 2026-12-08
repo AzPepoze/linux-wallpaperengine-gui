@@ -16,7 +16,6 @@ qt_add_qml_module(wpe_workshop
         SteamCall.qml
         WorkshopControls.qml
         BrowseTab.qml
-        ActionButton.qml
         BrowsePagination.qml
         SteamFallback.qml
         WorkshopCard.qml
