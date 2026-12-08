@@ -34,6 +34,8 @@ qt_add_qml_module(wallpaper-proto
     QML_FILES
         qml/Main.qml
         qml/WallpaperCard.qml
+        qml/SmoothWheelScroll.qml
+        qml/AppScrollBar.qml
 )
 
 qt_add_executable(tst_backend_client tests/tst_backend_client.cpp)

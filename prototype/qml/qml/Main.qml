@@ -60,8 +60,12 @@ ApplicationWindow {
                 reuseItems: true
                 model: window.wallpaperModel
 
-                ScrollBar.vertical: ScrollBar {
-                    policy: ScrollBar.AsNeeded
+                boundsBehavior: Flickable.StopAtBounds
+
+                ScrollBar.vertical: AppScrollBar {}
+
+                SmoothWheelScroll {
+                    flickable: grid
                 }
 
                 delegate: WallpaperCard {
