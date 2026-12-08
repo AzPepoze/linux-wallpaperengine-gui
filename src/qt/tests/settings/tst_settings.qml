@@ -1,0 +1,132 @@
+import QtQuick
+import QtTest
+import Wpe.Features.Settings
+import "../../qml/Features/Settings/SettingsSchema.js" as Schema
+
+TestCase {
+    id: suite
+
+    name: "Settings"
+    width: 1200
+    height: 800
+    when: windowShown
+    visible: true
+
+    QtObject {
+        id: fakeStore
+
+        property var stored: ({})
+        property var setCalls: []
+
+        signal loaded()
+        signal valueChanged(string key, var value)
+
+        function value(key) {
+            return stored[key]
+        }
+
+        function setValue(key, value) {
+            setCalls = setCalls.concat([{ key: key, value: value }])
+            valueChanged(key, value)
+        }
+
+        function lastCall() {
+            return setCalls[setCalls.length - 1]
+        }
+    }
+
+    QtObject {
+        id: fakeI18n
+
+        property string language: "en"
+        property int revision: 0
+
+        function t(key) {
+            return key
+        }
+    }
+
+    QtObject {
+        id: fakeDesktop
+
+        property var openedUrls: []
+
+        function openUrl(url) {
+            openedUrls = openedUrls.concat([url])
+            return true
+        }
+    }
+
+    SettingsState {
+        id: settingsState
+
+        store: fakeStore
+    }
+
+    function tr(key) {
+        return fakeI18n.t(key)
+    }
+
+    Settings {
+        id: shell
+
+        width: 1200
+        height: 800
+        store: fakeStore
+        i18n: fakeI18n
+        tr: suite.tr
+        desktop: fakeDesktop
+    }
+
+    function test_shell_has_all_sections() {
+        compare(shell.sectionItems.length, 7)
+        for (const id of ["general", "engine", "audio", "interaction", "executable", "advanced", "about"]) {
+            verify(shell.sectionById(id) !== undefined, id + " section should exist")
+        }
+    }
+
+    function test_sections_instantiate_offscreen() {
+        fakeStore.loaded()
+        wait(600)
+        for (const section of shell.sectionItems) {
+            verify(section.height > 0, section.sectionId + " should lay out")
+        }
+    }
+
+    function test_toggle_saves_key_and_value() {
+        const toggle = Qt.createQmlObject(
+            'import Wpe.Features.Settings; ToggleSetting { settings: settingsState; settingKey: "dynamicUiTheme"; label: "x" }',
+            suite, "toggle")
+        const control = findChild(toggle, "settingControl")
+        verify(control !== null, "toggle control should exist")
+        mouseClick(control)
+        compare(control.checked, true)
+        wait(Schema.saveDelayMs + 200)
+        compare(fakeStore.lastCall().key, "dynamicUiTheme")
+        compare(fakeStore.lastCall().value, true)
+        toggle.destroy()
+    }
+
+    function test_language_change_updates_i18n_and_saves() {
+        const general = Qt.createQmlObject(
+            'import Wpe.Features.Settings; GeneralSettings { settings: settingsState; tr: suite.tr; i18n: fakeI18n }',
+            suite, "general")
+        const select = findChild(general, "languageSelect")
+        verify(select !== null, "language select should exist")
+        select.popup.open()
+        select.activated(1)
+        compare(fakeI18n.language, "ru")
+        wait(Schema.saveDelayMs + 200)
+        compare(fakeStore.lastCall().key, "language")
+        compare(fakeStore.lastCall().value, "ru")
+        general.destroy()
+    }
+
+    function test_store_load_refreshes_values() {
+        fakeStore.stored = ({ "FPS": 60 })
+        fakeStore.loaded()
+        compare(settingsState.value("FPS"), 60)
+        compare(settingsState.value("layer"), "bottom")
+        compare(settingsState.value("language"), "en")
+    }
+}
