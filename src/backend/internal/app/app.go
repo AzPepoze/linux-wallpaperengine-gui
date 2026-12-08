@@ -28,7 +28,7 @@ import (
 	"linux-wallpaperengine-gui/src/backend/internal/ui/tray"
 )
 
-const thumbnailWorkers = 2
+const thumbnailWorkers = 8
 
 type App struct {
 	socketPath       string
