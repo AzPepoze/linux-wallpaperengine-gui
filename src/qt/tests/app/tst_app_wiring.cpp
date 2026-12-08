@@ -163,6 +163,8 @@ class tst_AppWiring : public QObject {
     void pumpBackend(int ms);
     QJsonObject waitForRequest(const QString &method);
     QJsonObject waitForRequestReply(const QString &method, const QJsonValue &reply);
+    QObject *waitForSettledView(const QString &view);
+    void checkPageTransition(const QString &from, const QString &to);
 
     FakeBackend m_backend;
     QTemporaryDir m_workshopDir;
@@ -188,6 +190,8 @@ class tst_AppWiring : public QObject {
     void languageChangeRequestsBackendLanguage();
     void steamUnsubscribeKillsWallpaperOnBackend();
     void folderChangeReloadsWallpapers();
+    void homeToSettingsPageTransition();
+    void homeToLogsPageTransition();
     void noQmlWarningsAfterAllViews();
     void cleanupTestCase();
 };
@@ -238,6 +242,45 @@ QJsonObject tst_AppWiring::waitForRequestReply(const QString &method, const QJso
         m_backend.reply(request, resultFor(requested));
     }
     return {};
+}
+
+QObject *tst_AppWiring::waitForSettledView(const QString &view) {
+    QObject *slot = nullptr;
+    const bool settled = QTest::qWaitFor(
+        [this, &view, &slot] {
+            slot = findViewSlot(m_root, view);
+            return slot != nullptr && slot->property("item").value<QObject *>() != nullptr &&
+                   slot->property("opacity").toDouble() >= 1.0 && slot->property("scale").toDouble() >= 1.0;
+        },
+        kRequestTimeoutMs);
+    return settled ? slot : nullptr;
+}
+
+void tst_AppWiring::checkPageTransition(const QString &from, const QString &to) {
+    QVERIFY(m_navigation != nullptr);
+    QMetaObject::invokeMethod(m_navigation, "setView", Q_ARG(QVariant, QVariant(from)));
+    QObject *outgoing = waitForSettledView(from);
+    QVERIFY2(outgoing != nullptr, qPrintable(from));
+
+    QMetaObject::invokeMethod(m_navigation, "setView", Q_ARG(QVariant, QVariant(to)));
+    QObject *incoming = findViewSlot(m_root, to);
+    QVERIFY2(incoming != nullptr, qPrintable(to));
+    QVERIFY2(outgoing->property("item").value<QObject *>() != nullptr, qPrintable(from));
+    QVERIFY(outgoing->property("opacity").toDouble() > 0.99);
+    QVERIFY(outgoing->property("scale").toDouble() > 0.99);
+    QVERIFY2(incoming->property("item").value<QObject *>() != nullptr, qPrintable(to));
+    QCOMPARE(incoming->property("opacity").toDouble(), 0.0);
+    QCOMPARE(incoming->property("scale").toDouble(), 0.99);
+
+    QTest::qWait(50);
+    QVERIFY2(outgoing->property("item").value<QObject *>() != nullptr, qPrintable(from));
+    QVERIFY(outgoing->property("opacity").toDouble() < 1.0);
+    QVERIFY(outgoing->property("opacity").toDouble() > 0.0);
+    QCOMPARE(incoming->property("opacity").toDouble(), 0.0);
+
+    QTRY_VERIFY_WITH_TIMEOUT(outgoing->property("item").value<QObject *>() == nullptr, kRequestTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(incoming->property("opacity").toDouble(), 1.0, kRequestTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(incoming->property("scale").toDouble(), 1.0, kRequestTimeoutMs);
 }
 
 void tst_AppWiring::initTestCase() {
@@ -565,6 +608,14 @@ void tst_AppWiring::folderChangeReloadsWallpapers() {
     QTRY_VERIFY_WITH_TIMEOUT(changedSpy.count() >= 1, kRequestTimeoutMs);
     const QJsonObject request = waitForRequest(QStringLiteral("load-wallpapers"));
     QCOMPARE(request.value(QStringLiteral("method")).toString(), QStringLiteral("load-wallpapers"));
+}
+
+void tst_AppWiring::homeToSettingsPageTransition() {
+    checkPageTransition(QStringLiteral("wallpapers"), QStringLiteral("settings"));
+}
+
+void tst_AppWiring::homeToLogsPageTransition() {
+    checkPageTransition(QStringLiteral("wallpapers"), QStringLiteral("logs"));
 }
 
 void tst_AppWiring::noQmlWarningsAfterAllViews() {

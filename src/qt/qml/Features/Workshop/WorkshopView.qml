@@ -1,6 +1,5 @@
 import QtQuick
 import Wpe.Features.Filter
-import Wpe.Theme
 
 Item {
     id: root
@@ -19,10 +18,6 @@ Item {
     property var settings: null
     readonly property int contentMargin: 20
     readonly property int sectionGap: 10
-    readonly property int enterDelay: 200
-    readonly property int enterDuration: 200
-    readonly property real enterStartScale: 0.99
-    readonly property real enterStartOpacity: 0
 
     // ============================
     // State
@@ -141,34 +136,6 @@ Item {
                 totalItems: workshopController.totalItems
                 hasMore: workshopController.hasMore
                 onPageRequested: (pageNumber) => workshopController.changePage(pageNumber)
-            }
-        }
-    }
-
-    // Start invisible so the delayed enter animation does not flash at full opacity.
-    Component.onCompleted: root.opacity = root.enterStartOpacity
-
-    SequentialAnimation {
-        running: true
-
-        PauseAnimation {
-            duration: Theme.duration(root.enterDelay)
-        }
-
-        ParallelAnimation {
-            NumberAnimation {
-                target: root
-                property: "scale"
-                from: root.enterStartScale
-                to: 1
-                duration: Theme.duration(root.enterDuration)
-            }
-            NumberAnimation {
-                target: root
-                property: "opacity"
-                from: root.enterStartOpacity
-                to: 1
-                duration: Theme.duration(root.enterDuration)
             }
         }
     }

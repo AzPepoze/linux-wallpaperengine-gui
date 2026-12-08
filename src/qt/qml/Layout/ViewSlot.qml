@@ -1,6 +1,5 @@
 import QtQuick
 import Wpe.Controls
-import Wpe.Theme
 
 Item {
     id: root
@@ -11,6 +10,12 @@ Item {
     property string view: ""
     property var inputs: ({})
     property string errorIcon: "error"
+
+    readonly property int enterDelayMs: 200
+    readonly property int durationMs: 200
+    readonly property real hiddenScale: 0.99
+
+    transformOrigin: Item.Center
 
     // ============================
     // Helpers
@@ -31,31 +36,73 @@ Item {
         visible: !root.failed
     }
 
-    Timer {
-        id: unloadTimer
+    SequentialAnimation {
+        id: enterAnimation
 
-        onTriggered: root.unloadPending = false
+        PauseAnimation {
+            duration: root.enterDelayMs
+        }
+
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "opacity"
+                from: 0
+                to: 1
+                duration: root.durationMs
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                target: root
+                property: "scale"
+                from: root.hiddenScale
+                to: 1
+                duration: root.durationMs
+                easing.type: Easing.OutCubic
+            }
+        }
+    }
+
+    ParallelAnimation {
+        id: exitAnimation
+
+        NumberAnimation {
+            target: root
+            property: "opacity"
+            to: 0
+            duration: root.durationMs
+            easing.type: Easing.OutCubic
+        }
+        NumberAnimation {
+            target: root
+            property: "scale"
+            to: root.hiddenScale
+            duration: root.durationMs
+            easing.type: Easing.OutCubic
+        }
+
+        onFinished: root.unloadPending = false
     }
 
     function loadView() {
         if (!root.active)
             return
-        unloadTimer.stop()
+        enterAnimation.stop()
+        exitAnimation.stop()
         root.unloadPending = false
+        root.opacity = 0
+        root.scale = root.hiddenScale
         const props = Object.assign({}, root.inputs)
-        // Deferred unload keeps the Settings outro alive long enough to finish.
-        if (root.view === "settings")
-            props.active = true
         loader.setSource(Navigation.viewSource(root.view), props)
+        enterAnimation.restart()
     }
 
     function unloadView() {
-        if (root.view !== "settings" || loader.item === null)
+        if (loader.item === null)
             return
-        loader.item.active = false
-        unloadTimer.interval = loader.item.transitionDuration
+        enterAnimation.stop()
         root.unloadPending = true
-        unloadTimer.restart()
+        exitAnimation.restart()
     }
 
     onActiveChanged: root.active ? root.loadView() : root.unloadView()
