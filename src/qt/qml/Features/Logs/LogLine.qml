@@ -45,10 +45,8 @@ Rectangle {
     readonly property color warningFill: Qt.rgba(1, 193 / 255, 7 / 255, 0.06)
     readonly property color warningHoverFill: Qt.rgba(1, 193 / 255, 7 / 255, 0.1)
     readonly property color backendPrefixFill: Qt.rgba(40 / 255, 167 / 255, 69 / 255, 0.25)
-    readonly property color electronPrefixFill: Theme.bgPrimaryTranslucent
     readonly property color wallpaperPrefixFill: Qt.rgba(23 / 255, 162 / 255, 184 / 255, 0.2)
     readonly property color frontendPrefixFill: Theme.playlistHighlight
-    readonly property color electronPrefixText: "#72b6ff"
     readonly property color wallpaperPrefixText: "#33b5e5"
     readonly property color frontendPrefixText: "#c58cff"
     readonly property color backendPrefixText: Theme.mix(Theme.successBg, Theme.colorWhite, 0.4)
@@ -88,7 +86,6 @@ Rectangle {
     function prefixFill() {
         switch (root.prefix.toLowerCase()) {
         case "backend": return root.backendPrefixFill
-        case "electron": return root.electronPrefixFill
         case "wallpaper": return root.wallpaperPrefixFill
         case "frontend": return root.frontendPrefixFill
         default: return "transparent"
@@ -98,7 +95,6 @@ Rectangle {
     function prefixText() {
         switch (root.prefix.toLowerCase()) {
         case "backend": return root.backendPrefixText
-        case "electron": return root.electronPrefixText
         case "wallpaper": return root.wallpaperPrefixText
         case "frontend": return root.frontendPrefixText
         default: return Theme.textColor

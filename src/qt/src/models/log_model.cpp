@@ -27,12 +27,12 @@ const QString kLogType = QStringLiteral("log");
 const QString kErrorType = QStringLiteral("error");
 const QString kWarnType = QStringLiteral("warn");
 const QString kWallpaperType = QStringLiteral("wallpaper");
-const QString kElectronType = QStringLiteral("electron");
+const QString kFrontendType = QStringLiteral("frontend");
 const QString kErrorPrefix = QStringLiteral("ERROR: ");
 const QString kWarningPrefix = QStringLiteral("WARNING: ");
 const QString kFatalPrefix = QStringLiteral("FATAL: ");
 const QString kBackendPrefix = QStringLiteral("[Backend] ");
-const QString kElectronPrefix = QStringLiteral("[Electron] ");
+const QString kFrontendPrefix = QStringLiteral("[Frontend] ");
 const QString kWallpaperPrefix = QStringLiteral("[Wallpaper] ");
 const QString kTimestampFormat = QStringLiteral("yyyy/MM/dd HH:mm:ss");
 const QString kAllLevels = QStringLiteral("all");
@@ -46,7 +46,7 @@ const QString kSourceWallpaper = QStringLiteral("wallpaper");
 
 const QRegularExpression kTimestampPattern(
     QStringLiteral(R"(^(\d{4}/\d{2}/\d{2}) (\d{2}:\d{2}:\d{2})\s?(.*)$)"));
-const QRegularExpression kPrefixPattern(QStringLiteral(R"(^\[(Backend|Electron|Wallpaper|Frontend)\]\s?(.*)$)"),
+const QRegularExpression kPrefixPattern(QStringLiteral(R"(^\[(Backend|Wallpaper|Frontend)\]\s?(.*)$)"),
                                         QRegularExpression::CaseInsensitiveOption);
 const QRegularExpression kErrorPattern(QStringLiteral(R"(\b(FATAL|ERROR|Failed|Error)\b)"),
                                        QRegularExpression::CaseInsensitiveOption);
@@ -304,8 +304,8 @@ void LogModel::handleBackendLog(const QString &type, const QString &message) {
         appendText(LogSource::Frontend, kWarningPrefix + message);
     } else if (type == kWallpaperType) {
         appendText(LogSource::Wallpaper, kWallpaperPrefix + message);
-    } else if (type == kElectronType) {
-        appendText(LogSource::Backend, kElectronPrefix + message);
+    } else if (type == kFrontendType) {
+        appendText(LogSource::Frontend, kFrontendPrefix + message);
     } else {
         appendText(LogSource::Backend, kBackendPrefix + message);
     }

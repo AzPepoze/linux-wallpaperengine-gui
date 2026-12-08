@@ -35,7 +35,7 @@ void seedSampleLogs(LogModel &store) {
     store.appendText(LogSource::Backend, QStringLiteral("[Backend] WARNING: texture cache is 90% full"));
     store.appendText(LogSource::Frontend, QStringLiteral("ERROR: thumbnail request failed"));
     store.appendText(LogSource::Wallpaper, QStringLiteral("[Wallpaper] Success: frame 240 rendered"));
-    store.appendText(LogSource::Backend, QStringLiteral("[Electron] Failed to open preview"));
+    store.appendText(LogSource::Backend, QStringLiteral("[Frontend] Failed to open preview"));
 }
 
 QString outputPath(const QStringList &arguments) {
