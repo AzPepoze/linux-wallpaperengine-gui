@@ -24,3 +24,6 @@ release
 release
 build
 extracted
+
+# Steamworks headers fetched at build time (never commit)
+build/third_party/
