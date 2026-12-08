@@ -3,6 +3,7 @@
 #include <QColor>
 #include <QLatin1StringView>
 #include <QMutex>
+#include <QList>
 #include <QMutexLocker>
 #include <QtCore/qtenvironmentvariables.h>
 
@@ -37,6 +38,8 @@ constexpr char kDefaultCategory[] = "default";
 namespace {
 
 QMutex g_writeMutex;
+QMutex g_sinkMutex;
+QList<Logger::Sink> g_sinks;
 bool g_useColor = false;
 
 } // namespace
@@ -83,6 +86,12 @@ void writeLine(const QString &line) {
 void handleMessage(QtMsgType type, const QMessageLogContext &context, const QString &message) {
     const QString category = QString::fromLatin1(context.category ? context.category : kDefaultCategory);
     writeLine(Logger::formatLine(type, category, message, QTime::currentTime(), g_useColor));
+    QMutexLocker sinkLocker(&g_sinkMutex);
+    const QList<Logger::Sink> sinks = g_sinks;
+    sinkLocker.unlock();
+    for (const Logger::Sink &sink : sinks) {
+        sink(type, category, message);
+    }
     if (type == QtFatalMsg) {
         std::abort();
     }
@@ -99,6 +108,11 @@ namespace Logger {
 void install() {
     g_useColor = colorAllowed();
     qInstallMessageHandler(handleMessage);
+}
+
+void addSink(Sink sink) {
+    QMutexLocker locker(&g_sinkMutex);
+    g_sinks.append(std::move(sink));
 }
 
 QString formatLine(QtMsgType type, const QString &category, const QString &message, const QTime &time,
