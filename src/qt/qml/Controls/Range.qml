@@ -106,9 +106,23 @@ Row {
         width: root.boxWidth
         height: root.boxHeight
         radius: Theme.radiusFull
-        color: box.activeFocus ? Theme.bgPrimaryTranslucent : Theme.tintFaint
+        color: numberField.activeFocus ? Qt.alpha(Theme.primaryRawRgb, 0.08) : (boxHover.hovered ? Theme.tintSoft : Theme.tintFaint)
         border.width: root.boxBorderWidth
-        border.color: box.activeFocus ? Theme.btnPrimaryBg : Theme.tintSoft
+        border.color: numberField.activeFocus ? Theme.btnPrimaryBg : (boxHover.hovered ? Theme.tintStrong : Theme.tintSoft)
+
+        HoverHandler {
+            id: boxHover
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -2
+            radius: Theme.radiusFull + 2
+            color: "transparent"
+            border.width: 2
+            border.color: Theme.focusRingLight
+            visible: numberField.activeFocus
+        }
 
         TextInput {
             id: numberField

@@ -93,7 +93,7 @@ Item {
         Flow {
             id: actionRow
 
-            width: parent.width
+            anchors.horizontalCenter: parent.horizontalCenter
             topPadding: root.actionsTopMargin
             spacing: root.actionsGap
             layoutDirection: Qt.LeftToRight

@@ -69,8 +69,8 @@ Item {
         Row {
             id: headerRow
 
-            x: root.expanded ? root.headerPaddingXExpanded + root.headerIndent - root.headerIndent : 0
             leftPadding: root.expanded ? root.headerIndent : 0
+            rightPadding: root.expanded ? root.headerPaddingXExpanded : 0
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width
             spacing: root.headerGap

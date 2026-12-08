@@ -70,6 +70,13 @@ T.Button {
         spacing: root.contentGap
         width: row.implicitWidth
         height: row.implicitHeight
+
+        Text {
+            visible: root.text !== ""
+            text: root.text
+            color: root.labelColor
+            font: root.font
+        }
     }
 
     background: Rectangle {

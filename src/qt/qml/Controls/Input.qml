@@ -44,9 +44,10 @@ T.TextField {
     inputMethodHints: root.type === "number" ? Qt.ImhFormattedNumbersOnly : Qt.ImhNone
     verticalAlignment: TextInput.AlignVCenter
     selectByMouse: true
-    clip: true
+    validator: root.validatorFor(root.type)
+    clip: false
 
-    IntValidator {
+    DoubleValidator {
         id: numberValidator
     }
 

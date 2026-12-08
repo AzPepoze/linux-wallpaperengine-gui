@@ -182,7 +182,7 @@ QtObject {
     readonly property color collapseAccentLight: "#b4e8ff"
 
     // Derived (follow their sources)
-    readonly property color rangeFill: mix(btnPrimaryBg, "#ffffff", 0.7)
+    readonly property color rangeFill: mix(btnPrimaryBg, "#ffffff", 0.3)
     readonly property color rangeTrack: Qt.alpha(textColor, 0.18 * textColor.a)
 
     // ============================

@@ -114,10 +114,14 @@ Item {
             anchors.rightMargin: root.paddingX
             spacing: root.layerSpacing
             opacity: root.showSearch ? 0 : 1
-            transform: Translate { y: root.showSearch ? -root.slideOffset : 0 }
+            transform: Translate {
+                y: root.showSearch ? -root.slideOffset : 0
+
+                Behavior on y { NumberAnimation { duration: Theme.duration(root.fadeDuration) } }
+            }
             visible: opacity > 0
 
-            Behavior on opacity { NumberAnimation { duration: root.fadeDuration } }
+            Behavior on opacity { NumberAnimation { duration: Theme.duration(root.fadeDuration) } }
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -161,10 +165,14 @@ Item {
             anchors.rightMargin: root.paddingX
             spacing: root.layerSpacing
             opacity: root.showSearch ? 1 : 0
-            transform: Translate { y: root.showSearch ? 0 : root.slideOffset }
+            transform: Translate {
+                y: root.showSearch ? 0 : root.slideOffset
+
+                Behavior on y { NumberAnimation { duration: Theme.duration(root.fadeDuration) } }
+            }
             enabled: root.showSearch
 
-            Behavior on opacity { NumberAnimation { duration: root.fadeDuration } }
+            Behavior on opacity { NumberAnimation { duration: Theme.duration(root.fadeDuration) } }
 
             Icon {
                 anchors.verticalCenter: parent.verticalCenter

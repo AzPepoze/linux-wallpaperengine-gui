@@ -214,8 +214,9 @@ Column {
                     spacing: root.actionGap
 
                     Input {
-                        width: editRow.width - saveButton.width - cancelButton.width - browseEdit.width - editRow.spacing * 3
+                        width: editRow.width - saveButton.width - cancelButton.width - (browseEdit.visible ? browseEdit.width : 0) - editRow.spacing * 3
                         text: root.editingValue
+                        focus: row.editing
                         onTextEdited: root.editingValue = text
                         onAccepted: root.saveEdit()
                         Keys.onEscapePressed: root.cancelEdit()

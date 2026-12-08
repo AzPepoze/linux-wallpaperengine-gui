@@ -190,8 +190,9 @@ T.ComboBox {
     }
 
     popup: T.Popup {
+        x: (root.width - width) / 2
         y: root.height + root.popupGap
-        width: root.width
+        width: Math.max(root.width, labelMetrics.advanceWidth + root.optionPaddingX * 2 + root.checkSize + root.optionGap + root.popupPadding * 2 + root.borderWidth * 2)
         height: Math.min(list.contentHeight + root.popupPadding * 2, root.popupMaxHeight)
         padding: root.popupPadding
         closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside

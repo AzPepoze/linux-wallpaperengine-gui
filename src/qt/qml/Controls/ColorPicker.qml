@@ -52,6 +52,8 @@ Column {
         const text = root.draft.trim()
         if (/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(text))
             root.commit(ColorUtils.hexToRgbFloat(text.startsWith("#") ? text : "#" + text))
+        else if (/^\d*\.?\d+(\s+\d*\.?\d+){2}$/.test(text))
+            root.commit(text)
         else
             root.draft = root.hexValue
     }
@@ -78,7 +80,7 @@ Column {
         id: field
 
         width: root.width
-        height: hexInput.implicitHeight + root.fieldPaddingY * 2
+        height: Math.max(root.swatchSize, hexInput.implicitHeight) + root.fieldPaddingY * 2
         radius: root.fieldRadius
         color: Theme.bgSurfaceActive
         border.width: 1

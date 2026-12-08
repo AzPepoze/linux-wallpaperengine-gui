@@ -70,7 +70,7 @@ Rectangle {
                 font.pixelSize: root.labelSize
                 font.weight: Font.Bold
                 font.letterSpacing: root.labelSpacing
-                elide: Text.ElideRight
+                wrapMode: Text.WordWrap
                 width: parent.width
             }
 
