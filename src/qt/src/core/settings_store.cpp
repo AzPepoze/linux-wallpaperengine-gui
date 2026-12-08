@@ -142,13 +142,17 @@ void SettingsStore::storeLocal(const QString &key, const QVariant &value) {
 
 void SettingsStore::sendUpdate(const QString &key, const QVariant &value) {
     const QJsonObject params{{key, QJsonValue::fromVariant(value)}};
-    m_client->call(kUpdateConfig, params, [key](QJsonValue result, QString error) {
+    QPointer<SettingsStore> self(this);
+    m_client->call(kUpdateConfig, params, [self, key](QJsonValue result, QString error) {
         const bool succeeded = result.toObject().value(kSuccessKey).toBool(true);
         if (error.isEmpty() && succeeded) {
             return;
         }
         const QString reason = error.isEmpty() ? QStringLiteral("rejected") : error;
         qCWarning(lcSettings) << "Cannot save setting" << key << ":" << reason;
+        if (self) {
+            emit self->saveFailed(key, reason);
+        }
     });
 }
 

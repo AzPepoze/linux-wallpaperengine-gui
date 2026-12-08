@@ -1,4 +1,5 @@
 import QtQuick
+import Wpe.Controls
 import "SettingsSchema.js" as Schema
 
 Item {
@@ -75,6 +76,10 @@ Item {
         function onValueChanged(key, next) {
             if (!Object.prototype.hasOwnProperty.call(state.pending, key))
                 state.put(key, next)
+        }
+
+        function onSaveFailed(key, reason) {
+            ToastManager.show("Error saving settings: " + reason, "error")
         }
     }
 

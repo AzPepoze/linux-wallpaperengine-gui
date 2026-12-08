@@ -3,6 +3,7 @@
 #include "log_categories.h"
 
 #include <QDesktopServices>
+#include <QFileInfo>
 
 // ============================
 // Main logic
@@ -20,4 +21,8 @@ bool DesktopActions::openUrl(const QUrl &url) const {
 
 bool DesktopActions::openPath(const QString &path) const {
     return openUrl(QUrl::fromLocalFile(path));
+}
+
+bool DesktopActions::fileExists(const QString &path) const {
+    return QFileInfo::exists(path);
 }

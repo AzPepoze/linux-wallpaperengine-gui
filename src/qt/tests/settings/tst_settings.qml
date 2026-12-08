@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import Wpe.Controls
 import Wpe.Features.Settings
 import "../../qml/Features/Settings/SettingsSchema.js" as Schema
 
@@ -20,6 +21,7 @@ TestCase {
 
         signal loaded()
         signal valueChanged(string key, var value)
+        signal saveFailed(string key, string reason)
 
         function value(key) {
             return stored[key]
@@ -50,11 +52,32 @@ TestCase {
         id: fakeDesktop
 
         property var openedUrls: []
+        property bool existsResult: true
 
         function openUrl(url) {
             openedUrls = openedUrls.concat([url])
             return true
         }
+
+        function fileExists(path) {
+            return existsResult
+        }
+    }
+
+    QtObject {
+        id: unloadedStore
+
+        property var stored: ({})
+
+        signal loaded()
+        signal valueChanged(string key, var value)
+        signal saveFailed(string key, string reason)
+
+        function value(key) {
+            return stored[key]
+        }
+
+        function setValue(key, value) {}
     }
 
     SettingsState {
@@ -78,7 +101,54 @@ TestCase {
         desktop: fakeDesktop
     }
 
+    Settings {
+        id: unloadedShell
+
+        visible: false
+        width: 1200
+        height: 800
+        store: unloadedStore
+        i18n: fakeI18n
+        tr: suite.tr
+        desktop: fakeDesktop
+    }
+
+    function test_sections_wait_for_load() {
+        compare(unloadedShell.sectionItems.length, 0)
+    }
+
+    function test_executable_missing_binary_prompts_without_saving() {
+        fakeDesktop.existsResult = false
+        settingsState.put(Schema.keys.binaryLocation, "/before")
+        const executable = Qt.createQmlObject(
+            'import Wpe.Features.Settings; ExecutableSettings { settings: settingsState; tr: suite.tr; detectedPaths: ({ wallpaperPath: "", assetsPath: "", workshopValid: false, assetsValid: false }); desktop: fakeDesktop }',
+            suite, "executableMissing")
+        executable.chooseBinary("/missing/linux-wallpaperengine")
+        const dialog = findChild(executable, "missingDialog")
+        verify(dialog !== null, "missing-file dialog should exist")
+        tryCompare(dialog, "visible", true)
+        compare(settingsState.value(Schema.keys.binaryLocation), "/before")
+        dialog.accepted()
+        compare(settingsState.value(Schema.keys.binaryLocation), "")
+        settingsState.pending = ({})
+        dialog.close()
+        executable.destroy()
+        fakeDesktop.existsResult = true
+    }
+
+    function test_save_failure_shows_error_toast() {
+        ToastManager.clear()
+        const before = ToastManager.model.count
+        fakeStore.saveFailed(Schema.keys.fps, "backend offline")
+        verify(ToastManager.model.count > before)
+        const toast = ToastManager.model.get(0)
+        compare(toast.type, "error")
+        compare(toast.message, "Error saving settings: backend offline")
+        ToastManager.clear()
+    }
+
     function test_shell_has_all_sections() {
+        fakeStore.loaded()
         compare(shell.sectionItems.length, 7)
         for (const id of ["general", "engine", "audio", "interaction", "executable", "advanced", "about"]) {
             verify(shell.sectionById(id) !== undefined, id + " section should exist")

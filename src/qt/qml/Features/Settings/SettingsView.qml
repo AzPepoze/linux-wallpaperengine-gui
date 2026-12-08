@@ -1,4 +1,5 @@
 import QtQuick
+import Wpe.Theme
 import "SettingsSchema.js" as Schema
 
 Item {
@@ -60,12 +61,12 @@ Item {
 
             SequentialAnimation {
                 PauseAnimation {
-                    duration: root.enterDelay
+                    duration: Theme.duration(root.enterDelay)
                 }
 
                 NumberAnimation {
                     properties: "opacity,scale"
-                    duration: root.transitionDuration
+                    duration: Theme.duration(root.transitionDuration)
                 }
             }
         },
@@ -74,7 +75,7 @@ Item {
 
             NumberAnimation {
                 properties: "opacity,scale"
-                duration: root.transitionDuration
+                duration: Theme.duration(root.transitionDuration)
             }
         }
     ]

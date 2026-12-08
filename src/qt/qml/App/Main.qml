@@ -191,8 +191,21 @@ Window {
             return
         }
         const method = root.settingsMethods[action]
-        if (method !== undefined)
-            Backend.request(method, payload, null)
+        if (method === undefined)
+            return
+        Backend.request(method, payload, (result, error) => {
+            if (action === "autostart") {
+                if (error === "")
+                    ToastManager.show("Autostart toggled successfully!", "success")
+                else
+                    ToastManager.show("Error toggling autostart: " + error, "error")
+            } else if (action === "openConfig") {
+                if (error === "")
+                    ToastManager.show("Config file opened!", "success")
+                else
+                    ToastManager.show("Failed to open config file: " + error, "error")
+            }
+        })
     }
 
     // ============================
@@ -268,7 +281,10 @@ Window {
         interval: 0
         onTriggered: {
             root.refreshDetectedPaths()
-            Backend.request("apply-wallpapers", null, null)
+            Backend.request("apply-wallpapers", null, (result, error) => {
+                if (error !== "")
+                    ToastManager.show("Error applying wallpapers: " + error, "error")
+            })
         }
     }
 

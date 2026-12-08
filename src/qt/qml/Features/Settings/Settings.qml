@@ -60,9 +60,7 @@ Item {
         { labelKey: "settings.groupEngine", sectionIds: ["engine", "audio", "interaction", "executable"] },
         { labelKey: "settings.groupApplication", sectionIds: ["advanced", "about"] }
     ]
-    readonly property var sectionItems: [
-        generalSection, engineSection, audioSection, interactionSection, executableSection, advancedSection, aboutSection
-    ]
+    readonly property var sectionItems: contentLoader.item ? contentLoader.item.sectionItems : []
 
     // ============================
     // State
@@ -90,15 +88,19 @@ Item {
 
     function scrollToSection(id) {
         const section = root.sectionById(id)
-        const target = column.y + section.y - Schema.sectionScrollMarginTop
+        if (!section)
+            return
+        const target = contentLoader.y + section.y - Schema.sectionScrollMarginTop
         scrollAnimation.to = Math.max(0, Math.min(target, scroller.contentHeight - scroller.height))
         root.activeId = id
         scrollAnimation.restart()
     }
 
     function updateActiveSection() {
+        if (!contentLoader.item)
+            return
         for (const section of root.sectionItems) {
-            const top = column.y + section.y - scroller.contentY
+            const top = contentLoader.y + section.y - scroller.contentY
             const visible = Math.min(top + section.height, scroller.height) - Math.max(top, 0)
             if (visible >= section.height * root.visibilityRatio) {
                 root.activeId = section.sectionId
@@ -317,122 +319,139 @@ Item {
             anchors.fill: parent
             clip: true
             contentWidth: width
-            contentHeight: column.y + column.height + Schema.contentPaddingBottom
+            contentHeight: contentLoader.y + contentLoader.height + Schema.contentPaddingBottom
             boundsBehavior: Flickable.StopAtBounds
             onContentYChanged: root.updateActiveSection()
 
-            Column {
-                id: column
+            Loader {
+                id: contentLoader
 
                 x: (scroller.width - root.wrapperWidth) / 2 + Schema.contentPaddingX
                 y: Schema.contentPaddingTop
                 width: root.wrapperWidth - Schema.contentPaddingX * 2
-                spacing: root.sectionGap
-                visible: settings.loaded
+                height: item ? item.implicitHeight : 0
+                active: settings.loaded
+                sourceComponent: contentComponent
+            }
 
-                SettingsSection {
-                    id: generalSection
+            Component {
+                id: contentComponent
 
-                    sectionId: "general"
-                    title: root.tr(root.sectionKeys.general)
+                Column {
+                    id: column
 
-                    GeneralSettings {
-                        settings: settings
-                        tr: root.tr
-                        i18n: root.i18n
-                        onActionRequested: (action, payload) => root.actionRequested(action, payload)
+                    property var sectionItems: [
+                        generalSection, engineSection, audioSection, interactionSection, executableSection, advancedSection, aboutSection
+                    ]
+
+                    width: parent ? parent.width : 0
+                    spacing: root.sectionGap
+
+                    SettingsSection {
+                        id: generalSection
+
+                        sectionId: "general"
+                        title: root.tr(root.sectionKeys.general)
+
+                        GeneralSettings {
+                            settings: settings
+                            tr: root.tr
+                            i18n: root.i18n
+                            onActionRequested: (action, payload) => root.actionRequested(action, payload)
+                        }
                     }
-                }
 
-                SettingsDivider {}
+                    SettingsDivider {}
 
-                SettingsSection {
-                    id: engineSection
+                    SettingsSection {
+                        id: engineSection
 
-                    sectionId: "engine"
-                    title: root.tr(root.sectionKeys.engine)
+                        sectionId: "engine"
+                        title: root.tr(root.sectionKeys.engine)
 
-                    WallpaperEngineSettings {
-                        settings: settings
-                        tr: root.tr
+                        WallpaperEngineSettings {
+                            settings: settings
+                            tr: root.tr
+                        }
                     }
-                }
 
-                SettingsDivider {}
+                    SettingsDivider {}
 
-                SettingsSection {
-                    id: audioSection
+                    SettingsSection {
+                        id: audioSection
 
-                    sectionId: "audio"
-                    title: root.tr(root.sectionKeys.audio)
+                        sectionId: "audio"
+                        title: root.tr(root.sectionKeys.audio)
 
-                    AudioSettings {
-                        settings: settings
-                        tr: root.tr
+                        AudioSettings {
+                            settings: settings
+                            tr: root.tr
+                        }
                     }
-                }
 
-                SettingsDivider {}
+                    SettingsDivider {}
 
-                SettingsSection {
-                    id: interactionSection
+                    SettingsSection {
+                        id: interactionSection
 
-                    sectionId: "interaction"
-                    title: root.tr(root.sectionKeys.interaction)
+                        sectionId: "interaction"
+                        title: root.tr(root.sectionKeys.interaction)
 
-                    InteractionSettings {
-                        settings: settings
-                        tr: root.tr
+                        InteractionSettings {
+                            settings: settings
+                            tr: root.tr
+                        }
                     }
-                }
 
-                SettingsDivider {}
+                    SettingsDivider {}
 
-                SettingsSection {
-                    id: executableSection
+                    SettingsSection {
+                        id: executableSection
 
-                    sectionId: "executable"
-                    title: root.tr(root.sectionKeys.executable)
+                        sectionId: "executable"
+                        title: root.tr(root.sectionKeys.executable)
 
-                    ExecutableSettings {
-                        settings: settings
-                        tr: root.tr
-                        detectedPaths: root.detectedPaths
-                        onActionRequested: (action, payload) => root.actionRequested(action, payload)
+                        ExecutableSettings {
+                            settings: settings
+                            tr: root.tr
+                            desktop: root.desktop
+                            detectedPaths: root.detectedPaths
+                            onActionRequested: (action, payload) => root.actionRequested(action, payload)
+                        }
                     }
-                }
 
-                SettingsDivider {}
+                    SettingsDivider {}
 
-                SettingsSection {
-                    id: advancedSection
+                    SettingsSection {
+                        id: advancedSection
 
-                    sectionId: "advanced"
-                    title: root.tr(root.sectionKeys.advanced)
+                        sectionId: "advanced"
+                        title: root.tr(root.sectionKeys.advanced)
 
-                    AdvancedSettings {
-                        settings: settings
-                        tr: root.tr
-                        desktop: root.desktop
-                        onActionRequested: (action, payload) => root.actionRequested(action, payload)
+                        AdvancedSettings {
+                            settings: settings
+                            tr: root.tr
+                            desktop: root.desktop
+                            onActionRequested: (action, payload) => root.actionRequested(action, payload)
+                        }
                     }
-                }
 
-                SettingsDivider {}
+                    SettingsDivider {}
 
-                SettingsSection {
-                    id: aboutSection
+                    SettingsSection {
+                        id: aboutSection
 
-                    sectionId: "about"
-                    title: root.tr(root.sectionKeys.about)
+                        sectionId: "about"
+                        title: root.tr(root.sectionKeys.about)
 
-                    AboutSettings {
-                        desktop: root.desktop
-                        appVersion: root.appVersion
+                        AboutSettings {
+                            desktop: root.desktop
+                            appVersion: root.appVersion
+                        }
                     }
-                }
 
-                SettingsDivider {}
+                    SettingsDivider {}
+                }
             }
 
         }

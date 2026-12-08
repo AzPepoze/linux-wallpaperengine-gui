@@ -12,4 +12,5 @@ class DesktopActions : public QObject {
 
     Q_INVOKABLE bool openUrl(const QUrl &url) const;
     Q_INVOKABLE bool openPath(const QString &path) const;
+    Q_INVOKABLE bool fileExists(const QString &path) const;
 };

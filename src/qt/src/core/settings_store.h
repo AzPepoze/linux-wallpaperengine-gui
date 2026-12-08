@@ -56,6 +56,7 @@ class SettingsStore : public QObject {
   signals:
     void loaded();
     void valueChanged(const QString &key, const QVariant &value);
+    void saveFailed(const QString &key, const QString &reason);
     void enableScrollMaskChanged();
     void enableGridWarpAnimationChanged();
     void performanceModeChanged();

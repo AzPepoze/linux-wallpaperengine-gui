@@ -13,7 +13,9 @@ Column {
     required property var settings
     required property var tr
     required property var detectedPaths
+    required property var desktop
     readonly property string mismatchText: "The selected file \"%1\" does not match the expected name \"" + Schema.executableName + "\". Are you sure you want to use this file?"
+    readonly property string missingText: "The selected file does not exist or is not accessible."
 
     // ============================
     // State
@@ -28,6 +30,13 @@ Column {
     signal actionRequested(string action, var payload)
 
     function chooseBinary(path) {
+        if (!path)
+            return
+        if (!root.desktop.fileExists(path)) {
+            missingDialog.text = root.missingText
+            missingDialog.open()
+            return
+        }
         const fileName = path.split("/").pop()
         if (fileName === Schema.executableName) {
             root.settings.set(Schema.keys.binaryLocation, path)
@@ -38,6 +47,11 @@ Column {
         mismatchDialog.open()
     }
 
+    function clearBinary() {
+        root.settings.set(Schema.keys.binaryLocation, "")
+        binaryBrowse.location = ""
+    }
+
     // ============================
     // Main logic
     // ============================
@@ -46,14 +60,20 @@ Column {
     spacing: 16
 
     MessageDialog {
+        id: missingDialog
+
+        objectName: "missingDialog"
+        buttons: MessageDialog.Ok
+        onAccepted: root.clearBinary()
+        onRejected: root.clearBinary()
+    }
+
+    MessageDialog {
         id: mismatchDialog
 
         buttons: MessageDialog.Ok | MessageDialog.Cancel
         onAccepted: root.settings.set(Schema.keys.binaryLocation, root.pendingBinary)
-        onRejected: {
-            root.settings.set(Schema.keys.binaryLocation, "")
-            binaryBrowse.location = ""
-        }
+        onRejected: root.clearBinary()
     }
 
     SettingItem {
