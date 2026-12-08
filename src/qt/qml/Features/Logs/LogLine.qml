@@ -58,7 +58,7 @@ Rectangle {
         highlightText: Theme.colorWhite
     })
     readonly property real contentX: borderWidth + paddingX
-    readonly property real fixedColumnsWidth: lineNoWidth + lineNoGap + lineNoDividerWidth + lineNoGap
+    readonly property real fixedColumnsWidth: lineNoWidth + lineNoDividerWidth + lineNoGap
         + timeWidth + columnGap + prefixWidth + columnGap
     readonly property real neededWidth: contentX + content.implicitWidth + paddingX
 
@@ -109,6 +109,12 @@ Rectangle {
     radius: root.rowRadius
     color: root.levelFill(hover.hovered)
 
+    Behavior on color {
+        ColorAnimation {
+            duration: 100
+        }
+    }
+
     HoverHandler {
         id: hover
     }
@@ -117,6 +123,12 @@ Rectangle {
         width: root.borderWidth
         height: parent.height
         color: root.levelBorder()
+
+        Behavior on color {
+            ColorAnimation {
+                duration: 100
+            }
+        }
     }
 
     Row {
@@ -126,13 +138,13 @@ Rectangle {
         y: root.paddingY
 
         Item {
-            width: root.lineNoWidth + root.lineNoGap + root.lineNoDividerWidth + root.lineNoGap
+            width: root.lineNoWidth + root.lineNoDividerWidth + root.lineNoGap
             height: lineNo.implicitHeight
 
             Text {
                 id: lineNo
 
-                width: root.lineNoWidth
+                width: root.lineNoWidth - root.paddingX - root.lineNoDividerWidth
                 horizontalAlignment: Text.AlignRight
                 text: root.index + 1
                 color: root.lineNoText
@@ -143,7 +155,7 @@ Rectangle {
             }
 
             Rectangle {
-                x: root.lineNoWidth + root.lineNoGap
+                x: root.lineNoWidth
                 width: root.lineNoDividerWidth
                 height: parent.height
                 color: root.lineNoDivider
@@ -200,7 +212,7 @@ Rectangle {
         }
 
         Text {
-            width: root.wrapText ? Math.max(0, root.viewportWidth - root.fixedColumnsWidth - root.paddingX) : implicitWidth
+            width: root.wrapText ? Math.max(0, root.viewportWidth - root.fixedColumnsWidth - root.contentX - root.paddingX) : implicitWidth
             text: LogText.render(root.message, root.searchText, root.levelPalette)
             textFormat: Text.RichText
             wrapMode: root.wrapText ? Text.WrapAnywhere : Text.NoWrap

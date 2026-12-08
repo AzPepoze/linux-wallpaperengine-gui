@@ -15,7 +15,7 @@ Rectangle {
     readonly property int columns: 2
     readonly property int cellPaddingX: 14
     readonly property int cellPaddingY: 10
-    readonly property int textSize: 14
+    readonly property real textSize: 13.6
 
     // ============================
     // Main logic
@@ -70,6 +70,8 @@ Rectangle {
                     visible: !cell.isCode
                     x: root.cellPaddingX
                     y: root.cellPaddingY
+                    width: Math.max(0, cell.width - root.cellPaddingX * 2)
+                    wrapMode: Text.WordWrap
                     text: root.tr(cell.modelData.key)
                     color: Theme.textColor
                     font.family: Theme.fontFamily

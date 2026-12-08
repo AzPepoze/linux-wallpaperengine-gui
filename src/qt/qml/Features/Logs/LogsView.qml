@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Controls
 import QtQuick.Dialogs
 import Wpe.Controls
@@ -31,7 +32,7 @@ Item {
     readonly property int toggleIconSize: 18
     readonly property int toggleGap: 8
     readonly property int togglePaddingX: 14
-    readonly property color clearHoverBorder: Qt.alpha(Theme.errorBg, 0.4)
+    readonly property color clearHoverBorder: Theme.errorBorder
     readonly property color clearHoverFill: Qt.alpha(Theme.errorBg, 0.2)
     readonly property color boxFill: Theme.mix(Theme.bgApp, Theme.colorBlack, 0.3)
     readonly property int toolbarHeight: 48
@@ -62,6 +63,7 @@ Item {
     readonly property int scrollButtonIconSize: 18
     readonly property int scrollButtonFlyDistance: 15
     readonly property int scrollButtonFadeMs: 250
+    readonly property int logScrollbarSize: 8
     readonly property color scrollButtonBorder: Qt.rgba(1, 1, 1, 0.15)
 
     // ============================
@@ -129,19 +131,21 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: root.viewPadding
-        height: root.headerRowHeight + root.headerPaddingY * 2
+        height: headerFlow.implicitHeight + root.headerPaddingY * 2
         radius: root.headerRadius
         color: Theme.topBarBg
 
-        Row {
-            id: headerLeft
+        Flow {
+            id: headerFlow
 
-            anchors.left: parent.left
-            anchors.leftMargin: root.headerPaddingX
-            anchors.verticalCenter: parent.verticalCenter
+            x: root.headerPaddingX
+            y: root.headerPaddingY
+            width: parent.width - root.headerPaddingX * 2
             spacing: root.headerItemGap
 
             Text {
+                id: headerTitle
+
                 width: implicitWidth
                 height: root.headerRowHeight
                 verticalAlignment: Text.AlignVCenter
@@ -227,52 +231,85 @@ Item {
                     onToggled: root.logs.wrapText = checked
                 }
             }
-        }
 
-        Rectangle {
-            id: clearButton
+            Item {
+                id: headerSpacer
 
-            anchors.right: parent.right
-            anchors.rightMargin: root.headerPaddingX
-            anchors.verticalCenter: parent.verticalCenter
-            width: clearRow.implicitWidth + root.clearButtonPaddingX * 2
-            height: root.clearButtonHeight
-            radius: root.clearButtonRadius
-            color: clearHover.hovered ? root.clearHoverFill : Theme.errorBgTranslucent
-            border.width: 1
-            border.color: clearHover.hovered ? root.clearHoverBorder : Theme.errorBorder
-
-            Row {
-                id: clearRow
-
-                anchors.centerIn: parent
-                spacing: root.clearButtonGap
-
-                Icon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: "delete"
-                    size: root.clearIconSize
-                    color: clearHover.hovered ? Theme.textColor : Theme.errorColor
-                }
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: root.tr("logs.viewer.clearAll")
-                    color: clearHover.hovered ? Theme.textColor : Theme.errorColor
-                    font.family: Theme.fontFamily
-                    font.pixelSize: root.clearLabelSize
-                    font.weight: Font.DemiBold
-                }
+                width: Math.max(0, headerFlow.width - (headerTitle.width + tabsSwitcher.width + wrapToggle.width + clearButton.width) - headerFlow.spacing * 4)
+                height: 1
+                visible: width > 0
             }
 
-            HoverHandler {
-                id: clearHover
+            Rectangle {
+                id: clearButton
 
-                cursorShape: Qt.PointingHandCursor
-            }
+                width: clearRow.implicitWidth + root.clearButtonPaddingX * 2
+                height: root.clearButtonHeight
+                radius: root.clearButtonRadius
+                color: clearHover.hovered ? root.clearHoverFill : Theme.errorBgTranslucent
+                border.width: 1
+                border.color: clearHover.hovered ? root.clearHoverBorder : Theme.errorBorder
+                activeFocusOnTab: true
+                ToolTip.visible: clearHover.hovered
+                ToolTip.text: "Clear all logs"
 
-            TapHandler {
-                onTapped: root.logs.clearAll()
+                Behavior on color {
+                    ColorAnimation {
+                        duration: Theme.durationBase
+                    }
+                }
+
+                Behavior on border.color {
+                    ColorAnimation {
+                        duration: Theme.durationBase
+                    }
+                }
+
+
+                Row {
+                    id: clearRow
+
+                    anchors.centerIn: parent
+                    spacing: root.clearButtonGap
+
+                    Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "delete"
+                        size: root.clearIconSize
+                        color: clearHover.hovered ? Theme.textColor : Theme.errorColor
+
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: Theme.durationBase
+                            }
+                        }
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.tr("logs.viewer.clearAll")
+                        color: clearHover.hovered ? Theme.textColor : Theme.errorColor
+                        font.family: Theme.fontFamily
+                        font.pixelSize: root.clearLabelSize
+                        font.weight: Font.DemiBold
+
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: Theme.durationBase
+                            }
+                        }
+                    }
+                }
+
+                HoverHandler {
+                    id: clearHover
+
+                    cursorShape: Qt.PointingHandCursor
+                }
+
+                TapHandler {
+                    onTapped: root.logs.clearAll()
+                }
             }
         }
     }
@@ -345,6 +382,7 @@ Item {
 
                     LogIconButton {
                         icon: root.copied ? "check" : "content_copy"
+                        tooltip: "Copy filtered logs"
                         onClicked: {
                             root.logs.copyFiltered()
                             root.copied = true
@@ -354,11 +392,13 @@ Item {
 
                     LogIconButton {
                         icon: "download"
+                        tooltip: "Export filtered logs"
                         onClicked: exportDialog.open()
                     }
 
                     LogIconButton {
                         icon: "delete_sweep"
+                        tooltip: "Clear all"
                         danger: true
                         onClicked: root.logs.clearAll()
                     }
@@ -455,6 +495,34 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
             flickableDirection: Flickable.HorizontalAndVerticalFlick
 
+            ScrollBar.vertical: ScrollBar {
+                id: verticalBar
+
+                implicitWidth: root.logScrollbarSize
+                policy: ScrollBar.AsNeeded
+                background: Item {}
+
+                contentItem: Rectangle {
+                    implicitWidth: root.logScrollbarSize
+                    radius: root.logScrollbarSize / 2
+                    color: verticalBar.hovered || verticalBar.pressed ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.08)
+                }
+            }
+
+            ScrollBar.horizontal: ScrollBar {
+                id: horizontalBar
+
+                implicitHeight: root.logScrollbarSize
+                policy: ScrollBar.AsNeeded
+                background: Item {}
+
+                contentItem: Rectangle {
+                    implicitHeight: root.logScrollbarSize
+                    radius: root.logScrollbarSize / 2
+                    color: horizontalBar.hovered || horizontalBar.pressed ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.08)
+                }
+            }
+
             delegate: LogLine {
                 wrapText: root.logs.wrapText
                 searchText: root.logs.searchText
@@ -475,13 +543,6 @@ Item {
         }
 
         SmoothWheelScroll {
-            flickable: list
-        }
-
-        AppScrollBar {
-            anchors.top: list.top
-            anchors.bottom: list.bottom
-            anchors.right: parent.right
             flickable: list
         }
 
@@ -534,9 +595,39 @@ Item {
             radius: width / 2
             opacity: root.scrollButtonShown ? 1 : 0
             visible: opacity > 0
-            color: hover.hovered ? Theme.btnPrimaryHoverBg : Theme.btnPrimaryBg
+            color: scrollBottomArea.containsMouse ? Theme.btnPrimaryHoverBg : Theme.btnPrimaryBg
             border.width: 1
             border.color: root.scrollButtonBorder
+            activeFocusOnTab: true
+            ToolTip.visible: scrollBottomArea.containsMouse
+            ToolTip.text: "Scroll to Bottom"
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: scrollBottomArea.containsMouse ? Qt.rgba(0, 0, 0, 0.6) : Qt.rgba(0, 0, 0, 0.5)
+                shadowBlur: 1
+                blurMax: scrollBottomArea.containsMouse ? 16 : 12
+                shadowHorizontalOffset: 0
+                shadowVerticalOffset: scrollBottomArea.containsMouse ? 8 : 4
+                shadowOpacity: 1
+            }
+            transform: Scale {
+                origin.x: scrollButton.width / 2
+                origin.y: scrollButton.height / 2
+                scale: scrollBottomArea.pressed ? 0.95 : (scrollBottomArea.containsMouse ? 1.08 : 1)
+
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: root.scrollButtonFadeMs
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.springCurve
+                    }
+                }
+            }
+
+            Keys.onReturnPressed: root.forceScrollToBottom()
+            Keys.onEnterPressed: root.forceScrollToBottom()
+            Keys.onSpacePressed: root.forceScrollToBottom()
 
             Behavior on y {
                 NumberAnimation {
@@ -551,14 +642,13 @@ Item {
                 }
             }
 
-            HoverHandler {
-                id: hover
+            MouseArea {
+                id: scrollBottomArea
 
+                anchors.fill: parent
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-            }
-
-            TapHandler {
-                onTapped: root.forceScrollToBottom()
+                onClicked: root.forceScrollToBottom()
             }
 
             Icon {

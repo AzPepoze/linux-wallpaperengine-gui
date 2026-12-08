@@ -33,6 +33,9 @@ Item {
     readonly property real glowAlpha: 0.05
     readonly property real glowRadiusRatio: 0.4
     readonly property real visibilityRatio: 0.5
+    readonly property int loadingSpinnerSize: 40
+    readonly property int loadingSpinnerThickness: 3
+    readonly property int loadingSpinnerDuration: 1000
     readonly property real wrapperWidth: Math.min(Schema.contentMaxWidth, scroller.width)
     readonly property var sectionKeys: ({
         general: "settings.sectionGeneral",
@@ -216,9 +219,41 @@ Item {
                 width: parent.width - root.actionPaddingX * 2
                 height: configLabel.implicitHeight + root.actionPaddingY * 2
                 radius: root.actionRadius
-                color: configArea.containsMouse ? Theme.btnSecondaryHoverBg : Theme.bgSurface
+                color: configArea.containsMouse ? Theme.bgSurfaceHover : Theme.bgSurface
                 border.width: 1
-                border.color: configArea.containsMouse ? Theme.textMuted : Theme.borderColor
+                border.color: configArea.containsMouse || activeFocus ? Theme.textMuted : Theme.borderColor
+                activeFocusOnTab: true
+                transform: Translate {
+                    y: configArea.containsMouse ? -1 : 0
+
+                    Behavior on y {
+                        NumberAnimation {
+                            duration: Theme.durationBase
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Theme.bezierCurve
+                        }
+                    }
+                }
+
+                Behavior on color {
+                    ColorAnimation {
+                        duration: Theme.durationBase
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.bezierCurve
+                    }
+                }
+
+                Behavior on border.color {
+                    ColorAnimation {
+                        duration: Theme.durationBase
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.bezierCurve
+                    }
+                }
+
+                Keys.onReturnPressed: root.actionRequested("openConfig", null)
+                Keys.onEnterPressed: root.actionRequested("openConfig", null)
+                Keys.onSpacePressed: root.actionRequested("openConfig", null)
 
                 Text {
                     id: configLabel
@@ -423,9 +458,53 @@ Item {
             spacing: 20
             visible: !settings.loaded
 
-            BusyIndicator {
+            Item {
                 x: (parent.width - width) / 2
-                running: !settings.loaded
+                width: root.loadingSpinnerSize
+                height: root.loadingSpinnerSize
+
+                Shape {
+                    anchors.fill: parent
+                    preferredRendererType: Shape.CurveRenderer
+
+                    ShapePath {
+                        fillColor: "transparent"
+                        strokeColor: Theme.bgSurface
+                        strokeWidth: root.loadingSpinnerThickness
+
+                        PathAngleArc {
+                            centerX: root.loadingSpinnerSize / 2
+                            centerY: root.loadingSpinnerSize / 2
+                            radiusX: root.loadingSpinnerSize / 2 - root.loadingSpinnerThickness / 2
+                            radiusY: root.loadingSpinnerSize / 2 - root.loadingSpinnerThickness / 2
+                            startAngle: 0
+                            sweepAngle: 360
+                        }
+                    }
+
+                    ShapePath {
+                        fillColor: "transparent"
+                        strokeColor: Theme.btnPrimaryBg
+                        strokeWidth: root.loadingSpinnerThickness
+
+                        PathAngleArc {
+                            centerX: root.loadingSpinnerSize / 2
+                            centerY: root.loadingSpinnerSize / 2
+                            radiusX: root.loadingSpinnerSize / 2 - root.loadingSpinnerThickness / 2
+                            radiusY: root.loadingSpinnerSize / 2 - root.loadingSpinnerThickness / 2
+                            startAngle: -135
+                            sweepAngle: 90
+                        }
+                    }
+                }
+
+                RotationAnimation on rotation {
+                    from: 0
+                    to: 360
+                    duration: root.loadingSpinnerDuration
+                    loops: Animation.Infinite
+                    running: !settings.loaded
+                }
             }
 
             Text {

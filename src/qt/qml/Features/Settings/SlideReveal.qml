@@ -1,4 +1,5 @@
 import QtQuick
+import Wpe.Theme
 
 Item {
     id: root
@@ -23,6 +24,8 @@ Item {
     Behavior on height {
         NumberAnimation {
             duration: root.duration
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.bezierCurve
         }
     }
 

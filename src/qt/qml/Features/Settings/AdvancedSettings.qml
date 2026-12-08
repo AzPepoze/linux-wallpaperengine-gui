@@ -80,7 +80,7 @@ Column {
                         width: parent.width
                         text: root.settings.value(Schema.keys.customArgs) ?? ""
                         placeholderText: root.tr("settings.advanced.customArgsPlaceholder")
-                        onEditingFinished: root.settings.set(Schema.keys.customArgs, text)
+                        onTextEdited: root.settings.set(Schema.keys.customArgs, text)
                     }
 
                     Button {
@@ -125,7 +125,7 @@ Column {
             controls: [
                 Column {
                     width: parent.width
-                    spacing: 12
+                    spacing: 24
 
                     HookVariableTable {
                         tr: root.tr
@@ -136,7 +136,7 @@ Column {
                         width: parent.width
                         text: root.settings.value(Schema.keys.wallpaperChangeCommand) ?? ""
                         placeholderText: root.tr("settings.advanced.hooks.commandPlaceholder")
-                        onEditingFinished: root.settings.set(Schema.keys.wallpaperChangeCommand, text)
+                        onTextEdited: root.settings.set(Schema.keys.wallpaperChangeCommand, text)
                     }
                 }
             ]

@@ -33,8 +33,21 @@ Rectangle {
     height: Math.max(root.iconSize, labelText.implicitHeight) + root.paddingY * 2
     radius: Theme.radiusLg
     color: root.active ? Theme.bgSurfaceActive : (hover.hovered ? Theme.bgSurfaceHover : "transparent")
-    border.width: root.active ? 1 : 0
+    border.width: root.active || activeFocus ? 1 : 0
     border.color: Theme.borderColorHover
+    activeFocusOnTab: true
+
+    Behavior on color {
+        ColorAnimation {
+            duration: Theme.durationBase
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.bezierCurve
+        }
+    }
+
+    Keys.onReturnPressed: root.clicked()
+    Keys.onEnterPressed: root.clicked()
+    Keys.onSpacePressed: root.clicked()
 
     HoverHandler {
         id: hover
@@ -52,6 +65,8 @@ Rectangle {
         Behavior on x {
             NumberAnimation {
                 duration: Theme.durationBase
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.bezierCurve
             }
         }
 
@@ -60,6 +75,14 @@ Rectangle {
             size: root.iconSize
             color: root.active ? Theme.btnPrimaryBg : (hover.hovered ? Theme.textColor : Theme.textMuted)
             anchors.verticalCenter: parent.verticalCenter
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: Theme.durationBase
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.bezierCurve
+                }
+            }
         }
 
         Text {
@@ -71,6 +94,14 @@ Rectangle {
             font.pixelSize: root.fontSize
             font.weight: Font.DemiBold
             anchors.verticalCenter: parent.verticalCenter
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: Theme.durationBase
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.bezierCurve
+                }
+            }
         }
     }
 }

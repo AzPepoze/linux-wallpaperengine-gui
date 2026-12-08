@@ -16,6 +16,22 @@ Item {
     readonly property int controlHeight: 28
     readonly property int selectWidth: 110
     readonly property int selectLabelSize: 12
+    readonly property int selectRadius: 6
+    readonly property int selectPaddingLeft: 10
+    readonly property int selectPaddingRight: 8
+    readonly property int selectChevronSize: 12
+    readonly property int selectChevronMargin: 6
+    readonly property int popupGap: 4
+    readonly property int popupRadius: 6
+    readonly property int popupPadding: 4
+    readonly property int popupMaxHeight: 300
+    readonly property int optionPaddingX: 8
+    readonly property int optionPaddingY: 6
+    readonly property int optionRadius: 4
+    readonly property int optionCheckSize: 14
+    readonly color selectIdleFill: Qt.rgba(1, 1, 1, 0.03)
+    readonly color selectHoverFill: Qt.rgba(1, 1, 1, 0.05)
+    readonly color selectIdleBorder: Qt.rgba(1, 1, 1, 0.06)
     readonly property int rowGap: 6
     readonly property int fieldRadius: 10
     readonly property int fieldBorderWidth: 1
@@ -98,14 +114,32 @@ Item {
             font.pixelSize: root.fieldFontSize
         }
 
-        Icon {
+        Item {
+            width: root.clearIconSize + 4
+            height: root.clearIconSize + 4
             visible: input.text !== ""
             anchors.right: parent.right
             anchors.rightMargin: 6
             anchors.verticalCenter: parent.verticalCenter
-            name: "close"
-            size: root.clearIconSize
-            color: Theme.textMuted
+
+            Rectangle {
+                anchors.fill: parent
+                radius: width / 2
+                color: clearHover.hovered ? Qt.rgba(1, 1, 1, 0.1) : "transparent"
+            }
+
+            Icon {
+                anchors.centerIn: parent
+                name: "close"
+                size: root.clearIconSize
+                color: clearHover.hovered ? Theme.textColor : Theme.textMuted
+            }
+
+            HoverHandler {
+                id: clearHover
+
+                cursorShape: Qt.PointingHandCursor
+            }
 
             TapHandler {
                 onTapped: {
@@ -127,5 +161,137 @@ Item {
         value: root.levelFilter
         options: root.levelOptions
         onChanged: root.levelFilter = value
+
+        background: Rectangle {
+            radius: root.selectRadius
+            color: select.open ? root.selectHoverFill : (select.hovered ? root.selectHoverFill : root.selectIdleFill)
+            border.width: 1
+            border.color: select.open ? Theme.btnPrimaryBg : root.selectIdleBorder
+        }
+
+        contentItem: Text {
+            leftPadding: root.selectPaddingLeft
+            rightPadding: root.selectPaddingRight + root.selectChevronSize + root.selectChevronMargin
+            text: select.currentText
+            font.family: Theme.fontFamily
+            font.pixelSize: root.selectLabelSize
+            color: Theme.textColor
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
+
+        indicator: Icon {
+            x: select.width - width - root.selectPaddingRight
+            y: (select.height - height) / 2
+            name: "expand_more"
+            size: root.selectChevronSize
+            color: select.open ? Theme.btnPrimaryBg : Theme.textMuted
+            rotation: select.open ? 180 : 0
+            visible: select.count > 0
+
+            Behavior on rotation {
+                NumberAnimation {
+                    duration: Theme.durationSlow
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.bezierCurve
+                }
+            }
+        }
+
+        delegate: T.ItemDelegate {
+            id: compactOption
+
+            required property var modelData
+            required property int index
+
+            width: select.popup.width
+            padding: 0
+            highlighted: compactOption.index === select.currentIndex
+
+            contentItem: Text {
+                leftPadding: root.optionPaddingX
+                rightPadding: root.optionPaddingX + root.optionCheckSize + 12
+                text: compactOption.modelData.label
+                font.family: Theme.fontFamily
+                font.pixelSize: root.selectLabelSize
+                font.weight: compactOption.highlighted ? Font.Bold : Font.Medium
+                color: compactOption.highlighted ? Theme.btnPrimaryBg : Theme.textColor
+                opacity: compactOption.highlighted ? 1 : 0.85
+                verticalAlignment: Text.AlignVCenter
+                elide: Text.ElideRight
+            }
+
+            background: Rectangle {
+                radius: root.optionRadius
+                color: compactOption.highlighted ? Theme.bgSurfaceActive : (compactOption.hovered ? Theme.bgSurfaceHover : "transparent")
+                border.width: compactOption.highlighted ? 1 : 0
+                border.color: Theme.bgPrimaryTranslucent
+            }
+
+            Icon {
+                visible: compactOption.highlighted
+                name: "check"
+                size: root.optionCheckSize
+                color: Theme.btnPrimaryBg
+                x: compactOption.width - width - root.optionPaddingX
+                y: (compactOption.height - height) / 2
+            }
+
+            implicitHeight: root.selectLabelSize * 1.5 + root.optionPaddingY * 2
+        }
+
+        popup: T.Popup {
+            y: select.height + root.popupGap
+            width: select.width
+            height: Math.min(compactList.contentHeight + root.popupPadding * 2, root.popupMaxHeight)
+            padding: root.popupPadding
+            closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
+
+            enter: Transition {
+                ParallelAnimation {
+                    NumberAnimation {
+                        property: "opacity"
+                        from: 0
+                        to: 1
+                        duration: Theme.duration(200)
+                    }
+
+                    NumberAnimation {
+                        property: "y"
+                        from: select.height + root.popupGap - 10
+                        to: select.height + root.popupGap
+                        duration: Theme.duration(200)
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.bezierCurve
+                    }
+                }
+            }
+
+            exit: Transition {
+                NumberAnimation {
+                    property: "opacity"
+                    from: 1
+                    to: 0
+                    duration: Theme.duration(150)
+                }
+            }
+
+            background: Rectangle {
+                radius: root.popupRadius
+                color: Theme.bgOverlay
+                border.width: 1
+                border.color: Theme.borderColorHover
+            }
+
+            contentItem: ListView {
+                id: compactList
+
+                clip: true
+                implicitHeight: contentHeight
+                model: select.delegateModel
+                currentIndex: select.highlightedIndex
+                boundsBehavior: Flickable.StopAtBounds
+            }
+        }
     }
 }

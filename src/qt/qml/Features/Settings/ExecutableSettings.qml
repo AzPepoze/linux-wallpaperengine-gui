@@ -81,7 +81,7 @@ Column {
         controls: [
             Column {
                 width: parent.width
-                spacing: 12
+                spacing: 24
 
                 Browse {
                     width: parent.width
@@ -110,7 +110,7 @@ Column {
         controls: [
             Column {
                 width: parent.width
-                spacing: 12
+                spacing: 24
 
                 Browse {
                     width: parent.width

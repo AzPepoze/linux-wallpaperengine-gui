@@ -26,9 +26,9 @@ SettingItem {
             stepSize: root.stepSize
             value: root.settings.value(root.settingKey) ?? root.from
             onValueChanged: {
-                const rounded = Math.round(value)
-                if (rounded !== root.settings.value(root.settingKey)) {
-                    root.settings.set(root.settingKey, rounded)
+                const stepped = root.stepSize > 0 ? Math.round(value / root.stepSize) * root.stepSize : value
+                if (stepped !== root.settings.value(root.settingKey)) {
+                    root.settings.set(root.settingKey, stepped)
                 }
             }
         }

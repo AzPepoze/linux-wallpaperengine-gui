@@ -45,6 +45,9 @@ Item {
         for (const key of Object.values(Schema.keys)) {
             next[key] = state.store.value(key)
         }
+        for (const key in state.pending) {
+            next[key] = state.pending[key]
+        }
         state.values = next
     }
 
@@ -70,7 +73,8 @@ Item {
         }
 
         function onValueChanged(key, next) {
-            state.put(key, next)
+            if (!Object.prototype.hasOwnProperty.call(state.pending, key))
+                state.put(key, next)
         }
     }
 

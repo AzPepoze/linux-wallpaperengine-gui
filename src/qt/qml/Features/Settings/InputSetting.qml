@@ -24,11 +24,12 @@ SettingItem {
 
     function commit(text) {
         if (root.inputType !== "number") {
-            root.settings.set(root.settingKey, text)
+            if (text !== root.settings.value(root.settingKey))
+                root.settings.set(root.settingKey, text)
             return
         }
-        const parsed = parseInt(text, 10)
-        if (!isNaN(parsed)) {
+        const parsed = parseFloat(text)
+        if (!isNaN(parsed) && parsed !== root.settings.value(root.settingKey)) {
             root.settings.set(root.settingKey, parsed)
         }
     }
@@ -44,6 +45,7 @@ SettingItem {
             text: root.storedText()
             placeholderText: root.placeholder
             width: root.vertical ? parent.width : implicitWidth
+            onTextEdited: root.commit(text)
             onEditingFinished: root.commit(text)
         }
     ]

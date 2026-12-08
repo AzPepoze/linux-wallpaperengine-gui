@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Controls
 import Wpe.Controls
 import Wpe.Theme
@@ -42,8 +43,15 @@ Rectangle {
     width: row.implicitWidth + root.paddingLeft + root.paddingRight
     radius: height / 2
     color: root.highlighted ? root.activeFill : "transparent"
+    border.width: activeFocus ? 1 : 0
+    border.color: Theme.btnPrimaryBg
+    activeFocusOnTab: true
     ToolTip.visible: hover.hovered && root.tooltip !== ""
     ToolTip.text: root.tooltip
+
+    Keys.onReturnPressed: root.toggled()
+    Keys.onEnterPressed: root.toggled()
+    Keys.onSpacePressed: root.toggled()
 
     Behavior on color {
         ColorAnimation {
@@ -76,12 +84,38 @@ Rectangle {
             height: root.chipSize
             radius: height / 2
             color: root.shown ? Theme.btnPrimaryBg : root.chipIdleFill
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: Theme.shadowPrimary
+                shadowBlur: 1
+                blurMax: 6
+                shadowHorizontalOffset: 0
+                shadowVerticalOffset: 2
+                shadowOpacity: root.shown ? 1 : 0
+            }
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: Theme.durationBase
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.bezierCurve
+                }
+            }
 
             Icon {
                 anchors.centerIn: parent
                 name: root.icon
                 size: root.iconSize
                 color: root.shown ? Theme.colorWhite : root.contentColor
+
+                Behavior on color {
+                    ColorAnimation {
+                        duration: Theme.durationBase
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.bezierCurve
+                    }
+                }
             }
         }
 
@@ -92,6 +126,14 @@ Rectangle {
             font.family: Theme.fontFamily
             font.pixelSize: root.labelSize
             font.weight: Font.DemiBold
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: Theme.durationBase
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.bezierCurve
+                }
+            }
         }
 
         Rectangle {

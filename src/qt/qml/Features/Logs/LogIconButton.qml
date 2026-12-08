@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import Wpe.Controls
 import Wpe.Theme
 
@@ -9,6 +10,7 @@ Rectangle {
     // Config
     // ============================
     property string icon: ""
+    property string tooltip: ""
     property bool danger: false
     readonly property int buttonSize: 32
     readonly property int iconSize: 16
@@ -32,7 +34,26 @@ Rectangle {
     radius: root.buttonRadius
     border.width: root.borderWidth
     color: !hover.hovered ? root.idleFill : (root.danger ? Theme.errorBgTranslucent : root.hoverFill)
-    border.color: !hover.hovered ? root.idleBorder : (root.danger ? Theme.errorBorder : root.hoverBorder)
+    border.color: activeFocus ? Theme.btnPrimaryBg : (!hover.hovered ? root.idleBorder : (root.danger ? Qt.alpha(Theme.errorBg, 0.3) : root.hoverBorder))
+    activeFocusOnTab: true
+    ToolTip.visible: hover.hovered && root.tooltip !== ""
+    ToolTip.text: root.tooltip
+
+    Behavior on color {
+        ColorAnimation {
+            duration: 150
+        }
+    }
+
+    Behavior on border.color {
+        ColorAnimation {
+            duration: 150
+        }
+    }
+
+    Keys.onReturnPressed: root.clicked()
+    Keys.onEnterPressed: root.clicked()
+    Keys.onSpacePressed: root.clicked()
 
     HoverHandler {
         id: hover
@@ -47,5 +68,11 @@ Rectangle {
         name: root.icon
         size: root.iconSize
         color: !hover.hovered ? Theme.textMuted : (root.danger ? Theme.errorColor : Theme.textColor)
+
+        Behavior on color {
+            ColorAnimation {
+                duration: 150
+            }
+        }
     }
 }

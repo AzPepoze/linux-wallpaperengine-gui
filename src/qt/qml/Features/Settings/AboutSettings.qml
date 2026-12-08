@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Wpe.Theme
 import Wpe.Controls
 import "SettingsSchema.js" as Schema
@@ -13,7 +14,8 @@ Column {
     required property var desktop
     property string appVersion: "..."
     readonly property bool narrow: Window.width <= Schema.mobileBreakpoint
-    readonly property int cardPadding: 40
+    readonly property int cardPaddingY: 40
+    readonly property int cardPaddingX: narrow ? 24 : 40
     readonly property int cardRadius: Theme.radiusXl
     readonly property int logoSize: 120
     readonly property int logoRadius: 30
@@ -45,44 +47,54 @@ Column {
 
     Rectangle {
         width: parent.width
-        height: details.height + root.cardPadding * 2
+        height: root.narrow
+            ? appLogo.height + root.sectionGap + appDetails.height + root.cardPaddingY * 2
+            : Math.max(root.logoSize, appDetails.height) + root.cardPaddingY * 2
         radius: root.cardRadius
         gradient: Gradient {
             GradientStop { position: 0; color: Qt.alpha(Theme.primaryRawRgb, 0.1) }
             GradientStop { position: 1; color: Qt.alpha(Theme.primaryRawRgb, 0.02) }
         }
 
-        Column {
-            id: details
+        Item {
+            anchors.fill: parent
 
-            x: root.cardPadding
-            y: root.cardPadding
-            width: parent.width - root.cardPadding * 2
-            spacing: root.sectionGap
+            Rectangle {
+                id: appLogo
 
-            Item {
-                width: parent.width
+                x: root.narrow ? (parent.width - width) / 2 : root.cardPaddingX
+                y: root.narrow ? root.cardPaddingY : (parent.height - height) / 2
+                width: root.logoSize
                 height: root.logoSize
+                radius: root.logoRadius
+                color: Theme.bgSurface
+                border.width: 1
+                border.color: Theme.borderColor
+                clip: true
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    shadowEnabled: true
+                    shadowColor: Qt.rgba(0, 0, 0, 0.3)
+                    shadowBlur: 1
+                    blurMax: 32
+                    shadowHorizontalOffset: 0
+                    shadowVerticalOffset: 12
+                    shadowOpacity: 1
+                }
 
-                Rectangle {
-                    width: root.logoSize
-                    height: root.logoSize
-                    x: root.narrow ? (parent.width - width) / 2 : 0
-                    radius: root.logoRadius
-                    color: Theme.bgSurface
-                    border.width: 1
-                    border.color: Theme.borderColor
-
-                    Image {
-                        anchors.fill: parent
-                        fillMode: Image.PreserveAspectFit
-                        source: "assets/app-icon.png"
-                    }
+                Image {
+                    anchors.fill: parent
+                    fillMode: Image.PreserveAspectFit
+                    source: "assets/app-icon.png"
                 }
             }
 
             Column {
-                width: parent.width
+                id: appDetails
+
+                x: root.narrow ? root.cardPaddingX : root.cardPaddingX + root.logoSize + root.sectionGap
+                y: root.narrow ? root.cardPaddingY + root.logoSize + root.sectionGap : (parent.height - height) / 2
+                width: parent.width - x - root.cardPaddingX
                 spacing: 0
 
                 Text {
@@ -140,6 +152,7 @@ Column {
                     text: "A graphical user interface for managing wallpapers for<br /><a href=\"https://github.com/Almamu/linux-wallpaperengine\">linux-wallpaperengine</a>"
                     textFormat: Text.RichText
                     color: Theme.textMuted
+                    linkColor: Theme.btnPrimaryBg
                     font.family: Theme.fontFamily
                     font.pixelSize: 18
                     wrapMode: Text.WordWrap
@@ -183,7 +196,39 @@ Column {
                     radius: root.linkRadius
                     color: hover.hovered ? Theme.bgSurfaceHover : Theme.bgSurface
                     border.width: 1
-                    border.color: hover.hovered ? Theme.btnPrimaryBg : Theme.borderColor
+                    border.color: hover.hovered || activeFocus ? Theme.btnPrimaryBg : Theme.borderColor
+                    activeFocusOnTab: true
+                    transform: Translate {
+                        y: hover.hovered ? -2 : 0
+
+                        Behavior on y {
+                            NumberAnimation {
+                                duration: Theme.durationBase
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: Theme.bezierCurve
+                            }
+                        }
+                    }
+
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Theme.durationBase
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Theme.bezierCurve
+                        }
+                    }
+
+                    Behavior on border.color {
+                        ColorAnimation {
+                            duration: Theme.durationBase
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Theme.bezierCurve
+                        }
+                    }
+
+                    Keys.onReturnPressed: root.desktop.openUrl(link.modelData.url)
+                    Keys.onEnterPressed: root.desktop.openUrl(link.modelData.url)
+                    Keys.onSpacePressed: root.desktop.openUrl(link.modelData.url)
 
                     HoverHandler {
                         id: hover
@@ -236,6 +281,12 @@ Column {
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 14
                                 font.weight: Font.Bold
+
+                                Behavior on color {
+                                    ColorAnimation {
+                                        duration: Theme.durationBase
+                                    }
+                                }
                             }
 
                             Icon {
