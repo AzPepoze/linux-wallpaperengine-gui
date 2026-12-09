@@ -84,6 +84,7 @@ constexpr int kSteamTotalResults = 150;
 constexpr char kSteamPageTwoFirstId[] = "4000000004";
 constexpr int kWorkshopPageSampleMs = 16;
 constexpr double kOpacityEps = 0.001;
+constexpr double kEnterStaggerEps = 0.01;
 
 } // namespace
 
@@ -199,6 +200,14 @@ double effectiveOpacity(const QQuickItem *item) {
         opacity *= current->opacity();
     }
     return opacity;
+}
+
+double effectiveScale(const QQuickItem *item) {
+    double scale = 1.0;
+    for (const QQuickItem *current = item; current != nullptr; current = current->parentItem()) {
+        scale *= current->scale();
+    }
+    return scale;
 }
 
 void collectItems(QQuickItem *item, const std::function<bool(QQuickItem *)> &predicate, QList<QQuickItem *> &out) {
@@ -1213,6 +1222,10 @@ class Probe {
         clickItemCentre(nextTexts.constFirst());
 
         int intermediateFrames = 0;
+        int enterIntermediateFrames = 0;
+        int enterScaleFrames = 0;
+        int enterStaggeredFrames = 0;
+        QJsonArray enterSamples;
         int earlyReplacements = 0;
         int emptyWithoutSpinner = 0;
         int waitingSpinnerFrames = 0;
@@ -1227,6 +1240,7 @@ class Probe {
             double oldMaxOpacity = 0.0;
             bool newPresent = false;
             double newMaxOpacity = 0.0;
+            QMap<QString, QJsonArray> newCards;
             for (QQuickItem *card : cardsIn(m_grid)) {
                 if (!card->property("isWorkshop").toBool()) {
                     continue;
@@ -1239,10 +1253,47 @@ class Probe {
                     if (opacity > kOpacityEps && opacity < 1.0 - kOpacityEps) {
                         anyIntermediate = true;
                     }
-                } else if (folderId == QLatin1StringView(kSteamPageTwoFirstId)) {
-                    newPresent = true;
-                    newMaxOpacity = qMax(newMaxOpacity, opacity);
+                } else {
+                    newCards.insert(folderId, QJsonArray{opacity, effectiveScale(card)});
+                    if (folderId == QLatin1StringView(kSteamPageTwoFirstId)) {
+                        newPresent = true;
+                        newMaxOpacity = qMax(newMaxOpacity, opacity);
+                    }
                 }
+            }
+            if (!newCards.isEmpty()) {
+                bool anyEnterIntermediate = false;
+                bool anyEnterScale = false;
+                double minOpacity = 1.0;
+                double maxOpacity = 0.0;
+                for (auto it = newCards.constBegin(); it != newCards.constEnd(); ++it) {
+                    const double opacity = it.value().at(0).toDouble();
+                    const double scale = it.value().at(1).toDouble();
+                    if (opacity > kOpacityEps && opacity < 1.0 - kOpacityEps) {
+                        anyEnterIntermediate = true;
+                    }
+                    if (scale > kOpacityEps && scale < 1.0 - kOpacityEps) {
+                        anyEnterScale = true;
+                    }
+                    minOpacity = qMin(minOpacity, opacity);
+                    maxOpacity = qMax(maxOpacity, opacity);
+                }
+                if (anyEnterIntermediate) {
+                    ++enterIntermediateFrames;
+                }
+                if (anyEnterScale) {
+                    ++enterScaleFrames;
+                }
+                if (newCards.size() >= 2 && maxOpacity - minOpacity > kEnterStaggerEps) {
+                    ++enterStaggeredFrames;
+                }
+                QJsonObject sample;
+                QJsonObject cardsJson;
+                for (auto it = newCards.constBegin(); it != newCards.constEnd(); ++it) {
+                    cardsJson.insert(it.key(), it.value());
+                }
+                sample.insert(QStringLiteral("cards"), cardsJson);
+                enterSamples.append(sample);
             }
             if (anyIntermediate) {
                 ++intermediateFrames;
@@ -1277,13 +1328,18 @@ class Probe {
             }
         }
         saveGrab(QStringLiteral("frame_final.png"));
-        const bool pass = intermediateFrames >= 3 && earlyReplacements == 0 && emptyWithoutSpinner == 0 && sawNew
+        const bool pass = intermediateFrames >= 3 && enterIntermediateFrames >= 3 && enterStaggeredFrames >= 1
+                          && enterScaleFrames >= 3 && earlyReplacements == 0 && emptyWithoutSpinner == 0 && sawNew
                           && finalNewOpacity > 1.0 - kOpacityEps;
         const QString numbers =
-            QStringLiteral("oldIds=%1 intermediateFrames=%2 earlyReplacements=%3 emptyWithoutSpinner=%4 "
-                           "waitingSpinnerFrames=%5 sawNew=%6 finalNewOpacity=%7 page=%8")
+            QStringLiteral("oldIds=%1 intermediateFrames=%2 enterIntermediateFrames=%3 enterStaggeredFrames=%4 "
+                           "enterScaleFrames=%5 earlyReplacements=%6 emptyWithoutSpinner=%7 "
+                           "waitingSpinnerFrames=%8 sawNew=%9 finalNewOpacity=%10 page=%11")
                 .arg(oldIds.size())
                 .arg(intermediateFrames)
+                .arg(enterIntermediateFrames)
+                .arg(enterStaggeredFrames)
+                .arg(enterScaleFrames)
                 .arg(earlyReplacements)
                 .arg(emptyWithoutSpinner)
                 .arg(waitingSpinnerFrames)
@@ -1294,6 +1350,10 @@ class Probe {
         report.insert(QStringLiteral("scenario"), QStringLiteral("workshoppage"));
         report.insert(QStringLiteral("oldIds"), oldIds.size());
         report.insert(QStringLiteral("intermediateFrames"), intermediateFrames);
+        report.insert(QStringLiteral("enterIntermediateFrames"), enterIntermediateFrames);
+        report.insert(QStringLiteral("enterStaggeredFrames"), enterStaggeredFrames);
+        report.insert(QStringLiteral("enterScaleFrames"), enterScaleFrames);
+        report.insert(QStringLiteral("enterSamples"), enterSamples);
         report.insert(QStringLiteral("earlyReplacements"), earlyReplacements);
         report.insert(QStringLiteral("emptyWithoutSpinner"), emptyWithoutSpinner);
         report.insert(QStringLiteral("waitingSpinnerFrames"), waitingSpinnerFrames);
