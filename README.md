@@ -27,52 +27,30 @@
   </a>
 </p>
 
-## What it supports
+## Features
 
-```
- this app (pick, tweak)  ──▶  linux-wallpaperengine (draws it)  ──▶  your desktop
-```
-
-Which wallpaper types play (scene, video, web) depends on linux-wallpaperengine.
-
-**Library**
-- Grid or list view
-- Search, sort, filter (type, rating, tags)
-- Hover a card to preview it
-
-**Screens**
-- One wallpaper per screen
-- Clone to all screens, or span across them
-
-**Wallpaper settings**
-- Each wallpaper's own options
-- Reset one or all
-
-**Steam Workshop** (needs Steam running)
-- Browse and search
-- Subscribe and download
-
-**Playlists**
-- Change wallpaper every N minutes
-- "Random All" for your whole library
-
-**Engine options**
-- FPS, scaling, transitions
-- Sound: mute, volume
-- Pause when a game is full screen
-
-**Desktop**
-- Tray icon
-- Start on login
-- Run a command when the wallpaper changes
-
-**Languages:** English, Russian, Thai, Chinese
+| Feature | Description |
+|---------|-------------|
+| Wallpaper Management | Browse, search, sort and filter wallpapers from your Steam Workshop content |
+| Wallpaper Preview | Hover a wallpaper to preview it |
+| Steam Workshop Integration | Search and download wallpapers directly from Steam Workshop (Steam must be running) |
+| Wallpaper Properties | Adjust individual wallpaper settings |
+| Multi-Monitor Support | Choose which screen to apply wallpapers to, or clone / span one wallpaper |
+| Playlist Support | Create and manage playlists including dynamic "Random All" |
+| Engine Settings | FPS, scaling, transitions, audio and fullscreen pause for linux-wallpaperengine |
+| Wallpaper Change Hook | Run your own command when the wallpaper changes |
+| Auto-Run | Start on login and apply the last used wallpaper |
+| Native Wayland Support | Optional native Wayland mode for fixing scaling issues |
+| System Tray | Minimize to tray for seamless background operation |
+| Languages | English, Russian, Thai and Chinese |
 
 > [!NOTE]
-> Not done yet:
+> Which wallpaper types play (scene, video, web) depends on [linux-wallpaperengine](https://github.com/Almamu/linux-wallpaperengine).
+>
+> Not supported yet:
 > - Playlist order other than random
 > - Resolution filter
-> - On Wayland, playlists keep switching wallpapers while a game is full screen (works on X11)
+> - Pausing playlists during fullscreen apps on Wayland (X11 only)
 
 ## Screenshots
 
