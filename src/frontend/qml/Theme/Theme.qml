@@ -39,6 +39,7 @@ QtObject {
     readonly property string fontFamily: "Inter"
     readonly property string fontFamilyMono: "monospace"
     readonly property int fontSizeBase: 14
+    readonly property int pillPaddingX: 12
 
     readonly property var bezierCurve: [0.4, 0, 0.2, 1, 1, 1]
     readonly property var springCurve: [0.34, 1.56, 0.64, 1, 1, 1]

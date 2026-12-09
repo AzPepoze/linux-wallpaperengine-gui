@@ -17,7 +17,7 @@ Rectangle {
     // Inputs
     // ============================
     required property var tokens
-    property int paddingX: 12
+    property int paddingX: Theme.pillPaddingX
     property int iconSize: 14
     property string glyph: ""
     property string label: ""
@@ -48,12 +48,14 @@ Rectangle {
         spacing: root.gap
 
         SidebarIcon {
+            visible: root.glyph !== ""
             glyph: root.glyph
             size: root.iconSize
             iconColor: root.textColor
         }
 
         Text {
+            objectName: "pill-label"
             text: root.label
             font.family: Theme.fontFamily
             font.pixelSize: root.textSize

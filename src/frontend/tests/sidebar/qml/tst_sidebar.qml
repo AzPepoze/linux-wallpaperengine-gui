@@ -168,6 +168,16 @@ TestCase {
         verify(localContent.height > 0)
     }
 
+    function test_sidebar_tag_chip_text_is_centered() {
+        const chip = suite.findNamed(localContent, "tag-Anime")
+        verify(chip !== null, "tag chip should exist")
+        const label = suite.findNamed(chip, "pill-label")
+        verify(label !== null, "chip label should exist")
+        const left = label.mapToItem(chip, 0, 0).x
+        const right = chip.width - left - label.width
+        verify(Math.abs(left - right) <= 1, "chip text insets should match: left " + left + " right " + right)
+    }
+
     function test_local_content_hides_missing_fields() {
         localContent.wallpaper = suite.bareWallpaper
         verify(!suite.findNamed(localContent, "info-size").visible)
