@@ -145,8 +145,6 @@ QtObject {
         root.browseLoading = true
         root.searchError = ""
         root.model.setPage(page)
-        if (isNewSearch || !root.infiniteScroll)
-            root.model.clear()
         const params = Query.queryParams({
             searchText: root.searchText,
             requiredTags: root.tagsSource ? (root.tagsSource.requiredTags || []) : root.requiredTags,
@@ -169,7 +167,6 @@ QtObject {
         root.pendingIsSearch = false
         if (isNewSearch)
             root.searching = false
-        root.browseLoading = false
 
         if (error) {
             root.searchError = error
@@ -179,11 +176,13 @@ QtObject {
                 root.steamRunning = false
             if (!root.infiniteScroll && root.lastTotalItems > 0)
                 root.model.setResults([], root.lastTotalItems, false)
+            root.browseLoading = false
             return
         }
 
         root.lastTotalItems = result.total || 0
         root.model.setResults(result.items || [], result.total || 0, root.infiniteScroll && page > 1)
+        root.browseLoading = false
         if (root.model.count === 0)
             console.warn("Workshop query returned no items: page=" + page + " total=" + (result.total || 0)
                          + " sort=" + root.sortOrder + " type=" + root.itemType)
