@@ -93,6 +93,8 @@ class PreviewItem : public QQuickItem {
     void refresh();
     void release();
     bool wantsPlayback() const;
+    bool isInViewport() const;
+    void updateViewport();
     QSize targetSize() const;
     void requestFrames();
     void deliverFrames(const PreviewFramesPtr &frames);
@@ -104,6 +106,7 @@ class PreviewItem : public QQuickItem {
     int m_fillMode = PreserveAspectCrop;
     bool m_active = false;
     bool m_attached = false;
+    bool m_onScreen = false;
     StripLayout m_requestedLayout;
     QSize m_requestedSize;
     PreviewFramesPtr m_frames;

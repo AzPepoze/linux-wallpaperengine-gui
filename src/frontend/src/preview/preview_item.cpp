@@ -220,7 +220,7 @@ bool PreviewItem::ready() const {
 }
 
 bool PreviewItem::playing() const {
-    return m_attached && m_frames && !m_playback.finished;
+    return m_attached && m_onScreen && m_frames && !m_playback.finished;
 }
 
 int PreviewItem::currentFrame() const {
@@ -296,6 +296,7 @@ void PreviewItem::refresh() {
     if (!m_attached) {
         m_player->attach(this);
         m_attached = true;
+        m_onScreen = isInViewport();
     }
     requestFrames();
 }
@@ -305,6 +306,7 @@ void PreviewItem::release() {
         m_player->detach(this);
         m_attached = false;
     }
+    m_onScreen = false;
     m_player->cancel(this);
     m_requestedLayout = StripLayout{};
     m_requestedSize = QSize();
@@ -314,12 +316,50 @@ bool PreviewItem::wantsPlayback() const {
     return m_active && isVisible() && window() && !size().isEmpty() && m_layout.isValid();
 }
 
+// Checks against the window and the nearest clipping ancestor, such as a GridView or Flickable.
+bool PreviewItem::isInViewport() const {
+    if (!window()) {
+        return false;
+    }
+    const QRectF itemRect = mapRectToScene(QRectF(QPointF(0, 0), size()));
+    const QRectF windowRect(QPointF(0, 0), QSizeF(window()->size()));
+    if (!windowRect.intersects(itemRect)) {
+        return false;
+    }
+    for (const QQuickItem *ancestor = parentItem(); ancestor; ancestor = ancestor->parentItem()) {
+        if (ancestor->clip()) {
+            return ancestor->mapRectToScene(ancestor->boundingRect()).intersects(itemRect);
+        }
+    }
+    return true;
+}
+
+// Culled cards drop their queued decode and keep the frames they already have.
+void PreviewItem::updateViewport() {
+    const bool onScreen = isInViewport();
+    if (onScreen == m_onScreen) {
+        return;
+    }
+    m_onScreen = onScreen;
+    if (m_onScreen) {
+        requestFrames();
+        return;
+    }
+    m_player->cancel(this);
+    if (!m_frames) {
+        m_requestedSize = QSize();
+    }
+}
+
 QSize PreviewItem::targetSize() const {
     const qreal ratio = window() ? window()->effectiveDevicePixelRatio() : kUnitScale;
     return (size() * ratio).toSize();
 }
 
 void PreviewItem::requestFrames() {
+    if (!m_onScreen) {
+        return;
+    }
     const QSize target = targetSize();
     if (m_layout == m_requestedLayout && target == m_requestedSize) {
         return;
@@ -342,11 +382,9 @@ void PreviewItem::deliverFrames(const PreviewFramesPtr &frames) {
 }
 
 void PreviewItem::advancePlayback(qint64 deltaMs) {
-    if (!m_frames) {
-        return;
-    }
     const Snapshot before = snapshot();
-    if (stepPlayback(m_playback, deltaMs, m_layout)) {
+    updateViewport();
+    if (m_frames && m_onScreen && stepPlayback(m_playback, deltaMs, m_layout)) {
         update();
     }
     notifyChanges(before);

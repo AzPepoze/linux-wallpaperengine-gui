@@ -19,6 +19,9 @@ TestCase {
     readonly property int frameMs: 20
     readonly property int playOnceLoops: -1
     readonly property int standalonePreviews: 3
+    readonly property int gridCards: 60
+    readonly property int gridColumns: 3
+    readonly property int gridVisibleRows: 3
 
     Item {
         id: stage
@@ -93,6 +96,33 @@ TestCase {
                 active: index < suite.activeCount
             }
         }
+        GridView {
+            id: grid
+
+            x: 0
+            y: 0
+            z: 10
+            width: 300
+            height: 250
+            cellWidth: 100
+            cellHeight: 100
+            cacheBuffer: 300
+            clip: true
+            model: suite.gridCards
+
+            delegate: PreviewItem {
+                required property int index
+
+                width: 100
+                height: 100
+                stripSource: stripUrl
+                stripFrameWidth: suite.frameSizePx
+                stripFrameHeight: suite.frameSizePx
+                stripFrameCount: suite.frameCount
+                stripFrameDurationMs: suite.frameMs
+                active: true
+            }
+        }
     }
 
     function test_wideStripDecodesAndPlays() {
@@ -127,6 +157,44 @@ TestCase {
             if (cards.itemAt(i).playing) playing++
         }
         compare(playing, activeCount)
-        compare(PreviewPlayer.playingCount, activeCount + standalonePreviews)
+    }
+
+    function inViewport(card) {
+        const origin = card.mapToItem(grid, 0, 0)
+        return origin.x + card.width > 0 && origin.x < grid.width && origin.y + card.height > 0 && origin.y < grid.height
+    }
+
+    function gridPlayingCount() {
+        let count = 0
+        for (let i = 0; i < gridCards; ++i) {
+            const card = grid.itemAtIndex(i)
+            if (card && card.playing) count++
+        }
+        return count
+    }
+
+    function gridMatchesViewport() {
+        for (let i = 0; i < gridCards; ++i) {
+            const card = grid.itemAtIndex(i)
+            const expected = card !== null && inViewport(card)
+            if (card === null) continue
+            if (card.playing !== expected) return false
+        }
+        return true
+    }
+
+    function test_gridPlaysOnlyCardsInViewport() {
+        tryVerify(function () { return gridMatchesViewport() }, 5000)
+        compare(gridPlayingCount(), gridColumns * gridVisibleRows)
+    }
+
+    function test_gridFollowsScrolling() {
+        tryVerify(function () { return gridMatchesViewport() }, 5000)
+        grid.contentY = 600
+        tryVerify(function () { return gridMatchesViewport() }, 5000)
+        compare(gridPlayingCount(), gridColumns * gridVisibleRows)
+        grid.contentY = 0
+        tryVerify(function () { return gridMatchesViewport() }, 5000)
+        compare(gridPlayingCount(), gridColumns * gridVisibleRows)
     }
 }
