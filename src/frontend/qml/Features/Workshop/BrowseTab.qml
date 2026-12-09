@@ -397,17 +397,14 @@ Item {
         }
 
 
-        EmptyState {
+        StatusState {
             anchors.centerIn: parent
             visible: root.showEmpty
+            severity: root.showError ? "error" : "info"
             icon: root.showError ? "warning" : "search_off"
             title: root.showError ? root.errorMessage : Strings.tr(root.i18n, "playlist.messages.noItemsFound")
-            actions: [Button {
-                variant: "secondary"
-                text: "Retry"
-                visible: root.showError
-                onClicked: root.retryRequested()
-            }]
+            actionText: root.showError ? "Retry" : ""
+            onActionTriggered: root.retryRequested()
         }
 
         Column {

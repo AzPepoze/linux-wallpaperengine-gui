@@ -15,6 +15,7 @@ Rectangle {
     readonly property int gridCount: 240
     readonly property int gridItemWidth: 120
     readonly property int gridItemHeight: 80
+    readonly property int statusPreviewHeight: 280
 
     // ============================
     // State
@@ -144,11 +145,18 @@ Rectangle {
                 expanded: false
             }
 
-            EmptyState {
-                icon: "wallpaper"
-                title: "No wallpapers"
-                description: "Add a folder to get started."
-                actions: [ Button { variant: "primary"; Text { text: "Add folder"; color: Theme.btnPrimaryText } } ]
+            Item {
+                width: parent.width
+                height: root.statusPreviewHeight
+
+                StatusState {
+                    anchors.centerIn: parent
+                    severity: "info"
+                    icon: "wallpaper"
+                    title: "No wallpapers"
+                    message: "Add a folder to get started."
+                    actionText: "Add folder"
+                }
             }
 
             CopyableCode { code: "linux-wallpaperengine --help" }

@@ -77,7 +77,8 @@ func (handler *Handler) HandleWallpaper(request models.Request) models.Response 
 		if err := config.EnsureInitialized(); err != nil {
 			response.Error = err.Error()
 		} else {
-			response.Result = config.WorkshopPath
+			workshopPath, _ := config.ResolvedPaths()
+			response.Result = workshopPath
 		}
 	case "get-builtin-wallpaper-base-path":
 		if err := config.EnsureInitialized(); err != nil {
@@ -89,7 +90,8 @@ func (handler *Handler) HandleWallpaper(request models.Request) models.Response 
 		if err := config.EnsureInitialized(); err != nil {
 			response.Error = err.Error()
 		} else {
-			response.Result = config.WallpaperEnginePath
+			_, wallpaperEnginePath := config.ResolvedPaths()
+			response.Result = wallpaperEnginePath
 		}
 	case "kill-all-wallpapers":
 		handler.wallpaperService.KillAllWallpapers()

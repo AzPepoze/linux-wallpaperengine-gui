@@ -17,11 +17,24 @@ var (
 	WorkshopPath        string
 	WallpaperEnginePath string
 
+	pathsMu sync.Mutex
+
 	corruptConfigPrompt struct {
 		sync.Mutex
 		displayed bool
 	}
 )
+
+// ResolvedPaths returns the workshop and Wallpaper Engine paths as one
+// consistent pair. EnsureInitialized publishes new paths under pathsMu, so a
+// concurrent re-init (another request, the watcher, tray actions) can never
+// expose the cleared half-way state that made LoadWallpapers stat "" and
+// report a valid library as "Steam Workshop path not found".
+func ResolvedPaths() (workshopPath string, wallpaperEnginePath string) {
+	pathsMu.Lock()
+	defer pathsMu.Unlock()
+	return WorkshopPath, WallpaperEnginePath
+}
 
 func init() {
 	var err error
@@ -187,15 +200,16 @@ func resolvePath(p string) string {
 }
 
 func EnsureInitialized() error {
-	// Clear previous paths to allow fresh detection
-	WorkshopPath = ""
-	WallpaperEnginePath = ""
-
 	// Try to get from config first
 	conf, err := ReadConfig()
 	if err != nil {
 		return err
 	}
+
+	// Resolve into locals and publish once under pathsMu: clearing the
+	// globals up front let concurrent readers observe "" mid-detection.
+	workshopPath := ""
+	wallpaperEnginePath := ""
 
 	workshopSuffix := "steamapps/workshop/content/431960"
 	wallpaperEngineSuffix := "steamapps/common/wallpaper_engine"
@@ -206,16 +220,16 @@ func EnsureInitialized() error {
 
 	// 1. Resolve Wallpaper Engine Path
 	if conf.WallpaperEngineDir != "" {
-		WallpaperEnginePath = resolvePath(conf.WallpaperEngineDir)
+		wallpaperEnginePath = resolvePath(conf.WallpaperEngineDir)
 	}
 
-	if WallpaperEnginePath == "" {
+	if wallpaperEnginePath == "" {
 		// Auto-detect from steam paths
 		for _, p := range steamPaths {
 			steamRoot := resolvePath(p)
 			fullPath := filepath.Join(steamRoot, wallpaperEngineSuffix)
 			if _, err := os.Stat(fullPath); err == nil {
-				WallpaperEnginePath = fullPath
+				wallpaperEnginePath = fullPath
 				break
 			}
 		}
@@ -223,28 +237,33 @@ func EnsureInitialized() error {
 
 	// 2. Resolve Workshop Path
 	if conf.WorkshopDir != "" {
-		WorkshopPath = resolvePath(conf.WorkshopDir)
+		workshopPath = resolvePath(conf.WorkshopDir)
 	}
 
 	// Try to derive workshop from assets if still missing
-	if WorkshopPath == "" && WallpaperEnginePath != "" {
-		derived := filepath.Join(WallpaperEnginePath, "../../workshop/content/431960")
+	if workshopPath == "" && wallpaperEnginePath != "" {
+		derived := filepath.Join(wallpaperEnginePath, "../../workshop/content/431960")
 		if _, err := os.Stat(derived); err == nil {
-			WorkshopPath = derived
+			workshopPath = derived
 		}
 	}
 
-	if WorkshopPath == "" {
+	if workshopPath == "" {
 		// Auto-detect from steam paths
 		for _, p := range steamPaths {
 			steamRoot := resolvePath(p)
 			fullPath := filepath.Join(steamRoot, workshopSuffix)
 			if _, err := os.Stat(fullPath); err == nil {
-				WorkshopPath = fullPath
+				workshopPath = fullPath
 				break
 			}
 		}
 	}
+
+	pathsMu.Lock()
+	WorkshopPath = workshopPath
+	WallpaperEnginePath = wallpaperEnginePath
+	pathsMu.Unlock()
 
 	return nil
 }

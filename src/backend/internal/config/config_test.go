@@ -1,9 +1,11 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -34,6 +36,61 @@ func TestReadConfigIgnoresRemovedUIBackendKey(t *testing.T) {
 	}
 	if strings.Contains(string(written), "uiBackend") {
 		t.Fatalf("rewritten config still contains uiBackend:\n%s", written)
+	}
+}
+
+func TestResolvedPathsNeverShowsHalfInitializedPair(t *testing.T) {
+	originalConfigPath := ConfigPath
+	originalWorkshopPath := WorkshopPath
+	originalWallpaperEnginePath := WallpaperEnginePath
+	t.Cleanup(func() {
+		ConfigPath = originalConfigPath
+		WorkshopPath = originalWorkshopPath
+		WallpaperEnginePath = originalWallpaperEnginePath
+	})
+
+	dir := t.TempDir()
+	workshopDir := filepath.Join(dir, "workshop")
+	engineDir := filepath.Join(dir, "wallpaper_engine")
+	for _, path := range []string{workshopDir, engineDir} {
+		if err := os.MkdirAll(path, 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ConfigPath = filepath.Join(dir, "config.json")
+	confJSON := fmt.Sprintf(`{"workshopDir": %q, "wallpaperEngineDir": %q}`, workshopDir, engineDir)
+	if err := os.WriteFile(ConfigPath, []byte(confJSON), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := EnsureInitialized(); err != nil {
+		t.Fatal(err)
+	}
+
+	const workers = 8
+	const iterations = 50
+	var wg sync.WaitGroup
+	failures := make(chan string, workers*iterations)
+	for worker := 0; worker < workers; worker++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := 0; i < iterations; i++ {
+				if err := EnsureInitialized(); err != nil {
+					failures <- err.Error()
+					return
+				}
+				workshopPath, wallpaperEnginePath := ResolvedPaths()
+				if workshopPath != workshopDir || wallpaperEnginePath != engineDir {
+					failures <- fmt.Sprintf("paths = (%q, %q), want (%q, %q)", workshopPath, wallpaperEnginePath, workshopDir, engineDir)
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	close(failures)
+	for failure := range failures {
+		t.Fatal(failure)
 	}
 }
 

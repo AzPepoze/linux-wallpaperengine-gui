@@ -278,10 +278,13 @@ QString WallpaperModel::error() const {
 
 void WallpaperModel::reload() {
     setLoadState(true, QString());
+    // A reconnect or folder-watch reload can overtake an earlier request;
+    // only the newest reply may refresh the list and the path-valid flags.
+    const int generation = ++m_reloadGeneration;
     QPointer<WallpaperModel> self(this);
     const QJsonObject params{{QStringLiteral("thumbSize"), m_thumbSize}};
-    m_client->call(kLoadWallpapers, params, [self](QJsonValue result, QString error) {
-        if (!self) {
+    m_client->call(kLoadWallpapers, params, [self, generation](QJsonValue result, QString error) {
+        if (!self || generation != self->m_reloadGeneration) {
             return;
         }
         if (!succeeded(kLoadWallpapers, error)) {

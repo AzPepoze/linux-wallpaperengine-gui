@@ -21,7 +21,7 @@ TestCase {
     }
 
     function make(qml) {
-        return Qt.createQmlObject("import QtQuick; import Wpe.Features.Home; import Wpe.Features.Wallpaper; " + qml, stage, "dyn")
+        return Qt.createQmlObject("import QtQuick; import Wpe.Controls; import Wpe.Features.Home; import Wpe.Features.Wallpaper; " + qml, stage, "dyn")
     }
 
     function test_wallpaper_cards_instantiate() {
@@ -36,8 +36,8 @@ TestCase {
     function test_small_components_instantiate() {
         for (const qml of [
             'DownloadedBadge { size: 14 }',
-            'PathWarning { type: "workshop"; i18n: ctxI18n }',
-            'PathWarning { type: "assets"; i18n: ctxI18n }',
+            'StatusState { severity: "error"; icon: "warning"; title: "Steam Workshop path not found"; actionText: "Configure" }',
+            'StatusState { severity: "warn"; title: "Wallpaper Engine Assets not found" }',
             'StatItem { iconName: "visibility"; label: "1" }'
         ]) {
             const item = suite.make(qml)

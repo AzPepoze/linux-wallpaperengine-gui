@@ -114,6 +114,7 @@ class WallpaperModel : public QAbstractListModel {
     QList<WallpaperItem> m_items;
     QList<WallpaperItem> m_pendingItems;
     int m_loadGeneration = 0;
+    int m_reloadGeneration = 0;
     QString m_activeId;
     bool m_workshopPathValid = true;
     bool m_wallpaperEnginePathValid = true;

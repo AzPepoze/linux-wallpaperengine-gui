@@ -394,16 +394,17 @@ func (service *Service) LoadWallpapers(thumbSize int) (map[string]interface{}, e
 	service.attachThumbnails(wallpapers, thumbSize)
 
 	appConfig, _ := config.GetConfig()
+	workshopPath, wallpaperEnginePath := config.ResolvedPaths()
 	workshopPathValid := false
-	if config.WorkshopPath != "" {
-		if _, err := os.Stat(config.WorkshopPath); err == nil {
+	if workshopPath != "" {
+		if _, err := os.Stat(workshopPath); err == nil {
 			workshopPathValid = true
 		}
 	}
 
 	wallpaperEnginePathValid := false
-	if config.WallpaperEnginePath != "" {
-		if _, err := os.Stat(config.WallpaperEnginePath); err == nil {
+	if wallpaperEnginePath != "" {
+		if _, err := os.Stat(wallpaperEnginePath); err == nil {
 			wallpaperEnginePathValid = true
 		}
 	}
