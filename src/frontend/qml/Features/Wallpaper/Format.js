@@ -4,7 +4,7 @@ const KILO = 1024
 const UNITS = ["B", "KB", "MB", "GB", "TB"]
 
 function localeNumber(value) {
-    return Number(value || 0).toLocaleString()
+    return Qt.locale().toString(Number(value || 0), "f", 0)
 }
 
 function bytes(value) {

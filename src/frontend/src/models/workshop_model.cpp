@@ -54,6 +54,9 @@ WorkshopItem toItem(const QVariantMap &raw) {
     item.tags = tagNames(raw.value(QStringLiteral("tags")));
     item.subscriptions = raw.value(QStringLiteral("subscriptions")).toULongLong();
     item.views = raw.value(QStringLiteral("views")).toULongLong();
+    item.timeCreated = raw.value(QStringLiteral("time_created")).toLongLong();
+    item.timeUpdated = raw.value(QStringLiteral("time_updated")).toLongLong();
+    item.favorites = raw.value(QStringLiteral("favorites")).toULongLong();
     return item;
 }
 
@@ -95,6 +98,12 @@ QVariant WorkshopModel::data(const QModelIndex &index, int role) const {
         return QVariant::fromValue(item.views);
     case ApprovedRole:
         return item.tags.contains(QStringLiteral("Approved"));
+    case TimeCreatedRole:
+        return QVariant::fromValue(item.timeCreated);
+    case TimeUpdatedRole:
+        return QVariant::fromValue(item.timeUpdated);
+    case FavoritesRole:
+        return QVariant::fromValue(item.favorites);
     default:
         return {};
     }
@@ -105,6 +114,7 @@ QHash<int, QByteArray> WorkshopModel::roleNames() const {
         {FileIdRole, "fileId"},      {TitleRole, "title"},       {DescriptionRole, "description"},
         {PreviewRole, "previewUrl"}, {TagsRole, "tags"},         {SubscriptionsRole, "subscriptions"},
         {ViewsRole, "views"},        {ApprovedRole, "approved"},
+        {TimeCreatedRole, "timeCreated"}, {TimeUpdatedRole, "timeUpdated"}, {FavoritesRole, "favorites"},
     };
 }
 

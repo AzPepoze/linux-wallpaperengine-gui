@@ -6,6 +6,7 @@ import Wpe.Features.Wallpaper
 import Wpe.Theme
 import Wpe.Features.Sidebar
 import Wpe.Layout
+import "../Wallpaper/Strings.js" as Strings
 
 Item {
     id: root
@@ -27,6 +28,7 @@ Item {
     property int itemsPerPage: 50
     property int totalItems: 0
     property bool hasMore: false
+    property string errorMessage: ""
     readonly property int gridItemSize: 170
     readonly property int gridGap: 5
     readonly property int listItemHeight: 144
@@ -50,12 +52,15 @@ Item {
     readonly property bool showLoading: root.browseLoading && (!root.infiniteScroll || root.currentPage === 0)
     readonly property bool showMoreLoader: root.infiniteScroll && root.browseLoading && root.currentPage > 0
     readonly property bool showPagination: !root.infiniteScroll && (root.model.count > 0 || root.browseLoading)
+    readonly property bool showEmpty: !root.browseLoading && root.model.count === 0
+    readonly property bool showError: root.errorMessage !== ""
     readonly property var activeFlick: root.viewMode === "grid" ? gridView.grid : listView.list
 
     // ============================
     // State
     // ============================
     signal pageRequested(int pageNumber)
+    signal retryRequested()
 
     property string selectedItemId: ""
     readonly property bool dynamicSidebarTheme: root.settings ? root.settings.dynamicSidebarTheme : false
@@ -101,6 +106,9 @@ Item {
                         tags: row.tags || [],
                         views: row.views,
                         subscriptions: row.subscriptions,
+                        favorited: row.favorites,
+                        time_created: row.timeCreated,
+                        time_updated: row.timeUpdated,
                         approved: row.approved
                     }
                 }
@@ -156,6 +164,9 @@ Item {
                 required property var subscriptions
                 required property var views
                 required property bool approved
+                required property var timeCreated
+                required property var timeUpdated
+                required property var favorites
             }
         }
     }
@@ -370,6 +381,19 @@ Item {
                     }
                 }
             }
+        }
+
+        EmptyState {
+            anchors.centerIn: parent
+            visible: root.showEmpty
+            icon: root.showError ? "warning" : "search_off"
+            title: root.showError ? root.errorMessage : Strings.tr(root.i18n, "playlist.messages.noItemsFound")
+            actions: [Button {
+                variant: "secondary"
+                text: "Retry"
+                visible: root.showError
+                onClicked: root.retryRequested()
+            }]
         }
 
         Column {
