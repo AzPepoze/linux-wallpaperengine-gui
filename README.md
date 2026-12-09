@@ -27,14 +27,23 @@
   </a>
 </p>
 
-## What it does
+## What it supports
 
-- Browse the wallpapers you own on Steam and set one with a click.
-- Search and download new wallpapers from the Steam Workshop.
-- Change each wallpaper's own settings (colors, speed, and so on).
-- Put a different wallpaper on each screen.
-- Make playlists that change the wallpaper for you.
-- Runs quietly in the system tray and brings your last wallpaper back when you log in.
+This app is the control panel. The wallpapers themselves are drawn by [linux-wallpaperengine](https://github.com/Almamu/linux-wallpaperengine), so which wallpaper types play (scene, video, web) depends on that program.
+
+| Area | Supported |
+|---|---|
+| Your library | Every wallpaper in your Wallpaper Engine and Workshop folders. Grid or list view, search, sort by name or date, filter by type, rating, source and tags. |
+| Applying | Pick a screen and apply. Clone one wallpaper to all screens, or span it across them. Hover a card to preview it. |
+| Wallpaper settings | Each wallpaper's own options (colors, sliders, toggles), with reset. |
+| Steam Workshop | Browse, search, subscribe and download, with progress. Needs Steam running. |
+| Playlists | Make, rename and edit playlists, change the wallpaper every N minutes in random order. "Random All" uses your whole library. |
+| Engine options | FPS, scaling, clamping, transitions, disable particles, mouse and parallax, audio (mute, volume, auto-mute), pause when a full-screen app is open, custom arguments. |
+| Desktop | Tray icon, start on login, last wallpaper restored at start, run a command when the wallpaper changes. |
+| App | Logs page, UI colors that follow the current wallpaper, English, Russian, Thai and Chinese. |
+
+> [!NOTE]
+> Not done yet: playlist modes other than random, the resolution filter, and full-screen pause detection on Wayland (it uses `xprop`, so it only works on X11).
 
 ## Screenshots
 
