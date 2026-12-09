@@ -1,0 +1,5 @@
+task("qmllint")
+    set_menu({ usage = "xmake qmllint", description = "Run qmllint over the Qt QML sources", options = {} })
+    on_run(function ()
+        import("wpe.steps").qmllint()
+    end)

@@ -1,19 +1,22 @@
-target("wpe-settings-tests")
-    set_kind("binary")
-    add_rules("qt.console")
-    add_files("tst_main.cpp", { rules = "qt.moc" })
-    add_deps("wpe_core", { public = true })
-    wpe_link_whole("wpe_features_settings", "wpe_controls", "wpe_theme")
-    add_frameworks("QtQuick", "QtQuickLayouts", "QtQuickTest", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-    wpe_add_tests({        runargs = { "-input", os.scriptdir() },
-    })
+local SETTINGS_FEATURES = table.join(WPE_FEATURES.settings, WPE_FEATURES.controls)
 
-target("wpe-settings-preview")
-    set_kind("binary")
-    add_rules("qt.console")
-    add_files("preview/main.cpp", { rules = "qt.moc" })
-    add_deps("wpe_core", { public = true })
-    wpe_link_whole("wpe_features_settings", "wpe_controls", "wpe_theme")
-    add_frameworks("QtQuick", "QtQuickControls2", "QtQuickLayouts", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-    add_defines('WPE_SETTINGS_PREVIEW_QML="' .. path.join(os.scriptdir(), "preview", "Preview.qml") .. '"')
-    add_defines('WPE_QML_IMPORT_DIR="' .. path.join(os.projectdir(), "build", "qml-import") .. '"')
+wpe_test({
+    name = "settings-ui",
+    files = { "tst_main.cpp" },
+    qml = true,
+    qmldir = ".",
+    features = SETTINGS_FEATURES,
+    frameworks = { "QtQuickLayouts" },
+})
+
+wpe_test({
+    name = "settings-shot",
+    kind = "tool",
+    files = { "preview/main.cpp" },
+    features = SETTINGS_FEATURES,
+    frameworks = { "QtQuickControls2", "QtQuickLayouts" },
+    defines = {
+        'WPE_SETTINGS_PREVIEW_QML="' .. path.join(os.scriptdir(), "preview", "Preview.qml") .. '"',
+        'WPE_QML_IMPORT_DIR="' .. path.join(os.projectdir(), "build", "qml-import") .. '"',
+    },
+})

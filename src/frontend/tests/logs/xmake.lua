@@ -1,28 +1,26 @@
-target("tst_log_model")
-    set_kind("binary")
-    add_rules("qt.console")
-    add_files("tst_log_model.cpp", { rules = "qt.moc" })
-    add_deps("wpe_core", { public = true })
-    add_frameworks("QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-    wpe_add_tests()
+local LOGS_FEATURES = table.join(WPE_FEATURES.logs, WPE_FEATURES.controls)
 
-target("tst_logs_view")
-    set_kind("binary")
-    add_rules("qt.console")
-    add_files("tst_main.cpp", { rules = "qt.moc" })
-    add_deps("wpe_core", { public = true })
-    wpe_link_whole("wpe_features_logs", "wpe_controls", "wpe_theme")
-    add_frameworks("QtQuick", "QtQuickTest", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-    wpe_add_tests({        runargs = { "-input", os.scriptdir() },
-    })
+wpe_test({
+    name = "logs-unit",
+    files = { "tst_log_model.cpp" },
+})
 
-target("wpe_logs_screenshot")
-    wpe_headless()
-    set_kind("binary")
-    add_rules("qt.console")
-    add_files("logs_screenshot.cpp", { rules = "qt.moc" })
-    add_deps("wpe_core", { public = true })
-    wpe_link_whole("wpe_features_logs", "wpe_controls", "wpe_theme")
-    add_frameworks("QtQuick", "QtQuickControls2", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-    add_defines('WPE_QML_IMPORT_DIR="' .. path.join(os.projectdir(), "build", "qml-import") .. '"')
-    add_defines('WPE_LOGS_SHOT_QML="' .. path.join(os.scriptdir(), "ShotWindow.qml") .. '"')
+wpe_test({
+    name = "logs-ui",
+    files = { "tst_main.cpp" },
+    qml = true,
+    qmldir = ".",
+    features = LOGS_FEATURES,
+})
+
+wpe_test({
+    name = "logs-shot",
+    kind = "tool",
+    files = { "logs_screenshot.cpp" },
+    features = LOGS_FEATURES,
+    frameworks = { "QtQuickControls2" },
+    defines = {
+        'WPE_QML_IMPORT_DIR="' .. path.join(os.projectdir(), "build", "qml-import") .. '"',
+        'WPE_LOGS_SHOT_QML="' .. path.join(os.scriptdir(), "ShotWindow.qml") .. '"',
+    },
+})

@@ -4,6 +4,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QVariantList>
+#include "../test_main.h"
 
 // ============================
 // Config
@@ -98,5 +99,5 @@ void TstSidebarTheme::dynamicFromDarkPreviewUsesLightAccent() {
     QCOMPARE(tokens.value(QStringLiteral("palette")).toList().first().toList(), (QVariantList{0, 0, 80}));
 }
 
-QTEST_APPLESS_MAIN(TstSidebarTheme)
+WPE_REGISTER_TEST(TstSidebarTheme)
 #include "tst_sidebar_theme.moc"

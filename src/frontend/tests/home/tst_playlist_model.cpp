@@ -3,6 +3,7 @@
 
 #include <QJsonArray>
 #include <QSignalSpy>
+#include "../test_main.h"
 
 // ============================
 // Helpers
@@ -147,5 +148,5 @@ void TstPlaylistModel::startUsesGlobalScreenInCloneMode() {
     QCOMPARE(paramsOf(request).value(QStringLiteral("screenName")).toString(), QStringLiteral("Global"));
 }
 
-QTEST_GUILESS_MAIN(TstPlaylistModel)
+WPE_REGISTER_TEST(TstPlaylistModel)
 #include "tst_playlist_model.moc"

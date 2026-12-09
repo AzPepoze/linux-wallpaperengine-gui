@@ -26,11 +26,14 @@ class HomeQmlSetup : public QObject {
 
   public slots:
     void qmlEngineAvailable(QQmlEngine *engine) {
-        if (!fixture().load()) {
-            qFatal("Home fixture failed to load canned wallpapers");
-        }
-        if (!fixture().failPlaylistsReload()) {
-            qFatal("Home fixture failed to load missing Wallpaper Engine config");
+        if (!m_loaded) {
+            if (!fixture().load()) {
+                qFatal("Home fixture failed to load canned wallpapers");
+            }
+            if (!fixture().failPlaylistsReload()) {
+                qFatal("Home fixture failed to load missing Wallpaper Engine config");
+            }
+            m_loaded = true;
         }
         QQmlContext *context = engine->rootContext();
         context->setContextProperty(QStringLiteral("ctxI18n"), fixture().i18n());
@@ -43,6 +46,9 @@ class HomeQmlSetup : public QObject {
         context->setContextProperty(QStringLiteral("ctxMarkup"), fixture().markup());
         context->setContextProperty(QStringLiteral("ctxProps"), fixture().properties());
     }
+
+  private:
+    bool m_loaded = false;
 };
 
 QUICK_TEST_MAIN_WITH_SETUP(wpe_home, HomeQmlSetup)

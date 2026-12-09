@@ -1,22 +1,20 @@
-target("wpe-display-qml-tests")
-    set_kind("binary")
-    add_rules("qt.console")
-    add_files("tst_display_main.cpp", { rules = "qt.moc" })
-    add_headerfiles("qml_fixture.h", "request_probe.h")
-    add_includedirs(".", "../home")
-    add_deps("wpe_core", { public = true })
-    wpe_link_whole("wpe_features_display", "wpe_features_wallpaper", "wpe_controls", "wpe_theme")
-    add_frameworks("QtQuick", "QtQuickTest", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-    wpe_add_tests({        runargs = { "-input", path.join(os.scriptdir(), "qml") },
-    })
+local DISPLAY_FEATURES = table.join(WPE_FEATURES.display, WPE_FEATURES.wallpaper, WPE_FEATURES.controls)
 
-target("display_screenshot")
-    wpe_headless()
-    set_kind("binary")
-    add_rules("qt.console")
-    add_files("display_screenshot.cpp", { rules = "qt.moc" })
-    add_headerfiles("qml_fixture.h", "request_probe.h")
-    add_includedirs(".", "../home")
-    add_deps("wpe_core", { public = true })
-    wpe_link_whole("wpe_features_display", "wpe_features_wallpaper", "wpe_controls", "wpe_theme")
-    add_frameworks("QtQuick", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
+wpe_test({
+    name = "display-ui",
+    files = { "tst_display_main.cpp" },
+    headers = { "qml_fixture.h", "request_probe.h" },
+    qml = true,
+    features = DISPLAY_FEATURES,
+    includes = { "../home" },
+})
+
+wpe_test({
+    name = "display-shot",
+    kind = "tool",
+    files = { "display_screenshot.cpp" },
+    headers = { "qml_fixture.h", "request_probe.h" },
+    features = DISPLAY_FEATURES,
+    includes = { "../home" },
+    frameworks = { "QtQuickTest" },
+})

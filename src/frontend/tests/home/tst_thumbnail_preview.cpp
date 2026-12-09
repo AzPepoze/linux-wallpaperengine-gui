@@ -12,6 +12,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
+#include "../test_main.h"
 
 // ============================
 // Config
@@ -589,5 +590,5 @@ void ThumbnailPreviewTest::stripPreviewAdvancesFramesAndPausesInPerformanceMode(
     delete host;
 }
 
-QTEST_MAIN(ThumbnailPreviewTest)
+WPE_REGISTER_TEST(ThumbnailPreviewTest)
 #include "tst_thumbnail_preview.moc"

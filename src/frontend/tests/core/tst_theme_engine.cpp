@@ -6,6 +6,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
+#include "../test_main.h"
 
 // ============================
 // Config
@@ -157,5 +158,5 @@ void TstThemeEngine::remoteUrlIsIgnored() {
     QCOMPARE(colors.count(), 0);
 }
 
-QTEST_APPLESS_MAIN(TstThemeEngine)
+WPE_REGISTER_TEST(TstThemeEngine)
 #include "tst_theme_engine.moc"

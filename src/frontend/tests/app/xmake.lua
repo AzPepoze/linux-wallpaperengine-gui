@@ -1,10 +1,15 @@
-target("tst_app_wiring")
-    set_kind("binary")
-    add_rules("qt.console")
-    add_files("tst_app_wiring.cpp", { rules = "qt.moc" })
-    add_includedirs(".", "../home")
-    add_deps("wpe_core", "wpe_app", "wpe_steam", { public = true })
-    wpe_link_whole("wpe_app_qml", "wpe_layout", "wpe_controls", "wpe_theme", "wpe_features_home", "wpe_features_logs", "wpe_features_settings", "wpe_features_wallpaper", "wpe_workshop", "wpe_features_display", "wpe_features_playlist", "wpe_features_filter", "wpe_features_sidebar")
-    add_frameworks("QtQuick", "QtQuickControls2", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-    wpe_add_package_version()
-    wpe_add_tests()
+local APP_FEATURES = {
+    "wpe_app_qml", "wpe_layout", "wpe_controls", "wpe_theme", "wpe_features_home", "wpe_features_logs",
+    "wpe_features_settings", "wpe_features_wallpaper", "wpe_workshop", "wpe_features_display",
+    "wpe_features_playlist", "wpe_features_filter", "wpe_features_sidebar",
+}
+
+wpe_test({
+    name = "app-unit",
+    files = { "tst_app_wiring.cpp" },
+    deps = { "wpe_app", "wpe_steam" },
+    features = APP_FEATURES,
+    includes = { "../home" },
+    frameworks = { "QtQuickControls2" },
+    version = true,
+})

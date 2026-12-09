@@ -6,6 +6,7 @@
 #include <QLocalSocket>
 #include <QTemporaryDir>
 #include <QTest>
+#include "../test_main.h"
 
 // ============================
 // Config
@@ -106,5 +107,5 @@ void TstBackendClient::previewUrlConvertsWallpaperScheme() {
     QCOMPARE(BackendClient::previewUrl(QString()), QString());
 }
 
-QTEST_GUILESS_MAIN(TstBackendClient)
+WPE_REGISTER_TEST(TstBackendClient)
 #include "tst_backend_client.moc"

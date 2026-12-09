@@ -3,6 +3,7 @@
 #include <QSignalSpy>
 #include <QTest>
 #include <QVariantMap>
+#include "../test_main.h"
 
 // ============================
 // Helpers
@@ -163,6 +164,5 @@ void TstWorkshopModel::changingPageSizeEmitsPaging() {
     QCOMPARE(paging.count(), 1);
 }
 
-QTEST_APPLESS_MAIN(TstWorkshopModel)
-
+WPE_REGISTER_TEST(TstWorkshopModel)
 #include "tst_workshop_model.moc"

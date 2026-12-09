@@ -5,6 +5,7 @@
 #include <QTest>
 
 #include <memory>
+#include "../test_main.h"
 
 using namespace wpe::steam;
 
@@ -88,5 +89,5 @@ private slots:
     }
 };
 
-QTEST_MAIN(TstSteamService)
+WPE_REGISTER_TEST(TstSteamService)
 #include "tst_steam_service.moc"

@@ -1,42 +1,22 @@
-for _, name in ipairs({ "tst_filter_model", "tst_playlist_model", "tst_screen_model" }) do
-    target(name)
-        set_kind("binary")
-        add_rules("qt.console")
-        add_files(name .. ".cpp", { rules = "qt.moc" })
-        add_includedirs(".")
-        add_deps("wpe_core", { public = true })
-        add_frameworks("QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-        wpe_add_tests()
-end
+local HOME_FEATURES = table.join(WPE_FEATURES.home, WPE_FEATURES.wallpaper, WPE_FEATURES.sidebar,
+    WPE_FEATURES.display, WPE_FEATURES.playlist, WPE_FEATURES.filter, WPE_FEATURES.layout, WPE_FEATURES.controls)
 
-target("wpe-home-qml-tests")
-    set_kind("binary")
-    add_rules("qt.console")
-    add_files("tst_home_main.cpp", { rules = "qt.moc" })
-    add_includedirs(".")
-    add_deps("wpe_core", { public = true })
-    wpe_link_whole("wpe_features_home", "wpe_features_wallpaper", "wpe_features_sidebar", "wpe_features_display", "wpe_features_playlist", "wpe_features_filter", "wpe_layout", "wpe_controls", "wpe_theme")
-    add_frameworks("QtQuick", "QtQuickTest", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-    wpe_add_tests({
-        runargs = { "-input", path.join(os.scriptdir(), "qml") },
-    })
+wpe_test({
+    name = "home-unit",
+    files = { "tst_filter_model.cpp", "tst_playlist_model.cpp", "tst_screen_model.cpp", "tst_thumbnail_preview.cpp" },
+    features = HOME_FEATURES,
+})
 
-target("home_screenshot")
-    wpe_headless()
-    set_kind("binary")
-    add_rules("qt.console")
-    add_files("home_screenshot.cpp", { rules = "qt.moc" })
-    add_includedirs(".")
-    add_deps("wpe_core", { public = true })
-    wpe_link_whole("wpe_features_home", "wpe_features_wallpaper", "wpe_features_sidebar", "wpe_layout", "wpe_controls", "wpe_theme")
-    add_frameworks("QtQuick", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
+wpe_test({
+    name = "home-ui",
+    files = { "tst_home_main.cpp" },
+    qml = true,
+    features = HOME_FEATURES,
+})
 
-target("tst_thumbnail_preview")
-    set_kind("binary")
-    add_rules("qt.console")
-    add_files("tst_thumbnail_preview.cpp", { rules = "qt.moc" })
-    add_includedirs(".")
-    add_deps("wpe_core", { public = true })
-    wpe_link_whole("wpe_features_home", "wpe_features_wallpaper", "wpe_features_sidebar", "wpe_features_display", "wpe_features_playlist", "wpe_features_filter", "wpe_layout", "wpe_controls", "wpe_theme")
-    add_frameworks("QtQuick", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-    wpe_add_tests()
+wpe_test({
+    name = "home-shot",
+    kind = "tool",
+    files = { "home_screenshot.cpp" },
+    features = table.join(WPE_FEATURES.home, WPE_FEATURES.wallpaper, WPE_FEATURES.sidebar, WPE_FEATURES.layout, WPE_FEATURES.controls),
+})

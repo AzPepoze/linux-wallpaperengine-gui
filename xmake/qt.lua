@@ -3,6 +3,35 @@
 -- ============================
 
 local QML_VERSION = "1.0"
+local QT6_DIRS = { "/usr/lib/qt6", "/usr/lib64/qt6" }
+local TEST_FRAMEWORKS = { "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork", "QtQuick" }
+local QML_TEST_FRAMEWORKS = { "QtQuickTest" }
+local HEADLESS_SOURCE = "src/frontend/tests/headless_env.cpp"
+local UNIT_MAIN_SOURCE = "src/frontend/tests/test_main.cpp"
+local DEFAULT_QML_DIR = "qml"
+
+-- Libraries each feature brings to a test target; domain tests combine them.
+WPE_FEATURES = {
+    controls = { "wpe_controls", "wpe_theme" },
+    layout = { "wpe_layout" },
+    wallpaper = { "wpe_features_wallpaper" },
+    display = { "wpe_features_display" },
+    filter = { "wpe_features_filter" },
+    home = { "wpe_features_home" },
+    logs = { "wpe_features_logs" },
+    playlist = { "wpe_features_playlist" },
+    settings = { "wpe_features_settings" },
+    sidebar = { "wpe_features_sidebar" },
+    workshop = { "wpe_workshop" },
+}
+
+-- Qt 6 SDK found in a system dir; `qmake` in PATH is Qt5 on some distros.
+for _, dir in ipairs(QT6_DIRS) do
+    if os.isdir(dir .. "/bin") then
+        set_config("qt", dir)
+        break
+    end
+end
 
 -- ============================
 -- Helpers
@@ -194,13 +223,61 @@ function wpe_link_whole(...)
     add_linkgroups(table.unpack(table.join(names, { { whole = true } })))
 end
 
--- Makes a Qt test or tool target run headless (no desktop windows).
-function wpe_headless()
-    add_files(path.join(os.projectdir(), "src/frontend/tests/headless_env.cpp"))
-end
-
--- Adds the test of a Qt test target, run headless.
-function wpe_add_tests(opts)
-    wpe_headless()
-    add_tests("default", opts or {})
+-- Test target builder. Options:
+--   name        target name, e.g. "home-unit"
+--   kind        "test" (default) or "tool" (headless program, no add_tests)
+--   files       sources; each gets the moc rule, except the unit main
+--   headers     headers with Q_OBJECT that need moc
+--   qml         true: the file has its own QUICK_TEST_MAIN, runs -input qmldir
+--   qmldir      QML dir under the target dir (default "qml", "." = target dir)
+--   deps        extra targets to link (wpe_core is always linked)
+--   features    targets linked whole, e.g. WPE_FEATURES.home
+--   frameworks  extra Qt modules
+--   includes    extra include dirs
+--   defines     extra defines
+--   runargs     explicit run args (tools)
+--   version     true: define WPE_APP_VERSION from VERSION
+-- Tests always run headless: headless_env.cpp sets QT_QPA_PLATFORM before main().
+-- Non-QML tests share one binary through test_main.h: the unit main runs every
+-- registered class.
+function wpe_test(opts)
+    local kind = opts.kind or "test"
+    target(opts.name)
+        set_kind("binary")
+        add_rules("qt.console")
+        add_deps("wpe_core", { public = true })
+        for _, dep in ipairs(opts.deps or {}) do
+            add_deps(dep, { public = true })
+        end
+        add_includedirs(".", table.unpack(opts.includes or {}))
+        for _, file in ipairs(opts.files) do
+            add_files(path.join(os.scriptdir(), file), { rules = "qt.moc" })
+        end
+        for _, header in ipairs(opts.headers or {}) do
+            add_headerfiles(path.join(os.scriptdir(), header))
+        end
+        add_files(path.join(os.projectdir(), HEADLESS_SOURCE))
+        if not opts.qml and kind == "test" then
+            add_files(path.join(os.projectdir(), UNIT_MAIN_SOURCE))
+        end
+        if #(opts.features or {}) > 0 then
+            wpe_link_whole(table.unpack(opts.features))
+        end
+        if opts.version then
+            add_rules("wpe.package.version")
+        end
+        add_frameworks(table.unpack(table.join(TEST_FRAMEWORKS, opts.frameworks or {})))
+        if opts.qml then
+            add_frameworks(table.unpack(QML_TEST_FRAMEWORKS))
+        end
+        for _, define in ipairs(opts.defines or {}) do
+            add_defines(define)
+        end
+        if kind == "test" then
+            local args = opts.runargs
+            if opts.qml and not args then
+                args = { "-input", path.join(os.scriptdir(), opts.qmldir or DEFAULT_QML_DIR) }
+            end
+            add_tests("default", { runargs = args })
+        end
 end

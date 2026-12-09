@@ -5,6 +5,7 @@
 #include <QFileInfo>
 #include <QTemporaryDir>
 #include <QTest>
+#include "../test_main.h"
 
 using namespace wpe::steam;
 
@@ -130,5 +131,5 @@ private slots:
     }
 };
 
-QTEST_MAIN(TstSteamLookup)
+WPE_REGISTER_TEST(TstSteamLookup)
 #include "tst_steam_lookup.moc"
