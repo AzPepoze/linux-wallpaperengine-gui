@@ -19,6 +19,7 @@ namespace {
 
 constexpr char kLoadWallpapers[] = "load-wallpapers";
 constexpr char kThumbnailReady[] = "thumbnail-ready";
+constexpr char kGetFolderSize[] = "get-wallpaper-size";
 
 } // namespace
 
@@ -61,13 +62,29 @@ void applyStripFields(WallpaperItem &item, const QJsonObject &entry) {
     item.stripLoopCount = entry.value(QStringLiteral("stripLoopCount")).toInt();
 }
 
-bool isWorkshopEntry(const QString &folderName, const QJsonObject &project) {
-    if (!project.value(QStringLiteral("workshopid")).toString().isEmpty()) {
-        return true;
+QString flexibleText(const QJsonValue &value) {
+    if (value.isDouble()) {
+        return QString::number(static_cast<qint64>(value.toDouble()));
     }
+    return value.toString();
+}
+
+bool isNumericFolder(const QString &folderName) {
     return !folderName.isEmpty() && std::all_of(folderName.cbegin(), folderName.cend(), [](QChar c) {
         return c.isDigit();
     });
+}
+
+QString workshopIdFor(const QString &folderName, const QJsonObject &project) {
+    const QString declared = flexibleText(project.value(QStringLiteral("workshopid")));
+    if (!declared.isEmpty() || !isNumericFolder(folderName)) {
+        return declared;
+    }
+    return folderName;
+}
+
+bool isWorkshopEntry(const QString &folderName, const QJsonObject &project) {
+    return !workshopIdFor(folderName, project).isEmpty();
 }
 
 WallpaperItem parseItem(const QString &folderName, const QJsonObject &entry) {
@@ -85,6 +102,10 @@ WallpaperItem parseItem(const QString &folderName, const QJsonObject &entry) {
     item.type = project.value(QStringLiteral("type")).toString().toLower();
     item.contentRating = project.value(QStringLiteral("contentrating")).toString().toLower();
     item.tags = stringList(project.value(QStringLiteral("tags")));
+    item.description = project.value(QStringLiteral("description")).toString();
+    item.file = project.value(QStringLiteral("file")).toString();
+    item.version = flexibleText(project.value(QStringLiteral("version")));
+    item.workshopId = workshopIdFor(folderName, project);
     item.approved = project.value(QStringLiteral("approved")).toBool();
     item.isWorkshop = isWorkshopEntry(folderName, project);
     return item;
@@ -168,6 +189,16 @@ QVariant WallpaperModel::data(const QModelIndex &index, int role) const {
         return item.stripFrameDurationMs;
     case StripLoopCountRole:
         return item.stripLoopCount;
+    case DescriptionRole:
+        return item.description;
+    case FileRole:
+        return item.file;
+    case VersionRole:
+        return item.version;
+    case WorkshopIdRole:
+        return item.workshopId;
+    case FolderSizeRole:
+        return QVariant::fromValue(item.folderSize);
     }
     return {};
 }
@@ -194,6 +225,11 @@ QHash<int, QByteArray> WallpaperModel::roleNames() const {
         {StripFrameCountRole, "stripFrameCount"},
         {StripFrameDurationMsRole, "stripFrameDurationMs"},
         {StripLoopCountRole, "stripLoopCount"},
+        {DescriptionRole, "description"},
+        {FileRole, "file"},
+        {VersionRole, "version"},
+        {WorkshopIdRole, "workshopId"},
+        {FolderSizeRole, "folderSize"},
     };
 }
 
@@ -260,6 +296,29 @@ void WallpaperModel::reload() {
         self->setItems(parseWallpapers(response.value(QStringLiteral("wallpapers")).toObject()));
         self->setLoadState(false, QString());
     });
+}
+
+void WallpaperModel::loadFolderSize(const QString &id) {
+    QPointer<WallpaperModel> self(this);
+    const QJsonObject params{{QStringLiteral("id"), id}};
+    m_client->call(kGetFolderSize, params, [self, id](QJsonValue result, QString error) {
+        if (!self || !succeeded(kGetFolderSize, error)) {
+            return;
+        }
+        self->applyFolderSize(id, static_cast<qint64>(result.toObject().value(QStringLiteral("size")).toDouble()));
+    });
+}
+
+void WallpaperModel::applyFolderSize(const QString &id, qint64 size) {
+    for (int row = 0; row < m_items.size(); ++row) {
+        if (m_items[row].id != id) {
+            continue;
+        }
+        m_items[row].folderSize = size;
+        const QModelIndex modelIndex = index(row);
+        emit dataChanged(modelIndex, modelIndex, {FolderSizeRole});
+        return;
+    }
 }
 
 QString WallpaperModel::titleFor(const QString &id) const {

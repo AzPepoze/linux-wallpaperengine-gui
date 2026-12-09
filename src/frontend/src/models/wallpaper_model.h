@@ -23,10 +23,15 @@ struct WallpaperItem {
     int stripFrameDurationMs = 0;
     int stripLoopCount = 0;
     QString folderPath;
+    QString description;
+    QString file;
+    QString version;
+    QString workshopId;
     QString type;
     QString contentRating;
     QStringList tags;
     qint64 installDate = 0;
+    qint64 folderSize = 0;
     bool approved = false;
     bool isWorkshop = false;
 };
@@ -62,6 +67,11 @@ class WallpaperModel : public QAbstractListModel {
         StripFrameCountRole,
         StripFrameDurationMsRole,
         StripLoopCountRole,
+        DescriptionRole,
+        FileRole,
+        VersionRole,
+        WorkshopIdRole,
+        FolderSizeRole,
     };
 
     WallpaperModel(BackendClient *client, int thumbSize, QObject *parent = nullptr);
@@ -81,6 +91,7 @@ class WallpaperModel : public QAbstractListModel {
 
     Q_INVOKABLE void reload();
     Q_INVOKABLE QString titleFor(const QString &id) const;
+    Q_INVOKABLE void loadFolderSize(const QString &id);
 
   signals:
     void countChanged();
@@ -92,6 +103,7 @@ class WallpaperModel : public QAbstractListModel {
     void setItems(QList<WallpaperItem> items);
     void handleEvent(const QString &method, const QJsonValue &params);
     void applyThumbnail(const QString &id, const QJsonObject &payload);
+    void applyFolderSize(const QString &id, qint64 size);
     void setLoadState(bool loading, const QString &error);
 
     BackendClient *m_client;
