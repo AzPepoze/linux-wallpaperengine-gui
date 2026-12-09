@@ -7,6 +7,7 @@
 #include <QThread>
 
 #include <algorithm>
+#include <optional>
 
 // ============================
 // Config
@@ -101,6 +102,15 @@ void PreviewPlayer::cancel(PreviewItem *item) {
     }
 }
 
+// Saved per animation (source and size), so a card whose delegate was recycled
+// through other wallpapers resumes where this wallpaper stopped, not at frame 0.
+void PreviewPlayer::savePlayback(PreviewItem *item) {
+    if (!item->m_animation || item->m_animation->frames.empty() || item->m_animationKey.isEmpty()) {
+        return;
+    }
+    m_savedPlayback.insert(item->m_animationKey, item->m_playback);
+}
+
 // Tracked items are every card that could play; only the ones on screen get attached.
 void PreviewPlayer::track(PreviewItem *item) {
     if (m_tracked.contains(item)) {
@@ -138,6 +148,7 @@ void PreviewPlayer::attach(PreviewItem *item) {
 }
 
 void PreviewPlayer::detach(PreviewItem *item) {
+    savePlayback(item);
     if (!m_playing.removeOne(item)) {
         return;
     }
@@ -173,7 +184,7 @@ void PreviewPlayer::pump() {
         const QString key =
             request.isGif ? cacheKey(request.gifSource, request.targetSize) : cacheKey(request.layout, request.targetSize);
         if (DecodedAnimationPtr animation = m_cache.find(key)) {
-            request.item->deliverAnimation(animation);
+            deliver(request.item, key, animation);
             continue;
         }
         if (auto flight = m_inFlight.find(key); flight != m_inFlight.end()) {
@@ -204,7 +215,17 @@ void PreviewPlayer::finishDecode(const QString &key, const DecodedAnimationPtr &
     m_cache.insert(key, animation);
     const QList<PreviewItem *> waiters = m_inFlight.take(key).waiters;
     for (PreviewItem *item : waiters) {
-        item->deliverAnimation(animation);
+        deliver(item, key, animation);
     }
     pump();
+}
+
+void PreviewPlayer::deliver(PreviewItem *item, const QString &key, const DecodedAnimationPtr &animation) {
+    std::optional<PlaybackState> restored;
+    if (item->m_animation != animation) {
+        if (auto saved = m_savedPlayback.find(key); saved != m_savedPlayback.end()) {
+            restored = saved.value();
+        }
+    }
+    item->deliverAnimation(animation, key, restored);
 }

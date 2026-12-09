@@ -31,6 +31,7 @@ class PreviewPlayer : public QObject {
     void request(PreviewItem *item, const StripLayout &layout, const QSize &targetSize);
     void requestGif(PreviewItem *item, const QUrl &source, const QByteArray &bytes, const QSize &targetSize);
     void cancel(PreviewItem *item);
+    void savePlayback(PreviewItem *item);
     void track(PreviewItem *item);
     void forget(PreviewItem *item);
     void attach(PreviewItem *item);
@@ -60,6 +61,7 @@ class PreviewPlayer : public QObject {
     void startClock();
     void stopClockIfIdle();
     void pump();
+    void deliver(PreviewItem *item, const QString &key, const DecodedAnimationPtr &animation);
     void startDecode(const QString &key, const LoadRequest &request);
     void finishDecode(const QString &key, const DecodedAnimationPtr &animation);
 
@@ -70,6 +72,7 @@ class PreviewPlayer : public QObject {
     QList<LoadRequest> m_queue;
     QHash<QString, InFlight> m_inFlight;
     PreviewFrameCache m_cache;
+    QHash<QString, PlaybackState> m_savedPlayback;
     QThreadPool m_pool;
     int m_decodeLimit = 0;
     int m_activeDecodes = 0;
