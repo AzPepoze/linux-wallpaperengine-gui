@@ -27,6 +27,7 @@ WheelHandler {
     enabled: handler.flickable !== null
     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
     target: null
+    parent: handler.flickable
 
     function pos() {
         return handler._horizontal ? handler.flickable.contentX : handler.flickable.contentY

@@ -410,25 +410,6 @@ TestCase {
         list.destroy()
     }
 
-    function test_virtual_grid_wheel_notch_scrolls_by_scroll_speed() {
-        const grid = suite.make("VirtualGrid { x: 10; y: 10; width: 500; height: 300; itemWidth: 100; itemHeight: 80; gap: 10; padding: 10; model: 200; delegate: Rectangle { width: 100; height: 80 } }")
-        waitForRendering(grid)
-        const view = grid.grid
-        const start = view.contentY
-        // Wheel over VirtualGrid's left padding (outside GridView, which starts
-        // at x=30 for this size) so the event reaches its SmoothWheelScroll
-        // rather than GridView's own wheel scrolling.
-        mouseMove(grid, 15, 15)
-        mouseWheel(grid, 15, 15, 0, -120)
-        const handler = suite.findWheelScroll(grid)
-        const notch = suite.notchPx()
-        for (let i = 0; i < 40 && Math.abs(view.contentY - (start + notch)) > 40; i++)
-            wait(50)
-        const moved = view.contentY - start
-        verify(Math.abs(moved - notch) <= 40, "one notch should scroll ~" + notch + "px, moved " + moved + " contentY " + view.contentY + " start " + start + " target " + (handler ? handler._target : "none"))
-        grid.destroy()
-    }
-
     function test_scroll_speed_setting_scales_wheel_notch() {
         Theme.scrollSpeed = 5
         const grid = suite.makeWheelGrid()
@@ -453,8 +434,9 @@ TestCase {
     }
 
     function wheelNotch(grid, deltaY) {
-        mouseMove(grid, 15, 15)
-        mouseWheel(grid, 15, 15, 0, deltaY)
+        const view = grid.grid
+        mouseMove(view, view.width / 2, view.height / 2)
+        mouseWheel(view, view.width / 2, view.height / 2, 0, deltaY)
     }
 
     function waitSettled(view, handler, expected) {
@@ -466,6 +448,18 @@ TestCase {
             wait(25)
         }
         return Math.abs(view.contentY - expected) <= 3
+    }
+
+    function test_wheel_over_cards_uses_scroll_speed() {
+        const grid = suite.makeWheelGrid()
+        const view = grid.grid
+        const handler = suite.findWheelScroll(grid)
+        const start = view.contentY
+        const expected = start + suite.notchPx()
+        mouseMove(view, view.width / 2, view.height / 2)
+        mouseWheel(view, view.width / 2, view.height / 2, 0, -120)
+        verify(suite.waitSettled(view, handler, expected), "wheel over cards should scroll scrollSpeed notches: contentY " + view.contentY + " expected " + expected)
+        grid.destroy()
     }
 
     function test_wheel_single_notch_settles_monotonic_no_overshoot() {

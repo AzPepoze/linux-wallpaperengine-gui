@@ -280,8 +280,8 @@ TestCase {
         const view = grid.grid
         const start = view.contentY
         if (pixelY === 0) {
-            mouseMove(grid, 15, 15)
-            mouseWheel(grid, 15, 15, 0, angleY)
+            mouseMove(view, view.width / 2, view.height / 2)
+            mouseWheel(view, view.width / 2, view.height / 2, 0, angleY)
         } else {
             handler.handleWheel({ angleDelta: { x: 0, y: angleY }, pixelDelta: { x: 0, y: pixelY }, phase: Qt.ScrollUpdate, device: null, accepted: false })
         }
