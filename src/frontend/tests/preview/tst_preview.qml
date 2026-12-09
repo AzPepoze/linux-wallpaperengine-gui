@@ -22,6 +22,10 @@ TestCase {
     readonly property int gridCards: 60
     readonly property int gridColumns: 3
     readonly property int gridVisibleRows: 3
+    readonly property int cullWaitMs: 600
+    readonly property int resumeFrameTolerance: 3
+    readonly property int resumeMidMin: 10
+    readonly property int resumeMidMax: 30
 
     Item {
         id: stage
@@ -191,6 +195,27 @@ TestCase {
         compare(gifItem.currentFrame, stoppedFrame)
         gifItem.x = 256
         tryCompare(gifItem, "playing", true, 5000)
+    }
+
+    function test_resumeContinuesFromStoppedFrame() {
+        tryCompare(looping, "playing", true, 5000)
+        tryVerify(function () { return looping.currentFrame >= resumeMidMin && looping.currentFrame <= resumeMidMax }, 5000)
+        looping.x = 1000
+        tryCompare(looping, "playing", false, 5000)
+        const culledFrame = looping.currentFrame
+        wait(cullWaitMs)
+        compare(looping.currentFrame, culledFrame)
+        looping.x = 0
+        tryCompare(looping, "playing", true, 5000)
+        verify((looping.currentFrame - culledFrame + frameCount) % frameCount <= resumeFrameTolerance)
+        looping.active = false
+        tryCompare(looping, "playing", false, 5000)
+        const inactiveFrame = looping.currentFrame
+        wait(cullWaitMs)
+        compare(looping.currentFrame, inactiveFrame)
+        looping.active = true
+        tryCompare(looping, "playing", true, 5000)
+        verify((looping.currentFrame - inactiveFrame + frameCount) % frameCount <= resumeFrameTolerance)
     }
 
     function test_onlyActiveCardsTick() {

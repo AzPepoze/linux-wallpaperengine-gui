@@ -3,6 +3,7 @@
 #include "preview_strip.h"
 
 #include <QByteArray>
+#include <QImage>
 #include <QQuickItem>
 #include <QUrl>
 
@@ -109,6 +110,8 @@ class PreviewItem : public QQuickItem {
     void requestFrames();
     void startGifLoad();
     void abortGifLoad();
+    void savePlayback();
+    void resetPlayback();
     void deliverAnimation(const DecodedAnimationPtr &animation);
     void advancePlayback(qint64 deltaMs);
 
@@ -130,4 +133,8 @@ class PreviewItem : public QQuickItem {
     QSize m_requestedGifSize;
     DecodedAnimationPtr m_animation;
     PlaybackState m_playback;
+    PlaybackState m_savedPlayback;
+    bool m_hasSavedPlayback = false;
+    int m_droppedFrameCount = 0;
+    QImage m_lastFrame;
 };
