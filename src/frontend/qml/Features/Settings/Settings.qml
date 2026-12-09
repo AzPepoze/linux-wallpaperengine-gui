@@ -30,8 +30,6 @@ Item {
     readonly property int sectionGap: 64
     readonly property int scrollMaskTop: 60
     readonly property real scrollMaskBottom: 0.05
-    readonly property real glowAlpha: 0.05
-    readonly property real glowRadiusRatio: 0.4
     readonly property real visibilityRatio: 0.5
     readonly property int loadingSpinnerSize: 40
     readonly property int loadingSpinnerThickness: 3
@@ -285,33 +283,6 @@ Item {
         x: Schema.sidebarWidth
         width: root.width - Schema.sidebarWidth
         height: root.height
-
-        Shape {
-            id: mainGlow
-
-            anchors.fill: parent
-
-            ShapePath {
-                startX: 0
-                startY: 0
-
-                PathLine { x: mainGlow.width; y: 0 }
-                PathLine { x: mainGlow.width; y: mainGlow.height }
-                PathLine { x: 0; y: mainGlow.height }
-                strokeColor: "transparent"
-                fillGradient: RadialGradient {
-                    centerX: mainGlow.width
-                    centerY: 0
-                    focalX: mainGlow.width
-                    focalY: 0
-                    centerRadius: Math.sqrt(mainGlow.width * mainGlow.width + mainGlow.height * mainGlow.height) * root.glowRadiusRatio
-                    spread: Gradient.PadSpread
-
-                    GradientStop { position: 0; color: Qt.alpha(Theme.primaryRawRgb, root.glowAlpha) }
-                    GradientStop { position: 1; color: "transparent" }
-                }
-            }
-        }
 
         Flickable {
             id: scroller
