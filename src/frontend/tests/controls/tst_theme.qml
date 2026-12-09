@@ -31,12 +31,15 @@ TestCase {
     function test_performance_mode_zeroes_durations() {
         compare(Theme.durationBase, 200)
         compare(Theme.durationSlow, 300)
+        compare(Theme.durationBackdrop, 800)
         Theme.performanceMode = true
         compare(Theme.durationBase, 0)
         compare(Theme.durationSlow, 0)
+        compare(Theme.durationBackdrop, 0)
         compare(Theme.duration(250), 0)
         Theme.performanceMode = false
         compare(Theme.durationBase, 200)
+        compare(Theme.durationBackdrop, 800)
     }
 
     function test_apply_and_reset_overrides() {
