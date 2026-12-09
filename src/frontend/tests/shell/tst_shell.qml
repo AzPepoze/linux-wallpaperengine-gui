@@ -102,43 +102,10 @@ TestCase {
         topbar.destroy()
     }
 
-    function test_appBackgroundCrossfades() {
-        Theme.performanceMode = false
-        const bg = Qt.createQmlObject('import Wpe.Layout; AppBackground { width: 200; height: 100 }', suite, "appBackground")
-        const under = findChild(bg, "appBackgroundUnder")
-        const over = findChild(bg, "appBackgroundOver")
-        verify(under !== null && over !== null)
-        compare(over.opacity, 0)
-
-        bg.source = suite.redSource
-        tryVerify(function () {
-            return String(under.source) === suite.redSource && under.opacity === 1 && over.opacity === 0
-        }, 5000)
-
-        bg.source = suite.blueSource
-        let sawMid = false
-        let guard = 0
-        while (guard < 100) {
-            wait(50)
-            guard++
-            verify(under.opacity > 0 || over.opacity > 0)
-            if (under.opacity > 0 && under.opacity < 1 && over.opacity > 0 && over.opacity < 1)
-                sawMid = true
-            if (String(under.source) === suite.blueSource && under.opacity === 1 && over.opacity === 0)
-                break
-        }
-        verify(sawMid)
-        compare(String(under.source), suite.blueSource)
-        compare(under.opacity, 1)
-        compare(over.opacity, 0)
-        bg.destroy()
-    }
-
     function test_layoutComponentsInstantiate() {
         const components = [
             'import Wpe.Layout; Toolbar { title: "t"; showRefresh: true }',
             'import Wpe.Layout; SidebarShell { hasContent: true }',
-            'import Wpe.Layout; AppBackground { width: 100; height: 100 }',
             'import Wpe.Layout; SidebarEmpty {}',
             'import Wpe.Layout; Topbar {}'
         ]

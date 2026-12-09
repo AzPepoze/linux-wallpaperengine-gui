@@ -309,11 +309,6 @@ Window {
             }
         }
 
-        AppBackground {
-            anchors.fill: parent
-            source: SettingsStore.dynamicUiTheme ? themeSync.previewUrl : ""
-        }
-
         Item {
             id: appContainer
 
