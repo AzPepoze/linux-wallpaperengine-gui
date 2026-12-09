@@ -1,4 +1,10 @@
 {
+	"menu": {
+		"addToPlaylist": "Add to Playlist",
+		"openFolder": "Open Folder Location",
+		"copyPath": "Copy File Path",
+		"viewWorkshop": "View Workshop Page"
+	},
 	"toolbar": {
 		"playlist": "Playlist",
 		"filter": "Filter",
