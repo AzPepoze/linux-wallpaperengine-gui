@@ -2,7 +2,7 @@ local PLAYLIST_FEATURES = table.join(WPE_FEATURES.playlist, WPE_FEATURES.display
 
 wpe_test({
     name = "playlist-ui",
-    files = { "tst_playlist_main.cpp" },
+    files = { "tst_playlist_main.cpp", "../display/qml_fixture.cpp" },
     headers = { "../display/qml_fixture.h", "../display/request_probe.h" },
     qml = true,
     features = PLAYLIST_FEATURES,
@@ -12,7 +12,7 @@ wpe_test({
 wpe_test({
     name = "playlist-shot",
     kind = "tool",
-    files = { "playlist_screenshot.cpp" },
+    files = { "playlist_screenshot.cpp", "../display/qml_fixture.cpp" },
     headers = { "../display/qml_fixture.h", "../display/request_probe.h" },
     features = PLAYLIST_FEATURES,
     includes = { "../display", "../home" },
