@@ -139,8 +139,8 @@ Column {
                 Layout.row: root.stacked ? 1 : 0
                 Layout.column: root.stacked ? 0 : 1
                 Layout.fillWidth: root.stacked
-                implicitWidth: root.controlWidth
-                implicitHeight: root.controlHeight
+                implicitWidth: root.isToggle ? toggle.implicitWidth : root.controlWidth
+                implicitHeight: root.isColor ? picker.height : root.controlHeight
 
                 Range {
                     id: slider
@@ -206,6 +206,7 @@ Column {
                 ColorPicker {
                     id: picker
 
+                    objectName: "color-" + root.name
                     visible: root.isColor
                     width: slot.width
                     swatches: root.tokens.palette
