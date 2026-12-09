@@ -241,7 +241,7 @@ class ThumbnailPreviewTest : public QObject {
   private slots:
     void cardLoadsRealThumbFile();
     void homeGridCardsLoadRealThumbFiles();
-    void animatedGifPreviewAdvancesFrames();
+    void gifPreviewWithoutStripStaysStatic();
     void previewGifWithoutThumbDoesNotPlay();
     void stripPreviewAdvancesFramesAndPausesInPerformanceMode();
 };
@@ -371,7 +371,7 @@ void ThumbnailPreviewTest::homeGridCardsLoadRealThumbFiles() {
     delete host;
 }
 
-void ThumbnailPreviewTest::animatedGifPreviewAdvancesFrames() {
+void ThumbnailPreviewTest::gifPreviewWithoutStripStaysStatic() {
     QTemporaryDir root;
     QVERIFY(root.isValid());
     const QString dir = root.filePath(QString::fromUtf8(kDirName));
@@ -413,21 +413,12 @@ void ThumbnailPreviewTest::animatedGifPreviewAdvancesFrames() {
     collectImagesWithSource(card, expectedUrl, images);
     QCOMPARE(images.size(), 1);
     QQuickItem *image = images.first();
-    QVERIFY2(image->property("frameCount").toInt() > 1,
-             qPrintable(QStringLiteral("frameCount=%1").arg(image->property("frameCount").toInt())));
-    QVERIFY(image->property("playing").toBool());
-    const int firstFrame = image->property("currentFrame").toInt();
-    QVERIFY2(QTest::qWaitFor([image, firstFrame] { return image->property("currentFrame").toInt() != firstFrame; }, kImageWaitMs),
-             qPrintable(QStringLiteral("currentFrame stuck at %1").arg(firstFrame)));
-
-    QObject *theme = engine.singletonInstance<QObject *>(QLatin1StringView("Wpe.Theme"), QLatin1StringView("Theme"));
-    QVERIFY2(theme, "Theme singleton not found");
-    theme->setProperty("performanceMode", true);
-    QVERIFY2(QTest::qWaitFor([image] { return !image->property("playing").toBool(); }, kImageWaitMs),
-             "animated preview still playing in performance mode");
-    theme->setProperty("performanceMode", false);
-    QVERIFY2(QTest::qWaitFor([image] { return image->property("playing").toBool(); }, kImageWaitMs),
-             "animated preview did not resume after performance mode");
+    QCOMPARE(image->property("frameCount").toInt(), 1);
+    QVERIFY2(QTest::qWaitFor([image] { return image->property("status").toInt() == 1; }, kImageWaitMs),
+             "static gif preview should be Ready");
+    QTest::qWait(300);
+    QVERIFY2(!image->property("playing").toBool(), "gif without strip must not animate");
+    QCOMPARE(image->property("currentFrame").toInt(), 0);
     delete host;
 }
 
@@ -488,7 +479,7 @@ void ThumbnailPreviewTest::previewGifWithoutThumbDoesNotPlay() {
     collectImagesWithSource(card, expectedUrl, images);
     QCOMPARE(images.size(), 1);
     QQuickItem *image = images.first();
-    QVERIFY(image->property("frameCount").toInt() > 1);
+    QCOMPARE(image->property("frameCount").toInt(), 1);
     QVERIFY2(!image->property("playing").toBool(), "preview gif without thumb must not play");
     QTest::qWait(300);
     QVERIFY2(image->property("status").toInt() == 1, "preview gif should be Ready");

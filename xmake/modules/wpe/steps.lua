@@ -218,7 +218,8 @@ function link_qml_imports()
         os.mkdir(dir)
         os.cp(qmldir, path.join(dir, "qmldir"))
         local moduleDir = path.directory(qmldir)
-        for _, file in ipairs(table.join(os.files(path.join(moduleDir, "*.qml")), os.files(path.join(moduleDir, "*.js")))) do
+        local linkable = table.join(os.files(path.join(moduleDir, "*.qml")), os.files(path.join(moduleDir, "*.js")), os.files(path.join(moduleDir, "*.qmltypes")))
+        for _, file in ipairs(linkable) do
             local link = path.join(dir, path.filename(file))
             os.tryrm(link)
             os.ln(file, link)
