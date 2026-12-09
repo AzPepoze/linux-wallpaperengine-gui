@@ -156,6 +156,8 @@ Item {
     }
 
     function _finishEnter() {
+        if (root._phase !== "entering")
+            return;
         root._phase = "idle";
         root._dataReady = false;
         root._enterItems = [];
