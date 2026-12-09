@@ -5,8 +5,14 @@ import (
 	"path/filepath"
 	"testing"
 
+	"linux-wallpaperengine-gui/src/backend/internal/config"
 	"linux-wallpaperengine-gui/src/backend/internal/platform/requirements"
+	"linux-wallpaperengine-gui/src/backend/internal/testutil"
 )
+
+func TestMain(m *testing.M) {
+	os.Exit(testutil.RunMain(m, config.InitPaths))
+}
 
 func writeFakeQtBinary(t *testing.T) string {
 	t.Helper()

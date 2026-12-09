@@ -3,12 +3,18 @@ package handlers
 import (
 	"encoding/json"
 	"errors"
+	"os"
 	"testing"
 
 	"linux-wallpaperengine-gui/src/backend/internal/api/models"
 	"linux-wallpaperengine-gui/src/backend/internal/config"
 	"linux-wallpaperengine-gui/src/backend/internal/core/settings"
+	"linux-wallpaperengine-gui/src/backend/internal/testutil"
 )
+
+func TestMain(m *testing.M) {
+	os.Exit(testutil.RunMain(m, config.InitPaths))
+}
 
 // ============================
 // Helpers

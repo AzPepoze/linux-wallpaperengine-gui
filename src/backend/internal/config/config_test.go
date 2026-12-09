@@ -5,7 +5,13 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"linux-wallpaperengine-gui/src/backend/internal/testutil"
 )
+
+func TestMain(m *testing.M) {
+	os.Exit(testutil.RunMain(m, InitPaths))
+}
 
 func TestReadConfigIgnoresRemovedUIBackendKey(t *testing.T) {
 	originalConfigPath := ConfigPath
