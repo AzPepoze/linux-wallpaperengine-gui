@@ -121,9 +121,10 @@ Item {
         const items = []
         for (let i = 0; i < root.children.length; i++) {
             const item = root.children[i]
-            if (item.visible) {
-                items.push(item)
+            if (item.x !== undefined) {
                 root.connectItem(item)
+                if (item.visible)
+                    items.push(item)
             }
         }
 

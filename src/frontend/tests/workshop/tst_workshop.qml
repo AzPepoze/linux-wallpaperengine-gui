@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import Wpe.Controls
+import Wpe.Features.Wallpaper
 import Wpe.Features.Workshop
 import Wpe.Models
 import Wpe.Theme
@@ -101,6 +102,26 @@ TestCase {
         WorkshopView {}
     }
 
+    Component {
+        id: settingsComponent
+
+        QtObject {
+            property bool enableGridWarpAnimation: true
+            property bool dynamicSidebarTheme: false
+
+            function value(key) {
+                void key
+                return false
+            }
+        }
+    }
+
+    Component {
+        id: wallpaperCardComponent
+
+        WallpaperCard {}
+    }
+
     // ============================
     // Helpers
     // ============================
@@ -122,7 +143,7 @@ TestCase {
         return { result: { items: suite.pagedItems(args[0].page), total: suite.totalItems }, error: "" }
     }
 
-    function build(synchronous, overrides, workshopFilters, screens) {
+    function build(synchronous, overrides, workshopFilters, screens, settings) {
         const steam = suite.track(steamComponent.createObject(suite, { synchronous: synchronous }))
         steam.answers = Object.assign({}, steam.answers, { query: suite.pagedAnswer }, overrides || {})
         const model = suite.track(modelComponent.createObject(suite))
@@ -133,6 +154,7 @@ TestCase {
             i18n: i18n,
             workshopFilters: workshopFilters || null,
             screens: screens || null,
+            settings: settings || null,
             width: 1200,
             height: 800
         }))
@@ -646,6 +668,110 @@ TestCase {
         verify(Math.abs(geos.viewToggle.center - geos.sidebarToggle.center) <= 1, "ViewToggle and SidebarToggle centers differ")
         verify(Math.abs(geos.infiniteSwitch.center - geos.viewToggle.center) <= 1, "Infinite switch and ViewToggle centers differ")
         verify(Math.abs(geos.pill.center - geos.viewToggle.center) <= 1, "selected pill not centered in capsule")
+        suite.cleanup()
+    }
+
+    // ============================
+    // Tests: remote previews, warp and toolbar layout
+    // ============================
+    function makeCard(preview) {
+        const card = suite.track(wallpaperCardComponent.createObject(suite, {
+            index: 0,
+            folderId: "remote-card",
+            title: "Remote Card",
+            preview: preview,
+            approved: false,
+            isWorkshop: true,
+            previewIsThumb: false,
+            poster: "",
+            strip: "",
+            stripFrameWidth: 0,
+            stripFrameHeight: 0,
+            stripFrameCount: 0,
+            stripFrameDurationMs: 0,
+            stripLoopCount: 0,
+            width: 170,
+            height: 170
+        }))
+        verify(card !== null, wallpaperCardComponent.errorString())
+        return card
+    }
+
+    function test_workshop_card_http_gif_advances_frames() {
+        const card = suite.makeCard(workshopGifHttpUrl)
+        const preview = suite.findDeep(card, item => item.useGif !== undefined)
+        verify(preview !== null, "AnimatedPreviewImage exists on workshop card")
+        tryVerify(() => preview.playing === true, 5000)
+        compare(preview.frameCount, 3)
+        const seen = {}
+        const start = Date.now()
+        while (Date.now() - start < 1000) {
+            wait(50)
+            if (preview.playing)
+                seen[preview.currentFrame] = true
+        }
+        verify(Object.keys(seen).length >= 3, "distinct frames in 1s: " + Object.keys(seen).join(","))
+        suite.cleanup()
+    }
+
+    function test_workshop_card_http_static_image_ready() {
+        const card = suite.makeCard(workshopStaticHttpUrl)
+        const preview = suite.findDeep(card, item => item.useGif !== undefined)
+        verify(preview !== null, "AnimatedPreviewImage exists on workshop card")
+        tryVerify(() => preview.status === Image.Ready, 5000)
+        suite.cleanup()
+    }
+
+    function test_workshop_grid_warp_enabled_when_setting_on() {
+        const settings = suite.track(settingsComponent.createObject(suite))
+        verify(settings !== null, settingsComponent.errorString())
+        const built = suite.build(true, null, null, null, settings)
+        const grid = suite.findDeep(built.view, item => item.warpEnabled !== undefined && item.grid !== undefined)
+        verify(grid !== null, "Workshop VirtualGrid exists")
+        verify(grid.warpEnabled, "warpEnabled with setting on")
+        verify(grid.grid.warpActive, "GridView warpActive with setting on")
+        suite.cleanup()
+    }
+
+    function toolbarRect(item, toolbar) {
+        const origin = item.mapToItem(toolbar, 0, 0)
+        return { x: origin.x, y: origin.y, width: item.width, height: item.height }
+    }
+
+    function checkToolbarNoOverlap(toolbar, label) {
+        const kids = []
+        for (let i = 0; i < toolbar.children.length; i += 1) {
+            const child = toolbar.children[i]
+            if (child.x !== undefined && child.visible && child.width > 0 && child.height > 0)
+                kids.push(child)
+        }
+        verify(kids.length > 0, label + ": toolbar children exist")
+        for (let i = 0; i < kids.length; i += 1) {
+            const a = suite.toolbarRect(kids[i], toolbar)
+            for (let j = i + 1; j < kids.length; j += 1) {
+                const b = suite.toolbarRect(kids[j], toolbar)
+                const overlapX = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)
+                const overlapY = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y)
+                verify(!(overlapX > 1 && overlapY > 1), label + ": children " + i + " and " + j + " intersect (" + overlapX + "x" + overlapY + ")")
+            }
+        }
+    }
+
+    function test_toolbar_children_do_not_intersect() {
+        const built = suite.build(true, { query: () => ({ result: { items: suite.pagedItems(1), total: 1982065 }, error: "" }) })
+        const controls = suite.findDeep(built.view, item => item.rowHeight !== undefined && item.toggleGap !== undefined)
+        verify(controls !== null, "WorkshopControls exists")
+        const toolbar = suite.findDeep(controls, item => item.flexibleItem !== undefined && item.groups !== undefined)
+        verify(toolbar !== null, "toolbar WrapRow exists")
+        tryVerify(() => suite.findDeep(controls, item => typeof item.text === "string" && item.text.indexOf("itemsFound") >= 0 && item.visible) !== null)
+        wait(80)
+        suite.checkToolbarNoOverlap(toolbar, "wide")
+        built.view.width = 600
+        wait(120)
+        suite.checkToolbarNoOverlap(toolbar, "narrow")
+        built.view.width = 400
+        wait(120)
+        suite.checkToolbarNoOverlap(toolbar, "very narrow")
         suite.cleanup()
     }
 

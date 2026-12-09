@@ -94,6 +94,8 @@ Rectangle {
     readonly property bool hasPreview: root.preview.length > 0
     readonly property int staggerDelay: Theme.performanceMode ? 0 : (root.index % root.staggerSlots) * root.staggerStep
     readonly property bool imageFailed: image.status === Image.Error
+    readonly property bool previewIsRemote: root.preview.indexOf("http://") === 0 || root.preview.indexOf("https://") === 0
+    readonly property bool animatePreview: root.previewIsThumb || root.previewIsRemote
     readonly property var scrollView: ListView.view
     property bool revealed: false
     readonly property color textColor: root.selected ? Theme.colorWhite : Theme.textColor
@@ -189,8 +191,8 @@ Rectangle {
                     stripFrameDurationMs: root.stripFrameDurationMs
                     stripLoops: root.stripLoopCount
                     asynchronous: true
-                    animate: root.previewIsThumb
-                    cache: root.previewIsThumb
+                    animate: root.animatePreview
+                    cache: root.animatePreview
                     fillMode: Image.PreserveAspectCrop
                     sourceSize.width: root.thumbSize
                     sourceSize.height: root.thumbSize
