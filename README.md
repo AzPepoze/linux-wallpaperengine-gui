@@ -27,6 +27,18 @@
   </a>
 </p>
 
+## Screenshots
+
+| Main window | List view |
+|:-:|:-:|
+| ![Main window](showcase/main.png) | ![List view](showcase/main-list.png) |
+| **Screens** | **Settings** |
+| ![Screens](showcase/display.png) | ![Settings](showcase/setting.png) |
+| **Workshop** | **Downloading** |
+| ![Workshop](showcase/workshop.png) | ![Downloading](showcase/workshop-download.jpg) |
+| **Playlist** | **Playlist settings** |
+| ![Playlist](showcase/playlist.png) | ![Playlist settings](showcase/playlist-setting.png) |
+
 ## Features
 
 | Feature | Description |
@@ -51,18 +63,6 @@
 > - Playlist order other than random
 > - Resolution filter
 > - Pausing playlists during fullscreen apps on Wayland (X11 only)
-
-## Screenshots
-
-| Main window | List view |
-|:-:|:-:|
-| ![Main window](showcase/main.png) | ![List view](showcase/main-list.png) |
-| **Screens** | **Settings** |
-| ![Screens](showcase/display.png) | ![Settings](showcase/setting.png) |
-| **Workshop** | **Downloading** |
-| ![Workshop](showcase/workshop.png) | ![Downloading](showcase/workshop-download.jpg) |
-| **Playlist** | **Playlist settings** |
-| ![Playlist](showcase/playlist.png) | ![Playlist settings](showcase/playlist-setting.png) |
 
 ## Install
 
