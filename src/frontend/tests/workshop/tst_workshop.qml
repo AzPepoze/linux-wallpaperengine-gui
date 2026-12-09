@@ -156,6 +156,10 @@ TestCase {
             subscriptions: 5,
             views: 7,
             favorites: 1234,
+            creator: "987654321",
+            file_size: 1234567,
+            fileSize: 1234567,
+            numUpvotes: 42,
             time_created: 1700000000,
             time_updated: 1710000000
         }
@@ -274,6 +278,54 @@ TestCase {
         compare(ToastManager.model.get(0).message, "playlist.messages.errorBrowsing")
         suite.cleanup()
     }
+
+    function test_failed_page_shows_error_with_retry_and_pagination() {
+        let calls = 0
+        const built = build(true, { query: args => {
+            calls += 1
+            return calls === 1 ? suite.pagedAnswer([args]) : { result: undefined, error: "Steam query failed with result 3" }
+        } })
+        built.controller.changePage(1)
+        compare(built.controller.searchError, "Steam query failed with result 3")
+        compare(built.model.count, 0)
+        tryVerify(() => suite.findDeep(built.view, item => item.title === "Steam query failed with result 3" && item.visible === true) !== null)
+        verify(suite.findDeep(built.view, item => item.title === "playlist.messages.noItemsFound" && item.visible === true) === null)
+        const retry = suite.buttonWithText(built.view, "Retry")
+        verify(retry !== null && retry.visible, "retry button visible on error page")
+        verify(built.view.browse.showPagination, "pagination stays visible on error page > 1")
+        verify(suite.findDeep(built.view, item => item.text === "Prev") !== null)
+        suite.cleanup()
+    }
+
+    function test_empty_page_with_total_keeps_pagination_visible() {
+        const built = build(true, { query: args => args.page === 1 ? suite.pagedAnswer([args]) : { result: { items: [], total: suite.totalItems }, error: "" } })
+        built.controller.changePage(1)
+        compare(built.model.count, 0)
+        verify(built.model.totalItems === suite.totalItems)
+        verify(built.view.browse.showPagination, "pagination stays visible on empty page with total > 0")
+        tryVerify(() => suite.findDeep(built.view, item => item.title === "playlist.messages.noItemsFound" && item.visible === true) !== null)
+        suite.cleanup()
+    }
+
+    function test_change_page_while_loading_sends_one_query() {
+        const built = build(false)
+        built.steam.flush()
+        verify(built.controller.browseLoading)
+        const before = built.steam.callsFor("query").length
+        built.controller.changePage(1)
+        built.controller.changePage(1)
+        compare(built.steam.callsFor("query").length, before)
+        built.steam.flush()
+        verify(!built.controller.browseLoading)
+        built.controller.changePage(1)
+        compare(built.steam.callsFor("query").length, before + 1)
+        built.steam.flush()
+        compare(built.model.page, 2)
+        suite.cleanup()
+    }
+
+
+
 
     function test_async_answers_arrive_after_flush() {
         const built = build(false)
@@ -497,6 +549,9 @@ TestCase {
         verify(suite.sidebarTextMatch(built.view, "sidebar.workshop.created:") !== null, "sidebar created date row")
         verify(suite.sidebarTextMatch(built.view, "sidebar.workshop.updated:") !== null, "sidebar updated date row")
         verify(suite.sidebarTextMatch(built.view, Qt.locale().toString(item.favorites, "f", 0)) !== null, "sidebar favorites value")
+        verify(suite.sidebarTextMatch(built.view, "by " + item.creator) !== null, "sidebar creator")
+        verify(suite.sidebarTextMatch(built.view, "1.18 MB") !== null, "sidebar file size")
+        verify(suite.sidebarTextMatch(built.view, Qt.locale().toString(42, "f", 0)) !== null, "sidebar upvotes")
         suite.cleanup()
     }
 

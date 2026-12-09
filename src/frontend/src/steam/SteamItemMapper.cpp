@@ -17,6 +17,12 @@ QVariantMap toUiItem(const SteamItem& item)
         {"subscriptions", item.numSubscriptions},
         {"favorites", item.numFavorites},
         {"views", item.numUniqueWebsiteViews},
+        {"creator", QString::number(item.ownerSteamId)},
+        {"author", QString::number(item.ownerSteamId)},
+        {"steamid_owner", QString::number(item.ownerSteamId)},
+        {"file_size", item.fileSize},
+        {"fileSize", item.fileSize},
+        {"numUpvotes", item.numUpvotes},
     };
 }
 
@@ -37,7 +43,7 @@ QVariantMap toUiQueryResult(const SteamPage& page)
     return QVariantMap {
         {"items", toUiItems(page.items)},
         {"total", page.totalResults},
-        {"nextCursor", QVariant()},
+        {"nextCursor", page.nextCursor},
     };
 }
 

@@ -37,6 +37,9 @@ QtObject {
     property bool filtersLoaded: false
     property bool initialLoadDone: false
     property int requestSeq: 0
+    property int pendingPage: 0
+    property bool pendingIsSearch: false
+    property int lastTotalItems: 0
     readonly property int itemsPerPage: parseInt(root.pageSize)
     readonly property int currentPage: root.model.page - 1
     readonly property int totalItems: root.model.totalItems
@@ -127,12 +130,18 @@ QtObject {
     }
 
     function changePage(pageNumber) {
+        if (root.browseLoading)
+            return
         root.fetchPage(pageNumber + 1, false)
     }
 
     function fetchPage(page, isNewSearch) {
+        if (root.browseLoading && page === root.pendingPage && isNewSearch === root.pendingIsSearch)
+            return
         root.requestSeq += 1
         const seq = root.requestSeq
+        root.pendingPage = page
+        root.pendingIsSearch = isNewSearch
         root.browseLoading = true
         root.searchError = ""
         root.model.setPage(page)
@@ -154,6 +163,10 @@ QtObject {
     }
 
     function onPageResult(seq, page, isNewSearch, result, error) {
+        if (seq !== root.requestSeq)
+            return
+        root.pendingPage = 0
+        root.pendingIsSearch = false
         if (isNewSearch)
             root.searching = false
         root.browseLoading = false
@@ -164,11 +177,12 @@ QtObject {
             root.toast(root.t(key, { message: error }), "error")
             if (Query.isSteamOfflineError(error))
                 root.steamRunning = false
+            if (!root.infiniteScroll && root.lastTotalItems > 0)
+                root.model.setResults([], root.lastTotalItems, false)
             return
         }
-        if (seq !== root.requestSeq)
-            return
 
+        root.lastTotalItems = result.total || 0
         root.model.setResults(result.items || [], result.total || 0, root.infiniteScroll && page > 1)
         if (root.model.count === 0)
             console.warn("Workshop query returned no items: page=" + page + " total=" + (result.total || 0)

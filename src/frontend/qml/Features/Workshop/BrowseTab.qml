@@ -51,7 +51,7 @@ Item {
     readonly property bool showResults: root.model.count > 0 && !(root.browseLoading && root.currentPage === 0)
     readonly property bool showLoading: root.browseLoading && (!root.infiniteScroll || root.currentPage === 0)
     readonly property bool showMoreLoader: root.infiniteScroll && root.browseLoading && root.currentPage > 0
-    readonly property bool showPagination: !root.infiniteScroll && (root.model.count > 0 || root.browseLoading)
+    readonly property bool showPagination: !root.infiniteScroll && (root.model.count > 0 || root.browseLoading || root.totalItems > 0 || root.currentPage > 0)
     readonly property bool showEmpty: !root.browseLoading && root.model.count === 0
     readonly property bool showError: root.errorMessage !== ""
     readonly property var activeFlick: root.viewMode === "grid" ? gridView.grid : listView.list
@@ -114,6 +114,11 @@ Item {
                         favorited: row.favorites,
                         time_created: row.timeCreated,
                         time_updated: row.timeUpdated,
+                        creator: row.author,
+                        author: row.author,
+                        file_size: row.fileSize,
+                        fileSize: row.fileSize,
+                        numUpvotes: row.numUpvotes,
                         approved: row.approved
                     }
                 }
@@ -172,6 +177,9 @@ Item {
                 required property var timeCreated
                 required property var timeUpdated
                 required property var favorites
+                required property string author
+                required property var fileSize
+                required property var numUpvotes
             }
         }
     }

@@ -75,12 +75,12 @@ If none is found, or a symbol is missing, the service reports `available = false
 
 ## Result data
 
-Items use these keys: `publishedfileid`, `result`, `title`, `description`, `tags`, `image`, `preview_url`, `time_created`, `time_updated`, `subscriptions`, `favorites`, `views`. Download and install info use string numbers.
+Items use these keys: `publishedfileid`, `result`, `title`, `description`, `tags`, `image`, `preview_url`, `time_created`, `time_updated`, `subscriptions`, `favorites`, `views`, `creator` (owner SteamID as string), `file_size`, `numUpvotes`. Download and install info use string numbers.
 
 ## Behaviour notes
 
 - Duplicate item types are removed from the fallback list. The same call is never made twice.
-- `_raw` is not returned, and `fileSize` is not set, because no real value was ever set for it.
+- `_raw` is not returned. `file_size` comes from the UGC details (`m_nFileSize`, else `m_ulTotalFilesSize`).
 - Init is retried on each call while unavailable.
 
 ## Build and test

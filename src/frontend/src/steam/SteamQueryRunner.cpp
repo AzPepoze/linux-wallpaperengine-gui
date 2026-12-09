@@ -62,7 +62,7 @@ namespace {
     private:
         SteamQuery queryFor(int page, quint32 queryType, quint32 itemType) const
         {
-            return SteamQuery {page, queryType, itemType, m_options.filter};
+            return SteamQuery {page, queryType, itemType, m_options.filter, {}};
         }
 
         void tryNextAttempt()
@@ -82,17 +82,20 @@ namespace {
         {
             if (!result.ok()) {
                 qCWarning(lcSteam) << "getAllItems failed" << attempt.queryType << attempt.itemType << result.error;
+                m_lastError = result.error;
                 tryNextAttempt();
                 return;
             }
+            m_anyOk = true;
             const SteamPage& page = result.value;
-            if (page.items.isEmpty() && page.totalResults == 0) {
+            m_totalResults = page.totalResults;
+            m_nextCursor = page.nextCursor;
+            if (page.items.isEmpty()) {
                 tryNextAttempt();
                 return;
             }
             m_bestQueryType = attempt.queryType;
             m_bestItemType = attempt.itemType;
-            m_totalResults = page.totalResults;
             m_items = page.items;
             m_nextExtraPage = 1;
             fetchNextExtraPage();
@@ -131,7 +134,11 @@ namespace {
             if (m_items.size() > m_options.pageSize) {
                 m_items.resize(m_options.pageSize);
             }
-            m_done(SteamPage {m_items, m_totalResults});
+            if (m_items.isEmpty() && !m_anyOk && !m_lastError.isEmpty()) {
+                m_done(failedResult<SteamPage>(m_lastError));
+                return;
+            }
+            m_done(okResult(SteamPage {m_items, m_totalResults, m_nextCursor}));
         }
 
         SteamAdapter& m_adapter;
@@ -144,6 +151,9 @@ namespace {
         quint64 m_totalResults = 0;
         int m_nextExtraPage = 1;
         QList<SteamItem> m_items;
+        QString m_lastError;
+        QString m_nextCursor;
+        bool m_anyOk = false;
     };
 
 } // namespace

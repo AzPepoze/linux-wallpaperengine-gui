@@ -27,6 +27,7 @@ public:
     SteamUgcAccessor ugcAccessor = nullptr;
 
     decltype(&SteamAPI_ISteamUGC_CreateQueryAllUGCRequestPage) ugcCreateAllQuery = nullptr;
+    decltype(&SteamAPI_ISteamUGC_CreateQueryAllUGCRequestCursor) ugcCreateAllCursorQuery = nullptr;
     decltype(&SteamAPI_ISteamUGC_CreateQueryUGCDetailsRequest) ugcCreateDetailsQuery = nullptr;
     decltype(&SteamAPI_ISteamUGC_SendQueryUGCRequest) ugcSendQuery = nullptr;
     decltype(&SteamAPI_ISteamUGC_GetQueryUGCResult) ugcGetQueryResult = nullptr;

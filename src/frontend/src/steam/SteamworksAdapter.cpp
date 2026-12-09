@@ -111,6 +111,7 @@ namespace {
         item.publishedFileId = details.m_nPublishedFileId;
         item.title = fixedString(details.m_rgchTitle, sizeof details.m_rgchTitle);
         item.description = fixedString(details.m_rgchDescription, sizeof details.m_rgchDescription);
+        item.ownerSteamId = details.m_ulSteamIDOwner;
         item.previewUrl = readPreviewUrl(api, ugc, handle, index);
         item.tags = readTags(api, ugc, handle, index);
         item.timeCreated = details.m_rtimeCreated;
@@ -118,6 +119,8 @@ namespace {
         item.numSubscriptions = readStatistic(api, ugc, handle, index, k_EItemStatistic_NumSubscriptions);
         item.numFavorites = readStatistic(api, ugc, handle, index, k_EItemStatistic_NumFavorites);
         item.numUniqueWebsiteViews = readStatistic(api, ugc, handle, index, k_EItemStatistic_NumUniqueWebsiteViews);
+        item.fileSize = details.m_nFileSize > 0 ? static_cast<quint64>(details.m_nFileSize) : details.m_ulTotalFilesSize;
+        item.numUpvotes = details.m_unVotesUp;
         return item;
     }
 
@@ -151,6 +154,7 @@ namespace {
 
         SteamPage page = readPage(api, ugc, handle, completed.m_unNumResultsReturned);
         page.totalResults = completed.m_unTotalMatchingResults;
+        page.nextCursor = QString::fromUtf8(completed.m_rgchNextCursor);
         api.ugcReleaseQuery(ugc, handle);
         done(okResult(std::move(page)));
     }
@@ -207,11 +211,16 @@ namespace {
     void startAllItemsQuery(const SteamApi& api, ISteamUGC* ugc, PendingCalls& pending, const SteamQuery& query,
                             ResultCallback<SteamPage> done)
     {
-        const UGCQueryHandle_t handle = api.ugcCreateAllQuery(
-            ugc, static_cast<EUGCQuery>(query.queryType), static_cast<EUGCMatchingUGCType>(query.itemType),
-            kWallpaperEngineAppId, kWallpaperEngineAppId, static_cast<uint32>(query.page));
+        const QByteArray cursor = query.cursor.toUtf8();
+        const UGCQueryHandle_t handle = query.cursor.isEmpty()
+            ? api.ugcCreateAllQuery(ugc, static_cast<EUGCQuery>(query.queryType),
+                                    static_cast<EUGCMatchingUGCType>(query.itemType), kWallpaperEngineAppId,
+                                    kWallpaperEngineAppId, static_cast<uint32>(query.page))
+            : api.ugcCreateAllCursorQuery(ugc, static_cast<EUGCQuery>(query.queryType),
+                                          static_cast<EUGCMatchingUGCType>(query.itemType), kWallpaperEngineAppId,
+                                          kWallpaperEngineAppId, cursor.constData());
         applyFilter(api, ugc, handle, query.filter);
-        setReturnDetails(api, ugc, handle, false);
+        setReturnDetails(api, ugc, handle, true);
         api.ugcSetAllowCachedResponse(ugc, handle, kCachedResponseMaxAgeSeconds);
         startQuery(api, ugc, pending, handle, std::move(done));
     }

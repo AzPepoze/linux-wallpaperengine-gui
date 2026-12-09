@@ -147,6 +147,77 @@ class TstSteamQuery : public QObject {
         QCOMPARE(adapter->callLog().size(), 2);
         QCOMPARE(spy.at(0).at(1).toMap().value("items").toList().size(), 3);
     }
+
+    void allAttemptsFailPropagatesError() {
+        FakeAdapter *adapter = nullptr;
+        auto service = makeService(&adapter);
+        adapter->setQueryHandler([](const SteamQuery &) {
+            return failedResult<SteamPage>(QStringLiteral("Steam query failed with result 3"));
+        });
+        QSignalSpy spy(service.get(), &SteamService::requestFinished);
+
+        service->query(QVariantMap{});
+
+        QCOMPARE(spy.count(), 1);
+        QVERIFY(spy.at(0).at(1).isNull() || spy.at(0).at(1).toMap().isEmpty());
+        QCOMPARE(spy.at(0).at(2).toString(), QStringLiteral("Steam query failed with result 3"));
+        QCOMPARE(adapter->callLog().size(), 8);
+    }
+
+    void mapperCarriesSidebarFields() {
+        FakeAdapter *adapter = nullptr;
+        auto service = makeService(&adapter);
+        adapter->setQueryHandler([](const SteamQuery &) {
+            QList<SteamItem> items = makeItems(7, 1);
+            SteamItem &item = items.first();
+            item.title = QStringLiteral("Sidebar Title");
+            item.description = QStringLiteral("Sidebar description");
+            item.previewUrl = QStringLiteral("https://example.invalid/p.jpg");
+            item.ownerSteamId = 987654321ULL;
+            item.tags = {QStringLiteral("Anime"), QStringLiteral("Scene")};
+            item.timeCreated = 1700000000;
+            item.timeUpdated = 1710000000;
+            item.numSubscriptions = 5;
+            item.numFavorites = 9;
+            item.numUniqueWebsiteViews = 11;
+            item.fileSize = 1234567;
+            item.numUpvotes = 42;
+            return okResult(SteamPage{items, 1, {}});
+        });
+        QSignalSpy spy(service.get(), &SteamService::requestFinished);
+
+        service->query(QVariantMap{});
+
+        QCOMPARE(spy.at(0).at(2).toString(), QString());
+        const QVariantMap item = spy.at(0).at(1).toMap().value("items").toList().first().toMap();
+        QCOMPARE(item.value("creator").toString(), QStringLiteral("987654321"));
+        QCOMPARE(item.value("file_size").toULongLong(), 1234567ULL);
+        QCOMPARE(item.value("numUpvotes").toULongLong(), 42ULL);
+        QCOMPARE(item.value("description").toString(), QStringLiteral("Sidebar description"));
+        QCOMPARE(item.value("tags").toStringList().size(), 2);
+        QCOMPARE(item.value("time_created").toLongLong(), 1700000000LL);
+        QCOMPARE(item.value("time_updated").toLongLong(), 1710000000LL);
+    }
+
+    void emptyPageWithTotalFallsBack() {
+        FakeAdapter *adapter = nullptr;
+        auto service = makeService(&adapter);
+        adapter->setQueryHandler([](const SteamQuery &q) {
+            if (q.queryType == 13 && q.itemType == 13) {
+                return okResult(SteamPage{{}, 1981680});
+            }
+            if (q.queryType == 13 && q.itemType == 0) {
+                return okResult(SteamPage{makeItems(7, 3), 3});
+            }
+            return okResult(SteamPage{});
+        });
+        QSignalSpy spy(service.get(), &SteamService::requestFinished);
+
+        service->query(QVariantMap{});
+
+        QCOMPARE(adapter->callLog().size(), 2);
+        QCOMPARE(spy.at(0).at(1).toMap().value("items").toList().size(), 3);
+    }
 };
 
 WPE_REGISTER_TEST(TstSteamQuery)

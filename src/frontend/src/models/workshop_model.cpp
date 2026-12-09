@@ -57,6 +57,21 @@ WorkshopItem toItem(const QVariantMap &raw) {
     item.timeCreated = raw.value(QStringLiteral("time_created")).toLongLong();
     item.timeUpdated = raw.value(QStringLiteral("time_updated")).toLongLong();
     item.favorites = raw.value(QStringLiteral("favorites")).toULongLong();
+    item.author = raw.value(QStringLiteral("creator")).toString();
+    if (item.author.isEmpty()) {
+        item.author = raw.value(QStringLiteral("author")).toString();
+    }
+    if (item.author.isEmpty()) {
+        item.author = raw.value(QStringLiteral("steamid_owner")).toString();
+    }
+    item.fileSize = raw.value(QStringLiteral("file_size")).toULongLong();
+    if (item.fileSize == 0) {
+        item.fileSize = raw.value(QStringLiteral("fileSize")).toULongLong();
+    }
+    item.numUpvotes = raw.value(QStringLiteral("numUpvotes")).toULongLong();
+    if (item.numUpvotes == 0) {
+        item.numUpvotes = raw.value(QStringLiteral("votes_up")).toULongLong();
+    }
     return item;
 }
 
@@ -104,6 +119,12 @@ QVariant WorkshopModel::data(const QModelIndex &index, int role) const {
         return QVariant::fromValue(item.timeUpdated);
     case FavoritesRole:
         return QVariant::fromValue(item.favorites);
+    case AuthorRole:
+        return item.author;
+    case FileSizeRole:
+        return QVariant::fromValue(item.fileSize);
+    case NumUpvotesRole:
+        return QVariant::fromValue(item.numUpvotes);
     default:
         return {};
     }
@@ -115,6 +136,7 @@ QHash<int, QByteArray> WorkshopModel::roleNames() const {
         {PreviewRole, "previewUrl"}, {TagsRole, "tags"},         {SubscriptionsRole, "subscriptions"},
         {ViewsRole, "views"},        {ApprovedRole, "approved"},
         {TimeCreatedRole, "timeCreated"}, {TimeUpdatedRole, "timeUpdated"}, {FavoritesRole, "favorites"},
+        {AuthorRole, "author"}, {FileSizeRole, "fileSize"}, {NumUpvotesRole, "numUpvotes"},
     };
 }
 

@@ -15,6 +15,9 @@ struct WorkshopItem {
     qint64 timeCreated = 0;
     qint64 timeUpdated = 0;
     quint64 favorites = 0;
+    QString author;
+    quint64 fileSize = 0;
+    quint64 numUpvotes = 0;
 };
 
 class WorkshopModel : public QAbstractListModel {
@@ -39,6 +42,9 @@ class WorkshopModel : public QAbstractListModel {
         TimeCreatedRole,
         TimeUpdatedRole,
         FavoritesRole,
+        AuthorRole,
+        FileSizeRole,
+        NumUpvotesRole,
     };
 
     explicit WorkshopModel(QObject *parent = nullptr);

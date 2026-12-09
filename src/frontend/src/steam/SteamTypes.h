@@ -17,12 +17,15 @@ struct SteamItem {
     QString title;
     QString description;
     QString previewUrl;
+    quint64 ownerSteamId = 0;
     QStringList tags;
     qint64 timeCreated = 0;
     qint64 timeUpdated = 0;
     quint64 numSubscriptions = 0;
     quint64 numFavorites = 0;
     quint64 numUniqueWebsiteViews = 0;
+    quint64 fileSize = 0;
+    quint64 numUpvotes = 0;
 };
 
 struct SteamTagFilter {
@@ -37,11 +40,13 @@ struct SteamQuery {
     quint32 queryType = kDefaultQueryType;
     quint32 itemType = kDefaultItemType;
     SteamTagFilter filter;
+    QString cursor;
 };
 
 struct SteamPage {
     QList<SteamItem> items;
     quint64 totalResults = 0;
+    QString nextCursor {};
 };
 
 struct SteamDownloadInfo {

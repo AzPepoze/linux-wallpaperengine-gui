@@ -118,9 +118,13 @@ int AdapterSteamService::query(const QVariantMap& options)
         return completeNow(QVariant(), kNotInitializedError);
     }
     const int requestId = beginRequest();
-    runSteamQuery(*m_adapter, parseQueryOptions(options), [self = QPointer(this), requestId](SteamPage page) {
+    runSteamQuery(*m_adapter, parseQueryOptions(options), [self = QPointer(this), requestId](SteamResult<SteamPage> page) {
         if (self) {
-            self->endRequest(requestId, QVariant(toUiQueryResult(page)), {});
+            if (page.ok()) {
+                self->endRequest(requestId, QVariant(toUiQueryResult(page.value)), {});
+            } else {
+                self->endRequest(requestId, QVariant(), page.error);
+            }
         }
     });
     return requestId;
