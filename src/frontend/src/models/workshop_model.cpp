@@ -23,9 +23,9 @@ constexpr char kUnknownTitle[] = "Unknown";
 namespace {
 
 bool isValidItem(const QVariantMap &raw) {
-    return raw.value(QStringLiteral("result")).toInt() == kResultSuccess &&
-           !raw.value(QStringLiteral("title")).toString().isEmpty() &&
-           !raw.value(QStringLiteral("publishedfileid")).toString().isEmpty();
+    return raw.value(QStringLiteral("result")).toInt() == kResultSuccess
+           && !raw.value(QStringLiteral("title")).toString().isEmpty()
+           && !raw.value(QStringLiteral("publishedfileid")).toString().isEmpty();
 }
 
 QStringList tagNames(const QVariant &value) {
@@ -102,22 +102,23 @@ QVariant WorkshopModel::data(const QModelIndex &index, int role) const {
 
 QHash<int, QByteArray> WorkshopModel::roleNames() const {
     return {
-        { FileIdRole, "fileId" },
-        { TitleRole, "title" },
-        { DescriptionRole, "description" },
-        { PreviewRole, "previewUrl" },
-        { TagsRole, "tags" },
-        { SubscriptionsRole, "subscriptions" },
-        { ViewsRole, "views" },
-        { ApprovedRole, "approved" },
+        {FileIdRole, "fileId"},      {TitleRole, "title"},       {DescriptionRole, "description"},
+        {PreviewRole, "previewUrl"}, {TagsRole, "tags"},         {SubscriptionsRole, "subscriptions"},
+        {ViewsRole, "views"},        {ApprovedRole, "approved"},
     };
 }
 
-int WorkshopModel::count() const { return m_items.size(); }
+int WorkshopModel::count() const {
+    return m_items.size();
+}
 
-int WorkshopModel::page() const { return m_page; }
+int WorkshopModel::page() const {
+    return m_page;
+}
 
-int WorkshopModel::itemsPerPage() const { return m_itemsPerPage; }
+int WorkshopModel::itemsPerPage() const {
+    return m_itemsPerPage;
+}
 
 void WorkshopModel::setItemsPerPage(int itemsPerPage) {
     const int perPage = itemsPerPage > 0 ? itemsPerPage : kDefaultItemsPerPage;
@@ -128,11 +129,17 @@ void WorkshopModel::setItemsPerPage(int itemsPerPage) {
     emit pagingChanged();
 }
 
-int WorkshopModel::totalItems() const { return m_totalItems; }
+int WorkshopModel::totalItems() const {
+    return m_totalItems;
+}
 
-int WorkshopModel::pageCount() const { return pagesFor(m_totalItems, m_itemsPerPage); }
+int WorkshopModel::pageCount() const {
+    return pagesFor(m_totalItems, m_itemsPerPage);
+}
 
-bool WorkshopModel::hasMore() const { return m_totalItems > m_page * m_itemsPerPage; }
+bool WorkshopModel::hasMore() const {
+    return m_totalItems > m_page * m_itemsPerPage;
+}
 
 void WorkshopModel::setResults(const QVariantList &rawItems, qint64 total, bool append) {
     QList<WorkshopItem> items;

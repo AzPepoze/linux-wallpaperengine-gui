@@ -15,7 +15,8 @@ namespace wpe::steam {
 namespace {
 
     const char* const kLibraryPathEnv = "LWEG_STEAM_API_PATH";
-    const char* const kNotFoundReason = "libsteam_api.so not found next to the app, in LWEG_STEAM_API_PATH or in build/third_party/steamworks";
+    const char* const kNotFoundReason =
+        "libsteam_api.so not found next to the app, in LWEG_STEAM_API_PATH or in build/third_party/steamworks";
     const char* const kUgcAccessorPrefix = "SteamAPI_SteamUGC_v";
     const int kInterfaceVersionDigits = 3;
 
@@ -70,37 +71,41 @@ bool SteamApi::load(QString& error)
 bool SteamApi::resolveSymbols(QString& error)
 {
     return resolveSymbol(m_library, "SteamAPI_InitFlat", initFlat, error)
-        && resolveSymbol(m_library, "SteamAPI_GetHSteamPipe", getPipe, error)
-        && resolveSymbol(m_library, "SteamAPI_ManualDispatch_Init", manualDispatchInit, error)
-        && resolveSymbol(m_library, "SteamAPI_ManualDispatch_RunFrame", manualDispatchRunFrame, error)
-        && resolveSymbol(m_library, "SteamAPI_ManualDispatch_GetNextCallback", manualDispatchGetNextCallback, error)
-        && resolveSymbol(m_library, "SteamAPI_ManualDispatch_FreeLastCallback", manualDispatchFreeLastCallback, error)
-        && resolveSymbol(m_library, "SteamAPI_ManualDispatch_GetAPICallResult", manualDispatchGetApiCallResult, error)
-        && resolveSymbol(m_library, ugcAccessorName().constData(), ugcAccessor, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_CreateQueryAllUGCRequestPage", ugcCreateAllQuery, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_CreateQueryUGCDetailsRequest", ugcCreateDetailsQuery, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_SendQueryUGCRequest", ugcSendQuery, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_GetQueryUGCResult", ugcGetQueryResult, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_GetQueryUGCNumTags", ugcGetQueryNumTags, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_GetQueryUGCTag", ugcGetQueryTag, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_GetQueryUGCPreviewURL", ugcGetQueryPreviewUrl, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_GetQueryUGCStatistic", ugcGetQueryStatistic, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_ReleaseQueryUGCRequest", ugcReleaseQuery, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_AddRequiredTag", ugcAddRequiredTag, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_AddExcludedTag", ugcAddExcludedTag, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_SetReturnMetadata", ugcSetReturnMetadata, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_SetReturnAdditionalPreviews", ugcSetReturnAdditionalPreviews, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_SetReturnLongDescription", ugcSetReturnLongDescription, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_SetMatchAnyTag", ugcSetMatchAnyTag, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_SetSearchText", ugcSetSearchText, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_SetAllowCachedResponse", ugcSetAllowCachedResponse, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_SubscribeItem", ugcSubscribeItem, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_UnsubscribeItem", ugcUnsubscribeItem, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_GetNumSubscribedItems", ugcGetNumSubscribedItems, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_GetSubscribedItems", ugcGetSubscribedItems, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_GetItemState", ugcGetItemState, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_GetItemDownloadInfo", ugcGetItemDownloadInfo, error)
-        && resolveSymbol(m_library, "SteamAPI_ISteamUGC_GetItemInstallInfo", ugcGetItemInstallInfo, error);
+           && resolveSymbol(m_library, "SteamAPI_GetHSteamPipe", getPipe, error)
+           && resolveSymbol(m_library, "SteamAPI_ManualDispatch_Init", manualDispatchInit, error)
+           && resolveSymbol(m_library, "SteamAPI_ManualDispatch_RunFrame", manualDispatchRunFrame, error)
+           && resolveSymbol(m_library, "SteamAPI_ManualDispatch_GetNextCallback", manualDispatchGetNextCallback, error)
+           && resolveSymbol(m_library, "SteamAPI_ManualDispatch_FreeLastCallback", manualDispatchFreeLastCallback,
+                            error)
+           && resolveSymbol(m_library, "SteamAPI_ManualDispatch_GetAPICallResult", manualDispatchGetApiCallResult,
+                            error)
+           && resolveSymbol(m_library, ugcAccessorName().constData(), ugcAccessor, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_CreateQueryAllUGCRequestPage", ugcCreateAllQuery, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_CreateQueryUGCDetailsRequest", ugcCreateDetailsQuery, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_SendQueryUGCRequest", ugcSendQuery, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_GetQueryUGCResult", ugcGetQueryResult, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_GetQueryUGCNumTags", ugcGetQueryNumTags, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_GetQueryUGCTag", ugcGetQueryTag, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_GetQueryUGCPreviewURL", ugcGetQueryPreviewUrl, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_GetQueryUGCStatistic", ugcGetQueryStatistic, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_ReleaseQueryUGCRequest", ugcReleaseQuery, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_AddRequiredTag", ugcAddRequiredTag, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_AddExcludedTag", ugcAddExcludedTag, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_SetReturnMetadata", ugcSetReturnMetadata, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_SetReturnAdditionalPreviews", ugcSetReturnAdditionalPreviews,
+                            error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_SetReturnLongDescription", ugcSetReturnLongDescription,
+                            error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_SetMatchAnyTag", ugcSetMatchAnyTag, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_SetSearchText", ugcSetSearchText, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_SetAllowCachedResponse", ugcSetAllowCachedResponse, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_SubscribeItem", ugcSubscribeItem, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_UnsubscribeItem", ugcUnsubscribeItem, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_GetNumSubscribedItems", ugcGetNumSubscribedItems, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_GetSubscribedItems", ugcGetSubscribedItems, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_GetItemState", ugcGetItemState, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_GetItemDownloadInfo", ugcGetItemDownloadInfo, error)
+           && resolveSymbol(m_library, "SteamAPI_ISteamUGC_GetItemInstallInfo", ugcGetItemInstallInfo, error);
 }
 
 } // namespace wpe::steam

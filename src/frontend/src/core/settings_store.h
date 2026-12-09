@@ -9,20 +9,17 @@ class BackendClient;
 
 class SettingsStore : public QObject {
     Q_OBJECT
-    Q_PROPERTY(
-        bool enableScrollMask READ enableScrollMask WRITE setEnableScrollMask NOTIFY enableScrollMaskChanged)
-    Q_PROPERTY(bool enableGridWarpAnimation READ enableGridWarpAnimation WRITE setEnableGridWarpAnimation
-                   NOTIFY enableGridWarpAnimationChanged)
-    Q_PROPERTY(
-        bool performanceMode READ performanceMode WRITE setPerformanceMode NOTIFY performanceModeChanged)
+    Q_PROPERTY(bool enableScrollMask READ enableScrollMask WRITE setEnableScrollMask NOTIFY enableScrollMaskChanged)
+    Q_PROPERTY(bool enableGridWarpAnimation READ enableGridWarpAnimation WRITE setEnableGridWarpAnimation NOTIFY
+                   enableGridWarpAnimationChanged)
+    Q_PROPERTY(bool performanceMode READ performanceMode WRITE setPerformanceMode NOTIFY performanceModeChanged)
     Q_PROPERTY(bool transparentUi READ transparentUi WRITE setTransparentUi NOTIFY transparentUiChanged)
     Q_PROPERTY(int uiTransparency READ uiTransparency WRITE setUiTransparency NOTIFY uiTransparencyChanged)
     Q_PROPERTY(bool dynamicUiTheme READ dynamicUiTheme WRITE setDynamicUiTheme NOTIFY dynamicUiThemeChanged)
     Q_PROPERTY(bool dynamicSidebarTheme READ dynamicSidebarTheme WRITE setDynamicSidebarTheme NOTIFY
                    dynamicSidebarThemeChanged)
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY languageChanged)
-    Q_PROPERTY(
-        bool doubleClickApply READ doubleClickApply WRITE setDoubleClickApply NOTIFY doubleClickApplyChanged)
+    Q_PROPERTY(bool doubleClickApply READ doubleClickApply WRITE setDoubleClickApply NOTIFY doubleClickApplyChanged)
     Q_PROPERTY(double scrollSpeed READ scrollSpeed WRITE setScrollSpeed NOTIFY scrollSpeedChanged)
 
   public:
@@ -40,9 +37,7 @@ class SettingsStore : public QObject {
     double scrollSpeed() const { return value(QStringLiteral("scrollSpeed")).toDouble(); }
 
     void setEnableScrollMask(bool enabled) { setValue(QStringLiteral("enableScrollMask"), enabled); }
-    void setEnableGridWarpAnimation(bool enabled) {
-        setValue(QStringLiteral("enableGridWarpAnimation"), enabled);
-    }
+    void setEnableGridWarpAnimation(bool enabled) { setValue(QStringLiteral("enableGridWarpAnimation"), enabled); }
     void setPerformanceMode(bool enabled) { setValue(QStringLiteral("performanceMode"), enabled); }
     void setTransparentUi(bool enabled) { setValue(QStringLiteral("transparentUi"), enabled); }
     void setUiTransparency(int percent) { setValue(QStringLiteral("uiTransparency"), percent); }

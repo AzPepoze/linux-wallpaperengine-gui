@@ -43,8 +43,7 @@ QString cacheKey(const StripLayout &layout, const QSize &targetSize) {
 // ============================
 
 PreviewPlayer *PreviewPlayer::instance() {
-    static PreviewPlayer *player =
-        new PreviewPlayer(kCacheBytes, defaultDecodeThreads(), QCoreApplication::instance());
+    static PreviewPlayer *player = new PreviewPlayer(kCacheBytes, defaultDecodeThreads(), QCoreApplication::instance());
     return player;
 }
 
@@ -136,8 +135,7 @@ void PreviewPlayer::startDecode(const QString &key, const LoadRequest &request) 
     ++m_activeDecodes;
     m_pool.start(QRunnable::create([this, key, layout = request.layout, size = request.targetSize] {
         auto frames = std::make_shared<PreviewFrames>(decodeStripFrames(layout, size));
-        QMetaObject::invokeMethod(
-            this, [this, key, frames] { finishDecode(key, frames); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(this, [this, key, frames] { finishDecode(key, frames); }, Qt::QueuedConnection);
     }));
 }
 

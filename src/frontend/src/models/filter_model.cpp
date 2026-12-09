@@ -29,12 +29,8 @@ constexpr char kApprovedTag[] = "approved";
 constexpr char kEveryone[] = "everyone";
 
 const QStringList kCategories{
-    QStringLiteral("tags"),
-    QStringLiteral("typetags"),
-    QStringLiteral("ratingtags"),
-    QStringLiteral("resolutiontags"),
-    QStringLiteral("categorytags"),
-    QStringLiteral("sourcetags"),
+    QStringLiteral("tags"),           QStringLiteral("typetags"),     QStringLiteral("ratingtags"),
+    QStringLiteral("resolutiontags"), QStringLiteral("categorytags"), QStringLiteral("sourcetags"),
     QStringLiteral("utilitytags"),
 };
 
@@ -56,12 +52,12 @@ QVariantMap tagMap(const QStringList &names, bool state) {
 
 QString getMethodFor(FilterModel::Scope scope) {
     return scope == FilterModel::Scope::Workshop ? QString::fromLatin1(kGetWorkshopFilters)
-                                                  : QString::fromLatin1(kGetFilters);
+                                                 : QString::fromLatin1(kGetFilters);
 }
 
 QString saveMethodFor(FilterModel::Scope scope) {
     return scope == FilterModel::Scope::Workshop ? QString::fromLatin1(kSaveWorkshopFilters)
-                                                  : QString::fromLatin1(kSaveFilters);
+                                                 : QString::fromLatin1(kSaveFilters);
 }
 
 QVariantMap defaultFilters(FilterModel::Scope scope) {
@@ -93,13 +89,13 @@ QVariantMap defaultFilters(FilterModel::Scope scope) {
         QStringLiteral("Ultrawide Standard Definition"),
     };
     const QStringList commonTags{
-        QStringLiteral("Abstract"), QStringLiteral("Animal"),    QStringLiteral("Anime"),
-        QStringLiteral("CGI"),      QStringLiteral("Cartoon"),   QStringLiteral("Cyberpunk"),
-        QStringLiteral("Fantasy"),  QStringLiteral("Game"),      QStringLiteral("Girls"),
-        QStringLiteral("Guys"),     QStringLiteral("Landscape"), QStringLiteral("MMD"),
-        QStringLiteral("Medieval"), QStringLiteral("Memes"),     QStringLiteral("Music"),
-        QStringLiteral("Nature"),   QStringLiteral("Pixel art"), QStringLiteral("Relaxing"),
-        QStringLiteral("Retro"),    QStringLiteral("Sci-Fi"),    QStringLiteral("Sports"),
+        QStringLiteral("Abstract"),   QStringLiteral("Animal"),     QStringLiteral("Anime"),
+        QStringLiteral("CGI"),        QStringLiteral("Cartoon"),    QStringLiteral("Cyberpunk"),
+        QStringLiteral("Fantasy"),    QStringLiteral("Game"),       QStringLiteral("Girls"),
+        QStringLiteral("Guys"),       QStringLiteral("Landscape"),  QStringLiteral("MMD"),
+        QStringLiteral("Medieval"),   QStringLiteral("Memes"),      QStringLiteral("Music"),
+        QStringLiteral("Nature"),     QStringLiteral("Pixel art"),  QStringLiteral("Relaxing"),
+        QStringLiteral("Retro"),      QStringLiteral("Sci-Fi"),     QStringLiteral("Sports"),
         QStringLiteral("Technology"), QStringLiteral("Television"), QStringLiteral("Vehicle"),
     };
 
@@ -119,10 +115,9 @@ QVariantMap defaultFilters(FilterModel::Scope scope) {
         {QStringLiteral("sourcetags"), tagMap({QStringLiteral("Local"), QStringLiteral("Workshop")}, true)},
         {QStringLiteral("tags"), tags},
         {QStringLiteral("type"), QString()},
-        {QStringLiteral("typetags"),
-         tagMap({QStringLiteral("Application"), QStringLiteral("Scene"), QStringLiteral("Video"),
-                 QStringLiteral("Web")},
-                true)},
+        {QStringLiteral("typetags"), tagMap({QStringLiteral("Application"), QStringLiteral("Scene"),
+                                             QStringLiteral("Video"), QStringLiteral("Web")},
+                                            true)},
         {QStringLiteral("utilitytags"), QVariantMap{}},
     };
     if (scope == FilterModel::Scope::Workshop) {
@@ -177,9 +172,8 @@ QStringList activeNames(const QVariantMap &tags) {
 }
 
 bool containsAny(const QStringList &haystack, const QStringList &needles) {
-    return std::any_of(needles.cbegin(), needles.cend(), [&haystack](const QString &needle) {
-        return haystack.contains(needle);
-    });
+    return std::any_of(needles.cbegin(), needles.cend(),
+                       [&haystack](const QString &needle) { return haystack.contains(needle); });
 }
 
 QString sortKeyName(const WallpaperItem &item) {
@@ -193,8 +187,12 @@ QString sortKeyName(const WallpaperItem &item) {
 // ============================
 
 FilterModel::FilterModel(BackendClient *client, Scope scope, QObject *parent)
-    : QSortFilterProxyModel(parent), m_client(client), m_getMethod(getMethodFor(scope)),
-      m_saveMethod(saveMethodFor(scope)), m_defaults(defaultFilters(scope)), m_filters(m_defaults),
+    : QSortFilterProxyModel(parent),
+      m_client(client),
+      m_getMethod(getMethodFor(scope)),
+      m_saveMethod(saveMethodFor(scope)),
+      m_defaults(defaultFilters(scope)),
+      m_filters(m_defaults),
       m_sortMethod(QLatin1String(kSortDateDesc)) {
     setDynamicSortFilter(true);
     rebuildActiveTags();
@@ -326,7 +324,8 @@ bool FilterModel::lessThan(const QModelIndex &left, const QModelIndex &right) co
     if (!a || !b) {
         return false;
     }
-    const bool descending = m_sortMethod == QLatin1String(kSortDateDesc) || m_sortMethod == QLatin1String(kSortNameDesc);
+    const bool descending =
+        m_sortMethod == QLatin1String(kSortDateDesc) || m_sortMethod == QLatin1String(kSortNameDesc);
     if (m_sortMethod.startsWith(QLatin1String("date"))) {
         if (a->installDate != b->installDate) {
             return descending ? a->installDate > b->installDate : a->installDate < b->installDate;
@@ -368,8 +367,8 @@ bool FilterModel::matchesFilters(const WallpaperItem &item) const {
         } else if (category == QLatin1String("ratingtags")) {
             ok = tags.contains(rating);
         } else if (category == QLatin1String("sourcetags")) {
-            const bool allowed = item.isWorkshop ? tags.contains(QLatin1String(kWorkshopTag))
-                                                 : tags.contains(QLatin1String(kLocalTag));
+            const bool allowed =
+                item.isWorkshop ? tags.contains(QLatin1String(kWorkshopTag)) : tags.contains(QLatin1String(kLocalTag));
             ok = allowed;
         } else if (category == QLatin1String("utilitytags")) {
             const bool needsApproved = tags.contains(QLatin1String(kApprovedTag));

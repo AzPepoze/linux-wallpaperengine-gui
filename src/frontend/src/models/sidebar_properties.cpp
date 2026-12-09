@@ -122,7 +122,8 @@ PropertyItem parseItem(const QString &name, const QJsonObject &data) {
 
     const LabelParts parts = labelParts(name, text);
     item.headerMarkdown = markupToMarkdown(parts.header);
-    item.labelMarkdown = markupToMarkdown(parts.label.isEmpty() && name != QLatin1String(kSchemeColor) ? name : parts.label);
+    item.labelMarkdown =
+        markupToMarkdown(parts.label.isEmpty() && name != QLatin1String(kSchemeColor) ? name : parts.label);
     item.noteMarkdown = isNoteType(item.type) ? markupToMarkdown(text) : QString();
     item.showRow = !parts.pureHeader && (!parts.label.isEmpty() || name == QLatin1String(kSchemeColor));
     item.stacked = !parts.header.isEmpty() || parts.label.length() > kLongLabelLength || isStackedType(item.type);
@@ -210,18 +211,9 @@ QVariant WallpaperPropertyModel::data(const QModelIndex &index, int role) const 
 
 QHash<int, QByteArray> WallpaperPropertyModel::roleNames() const {
     return {
-        {NameRole, "name"},
-        {TypeRole, "type"},
-        {HeaderRole, "header"},
-        {LabelRole, "label"},
-        {NoteRole, "note"},
-        {ShowRowRole, "showRow"},
-        {StackedRole, "stacked"},
-        {ValueRole, "value"},
-        {HasSavedRole, "hasSaved"},
-        {MinRole, "min"},
-        {MaxRole, "max"},
-        {StepRole, "step"},
+        {NameRole, "name"},         {TypeRole, "type"},       {HeaderRole, "header"},   {LabelRole, "label"},
+        {NoteRole, "note"},         {ShowRowRole, "showRow"}, {StackedRole, "stacked"}, {ValueRole, "value"},
+        {HasSavedRole, "hasSaved"}, {MinRole, "min"},         {MaxRole, "max"},         {StepRole, "step"},
         {OptionsRole, "options"},
     };
 }
@@ -313,7 +305,12 @@ void WallpaperPropertyModel::handleConfig(quint64 request, const QJsonValue &res
         return;
     }
     if (error.isEmpty()) {
-        m_saved = result.toObject().value(QLatin1String(kConfigProperties)).toObject().value(m_wallpaperId).toObject().toVariantMap();
+        m_saved = result.toObject()
+                      .value(QLatin1String(kConfigProperties))
+                      .toObject()
+                      .value(m_wallpaperId)
+                      .toObject()
+                      .toVariantMap();
     } else {
         qCWarning(lcWallpaper) << kGetConfig << "failed:" << error;
         m_saved.clear();

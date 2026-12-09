@@ -32,7 +32,9 @@ const QRegularExpression kHeading(QStringLiteral("\\[(h[1-3])\\](.*?)\\[/h[1-3]\
 const QRegularExpression kListTag(QStringLiteral("\\[/?o?list\\]"), QRegularExpression::CaseInsensitiveOption);
 const QRegularExpression kListItem(QStringLiteral("\\[\\*\\]"));
 const QRegularExpression kLeftoverBbcode(
-    QStringLiteral("\\[/?(?:b|i|u|s|strike|url|img|o?list|h[1-3]|quote|code|center|color|size|font|spoiler|noparse)(?:=[^\\]]*)?\\]"),
+    QStringLiteral(
+        "\\[/"
+        "?(?:b|i|u|s|strike|url|img|o?list|h[1-3]|quote|code|center|color|size|font|spoiler|noparse)(?:=[^\\]]*)?\\]"),
     QRegularExpression::CaseInsensitiveOption);
 const QRegularExpression kHtmlTag(QStringLiteral("</?[A-Za-z][A-Za-z0-9]*[^>]*>"));
 const QRegularExpression kSafeLink(QStringLiteral("^(https?|steam)://"), QRegularExpression::CaseInsensitiveOption);
@@ -92,8 +94,8 @@ QString convertImages(const QString &text) {
 QString convertHeadings(const QString &text) {
     return replaceMatches(text, kHeading, [](const QRegularExpressionMatch &match) {
         const int level = match.captured(1).at(1).digitValue();
-        return QStringLiteral("\n\n") + QString(level, QLatin1Char('#')) + QLatin1Char(' ') + match.captured(2) +
-               QStringLiteral("\n\n");
+        return QStringLiteral("\n\n") + QString(level, QLatin1Char('#')) + QLatin1Char(' ') + match.captured(2)
+               + QStringLiteral("\n\n");
     });
 }
 

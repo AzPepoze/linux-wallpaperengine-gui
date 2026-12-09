@@ -65,8 +65,7 @@ void TstWallpaperModel::reloadSendsThumbSizeAndUsesThumbnailForPreview() {
     QVERIFY(QTest::qWaitFor([&] { return peer->canReadLine(); }, kWaitMs));
     const QJsonObject request = QJsonDocument::fromJson(peer->readLine()).object();
     QCOMPARE(request.value(QStringLiteral("method")).toString(), QStringLiteral("load-wallpapers"));
-    QCOMPARE(request.value(QStringLiteral("params")).toObject().value(QStringLiteral("thumbSize")).toInt(),
-             kThumbSize);
+    QCOMPARE(request.value(QStringLiteral("params")).toObject().value(QStringLiteral("thumbSize")).toInt(), kThumbSize);
 
     const QJsonObject wallpapers{
         {QStringLiteral("a-folder"),
@@ -101,8 +100,7 @@ void TstWallpaperModel::reloadSendsThumbSizeAndUsesThumbnailForPreview() {
     const QModelIndex beta = model.index(1);
     QCOMPARE(model.data(alpha, WallpaperModel::IdRole).toString(), QStringLiteral("a-folder"));
     QCOMPARE(model.data(beta, WallpaperModel::IdRole).toString(), QStringLiteral("b-folder"));
-    QCOMPARE(model.data(alpha, WallpaperModel::PreviewRole).toString(),
-             QStringLiteral("file:///cache/a.webp"));
+    QCOMPARE(model.data(alpha, WallpaperModel::PreviewRole).toString(), QStringLiteral("file:///cache/a.webp"));
     QCOMPARE(model.data(beta, WallpaperModel::PreviewRole).toString(), QStringLiteral("file:///cache/b.png"));
     QCOMPARE(model.data(alpha, WallpaperModel::PreviewIsThumbRole).toBool(), true);
     QCOMPARE(model.data(beta, WallpaperModel::PreviewIsThumbRole).toBool(), false);
@@ -191,7 +189,16 @@ void TstWallpaperModel::thumbnailReadyUpdatesOnlyMatchingRow() {
 
     QCOMPARE(changed.at(0).at(0).value<QModelIndex>().row(), 1);
     QCOMPARE(changed.at(0).at(1).value<QModelIndex>().row(), 1);
-    const QList<int> expectedRoles{WallpaperModel::PreviewRole, WallpaperModel::PreviewIsThumbRole, WallpaperModel::PosterRole, WallpaperModel::StripRole, WallpaperModel::StripFrameWidthRole, WallpaperModel::StripFrameHeightRole, WallpaperModel::StripColsRole, WallpaperModel::StripFrameCountRole, WallpaperModel::StripFrameDurationMsRole, WallpaperModel::StripLoopCountRole};
+    const QList<int> expectedRoles{WallpaperModel::PreviewRole,
+                                   WallpaperModel::PreviewIsThumbRole,
+                                   WallpaperModel::PosterRole,
+                                   WallpaperModel::StripRole,
+                                   WallpaperModel::StripFrameWidthRole,
+                                   WallpaperModel::StripFrameHeightRole,
+                                   WallpaperModel::StripColsRole,
+                                   WallpaperModel::StripFrameCountRole,
+                                   WallpaperModel::StripFrameDurationMsRole,
+                                   WallpaperModel::StripLoopCountRole};
     QCOMPARE(changed.at(0).at(2).value<QList<int>>(), expectedRoles);
     QCOMPARE(model.data(model.index(1), WallpaperModel::PreviewIsThumbRole).toBool(), true);
     QCOMPARE(model.data(model.index(1), WallpaperModel::PreviewRole).toString(),
@@ -206,13 +213,11 @@ void TstWallpaperModel::thumbnailReadyUpdatesOnlyMatchingRow() {
     QCOMPARE(model.data(model.index(1), WallpaperModel::StripFrameCountRole).toInt(), 4);
     QCOMPARE(model.data(model.index(1), WallpaperModel::StripFrameDurationMsRole).toInt(), 50);
     QCOMPARE(model.data(model.index(1), WallpaperModel::StripLoopCountRole).toInt(), -1);
-    QCOMPARE(model.data(model.index(0), WallpaperModel::PreviewRole).toString(),
-             QStringLiteral("file:///cache/a.png"));
+    QCOMPARE(model.data(model.index(0), WallpaperModel::PreviewRole).toString(), QStringLiteral("file:///cache/a.png"));
     QCOMPARE(model.data(model.index(0), WallpaperModel::PreviewIsThumbRole).toBool(), false);
     QCOMPARE(model.data(model.index(0), WallpaperModel::StripRole).toString(), QStringLiteral(""));
     QCOMPARE(model.data(model.index(0), WallpaperModel::PosterRole).toString(), QStringLiteral("file:///cache/a.png"));
 }
-
 
 void TstWallpaperModel::parsesProjectFieldsIntoRoles() {
     QTemporaryDir dir;
@@ -236,7 +241,8 @@ void TstWallpaperModel::parsesProjectFieldsIntoRoles() {
         {QStringLiteral("previewPath"), QStringLiteral("wallpaper:///cache/w.png")},
         {QStringLiteral("installDate"), static_cast<qint64>(1700000200)},
         {QStringLiteral("folderPath"), QStringLiteral("/library/workshop/content/431960/2901582518")},
-        {QStringLiteral("projectData"), QJsonObject{
+        {QStringLiteral("projectData"),
+         QJsonObject{
              {QStringLiteral("title"), QStringLiteral("Workshop Scene")},
              {QStringLiteral("description"), QStringLiteral("[b]Bold[/b] text")},
              {QStringLiteral("file"), QStringLiteral("scene.json")},
@@ -250,7 +256,8 @@ void TstWallpaperModel::parsesProjectFieldsIntoRoles() {
     };
     const QJsonObject localItem{
         {QStringLiteral("previewPath"), QStringLiteral("wallpaper:///cache/l.png")},
-        {QStringLiteral("projectData"), QJsonObject{
+        {QStringLiteral("projectData"),
+         QJsonObject{
              {QStringLiteral("title"), QStringLiteral("Local Video")},
              {QStringLiteral("file"), QStringLiteral("clip.mp4")},
              {QStringLiteral("type"), QStringLiteral("video")},
@@ -259,10 +266,11 @@ void TstWallpaperModel::parsesProjectFieldsIntoRoles() {
     };
     writeLine(peer, QJsonObject{
                         {QStringLiteral("id"), request.value(QStringLiteral("id")).toInt()},
-                        {QStringLiteral("result"), QJsonObject{{QStringLiteral("wallpapers"), QJsonObject{
-                             {QStringLiteral("2901582518"), workshopItem},
-                             {QStringLiteral("local-video"), localItem},
-                         }}}},
+                        {QStringLiteral("result"), QJsonObject{{QStringLiteral("wallpapers"),
+                                                                QJsonObject{
+                                                                    {QStringLiteral("2901582518"), workshopItem},
+                                                                    {QStringLiteral("local-video"), localItem},
+                                                                }}}},
                     });
     QVERIFY(QTest::qWaitFor([&] { return model.count() == 2; }, kWaitMs));
 
@@ -313,11 +321,15 @@ void TstWallpaperModel::folderSizeReplyUpdatesFolderSizeRole() {
     const QJsonObject loadRequest = QJsonDocument::fromJson(peer->readLine()).object();
     writeLine(peer, QJsonObject{
                         {QStringLiteral("id"), loadRequest.value(QStringLiteral("id")).toInt()},
-                        {QStringLiteral("result"), QJsonObject{{QStringLiteral("wallpapers"), QJsonObject{
-                             {QStringLiteral("a-folder"), QJsonObject{
-                                  {QStringLiteral("projectData"), QJsonObject{{QStringLiteral("title"), QStringLiteral("Alpha")}}},
-                              }},
-                         }}}},
+                        {QStringLiteral("result"),
+                         QJsonObject{{QStringLiteral("wallpapers"),
+                                      QJsonObject{
+                                          {QStringLiteral("a-folder"),
+                                           QJsonObject{
+                                               {QStringLiteral("projectData"),
+                                                QJsonObject{{QStringLiteral("title"), QStringLiteral("Alpha")}}},
+                                           }},
+                                      }}}},
                     });
     QVERIFY(QTest::qWaitFor([&] { return model.count() == 1; }, kWaitMs));
 
@@ -331,13 +343,13 @@ void TstWallpaperModel::folderSizeReplyUpdatesFolderSizeRole() {
     QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
     writeLine(peer, QJsonObject{
                         {QStringLiteral("id"), sizeRequest.value(QStringLiteral("id")).toInt()},
-                        {QStringLiteral("result"), QJsonObject{{QStringLiteral("success"), true}, {QStringLiteral("size"), 1572864}}},
+                        {QStringLiteral("result"),
+                         QJsonObject{{QStringLiteral("success"), true}, {QStringLiteral("size"), 1572864}}},
                     });
     QVERIFY(QTest::qWaitFor([&] { return changed.count() == 1; }, kWaitMs));
     QCOMPARE(model.data(model.index(0), WallpaperModel::FolderSizeRole).toLongLong(), 1572864LL);
     QCOMPARE(changed.at(0).at(2).value<QList<int>>(), QList<int>{WallpaperModel::FolderSizeRole});
 }
-
 
 WPE_REGISTER_TEST(TstWallpaperModel)
 #include "tst_wallpaper_model.moc"

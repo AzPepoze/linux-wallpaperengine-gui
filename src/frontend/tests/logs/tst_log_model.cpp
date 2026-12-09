@@ -119,17 +119,17 @@ class TstLogModel : public QObject {
         LogModel model(&client);
 
         emit client.event(QStringLiteral("log"), QJsonObject{{QStringLiteral("type"), QStringLiteral("wallpaper")},
-                                                            {QStringLiteral("message"), QStringLiteral("hi")}});
+                                                             {QStringLiteral("message"), QStringLiteral("hi")}});
         QCOMPARE(model.wallpaperCount(), 1);
         QVERIFY(rawAt(model, 0).endsWith(QStringLiteral("[Wallpaper] hi")));
 
         emit client.event(QStringLiteral("log"), QJsonObject{{QStringLiteral("type"), QStringLiteral("backend")},
-                                                            {QStringLiteral("message"), QStringLiteral("up")}});
+                                                             {QStringLiteral("message"), QStringLiteral("up")}});
         QCOMPARE(model.backendCount(), 1);
         QVERIFY(rawAt(model, 1).endsWith(QStringLiteral("[Backend] up")));
 
         emit client.event(QStringLiteral("log"), QJsonObject{{QStringLiteral("type"), QStringLiteral("error")},
-                                                            {QStringLiteral("message"), QStringLiteral("bad")}});
+                                                             {QStringLiteral("message"), QStringLiteral("bad")}});
         QCOMPARE(model.frontendCount(), 1);
         QVERIFY(rawAt(model, 2).endsWith(QStringLiteral("ERROR: bad")));
     }
@@ -176,7 +176,7 @@ class TstLogModel : public QObject {
         QCOMPARE(model.frontendCount(), 0);
     }
 
-private:
+  private:
     std::unique_ptr<QTemporaryDir> m_settingsDir;
 };
 

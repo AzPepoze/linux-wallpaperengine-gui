@@ -15,62 +15,60 @@ using namespace wpe::steam;
 
 namespace {
 
-    const quint64 kKnownItemId = 3287654481ULL;
-    const char* const kWebApiUrl = "https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/";
-    const int kWaitMs = 60000;
-    const int kPollMs = 20;
-    const int kCurlTimeoutMs = 40000;
+const quint64 kKnownItemId = 3287654481ULL;
+const char *const kWebApiUrl = "https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/";
+const int kWaitMs = 60000;
+const int kPollMs = 20;
+const int kCurlTimeoutMs = 40000;
 
-    template <typename Predicate>
-    bool pumpUntil(SteamworksAdapter& adapter, Predicate done)
-    {
-        QElapsedTimer timer;
-        timer.start();
-        while (!done()) {
-            if (timer.elapsed() > kWaitMs) {
-                return false;
-            }
-            adapter.pumpCallbacks();
-            QTest::qWait(kPollMs);
+template <typename Predicate> bool pumpUntil(SteamworksAdapter &adapter, Predicate done) {
+    QElapsedTimer timer;
+    timer.start();
+    while (!done()) {
+        if (timer.elapsed() > kWaitMs) {
+            return false;
         }
-        return true;
+        adapter.pumpCallbacks();
+        QTest::qWait(kPollMs);
     }
+    return true;
+}
 
-    QString webApiTitle(quint64 id)
-    {
-        const QStringList args {
-            QStringLiteral("-sS"),
-            QStringLiteral("--max-time"), QStringLiteral("30"),
-            QStringLiteral("--form-string"), QStringLiteral("itemcount=1"),
-            QStringLiteral("--form-string"), QStringLiteral("publishedfileids[0]=%1").arg(id),
-            QString::fromLatin1(kWebApiUrl),
-        };
-        QProcess curl;
-        curl.start(QStringLiteral("curl"), args);
-        if (!curl.waitForFinished(kCurlTimeoutMs)) {
-            return { };
-        }
-        const QJsonArray details = QJsonDocument::fromJson(curl.readAllStandardOutput())
-                                       .object()
-                                       .value(QStringLiteral("response"))
-                                       .toObject()
-                                       .value(QStringLiteral("publishedfiledetails"))
-                                       .toArray();
-        if (details.isEmpty()) {
-            return { };
-        }
-        return details.first().toObject().value(QStringLiteral("title")).toString();
+QString webApiTitle(quint64 id) {
+    const QStringList args{
+        QStringLiteral("-sS"),
+        QStringLiteral("--max-time"),
+        QStringLiteral("30"),
+        QStringLiteral("--form-string"),
+        QStringLiteral("itemcount=1"),
+        QStringLiteral("--form-string"),
+        QStringLiteral("publishedfileids[0]=%1").arg(id),
+        QString::fromLatin1(kWebApiUrl),
+    };
+    QProcess curl;
+    curl.start(QStringLiteral("curl"), args);
+    if (!curl.waitForFinished(kCurlTimeoutMs)) {
+        return {};
     }
+    const QJsonArray details = QJsonDocument::fromJson(curl.readAllStandardOutput())
+                                   .object()
+                                   .value(QStringLiteral("response"))
+                                   .toObject()
+                                   .value(QStringLiteral("publishedfiledetails"))
+                                   .toArray();
+    if (details.isEmpty()) {
+        return {};
+    }
+    return details.first().toObject().value(QStringLiteral("title")).toString();
+}
 
 } // namespace
 
-class TstSteamLive : public QObject
-{
+class TstSteamLive : public QObject {
     Q_OBJECT
 
-private slots:
-    void liveQueryAndItemMatchWebApi()
-    {
+  private slots:
+    void liveQueryAndItemMatchWebApi() {
         if (qEnvironmentVariable("STEAM_LIVE") != QLatin1String("1")) {
             QSKIP("Set STEAM_LIVE=1 to talk to the running Steam client");
         }
@@ -79,12 +77,12 @@ private slots:
         QVERIFY2(adapter.initialize(kWallpaperEngineAppId), qPrintable(adapter.unavailableReason()));
 
         std::optional<SteamResult<SteamPage>> page;
-        adapter.getAllItems(SteamQuery { }, [&page](SteamResult<SteamPage> result) { page = result; });
+        adapter.getAllItems(SteamQuery{}, [&page](SteamResult<SteamPage> result) { page = result; });
         QVERIFY(pumpUntil(adapter, [&page] { return page.has_value(); }));
         QVERIFY2(page->ok(), qPrintable(page->error));
         QVERIFY(!page->value.items.isEmpty());
         qInfo("page 1: %lld items, %llu total results", static_cast<long long>(page->value.items.size()),
-            static_cast<unsigned long long>(page->value.totalResults));
+              static_cast<unsigned long long>(page->value.totalResults));
 
         std::optional<SteamResult<std::optional<SteamItem>>> item;
         adapter.getItem(kKnownItemId, [&item](SteamResult<std::optional<SteamItem>> result) { item = result; });

@@ -44,8 +44,7 @@ const QString kSourceBackend = QStringLiteral("backend");
 const QString kSourceFrontend = QStringLiteral("frontend");
 const QString kSourceWallpaper = QStringLiteral("wallpaper");
 
-const QRegularExpression kTimestampPattern(
-    QStringLiteral(R"(^(\d{4}/\d{2}/\d{2}) (\d{2}:\d{2}:\d{2})\s?(.*)$)"));
+const QRegularExpression kTimestampPattern(QStringLiteral(R"(^(\d{4}/\d{2}/\d{2}) (\d{2}:\d{2}:\d{2})\s?(.*)$)"));
 const QRegularExpression kPrefixPattern(QStringLiteral(R"(^\[(Backend|Wallpaper|Frontend)\]\s?(.*)$)"),
                                         QRegularExpression::CaseInsensitiveOption);
 const QRegularExpression kErrorPattern(QStringLiteral(R"(\b(FATAL|ERROR|Failed|Error)\b)"),
@@ -188,9 +187,8 @@ QVariant LogModel::data(const QModelIndex &index, int role) const {
 
 QHash<int, QByteArray> LogModel::roleNames() const {
     return {
-        {SourceRole, "source"},         {RawRole, "raw"},         {TimestampRole, "timestamp"},
-        {TimeOnlyRole, "timeOnly"},     {DateOnlyRole, "dateOnly"}, {PrefixRole, "prefix"},
-        {LevelRole, "level"},           {MessageRole, "message"},
+        {SourceRole, "source"},     {RawRole, "raw"},       {TimestampRole, "timestamp"}, {TimeOnlyRole, "timeOnly"},
+        {DateOnlyRole, "dateOnly"}, {PrefixRole, "prefix"}, {LevelRole, "level"},         {MessageRole, "message"},
     };
 }
 
@@ -311,8 +309,7 @@ void LogModel::handleBackendLog(const QString &type, const QString &message) {
     }
 }
 
-LogFilterModel::LogFilterModel(LogModel *store, QObject *parent)
-    : QSortFilterProxyModel(parent), m_store(store) {
+LogFilterModel::LogFilterModel(LogModel *store, QObject *parent) : QSortFilterProxyModel(parent), m_store(store) {
     setSourceModel(store);
     QSettings settings;
     m_wrapText = settings.value(kWrapTextKey, true).toBool();

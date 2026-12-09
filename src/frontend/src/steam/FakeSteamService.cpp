@@ -22,7 +22,7 @@ static QByteArray readCannedItems()
     QFile file(QString::fromLatin1(kCannedItemsPath));
     if (!file.open(QIODevice::ReadOnly)) {
         qCWarning(lcSteam) << "Canned Steam data not found:" << kCannedItemsPath;
-        return { };
+        return {};
     }
     return file.readAll();
 }

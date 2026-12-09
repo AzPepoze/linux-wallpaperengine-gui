@@ -77,8 +77,8 @@ QRectF normalized(const QRectF &rect, const QSizeF &size) {
 FrameFit cropFrame(const QSizeF &frame, const QSizeF &item) {
     const qreal scale = std::max(item.width() / frame.width(), item.height() / frame.height());
     const QSizeF visible(item.width() / scale, item.height() / scale);
-    const QRectF source((frame.width() - visible.width()) / 2, (frame.height() - visible.height()) / 2,
-                        visible.width(), visible.height());
+    const QRectF source((frame.width() - visible.width()) / 2, (frame.height() - visible.height()) / 2, visible.width(),
+                        visible.height());
     return {QRectF(QPointF(0, 0), item), normalized(source, frame)};
 }
 

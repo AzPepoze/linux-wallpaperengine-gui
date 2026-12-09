@@ -11,35 +11,30 @@ using namespace wpe::steam;
 
 namespace {
 
-    const char* const kLibraryRelative = "build/third_party/steamworks/linux64/libsteam_api.so";
-    const char* const kLibraryName = "libsteam_api.so";
+const char *const kLibraryRelative = "build/third_party/steamworks/linux64/libsteam_api.so";
+const char *const kLibraryName = "libsteam_api.so";
 
-    void makeDirs(const QString& path)
-    {
-        QVERIFY(QDir().mkpath(path));
-    }
+void makeDirs(const QString &path) {
+    QVERIFY(QDir().mkpath(path));
+}
 
-    void touchFile(const QString& path)
-    {
-        makeDirs(QFileInfo(path).absolutePath());
-        QFile file(path);
-        QVERIFY(file.open(QIODevice::WriteOnly));
-    }
+void touchFile(const QString &path) {
+    makeDirs(QFileInfo(path).absolutePath());
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+}
 
-    QString devLibraryIn(const QString& treeRoot)
-    {
-        return QFileInfo(QDir(treeRoot).filePath(QString::fromLatin1(kLibraryRelative))).absoluteFilePath();
-    }
+QString devLibraryIn(const QString &treeRoot) {
+    return QFileInfo(QDir(treeRoot).filePath(QString::fromLatin1(kLibraryRelative))).absoluteFilePath();
+}
 
 } // namespace
 
-class TstSteamLookup : public QObject
-{
+class TstSteamLookup : public QObject {
     Q_OBJECT
 
-private slots:
-    void foundInCwd()
-    {
+  private slots:
+    void foundInCwd() {
         QTemporaryDir tmp;
         QVERIFY(tmp.isValid());
         const QString project = tmp.path() + QStringLiteral("/project");
@@ -49,8 +44,7 @@ private slots:
         QCOMPARE(findSteamLibrary(QString(), project, QString()), expected);
     }
 
-    void foundInParentOfCwd()
-    {
+    void foundInParentOfCwd() {
         QTemporaryDir tmp;
         QVERIFY(tmp.isValid());
         const QString project = tmp.path() + QStringLiteral("/project");
@@ -62,8 +56,7 @@ private slots:
         QCOMPARE(findSteamLibrary(QString(), cwd, QString()), expected);
     }
 
-    void cwdWinsOverAppDir()
-    {
+    void cwdWinsOverAppDir() {
         QTemporaryDir tmp;
         QVERIFY(tmp.isValid());
         const QString cwdTree = tmp.path() + QStringLiteral("/cwd");
@@ -77,8 +70,7 @@ private slots:
         QCOMPARE(findSteamLibrary(appDir, cwdTree, QString()), expected);
     }
 
-    void foundInAppDirParent()
-    {
+    void foundInAppDirParent() {
         QTemporaryDir tmp;
         QVERIFY(tmp.isValid());
         const QString appTree = tmp.path() + QStringLiteral("/app");
@@ -92,8 +84,7 @@ private slots:
         QCOMPARE(findSteamLibrary(appDir, cwd, QString()), expected);
     }
 
-    void foundViaEnvDir()
-    {
+    void foundViaEnvDir() {
         QTemporaryDir tmp;
         QVERIFY(tmp.isValid());
         const QString envDir = tmp.path() + QStringLiteral("/env");
@@ -105,8 +96,7 @@ private slots:
         QCOMPARE(findSteamLibrary(QString(), cwd, envDir), expected);
     }
 
-    void foundViaEnvFile()
-    {
+    void foundViaEnvFile() {
         QTemporaryDir tmp;
         QVERIFY(tmp.isValid());
         const QString expected = QFileInfo(tmp.path() + QStringLiteral("/custom-steam.so")).absoluteFilePath();
@@ -117,8 +107,7 @@ private slots:
         QCOMPARE(findSteamLibrary(QString(), cwd, expected), expected);
     }
 
-    void missingReturnsEmpty()
-    {
+    void missingReturnsEmpty() {
         QTemporaryDir tmp;
         QVERIFY(tmp.isValid());
         const QString cwd = tmp.path() + QStringLiteral("/a/b");

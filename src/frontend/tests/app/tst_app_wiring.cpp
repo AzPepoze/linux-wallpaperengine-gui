@@ -70,7 +70,7 @@ namespace {
 QStringList gQmlWarnings;
 QString gWorkshopPath;
 
-}
+} // namespace
 
 // ============================
 // Helpers
@@ -93,8 +93,8 @@ QJsonObject successWith(const QString &key, const QJsonValue &value) {
 
 QJsonValue resultFor(const QString &method) {
     static const QHash<QString, QJsonValue> results{
-        {QStringLiteral("get-config"), QJsonObject{{QStringLiteral("volume"), 100},
-                                                    {QStringLiteral("uiTransparency"), 80}}},
+        {QStringLiteral("get-config"),
+         QJsonObject{{QStringLiteral("volume"), 100}, {QStringLiteral("uiTransparency"), 80}}},
         {QStringLiteral("load-wallpapers"),
          QJsonObject{{QStringLiteral("wallpapers"), home_fixture::cannedWallpapers()},
                      {QStringLiteral("workshopPathValid"), true},
@@ -141,8 +141,9 @@ QObject *findObject(QObject *root, const std::function<bool(QObject *)> &predica
 }
 
 QObject *findViewSlot(QObject *root, const QString &view) {
-    return findObject(root, [&view](QObject *object) { return object->property("view").toString() == view &&
-                                                             object->metaObject()->indexOfProperty("failed") >= 0; });
+    return findObject(root, [&view](QObject *object) {
+        return object->property("view").toString() == view && object->metaObject()->indexOfProperty("failed") >= 0;
+    });
 }
 
 QObject *findSettingsView(QObject *root) {
@@ -251,8 +252,8 @@ QObject *tst_AppWiring::waitForSettledView(const QString &view) {
     const bool settled = QTest::qWaitFor(
         [this, &view, &slot] {
             slot = findViewSlot(m_root, view);
-            return slot != nullptr && slot->property("item").value<QObject *>() != nullptr &&
-                   slot->property("opacity").toDouble() >= 1.0 && slot->property("scale").toDouble() >= 1.0;
+            return slot != nullptr && slot->property("item").value<QObject *>() != nullptr
+                   && slot->property("opacity").toDouble() >= 1.0 && slot->property("scale").toDouble() >= 1.0;
         },
         kRequestTimeoutMs);
     return settled ? slot : nullptr;
@@ -359,16 +360,15 @@ void tst_AppWiring::translationsResolve() {
 void tst_AppWiring::steamStatusFollowsService() {
     QObject *steam = m_engine->singletonInstance<QObject *>(kAppModule, kSteamType);
     QVERIFY(steam != nullptr);
-    QObject *topbar = findObject(m_root, [](QObject *object) {
-        return object->metaObject()->indexOfProperty("steamRunning") >= 0;
-    });
+    QObject *topbar =
+        findObject(m_root, [](QObject *object) { return object->metaObject()->indexOfProperty("steamRunning") >= 0; });
     QVERIFY(topbar != nullptr);
     const bool available = steam->property("available").toBool();
     QTRY_COMPARE_WITH_TIMEOUT(topbar->property("steamRunning").toBool(), available, kRequestTimeoutMs);
     const QString expected = available ? QString::fromLatin1(kConnectedText) : QString::fromLatin1(kDisconnectedText);
-    QTRY_VERIFY(findObject(m_root, [&expected](QObject *object) {
-        return object->property("text").toString() == expected;
-    }) != nullptr);
+    QTRY_VERIFY(
+        findObject(m_root, [&expected](QObject *object) { return object->property("text").toString() == expected; })
+        != nullptr);
 }
 
 void tst_AppWiring::eachViewLoadsWhenActive() {
@@ -424,11 +424,12 @@ void tst_AppWiring::appVersionReachesSettingsView() {
 
 void tst_AppWiring::backendObjectParamsRequest() {
     QQmlComponent probe(m_engine.get());
-    probe.setData(QStringLiteral("import QtQuick\n"
-                                 "import Wpe.App\n"
-                                 "QtObject { Component.onCompleted: Backend.request(\"probe-object\", {a: 1, b: \"x\"}, null) }")
-                      .toUtf8(),
-                  QUrl(QStringLiteral("qrc:/probe.qml")));
+    probe.setData(
+        QStringLiteral("import QtQuick\n"
+                       "import Wpe.App\n"
+                       "QtObject { Component.onCompleted: Backend.request(\"probe-object\", {a: 1, b: \"x\"}, null) }")
+            .toUtf8(),
+        QUrl(QStringLiteral("qrc:/probe.qml")));
     QVERIFY2(probe.status() == QQmlComponent::Ready, qPrintable(probe.errorString()));
     QObject *created = probe.create();
     QVERIFY(created != nullptr);
@@ -468,13 +469,18 @@ void tst_AppWiring::workshopTagsFollowWorkshopFilters() {
                  .value(QStringLiteral("Anime"))
                  .toBool(),
              false);
-    QVERIFY(library->property("filters").toMap().value(QStringLiteral("tags")).toMap().value(QStringLiteral("Anime")).toBool());
+    QVERIFY(library->property("filters")
+                .toMap()
+                .value(QStringLiteral("tags"))
+                .toMap()
+                .value(QStringLiteral("Anime"))
+                .toBool());
 
     auto tagsReady = [tagsSource] {
         const QStringList required = tagsSource->property("requiredTags").toStringList();
         const QStringList excluded = tagsSource->property("excludedTags").toStringList();
-        return !required.contains(QStringLiteral("Anime")) && required.contains(QStringLiteral("Abstract")) &&
-               excluded.contains(QStringLiteral("Mature"));
+        return !required.contains(QStringLiteral("Anime")) && required.contains(QStringLiteral("Abstract"))
+               && excluded.contains(QStringLiteral("Mature"));
     };
     QTRY_VERIFY(tagsReady());
 }
@@ -489,8 +495,8 @@ void tst_AppWiring::livePreviewToggleRequestsBackend() {
     QCOMPARE(startParams.value(QStringLiteral("geometry")).toString(), QString::fromLatin1(kPreviewGeometry));
     QTRY_COMPARE_WITH_TIMEOUT(m_root->property("previewingId").toString(), folderId, kRequestTimeoutMs);
 
-    const QJsonObject running = waitForRequestReply(QStringLiteral("is-preview-running"),
-                                                    QJsonObject{{{QStringLiteral("running"), true}}});
+    const QJsonObject running =
+        waitForRequestReply(QStringLiteral("is-preview-running"), QJsonObject{{{QStringLiteral("running"), true}}});
     QCOMPARE(running.value(QStringLiteral("method")).toString(), QStringLiteral("is-preview-running"));
     QCOMPARE(m_root->property("previewingId").toString(), folderId);
 
@@ -499,8 +505,8 @@ void tst_AppWiring::livePreviewToggleRequestsBackend() {
     QCOMPARE(stop.value(QStringLiteral("method")).toString(), QStringLiteral("stop-preview"));
     QTRY_COMPARE_WITH_TIMEOUT(m_root->property("previewingId").toString(), QString(), kRequestTimeoutMs);
 
-    const QJsonObject stopped = waitForRequestReply(QStringLiteral("is-preview-running"),
-                                                    QJsonObject{{{QStringLiteral("running"), false}}});
+    const QJsonObject stopped =
+        waitForRequestReply(QStringLiteral("is-preview-running"), QJsonObject{{{QStringLiteral("running"), false}}});
     QCOMPARE(stopped.value(QStringLiteral("method")).toString(), QStringLiteral("is-preview-running"));
     QCOMPARE(m_root->property("previewingId").toString(), QString());
 }
@@ -520,17 +526,15 @@ void tst_AppWiring::sidebarMountsOnSelection() {
     const QString folderId = QString::fromLatin1(kPreviewFolderId);
     homeView->setProperty("selectedFolder", folderId);
 
-    QObject *shell = findObject(m_root, [](QObject *object) {
-        return object->metaObject()->indexOfProperty("hasContent") >= 0;
-    });
+    QObject *shell =
+        findObject(m_root, [](QObject *object) { return object->metaObject()->indexOfProperty("hasContent") >= 0; });
     QVERIFY(shell != nullptr);
     QTRY_VERIFY(shell->property("hasContent").toBool());
     QTRY_COMPARE_WITH_TIMEOUT(m_navigation->property("sidebarHidden").toBool(), false, kRequestTimeoutMs);
     QTRY_VERIFY_WITH_TIMEOUT(shell->property("width").toDouble() > 300, kRequestTimeoutMs);
 
-    QObject *toolbar = findObject(m_root, [](QObject *object) {
-        return object->metaObject()->indexOfSignal("sidebarToggled(bool)") >= 0;
-    });
+    QObject *toolbar = findObject(
+        m_root, [](QObject *object) { return object->metaObject()->indexOfSignal("sidebarToggled(bool)") >= 0; });
     QVERIFY(toolbar != nullptr);
     QVERIFY(QMetaObject::invokeMethod(toolbar, "sidebarToggled", Q_ARG(bool, false)));
     QTRY_COMPARE_WITH_TIMEOUT(m_navigation->property("sidebarHidden").toBool(), true, kRequestTimeoutMs);
@@ -538,9 +542,9 @@ void tst_AppWiring::sidebarMountsOnSelection() {
 
     QVERIFY(QMetaObject::invokeMethod(toolbar, "sidebarToggled", Q_ARG(bool, true)));
     QObject *pill = findObject(m_root, [](QObject *object) {
-        return object->metaObject()->indexOfProperty("label") >= 0 &&
-               object->property("label").toString() == QStringLiteral("Live Preview") &&
-               object->metaObject()->indexOfSignal("clicked()") >= 0;
+        return object->metaObject()->indexOfProperty("label") >= 0
+               && object->property("label").toString() == QStringLiteral("Live Preview")
+               && object->metaObject()->indexOfSignal("clicked()") >= 0;
     });
     QVERIFY(pill != nullptr);
 
@@ -551,8 +555,8 @@ void tst_AppWiring::sidebarMountsOnSelection() {
     QCOMPARE(startParams.value(QStringLiteral("wallpaperId")).toString(), folderId);
     QCOMPARE(startParams.value(QStringLiteral("geometry")).toString(), QString::fromLatin1(kPreviewGeometry));
 
-    const QJsonObject running = waitForRequestReply(QStringLiteral("is-preview-running"),
-                                                    QJsonObject{{{QStringLiteral("running"), true}}});
+    const QJsonObject running =
+        waitForRequestReply(QStringLiteral("is-preview-running"), QJsonObject{{{QStringLiteral("running"), true}}});
     QCOMPARE(running.value(QStringLiteral("method")).toString(), QStringLiteral("is-preview-running"));
     QCOMPARE(m_root->property("previewingId").toString(), folderId);
 
@@ -561,8 +565,8 @@ void tst_AppWiring::sidebarMountsOnSelection() {
     QCOMPARE(stop.value(QStringLiteral("method")).toString(), QStringLiteral("stop-preview"));
     QTRY_COMPARE_WITH_TIMEOUT(m_root->property("previewingId").toString(), QString(), kRequestTimeoutMs);
 
-    const QJsonObject stopped = waitForRequestReply(QStringLiteral("is-preview-running"),
-                                                    QJsonObject{{{QStringLiteral("running"), false}}});
+    const QJsonObject stopped =
+        waitForRequestReply(QStringLiteral("is-preview-running"), QJsonObject{{{QStringLiteral("running"), false}}});
     QCOMPARE(stopped.value(QStringLiteral("method")).toString(), QStringLiteral("is-preview-running"));
     QCOMPARE(m_root->property("previewingId").toString(), QString());
 

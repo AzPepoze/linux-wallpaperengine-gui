@@ -65,17 +65,17 @@ namespace {
 void answerTwoScreens(FakeBackend &backend, ScreenModel &screens) {
     screens.refresh();
     const QJsonObject list = backend.nextRequest();
-    backend.reply(list, QJsonObject{{QStringLiteral("success"), true},
-                                    {QStringLiteral("screens"),
-                                     QJsonArray{QStringLiteral("DP-1"), QStringLiteral("HDMI-1")}}});
+    backend.reply(
+        list, QJsonObject{{QStringLiteral("success"), true},
+                          {QStringLiteral("screens"), QJsonArray{QStringLiteral("DP-1"), QStringLiteral("HDMI-1")}}});
     const QJsonObject config = backend.nextRequest();
-    backend.reply(config, QJsonObject{{QStringLiteral("success"), true},
-                                      {QStringLiteral("cloneMode"), false},
-                                      {QStringLiteral("spanMode"), false},
-                                      {QStringLiteral("screens"),
-                                       QJsonArray{QJsonObject{{QStringLiteral("name"), QStringLiteral("DP-1")},
-                                                              {QStringLiteral("wallpaper"),
-                                                               QStringLiteral("local-alpha")}}}}});
+    backend.reply(config,
+                  QJsonObject{{QStringLiteral("success"), true},
+                              {QStringLiteral("cloneMode"), false},
+                              {QStringLiteral("spanMode"), false},
+                              {QStringLiteral("screens"),
+                               QJsonArray{QJsonObject{{QStringLiteral("name"), QStringLiteral("DP-1")},
+                                                      {QStringLiteral("wallpaper"), QStringLiteral("local-alpha")}}}}});
 }
 
 } // namespace

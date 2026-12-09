@@ -80,8 +80,7 @@ QString withoutTrailingSlashes(QString path) {
 // Main logic
 // ============================
 
-PlaylistModel::PlaylistModel(BackendClient *client, QObject *parent)
-    : QAbstractListModel(parent), m_client(client) {}
+PlaylistModel::PlaylistModel(BackendClient *client, QObject *parent) : QAbstractListModel(parent), m_client(client) {}
 
 int PlaylistModel::rowCount(const QModelIndex &parent) const {
     return parent.isValid() ? 0 : m_playlists.size();
@@ -168,14 +167,12 @@ void PlaylistModel::create(const QString &name) {
 }
 
 void PlaylistModel::rename(const QString &oldName, const QString &newName) {
-    mutate(kRenamePlaylist,
-           QJsonObject{{QStringLiteral("oldName"), oldName}, {QStringLiteral("newName"), newName}},
+    mutate(kRenamePlaylist, QJsonObject{{QStringLiteral("oldName"), oldName}, {QStringLiteral("newName"), newName}},
            QStringLiteral("Failed to rename playlist"));
 }
 
 void PlaylistModel::remove(const QString &name) {
-    mutate(kDeletePlaylist, QJsonObject{{QStringLiteral("name"), name}},
-           QStringLiteral("Failed to delete playlist"));
+    mutate(kDeletePlaylist, QJsonObject{{QStringLiteral("name"), name}}, QStringLiteral("Failed to delete playlist"));
 }
 
 void PlaylistModel::setItems(const QString &name, const QStringList &items) {
@@ -187,8 +184,8 @@ void PlaylistModel::setItems(const QString &name, const QStringList &items) {
            QStringLiteral("Failed to update playlist"));
 }
 
-void PlaylistModel::toggleWallpaper(const QString &playlistName, const QString &folderName,
-                                    const QString &folderPath, const QString &file) {
+void PlaylistModel::toggleWallpaper(const QString &playlistName, const QString &folderName, const QString &folderPath,
+                                    const QString &file) {
     const QVariantMap current = find(playlistName);
     if (current.isEmpty()) {
         return;
@@ -264,9 +261,7 @@ void PlaylistModel::updateInterval(const QString &name, double intervalMinutes, 
         {QStringLiteral("intervalMinutes"), intervalMinutes},
         {QStringLiteral("screenName"), screenKey(cloneMode, screen)},
     };
-    m_client->call(kUpdateInterval, params, [](QJsonValue, QString error) {
-        succeeded(kUpdateInterval, error);
-    });
+    m_client->call(kUpdateInterval, params, [](QJsonValue, QString error) { succeeded(kUpdateInterval, error); });
 }
 
 void PlaylistModel::refreshStatus() {

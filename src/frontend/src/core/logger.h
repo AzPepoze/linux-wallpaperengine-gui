@@ -12,8 +12,7 @@ using Sink = std::function<void(QtMsgType type, const QString &category, const Q
 
 void install();
 void addSink(Sink sink);
-QString formatLine(QtMsgType type, const QString &category, const QString &message, const QTime &time,
-                   bool color);
+QString formatLine(QtMsgType type, const QString &category, const QString &message, const QTime &time, bool color);
 quint32 fnv1a32(const QString &text);
 QString categoryAnsiPrefix(const QString &category);
 

@@ -59,10 +59,9 @@ double blendChannel(double base, double other, double otherWeight) {
 QColor mixed(const QColor &base, const RgbColor &other, int percent) {
     const double weight = percent / 100.0;
     const QColor target = opaque(other);
-    return QColor::fromRgbF(blendChannel(base.redF(), target.redF(), weight),
-                            blendChannel(base.greenF(), target.greenF(), weight),
-                            blendChannel(base.blueF(), target.blueF(), weight),
-                            blendChannel(base.alphaF(), target.alphaF(), weight));
+    return QColor::fromRgbF(
+        blendChannel(base.redF(), target.redF(), weight), blendChannel(base.greenF(), target.greenF(), weight),
+        blendChannel(base.blueF(), target.blueF(), weight), blendChannel(base.alphaF(), target.alphaF(), weight));
 }
 
 QColor mixWith(const RgbColor &color, bool light, int percent) {
@@ -90,12 +89,10 @@ QVariantMap buildTokens(const RgbColor &dominant, double alpha) {
     tokens[QStringLiteral("--bg-surface-hover")] = mixed(cappedColor, kBlack, kSurfaceHoverMixPercent);
     tokens[QStringLiteral("--bg-surface-active")] = mixed(cappedColor, kBlack, kSurfaceActiveMixPercent);
     tokens[QStringLiteral("--btn-primary-bg")] = mixWith(dominant, dominantLight, kPrimaryMixPercent);
-    tokens[QStringLiteral("--btn-primary-hover-bg")] =
-        mixWith(dominant, dominantLight, kPrimaryHoverMixPercent);
+    tokens[QStringLiteral("--btn-primary-hover-bg")] = mixWith(dominant, dominantLight, kPrimaryHoverMixPercent);
     tokens[QStringLiteral("--primary-raw-rgb")] = opaque(dominant);
     tokens[QStringLiteral("--btn-secondary-bg")] = mixWith(capped, cappedLight, kSecondaryMixPercent);
-    tokens[QStringLiteral("--btn-secondary-hover-bg")] =
-        mixWith(capped, cappedLight, kSecondaryHoverMixPercent);
+    tokens[QStringLiteral("--btn-secondary-hover-bg")] = mixWith(capped, cappedLight, kSecondaryHoverMixPercent);
     tokens[QStringLiteral("--border-color")] = mixWith(capped, cappedLight, kBorderMixPercent);
     tokens[QStringLiteral("--border-color-hover")] = mixWith(capped, cappedLight, kBorderHoverMixPercent);
     return tokens;

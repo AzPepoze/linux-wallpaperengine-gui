@@ -23,13 +23,23 @@ namespace {
 constexpr char kFolderName[] = "1234567890";
 constexpr char kDirName[] = "dir \xc3\xa9";
 constexpr char kFileName[] = "x.gif";
-constexpr char kRedGifBase64[] = "R0lGODdhqgCqAIEAAP8AAAAAAAAAAAAAACwAAAAAqgCqAEAI/wABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltq3bt3Djyp1Lt67du3jz6t3Lt6/fv4ADCx5MuLDhw4gTK17MuLHjx5AjS55MubLly5gza97MubPnz6BDix5NurTp06hTq17NurXr17Bjy55Nu7bt27hz697Nu7fv38CDCx9OvLjx48iTK1/OvLnz59CjS59Ovbr169iza9/Ovbv37+DDixIfT768+fPo06tfz769+/fcAwIAOw==";
+constexpr char kRedGifBase64[] =
+    "R0lGODdhqgCqAIEAAP8AAAAAAAAAAAAAACwAAAAAqgCqAEAI/"
+    "wABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3"
+    "KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltq3bt3Djyp1Lt67du3jz6t3Lt6/"
+    "fv4ADCx5MuLDhw4gTK17MuLHjx5AjS55MubLly5gza97MubPnz6BDix5NurTp06hTq17NurXr17Bjy55Nu7bt27hz697Nu7fv38CDCx9OvLjx48iTK"
+    "1/OvLnz59CjS59Ovbr169iza9/Ovbv37+DDixIfT768+fPo06tfz769+/fcAwIAOw==";
 // 2-frame 16x16 GIF looping forever: frame 1 solid red, frame 2 solid blue, 100ms each.
-constexpr char kAnimatedGifBase64[] = "R0lGODlhEAAQAIAAAP8AAAAA/yH/C05FVFNDQVBFMi4wAwEAAAAh+QQECgAAACwAAAAAEAAQAAACDoSPqcvtD6OctNqLsz4FACH5BAQKAAAALAAAAAAQABAAAAIOjI+py+0Po5y02ouzPgUAOw==";
+constexpr char kAnimatedGifBase64[] =
+    "R0lGODlhEAAQAIAAAP8AAAAA/yH/"
+    "C05FVFNDQVBFMi4wAwEAAAAh+QQECgAAACwAAAAAEAAQAAACDoSPqcvtD6OctNqLsz4FACH5BAQKAAAALAAAAAAQABAAAAIOjI+py+"
+    "0Po5y02ouzPgUAOw==";
 // 16x16 solid red poster PNG.
-constexpr char kPosterPngBase64[] = "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGP4z8BAEiJN9aiG0VBiGEpJAwCQ+f8B0adKSwAAAABJRU5ErkJggg==";
+constexpr char kPosterPngBase64[] =
+    "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGP4z8BAEiJN9aiG0VBiGEpJAwCQ+f8B0adKSwAAAABJRU5ErkJggg==";
 // 32x16 strip PNG: two 16x16 frames side by side, first red, second blue.
-constexpr char kStripPngBase64[] = "iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAIAAAD4YuoOAAAAJElEQVR4nGP4z8BAEiJR+X9SlY9aMBpEo6loNB+MFhUMA5EPAFCm/hBy5cirAAAAAElFTkSuQmCC";
+constexpr char kStripPngBase64[] = "iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAIAAAD4YuoOAAAAJElEQVR4nGP4z8BAEiJR+"
+                                   "X9SlY9aMBpEo6loNB+MFhUMA5EPAFCm/hBy5cirAAAAAElFTkSuQmCC";
 constexpr int kImageWaitMs = 5000;
 
 const QString kCardHostQml = QStringLiteral(R"(
@@ -118,14 +128,15 @@ QJsonObject thumbEntry(const QString &thumbPath, const QString &title) {
         {QStringLiteral("thumbPath"), thumbPath},
         {QStringLiteral("folderPath"), QStringLiteral("/canned/") + title.toLower()},
         {QStringLiteral("installDate"), 1700000100},
-        {QStringLiteral("projectData"), QJsonObject{
-            {QStringLiteral("title"), title},
-            {QStringLiteral("type"), QStringLiteral("Scene")},
-            {QStringLiteral("tags"), QJsonArray{}},
-            {QStringLiteral("contentrating"), QStringLiteral("everyone")},
-            {QStringLiteral("approved"), false},
-            {QStringLiteral("workshopid"), QStringLiteral("1234567890")},
-        }},
+        {QStringLiteral("projectData"),
+         QJsonObject{
+             {QStringLiteral("title"), title},
+             {QStringLiteral("type"), QStringLiteral("Scene")},
+             {QStringLiteral("tags"), QJsonArray{}},
+             {QStringLiteral("contentrating"), QStringLiteral("everyone")},
+             {QStringLiteral("approved"), false},
+             {QStringLiteral("workshopid"), QStringLiteral("1234567890")},
+         }},
     };
 }
 
@@ -198,7 +209,8 @@ QQuickItem *largestImage(const QList<QQuickItem *> &images) {
 // AnimatedPreviewImage is now an Item wrapping poster/fallback/sprite children;
 // collect only its root, identified by the stripSource property it alone exposes.
 void collectImagesWithSource(QQuickItem *root, const QString &source, QList<QQuickItem *> &images) {
-    if (root->property("source").toUrl().toString(QUrl::FullyEncoded) == source && root->property("status").isValid() && root->property("stripSource").isValid()) {
+    if (root->property("source").toUrl().toString(QUrl::FullyEncoded) == source && root->property("status").isValid()
+        && root->property("stripSource").isValid()) {
         images.append(root);
     }
     for (QQuickItem *child : root->childItems()) {
@@ -258,13 +270,13 @@ void ThumbnailPreviewTest::cardLoadsRealThumbFile() {
     QVERIFY(backend.start());
     WallpaperModel model(&backend.client(), 340);
     model.reload();
-    backend.reply(backend.nextRequest(),
-                  QJsonObject{{QStringLiteral("wallpapers"),
-                               QJsonObject{{QString::fromLatin1(kFolderName),
-                                            thumbEntry(QStringLiteral("wallpaper://") + gifPath,
-                                                       QStringLiteral("Thumb"))}}},
-                              {QStringLiteral("workshopPathValid"), true},
-                              {QStringLiteral("wallpaperEnginePathValid"), true}});
+    backend.reply(
+        backend.nextRequest(),
+        QJsonObject{{QStringLiteral("wallpapers"),
+                     QJsonObject{{QString::fromLatin1(kFolderName),
+                                  thumbEntry(QStringLiteral("wallpaper://") + gifPath, QStringLiteral("Thumb"))}}},
+                    {QStringLiteral("workshopPathValid"), true},
+                    {QStringLiteral("wallpaperEnginePathValid"), true}});
     QVERIFY(QTest::qWaitFor([&model] { return model.count() == 1; }, fake_backend::kWaitMs));
 
     QQmlEngine engine;
@@ -276,10 +288,12 @@ void ThumbnailPreviewTest::cardLoadsRealThumbFile() {
     QVERIFY(host);
 
     QQuickItem *card = nullptr;
-    QVERIFY(QTest::qWaitFor([host, &card] {
-        card = qobject_cast<QQuickItem *>(host->property("card").value<QObject *>());
-        return card != nullptr;
-    }, fake_backend::kWaitMs));
+    QVERIFY(QTest::qWaitFor(
+        [host, &card] {
+            card = qobject_cast<QQuickItem *>(host->property("card").value<QObject *>());
+            return card != nullptr;
+        },
+        fake_backend::kWaitMs));
 
     const QString expectedUrl = QUrl::fromLocalFile(gifPath).toString(QUrl::FullyEncoded);
     QCOMPARE(card->property("preview").toString(), expectedUrl);
@@ -336,23 +350,28 @@ void ThumbnailPreviewTest::homeGridCardsLoadRealThumbFiles() {
         QCOMPARE(card->property("preview").toString(), expectedUrl);
         QVERIFY2(QTest::qWaitFor([card] { return card->property("imageReady").toBool(); }, kImageWaitMs),
                  qPrintable(QStringLiteral("grid card %1 image not ready, failed=%2")
-                                .arg(card->property("folderId").toString(),
-                                     card->property("imageFailed").toString())));
+                                .arg(card->property("folderId").toString(), card->property("imageFailed").toString())));
     }
 
     QQuickItem *homeView = findHomeView(content);
     QVERIFY(homeView);
     homeView->setProperty("selectedFolder", QStringLiteral("1234567890"));
-    QVERIFY(QTest::qWaitFor([homeView] { return homeView->property("selectedWallpaper").isValid() &&
-                                              !homeView->property("selectedWallpaper").isNull(); }, kImageWaitMs));
+    QVERIFY(QTest::qWaitFor(
+        [homeView] {
+            return homeView->property("selectedWallpaper").isValid()
+                   && !homeView->property("selectedWallpaper").isNull();
+        },
+        kImageWaitMs));
     QCOMPARE(fixture.properties()->property("wallpaperId").toString(), QStringLiteral("1234567890"));
 
     QList<QQuickItem *> images;
     collectImagesWithSource(content, expectedUrl, images);
-    QVERIFY2(images.size() > cards.size(), qPrintable(QStringLiteral("only %1 images with the thumb source").arg(images.size())));
+    QVERIFY2(images.size() > cards.size(),
+             qPrintable(QStringLiteral("only %1 images with the thumb source").arg(images.size())));
     for (QQuickItem *image : images) {
-        QVERIFY2(QTest::qWaitFor([image] { return image->property("status").toInt() == 1; }, kImageWaitMs),
-                 qPrintable(QStringLiteral("image status=%1 in sidebar or grid").arg(image->property("status").toInt())));
+        QVERIFY2(
+            QTest::qWaitFor([image] { return image->property("status").toInt() == 1; }, kImageWaitMs),
+            qPrintable(QStringLiteral("image status=%1 in sidebar or grid").arg(image->property("status").toInt())));
     }
     for (QQuickItem *card : cards) {
         QVERIFY2(QTest::qWaitFor([card] { return card->property("revealed").toBool(); }, kImageWaitMs),
@@ -383,13 +402,13 @@ void ThumbnailPreviewTest::gifPreviewWithoutStripStaysStatic() {
     QVERIFY(backend.start());
     WallpaperModel model(&backend.client(), 340);
     model.reload();
-    backend.reply(backend.nextRequest(),
-                  QJsonObject{{QStringLiteral("wallpapers"),
-                               QJsonObject{{QString::fromLatin1(kFolderName),
-                                            thumbEntry(QStringLiteral("wallpaper://") + gifPath,
-                                                       QStringLiteral("Thumb"))}}},
-                              {QStringLiteral("workshopPathValid"), true},
-                              {QStringLiteral("wallpaperEnginePathValid"), true}});
+    backend.reply(
+        backend.nextRequest(),
+        QJsonObject{{QStringLiteral("wallpapers"),
+                     QJsonObject{{QString::fromLatin1(kFolderName),
+                                  thumbEntry(QStringLiteral("wallpaper://") + gifPath, QStringLiteral("Thumb"))}}},
+                    {QStringLiteral("workshopPathValid"), true},
+                    {QStringLiteral("wallpaperEnginePathValid"), true}});
     QVERIFY(QTest::qWaitFor([&model] { return model.count() == 1; }, fake_backend::kWaitMs));
 
     QQmlEngine engine;
@@ -401,10 +420,12 @@ void ThumbnailPreviewTest::gifPreviewWithoutStripStaysStatic() {
     QVERIFY(host);
 
     QQuickItem *card = nullptr;
-    QVERIFY(QTest::qWaitFor([host, &card] {
-        card = qobject_cast<QQuickItem *>(host->property("card").value<QObject *>());
-        return card != nullptr;
-    }, fake_backend::kWaitMs));
+    QVERIFY(QTest::qWaitFor(
+        [host, &card] {
+            card = qobject_cast<QQuickItem *>(host->property("card").value<QObject *>());
+            return card != nullptr;
+        },
+        fake_backend::kWaitMs));
     QVERIFY2(QTest::qWaitFor([card] { return card->property("imageReady").toBool(); }, kImageWaitMs),
              qPrintable(QStringLiteral("image not ready, failed=%1").arg(card->property("imageFailed").toBool())));
 
@@ -435,14 +456,15 @@ void ThumbnailPreviewTest::previewGifWithoutThumbDoesNotPlay() {
         {QStringLiteral("thumbPath"), QStringLiteral("")},
         {QStringLiteral("folderPath"), QStringLiteral("/canned/thumb")},
         {QStringLiteral("installDate"), 1700000100},
-        {QStringLiteral("projectData"), QJsonObject{
-            {QStringLiteral("title"), QStringLiteral("Thumb")},
-            {QStringLiteral("type"), QStringLiteral("Scene")},
-            {QStringLiteral("tags"), QJsonArray{}},
-            {QStringLiteral("contentrating"), QStringLiteral("everyone")},
-            {QStringLiteral("approved"), false},
-            {QStringLiteral("workshopid"), QStringLiteral("1234567890")},
-        }},
+        {QStringLiteral("projectData"),
+         QJsonObject{
+             {QStringLiteral("title"), QStringLiteral("Thumb")},
+             {QStringLiteral("type"), QStringLiteral("Scene")},
+             {QStringLiteral("tags"), QJsonArray{}},
+             {QStringLiteral("contentrating"), QStringLiteral("everyone")},
+             {QStringLiteral("approved"), false},
+             {QStringLiteral("workshopid"), QStringLiteral("1234567890")},
+         }},
     };
 
     FakeBackend backend;
@@ -450,8 +472,7 @@ void ThumbnailPreviewTest::previewGifWithoutThumbDoesNotPlay() {
     WallpaperModel model(&backend.client(), 340);
     model.reload();
     backend.reply(backend.nextRequest(),
-                  QJsonObject{{QStringLiteral("wallpapers"),
-                               QJsonObject{{QString::fromLatin1(kFolderName), entry}}},
+                  QJsonObject{{QStringLiteral("wallpapers"), QJsonObject{{QString::fromLatin1(kFolderName), entry}}},
                               {QStringLiteral("workshopPathValid"), true},
                               {QStringLiteral("wallpaperEnginePathValid"), true}});
     QVERIFY(QTest::qWaitFor([&model] { return model.count() == 1; }, fake_backend::kWaitMs));
@@ -466,10 +487,12 @@ void ThumbnailPreviewTest::previewGifWithoutThumbDoesNotPlay() {
     QVERIFY(host);
 
     QQuickItem *card = nullptr;
-    QVERIFY(QTest::qWaitFor([host, &card] {
-        card = qobject_cast<QQuickItem *>(host->property("card").value<QObject *>());
-        return card != nullptr;
-    }, fake_backend::kWaitMs));
+    QVERIFY(QTest::qWaitFor(
+        [host, &card] {
+            card = qobject_cast<QQuickItem *>(host->property("card").value<QObject *>());
+            return card != nullptr;
+        },
+        fake_backend::kWaitMs));
     QCOMPARE(card->property("previewIsThumb").toBool(), false);
     QVERIFY2(QTest::qWaitFor([card] { return card->property("imageReady").toBool(); }, kImageWaitMs),
              qPrintable(QStringLiteral("image not ready, failed=%1").arg(card->property("imageFailed").toBool())));
@@ -511,14 +534,15 @@ void ThumbnailPreviewTest::stripPreviewAdvancesFramesAndPausesInPerformanceMode(
         {QStringLiteral("stripFrameDurationMs"), 100},
         {QStringLiteral("folderPath"), QStringLiteral("/canned/strip")},
         {QStringLiteral("installDate"), 1700000100},
-        {QStringLiteral("projectData"), QJsonObject{
-            {QStringLiteral("title"), QStringLiteral("Strip")},
-            {QStringLiteral("type"), QStringLiteral("Scene")},
-            {QStringLiteral("tags"), QJsonArray{}},
-            {QStringLiteral("contentrating"), QStringLiteral("everyone")},
-            {QStringLiteral("approved"), false},
-            {QStringLiteral("workshopid"), QStringLiteral("1234567890")},
-        }},
+        {QStringLiteral("projectData"),
+         QJsonObject{
+             {QStringLiteral("title"), QStringLiteral("Strip")},
+             {QStringLiteral("type"), QStringLiteral("Scene")},
+             {QStringLiteral("tags"), QJsonArray{}},
+             {QStringLiteral("contentrating"), QStringLiteral("everyone")},
+             {QStringLiteral("approved"), false},
+             {QStringLiteral("workshopid"), QStringLiteral("1234567890")},
+         }},
     };
 
     FakeBackend backend;
@@ -526,8 +550,7 @@ void ThumbnailPreviewTest::stripPreviewAdvancesFramesAndPausesInPerformanceMode(
     WallpaperModel model(&backend.client(), 340);
     model.reload();
     backend.reply(backend.nextRequest(),
-                  QJsonObject{{QStringLiteral("wallpapers"),
-                               QJsonObject{{QString::fromLatin1(kFolderName), entry}}},
+                  QJsonObject{{QStringLiteral("wallpapers"), QJsonObject{{QString::fromLatin1(kFolderName), entry}}},
                               {QStringLiteral("workshopPathValid"), true},
                               {QStringLiteral("wallpaperEnginePathValid"), true}});
     QVERIFY(QTest::qWaitFor([&model] { return model.count() == 1; }, fake_backend::kWaitMs));
@@ -541,10 +564,12 @@ void ThumbnailPreviewTest::stripPreviewAdvancesFramesAndPausesInPerformanceMode(
     QVERIFY(host);
 
     QQuickItem *card = nullptr;
-    QVERIFY(QTest::qWaitFor([host, &card] {
-        card = qobject_cast<QQuickItem *>(host->property("card").value<QObject *>());
-        return card != nullptr;
-    }, fake_backend::kWaitMs));
+    QVERIFY(QTest::qWaitFor(
+        [host, &card] {
+            card = qobject_cast<QQuickItem *>(host->property("card").value<QObject *>());
+            return card != nullptr;
+        },
+        fake_backend::kWaitMs));
     QCOMPARE(card->property("poster").toString(), QUrl::fromLocalFile(posterPath).toString(QUrl::FullyEncoded));
     QCOMPARE(card->property("strip").toString(), QUrl::fromLocalFile(stripPath).toString(QUrl::FullyEncoded));
     QCOMPARE(card->property("stripFrameCount").toInt(), 2);
@@ -567,7 +592,8 @@ void ThumbnailPreviewTest::stripPreviewAdvancesFramesAndPausesInPerformanceMode(
     QVERIFY2(QTest::qWaitFor([preview] { return preview->property("playing").toBool(); }, kImageWaitMs),
              "strip sprite never started playing");
     const int firstFrame = preview->property("currentFrame").toInt();
-    QVERIFY2(QTest::qWaitFor([preview, firstFrame] { return preview->property("currentFrame").toInt() != firstFrame; }, kImageWaitMs),
+    QVERIFY2(QTest::qWaitFor([preview, firstFrame] { return preview->property("currentFrame").toInt() != firstFrame; },
+                             kImageWaitMs),
              qPrintable(QStringLiteral("strip currentFrame stuck at %1").arg(firstFrame)));
 
     QObject *theme = engine.singletonInstance<QObject *>(QLatin1StringView("Wpe.Theme"), QLatin1StringView("Theme"));

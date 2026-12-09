@@ -12,14 +12,14 @@
 namespace {
 
 QVariantMap rawItem(const QString &id, const QString &title = QStringLiteral("Title")) {
-    return QVariantMap {
-        { "publishedfileid", id },
-        { "result", 1 },
-        { "title", title },
-        { "preview_url", QStringLiteral("https://example.invalid/%1.jpg").arg(id) },
-        { "tags", QStringList { QStringLiteral("Scenery"), QStringLiteral("Approved") } },
-        { "subscriptions", 12 },
-        { "views", 34 },
+    return QVariantMap{
+        {"publishedfileid", id},
+        {"result", 1},
+        {"title", title},
+        {"preview_url", QStringLiteral("https://example.invalid/%1.jpg").arg(id)},
+        {"tags", QStringList{QStringLiteral("Scenery"), QStringLiteral("Approved")}},
+        {"subscriptions", 12},
+        {"views", 34},
     };
 }
 
@@ -109,7 +109,7 @@ void TstWorkshopModel::invalidItemsAreSkipped() {
     QVariantMap untitled = rawItem(QStringLiteral("6"), QString());
     QVariantMap noId = rawItem(QString());
 
-    model.setResults(QVariantList { rawItem(QStringLiteral("4")), failed, untitled, noId }, 4, false);
+    model.setResults(QVariantList{rawItem(QStringLiteral("4")), failed, untitled, noId}, 4, false);
 
     QCOMPARE(model.count(), 1);
     QCOMPARE(model.index(0, 0).data(WorkshopModel::FileIdRole).toString(), QStringLiteral("4"));
@@ -119,13 +119,13 @@ void TstWorkshopModel::tagObjectsAndStringsAreBothAccepted() {
     WorkshopModel model;
     QVariantMap withObjects = rawItem(QStringLiteral("7"));
     withObjects.insert(QStringLiteral("tags"),
-                       QVariantList { QVariantMap { { "tag", "Anime" }, { "display_name", "Anime" } },
-                                      QVariantMap { { "tag", "Nature" }, { "display_name", "Nature" } } });
+                       QVariantList{QVariantMap{{"tag", "Anime"}, {"display_name", "Anime"}},
+                                    QVariantMap{{"tag", "Nature"}, {"display_name", "Nature"}}});
 
-    model.setResults(QVariantList { withObjects }, 1, false);
+    model.setResults(QVariantList{withObjects}, 1, false);
 
     QCOMPARE(model.index(0, 0).data(WorkshopModel::TagsRole).toStringList(),
-             (QStringList { QStringLiteral("Anime"), QStringLiteral("Nature") }));
+             (QStringList{QStringLiteral("Anime"), QStringLiteral("Nature")}));
     QVERIFY(!model.index(0, 0).data(WorkshopModel::ApprovedRole).toBool());
 }
 
@@ -135,7 +135,7 @@ void TstWorkshopModel::previewFallsBackToImage() {
     raw.insert(QStringLiteral("preview_url"), QString());
     raw.insert(QStringLiteral("image"), QStringLiteral("https://example.invalid/image.jpg"));
 
-    model.setResults(QVariantList { raw }, 1, false);
+    model.setResults(QVariantList{raw}, 1, false);
 
     QCOMPARE(model.index(0, 0).data(WorkshopModel::PreviewRole).toString(),
              QStringLiteral("https://example.invalid/image.jpg"));

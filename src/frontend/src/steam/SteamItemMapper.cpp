@@ -5,18 +5,18 @@ namespace wpe::steam {
 QVariantMap toUiItem(const SteamItem& item)
 {
     return QVariantMap {
-        { "publishedfileid", QString::number(item.publishedFileId) },
-        { "result", 1 },
-        { "title", item.title },
-        { "description", item.description },
-        { "tags", item.tags },
-        { "image", item.previewUrl },
-        { "preview_url", item.previewUrl },
-        { "time_created", item.timeCreated },
-        { "time_updated", item.timeUpdated },
-        { "subscriptions", item.numSubscriptions },
-        { "favorites", item.numFavorites },
-        { "views", item.numUniqueWebsiteViews },
+        {"publishedfileid", QString::number(item.publishedFileId)},
+        {"result", 1},
+        {"title", item.title},
+        {"description", item.description},
+        {"tags", item.tags},
+        {"image", item.previewUrl},
+        {"preview_url", item.previewUrl},
+        {"time_created", item.timeCreated},
+        {"time_updated", item.timeUpdated},
+        {"subscriptions", item.numSubscriptions},
+        {"favorites", item.numFavorites},
+        {"views", item.numUniqueWebsiteViews},
     };
 }
 
@@ -30,17 +30,14 @@ QVariantList toUiItems(const QList<SteamItem>& items)
     return list;
 }
 
-QVariant toUiItemOrNull(const std::optional<SteamItem>& item)
-{
-    return item ? QVariant(toUiItem(*item)) : QVariant();
-}
+QVariant toUiItemOrNull(const std::optional<SteamItem>& item) { return item ? QVariant(toUiItem(*item)) : QVariant(); }
 
 QVariantMap toUiQueryResult(const SteamPage& page)
 {
     return QVariantMap {
-        { "items", toUiItems(page.items) },
-        { "total", page.totalResults },
-        { "nextCursor", QVariant() },
+        {"items", toUiItems(page.items)},
+        {"total", page.totalResults},
+        {"nextCursor", QVariant()},
     };
 }
 
@@ -50,8 +47,8 @@ QVariant toUiDownloadInfo(const std::optional<SteamDownloadInfo>& info)
         return QVariant();
     }
     return QVariantMap {
-        { "current", QString::number(info->current) },
-        { "total", QString::number(info->total) },
+        {"current", QString::number(info->current)},
+        {"total", QString::number(info->total)},
     };
 }
 
@@ -61,9 +58,9 @@ QVariant toUiInstallInfo(const std::optional<SteamInstallInfo>& info)
         return QVariant();
     }
     return QVariantMap {
-        { "folder", info->folder },
-        { "sizeOnDisk", QString::number(info->sizeOnDisk) },
-        { "timestamp", info->timestamp },
+        {"folder", info->folder},
+        {"sizeOnDisk", QString::number(info->sizeOnDisk)},
+        {"timestamp", info->timestamp},
     };
 }
 

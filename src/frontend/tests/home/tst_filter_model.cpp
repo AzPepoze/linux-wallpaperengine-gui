@@ -14,13 +14,11 @@
 
 namespace {
 
-QJsonObject wallpaperEntry(const QString &title, const QString &type, const QJsonArray &tags,
-                           const QString &rating, qint64 installDate, bool approved = false) {
+QJsonObject wallpaperEntry(const QString &title, const QString &type, const QJsonArray &tags, const QString &rating,
+                           qint64 installDate, bool approved = false) {
     QJsonObject project{
-        {QStringLiteral("title"), title},
-        {QStringLiteral("type"), type},
-        {QStringLiteral("tags"), tags},
-        {QStringLiteral("contentrating"), rating},
+        {QStringLiteral("title"), title},       {QStringLiteral("type"), type},
+        {QStringLiteral("tags"), tags},         {QStringLiteral("contentrating"), rating},
         {QStringLiteral("approved"), approved},
     };
     return QJsonObject{
@@ -34,9 +32,8 @@ QJsonObject sampleWallpapers() {
         {QStringLiteral("alpha-local"),
          wallpaperEntry(QStringLiteral("Alpha"), QStringLiteral("Scene"), QJsonArray{QStringLiteral("Nature")},
                         QStringLiteral("Everyone"), 100, true)},
-        {QStringLiteral("2001"),
-         wallpaperEntry(QStringLiteral("Beta"), QStringLiteral("Video"), QJsonArray{QStringLiteral("Anime")},
-                        QStringLiteral("Mature"), 300)},
+        {QStringLiteral("2001"), wallpaperEntry(QStringLiteral("Beta"), QStringLiteral("Video"),
+                                                QJsonArray{QStringLiteral("Anime")}, QStringLiteral("Mature"), 300)},
         {QStringLiteral("gamma"),
          wallpaperEntry(QStringLiteral("Gamma"), QStringLiteral("Scene"), QJsonArray{}, QString(), 200)},
         {QStringLiteral("delta"),
@@ -163,13 +160,20 @@ void TstFilterModel::loadMergesSavedTagsOverDefaults() {
     fixture.filters->load();
     const QJsonObject request = fixture.backend.nextRequest();
     QCOMPARE(request.value(QStringLiteral("method")).toString(), QStringLiteral("get-installed-filters"));
-    fixture.backend.reply(request, QJsonObject{{QStringLiteral("success"), true},
-                                               {QStringLiteral("filters"),
-                                                QJsonObject{{QStringLiteral("ratingtags"),
-                                                             QJsonObject{{QStringLiteral("Mature"), true}}}}}});
-    QVERIFY(QTest::qWaitFor([&] {
-        return fixture.filters->filters().value(QStringLiteral("ratingtags")).toMap().value(QStringLiteral("Mature")).toBool();
-    }, fake_backend::kWaitMs));
+    fixture.backend.reply(
+        request,
+        QJsonObject{{QStringLiteral("success"), true},
+                    {QStringLiteral("filters"),
+                     QJsonObject{{QStringLiteral("ratingtags"), QJsonObject{{QStringLiteral("Mature"), true}}}}}});
+    QVERIFY(QTest::qWaitFor(
+        [&] {
+            return fixture.filters->filters()
+                .value(QStringLiteral("ratingtags"))
+                .toMap()
+                .value(QStringLiteral("Mature"))
+                .toBool();
+        },
+        fake_backend::kWaitMs));
 
     const QVariantMap ratings = fixture.filters->filters().value(QStringLiteral("ratingtags")).toMap();
     QVERIFY(ratings.value(QStringLiteral("Everyone")).toBool());
@@ -195,22 +199,24 @@ void TstFilterModel::loadMergesWorkshopFiltersOverWorkshopDefaults() {
     const QJsonObject ratingTags{{QStringLiteral("Mature"), true}};
     const QJsonObject typeTags{{QStringLiteral("Application"), true}};
     const QJsonObject savedFilters{{QStringLiteral("ratingtags"), ratingTags}, {QStringLiteral("typetags"), typeTags}};
-    fixture.backend.reply(request, QJsonObject{{QStringLiteral("success"), true}, {QStringLiteral("filters"), savedFilters}});
-    QVERIFY(QTest::qWaitFor([&] {
-        return fixture.workshopFilters->filters()
-            .value(QStringLiteral("ratingtags"))
-            .toMap()
-            .value(QStringLiteral("Mature"))
-            .toBool();
-    }, fake_backend::kWaitMs));
+    fixture.backend.reply(request,
+                          QJsonObject{{QStringLiteral("success"), true}, {QStringLiteral("filters"), savedFilters}});
+    QVERIFY(QTest::qWaitFor(
+        [&] {
+            return fixture.workshopFilters->filters()
+                .value(QStringLiteral("ratingtags"))
+                .toMap()
+                .value(QStringLiteral("Mature"))
+                .toBool();
+        },
+        fake_backend::kWaitMs));
 
     QVERIFY(fixture.workshopFilters->filters()
                 .value(QStringLiteral("typetags"))
                 .toMap()
                 .value(QStringLiteral("Application"))
                 .toBool());
-    QCOMPARE(fixture.workshopFilters->filters().value(QStringLiteral("sort")).toString(),
-             QStringLiteral("trend_year"));
+    QCOMPARE(fixture.workshopFilters->filters().value(QStringLiteral("sort")).toString(), QStringLiteral("trend_year"));
     QCOMPARE(fixture.workshopFilters->defaults()
                  .value(QStringLiteral("tags"))
                  .toMap()
@@ -223,8 +229,9 @@ void TstFilterModel::loadMergesWorkshopFiltersOverWorkshopDefaults() {
                  .value(QStringLiteral("Application"))
                  .toBool(),
              false);
-    QCOMPARE(fixture.filters->filters().value(QStringLiteral("ratingtags")).toMap().value(QStringLiteral("Mature")).toBool(),
-             false);
+    QCOMPARE(
+        fixture.filters->filters().value(QStringLiteral("ratingtags")).toMap().value(QStringLiteral("Mature")).toBool(),
+        false);
 }
 
 void TstFilterModel::workshopToggleSavesWorkshopFilters() {

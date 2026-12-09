@@ -63,10 +63,10 @@ void answerPlaylists(FakeBackend &backend, PlaylistModel &playlists) {
     };
     backend.reply(list, QJsonObject{{QStringLiteral("success"), true},
                                     {QStringLiteral("playlists"),
-                                     QJsonArray{QJsonObject{{QStringLiteral("name"), QString::fromLatin1(kPlaylistName)},
-                                                            {QStringLiteral("items"), items},
-                                                            {QStringLiteral("settings"),
-                                                             QJsonObject{{QStringLiteral("delay"), 300}}}}}}});
+                                     QJsonArray{QJsonObject{
+                                         {QStringLiteral("name"), QString::fromLatin1(kPlaylistName)},
+                                         {QStringLiteral("items"), items},
+                                         {QStringLiteral("settings"), QJsonObject{{QStringLiteral("delay"), 300}}}}}}});
 }
 
 } // namespace

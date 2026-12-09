@@ -111,15 +111,14 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    QObject *homeView = findObject(window, [](QObject *object) {
-        return object->metaObject()->indexOfProperty("previewState") >= 0;
-    });
+    QObject *homeView =
+        findObject(window, [](QObject *object) { return object->metaObject()->indexOfProperty("previewState") >= 0; });
     if (!homeView) {
         return 1;
     }
     homeView->setProperty("selectedFolder", QString::fromLatin1(kSelectedFolder));
-    if (QObject *navigation = engine.singletonInstance<QObject *>(QStringLiteral("Wpe.Layout"),
-                                                                  QStringLiteral("Navigation"))) {
+    if (QObject *navigation =
+            engine.singletonInstance<QObject *>(QStringLiteral("Wpe.Layout"), QStringLiteral("Navigation"))) {
         navigation->setProperty("sidebarHidden", false);
     }
     QTest::qWait(kSettleMs);

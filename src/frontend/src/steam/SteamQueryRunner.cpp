@@ -20,7 +20,7 @@ namespace {
 
     QList<quint32> withFallbacks(quint32 requested, std::span<const quint32> fallbacks)
     {
-        QList<quint32> values { requested };
+        QList<quint32> values {requested};
         for (const quint32 value : fallbacks) {
             if (!values.contains(value)) {
                 values.append(value);
@@ -34,7 +34,7 @@ namespace {
         QList<Attempt> plan;
         for (const quint32 queryType : withFallbacks(options.queryType, kFallbackQueryTypes)) {
             for (const quint32 itemType : withFallbacks(options.itemType, kFallbackItemTypes)) {
-                plan.append(Attempt { queryType, itemType });
+                plan.append(Attempt {queryType, itemType});
             }
         }
         return plan;
@@ -48,12 +48,12 @@ namespace {
     {
     public:
         QueryJob(SteamAdapter& adapter, SteamQueryOptions options, QueryDone done)
-            : m_adapter(adapter)
-            , m_options(std::move(options))
-            , m_done(std::move(done))
-            , m_attempts(planAttempts(m_options))
-            , m_bestQueryType(m_options.queryType)
-            , m_bestItemType(m_options.itemType)
+            : m_adapter(adapter),
+              m_options(std::move(options)),
+              m_done(std::move(done)),
+              m_attempts(planAttempts(m_options)),
+              m_bestQueryType(m_options.queryType),
+              m_bestItemType(m_options.itemType)
         {
         }
 
@@ -62,7 +62,7 @@ namespace {
     private:
         SteamQuery queryFor(int page, quint32 queryType, quint32 itemType) const
         {
-            return SteamQuery { page, queryType, itemType, m_options.filter };
+            return SteamQuery {page, queryType, itemType, m_options.filter};
         }
 
         void tryNextAttempt()
@@ -75,15 +75,13 @@ namespace {
             const auto self = shared_from_this();
             m_adapter.getAllItems(
                 queryFor(m_options.startingSteamPage(), attempt.queryType, attempt.itemType),
-                [self, attempt](
-                    SteamResult<SteamPage> result) { self->onAttemptDone(attempt, std::move(result)); });
+                [self, attempt](SteamResult<SteamPage> result) { self->onAttemptDone(attempt, std::move(result)); });
         }
 
         void onAttemptDone(Attempt attempt, SteamResult<SteamPage> result)
         {
             if (!result.ok()) {
-                qCWarning(lcSteam) << "getAllItems failed" << attempt.queryType << attempt.itemType
-                                   << result.error;
+                qCWarning(lcSteam) << "getAllItems failed" << attempt.queryType << attempt.itemType << result.error;
                 tryNextAttempt();
                 return;
             }
@@ -114,9 +112,8 @@ namespace {
             ++m_nextExtraPage;
             const auto self = shared_from_this();
             m_adapter.getAllItems(
-                queryFor(page, m_bestQueryType, m_bestItemType), [self, page](SteamResult<SteamPage> result) {
-                    self->onExtraPageDone(page, std::move(result));
-                });
+                queryFor(page, m_bestQueryType, m_bestItemType),
+                [self, page](SteamResult<SteamPage> result) { self->onExtraPageDone(page, std::move(result)); });
         }
 
         void onExtraPageDone(int page, SteamResult<SteamPage> result)
@@ -134,7 +131,7 @@ namespace {
             if (m_items.size() > m_options.pageSize) {
                 m_items.resize(m_options.pageSize);
             }
-            m_done(SteamPage { m_items, m_totalResults });
+            m_done(SteamPage {m_items, m_totalResults});
         }
 
         SteamAdapter& m_adapter;

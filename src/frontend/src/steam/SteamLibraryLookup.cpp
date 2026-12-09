@@ -66,7 +66,7 @@ QString findSteamLibrary(const QString& appDir, const QString& cwd, const QStrin
             return info.absoluteFilePath();
         }
     }
-    return { };
+    return {};
 }
 
 } // namespace wpe::steam

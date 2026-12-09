@@ -91,7 +91,7 @@ void FakeAdapter::setQueryHandler(std::function<SteamResult<SteamPage>(const Ste
 void FakeAdapter::flush()
 {
     while (!m_queued.empty()) {
-        std::vector<std::function<void()>> steps = std::exchange(m_queued, { });
+        std::vector<std::function<void()>> steps = std::exchange(m_queued, {});
         for (auto& step : steps) {
             step();
         }
@@ -104,7 +104,7 @@ bool FakeAdapter::initialize(quint32) { return m_initFailure.isEmpty(); }
 
 QString FakeAdapter::unavailableReason() const { return m_initFailure; }
 
-void FakeAdapter::pumpCallbacks() { }
+void FakeAdapter::pumpCallbacks() {}
 
 void FakeAdapter::getItems(const QList<quint64>& ids, ResultCallback<QList<SteamItem>> done)
 {
@@ -130,10 +130,7 @@ void FakeAdapter::getItem(quint64 id, ResultCallback<std::optional<SteamItem>> d
 
 void FakeAdapter::getAllItems(const SteamQuery& query, ResultCallback<SteamPage> done)
 {
-    log(QStringLiteral("query page=%1 type=%2 item=%3")
-            .arg(query.page)
-            .arg(query.queryType)
-            .arg(query.itemType));
+    log(QStringLiteral("query page=%1 type=%2 item=%3").arg(query.page).arg(query.queryType).arg(query.itemType));
     const SteamResult<SteamPage> result = m_queryHandler ? m_queryHandler(query) : cannedPage(query.page);
     defer([done, result] { done(result); });
 }
@@ -142,7 +139,7 @@ void FakeAdapter::subscribe(quint64 id, ResultCallback<bool> done)
 {
     log(QStringLiteral("subscribe %1").arg(id));
     if (!findSubscription(id)) {
-        m_subscriptions.append(FakeSubscription { id, 1, std::nullopt });
+        m_subscriptions.append(FakeSubscription {id, 1, std::nullopt});
     }
     defer([done] { done(okResult(true)); });
 }
@@ -181,7 +178,7 @@ std::optional<SteamInstallInfo> FakeAdapter::installInfo(quint64 id) const
     if (!subscription || subscription->download) {
         return std::nullopt;
     }
-    return SteamInstallInfo { QString::fromLatin1(kInstalledFolderFormat).arg(id), 0, 0 };
+    return SteamInstallInfo {QString::fromLatin1(kInstalledFolderFormat).arg(id), 0, 0};
 }
 
 void FakeAdapter::defer(std::function<void()> step)
@@ -197,22 +194,22 @@ void FakeAdapter::log(const QString& entry) { m_callLog.append(entry); }
 
 const SteamItem* FakeAdapter::findItem(quint64 id) const
 {
-    const auto it = std::find_if(
-        m_items.cbegin(), m_items.cend(), [id](const SteamItem& item) { return item.publishedFileId == id; });
+    const auto it = std::find_if(m_items.cbegin(), m_items.cend(),
+                                 [id](const SteamItem& item) { return item.publishedFileId == id; });
     return it == m_items.cend() ? nullptr : &*it;
 }
 
 FakeSubscription* FakeAdapter::findSubscription(quint64 id)
 {
     const auto it = std::find_if(m_subscriptions.begin(), m_subscriptions.end(),
-        [id](const FakeSubscription& s) { return s.id == id; });
+                                 [id](const FakeSubscription& s) { return s.id == id; });
     return it == m_subscriptions.end() ? nullptr : &*it;
 }
 
 const FakeSubscription* FakeAdapter::findSubscription(quint64 id) const
 {
     const auto it = std::find_if(m_subscriptions.cbegin(), m_subscriptions.cend(),
-        [id](const FakeSubscription& s) { return s.id == id; });
+                                 [id](const FakeSubscription& s) { return s.id == id; });
     return it == m_subscriptions.cend() ? nullptr : &*it;
 }
 

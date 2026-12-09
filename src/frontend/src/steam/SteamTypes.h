@@ -55,20 +55,27 @@ struct SteamInstallInfo {
     qint64 timestamp = 0;
 };
 
-template <typename T> struct SteamResult {
-    T value { };
+template <typename T>
+struct SteamResult {
+    T value {};
     QString error;
 
     bool ok() const { return error.isEmpty(); }
 };
 
-template <typename T> using ResultCallback = std::function<void(SteamResult<T>)>;
+template <typename T>
+using ResultCallback = std::function<void(SteamResult<T>)>;
 
-template <typename T> SteamResult<T> okResult(T value) { return SteamResult<T> { std::move(value), { } }; }
-
-template <typename T> SteamResult<T> failedResult(const QString& error)
+template <typename T>
+SteamResult<T> okResult(T value)
 {
-    return SteamResult<T> { T { }, error };
+    return SteamResult<T> {std::move(value), {}};
+}
+
+template <typename T>
+SteamResult<T> failedResult(const QString& error)
+{
+    return SteamResult<T> {T {}, error};
 }
 
 } // namespace wpe::steam

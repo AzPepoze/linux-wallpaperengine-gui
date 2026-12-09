@@ -14,9 +14,8 @@ namespace {
 const QJsonObject kTwoScreensConfig{
     {QStringLiteral("cloneMode"), false},
     {QStringLiteral("spanMode"), false},
-    {QStringLiteral("screens"),
-     QJsonArray{QJsonObject{{QStringLiteral("name"), QStringLiteral("DP-1")},
-                            {QStringLiteral("wallpaper"), QStringLiteral("111")}}}},
+    {QStringLiteral("screens"), QJsonArray{QJsonObject{{QStringLiteral("name"), QStringLiteral("DP-1")},
+                                                       {QStringLiteral("wallpaper"), QStringLiteral("111")}}}},
 };
 
 void loadTwoScreens(FakeBackend &backend, ScreenModel &model) {
@@ -87,7 +86,9 @@ void TstScreenModel::applyToSelectedScreenSendsSetWallpaper() {
     QCOMPARE(params.value(QStringLiteral("screen")).toString(), QStringLiteral("DP-1"));
     backend.reply(request, QJsonObject{{QStringLiteral("success"), true}});
 
-    QVERIFY(QTest::qWaitFor([&] { return model.data(model.index(0), ScreenModel::WallpaperRole).toString() == QLatin1String("333"); }, fake_backend::kWaitMs));
+    QVERIFY(QTest::qWaitFor(
+        [&] { return model.data(model.index(0), ScreenModel::WallpaperRole).toString() == QLatin1String("333"); },
+        fake_backend::kWaitMs));
     QCOMPARE(applied.count(), 1);
 }
 

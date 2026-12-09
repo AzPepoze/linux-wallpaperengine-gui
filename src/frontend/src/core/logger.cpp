@@ -67,8 +67,8 @@ QString levelName(QtMsgType type) {
 }
 
 QString colorizedCategory(const QString &category) {
-    return Logger::categoryAnsiPrefix(category) + QLatin1Char('[') + category + QLatin1Char(']') +
-           QLatin1StringView(kAnsiReset);
+    return Logger::categoryAnsiPrefix(category) + QLatin1Char('[') + category + QLatin1Char(']')
+           + QLatin1StringView(kAnsiReset);
 }
 
 bool colorAllowed() {
@@ -115,11 +115,10 @@ void addSink(Sink sink) {
     g_sinks.append(std::move(sink));
 }
 
-QString formatLine(QtMsgType type, const QString &category, const QString &message, const QTime &time,
-                   bool color) {
+QString formatLine(QtMsgType type, const QString &category, const QString &message, const QTime &time, bool color) {
     const QString tag = color ? colorizedCategory(category) : QLatin1Char('[') + category + QLatin1Char(']');
-    return time.toString(QLatin1StringView(kTimeFormat)) + QLatin1Char(' ') + levelName(type) +
-           QLatin1Char(' ') + tag + QLatin1Char(' ') + message;
+    return time.toString(QLatin1StringView(kTimeFormat)) + QLatin1Char(' ') + levelName(type) + QLatin1Char(' ') + tag
+           + QLatin1Char(' ') + message;
 }
 
 quint32 fnv1a32(const QString &text) {

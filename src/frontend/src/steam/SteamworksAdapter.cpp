@@ -30,8 +30,7 @@ namespace {
 
     using CallHandler = std::function<void(const void* result, bool failed)>;
 
-    struct PendingCall
-    {
+    struct PendingCall {
         int callback = 0;
         size_t size = 0;
         CallHandler handler;
@@ -51,7 +50,7 @@ namespace {
     template <typename Result>
     Result copyFrom(const void* data)
     {
-        Result value { };
+        Result value {};
         std::memcpy(&value, data, sizeof(Result));
         return value;
     }
@@ -59,7 +58,7 @@ namespace {
     template <typename Result>
     PendingCall pendingFor(CallHandler handler)
     {
-        return PendingCall { static_cast<int>(Result::k_iCallback), sizeof(Result), std::move(handler) };
+        return PendingCall {static_cast<int>(Result::k_iCallback), sizeof(Result), std::move(handler)};
     }
 
     void trackCall(PendingCalls& pending, SteamAPICall_t call, PendingCall entry)
@@ -73,9 +72,9 @@ namespace {
 
     QString readPreviewUrl(const SteamApi& api, ISteamUGC* ugc, UGCQueryHandle_t handle, uint32 index)
     {
-        char url[k_cchPublishedFileURLMax] { };
+        char url[k_cchPublishedFileURLMax] {};
         if (!api.ugcGetQueryPreviewUrl(ugc, handle, index, url, sizeof url)) {
-            return { };
+            return {};
         }
         return fixedString(url, sizeof url);
     }
@@ -85,7 +84,7 @@ namespace {
         QStringList tags;
         const uint32 count = api.ugcGetQueryNumTags(ugc, handle, index);
         for (uint32 tagIndex = 0; tagIndex < count; ++tagIndex) {
-            char tag[kTagBufferSize] { };
+            char tag[kTagBufferSize] {};
             if (api.ugcGetQueryTag(ugc, handle, index, tagIndex, tag, sizeof tag)) {
                 tags << fixedString(tag, sizeof tag);
             }
@@ -93,7 +92,8 @@ namespace {
         return tags;
     }
 
-    quint64 readStatistic(const SteamApi& api, ISteamUGC* ugc, UGCQueryHandle_t handle, uint32 index, EItemStatistic statistic)
+    quint64 readStatistic(const SteamApi& api, ISteamUGC* ugc, UGCQueryHandle_t handle, uint32 index,
+                          EItemStatistic statistic)
     {
         uint64 value = 0;
         api.ugcGetQueryStatistic(ugc, handle, index, statistic, &value);
@@ -102,7 +102,7 @@ namespace {
 
     std::optional<SteamItem> readItem(const SteamApi& api, ISteamUGC* ugc, UGCQueryHandle_t handle, uint32 index)
     {
-        SteamUGCDetails_t details { };
+        SteamUGCDetails_t details {};
         if (!api.ugcGetQueryResult(ugc, handle, index, &details)) {
             return std::nullopt;
         }
@@ -133,7 +133,7 @@ namespace {
     }
 
     void finishQuery(const SteamApi& api, ISteamUGC* ugc, UGCQueryHandle_t handle, const void* data, bool failed,
-        const ResultCallback<SteamPage>& done)
+                     const ResultCallback<SteamPage>& done)
     {
         if (failed || !data) {
             api.ugcReleaseQuery(ugc, handle);
@@ -144,7 +144,8 @@ namespace {
         const auto completed = copyFrom<SteamUGCQueryCompleted_t>(data);
         if (completed.m_eResult != k_EResultOK) {
             api.ugcReleaseQuery(ugc, handle);
-            done(failedResult<SteamPage>(QStringLiteral("Steam query failed with result %1").arg(static_cast<int>(completed.m_eResult))));
+            done(failedResult<SteamPage>(
+                QStringLiteral("Steam query failed with result %1").arg(static_cast<int>(completed.m_eResult))));
             return;
         }
 
@@ -154,7 +155,8 @@ namespace {
         done(okResult(std::move(page)));
     }
 
-    void startQuery(const SteamApi& api, ISteamUGC* ugc, PendingCalls& pending, UGCQueryHandle_t handle, ResultCallback<SteamPage> done)
+    void startQuery(const SteamApi& api, ISteamUGC* ugc, PendingCalls& pending, UGCQueryHandle_t handle,
+                    ResultCallback<SteamPage> done)
     {
         if (handle == k_UGCQueryHandleInvalid) {
             done(failedResult<SteamPage>(kCallFailedError));
@@ -162,9 +164,10 @@ namespace {
         }
         const SteamAPICall_t call = api.ugcSendQuery(ugc, handle);
         trackCall(pending, call,
-            pendingFor<SteamUGCQueryCompleted_t>([&api, ugc, handle, done = std::move(done)](const void* data, bool failed) {
-                finishQuery(api, ugc, handle, data, failed, done);
-            }));
+                  pendingFor<SteamUGCQueryCompleted_t>(
+                      [&api, ugc, handle, done = std::move(done)](const void* data, bool failed) {
+                          finishQuery(api, ugc, handle, data, failed, done);
+                      }));
     }
 
     void setReturnDetails(const SteamApi& api, ISteamUGC* ugc, UGCQueryHandle_t handle, bool longDescription)
@@ -192,20 +195,21 @@ namespace {
     }
 
     void startDetailsQuery(const SteamApi& api, ISteamUGC* ugc, PendingCalls& pending, const QList<quint64>& ids,
-        bool longDescription, ResultCallback<SteamPage> done)
+                           bool longDescription, ResultCallback<SteamPage> done)
     {
         std::vector<PublishedFileId_t> fileIds(ids.begin(), ids.end());
-        const UGCQueryHandle_t handle = api.ugcCreateDetailsQuery(ugc, fileIds.data(), static_cast<uint32>(fileIds.size()));
+        const UGCQueryHandle_t handle =
+            api.ugcCreateDetailsQuery(ugc, fileIds.data(), static_cast<uint32>(fileIds.size()));
         setReturnDetails(api, ugc, handle, longDescription);
         startQuery(api, ugc, pending, handle, std::move(done));
     }
 
     void startAllItemsQuery(const SteamApi& api, ISteamUGC* ugc, PendingCalls& pending, const SteamQuery& query,
-        ResultCallback<SteamPage> done)
+                            ResultCallback<SteamPage> done)
     {
-        const UGCQueryHandle_t handle = api.ugcCreateAllQuery(ugc, static_cast<EUGCQuery>(query.queryType),
-            static_cast<EUGCMatchingUGCType>(query.itemType), kWallpaperEngineAppId, kWallpaperEngineAppId,
-            static_cast<uint32>(query.page));
+        const UGCQueryHandle_t handle = api.ugcCreateAllQuery(
+            ugc, static_cast<EUGCQuery>(query.queryType), static_cast<EUGCMatchingUGCType>(query.itemType),
+            kWallpaperEngineAppId, kWallpaperEngineAppId, static_cast<uint32>(query.page));
         applyFilter(api, ugc, handle, query.filter);
         setReturnDetails(api, ugc, handle, false);
         api.ugcSetAllowCachedResponse(ugc, handle, kCachedResponseMaxAgeSeconds);
@@ -226,7 +230,7 @@ namespace {
             return failedResult<std::optional<SteamItem>>(page.error);
         }
         if (page.value.items.isEmpty()) {
-            return okResult(std::optional<SteamItem> { });
+            return okResult(std::optional<SteamItem> {});
         }
         return okResult(std::optional<SteamItem>(page.value.items.first()));
     }
@@ -240,13 +244,15 @@ namespace {
         }
         const auto result = copyFrom<Result>(data);
         if (result.m_eResult != k_EResultOK) {
-            done(failedResult<bool>(QStringLiteral("Steam request failed with result %1").arg(static_cast<int>(result.m_eResult))));
+            done(failedResult<bool>(
+                QStringLiteral("Steam request failed with result %1").arg(static_cast<int>(result.m_eResult))));
             return;
         }
         done(okResult(true));
     }
 
-    void completeApiCall(SteamApi& api, HSteamPipe pipe, PendingCalls& pending, const SteamAPICallCompleted_t& completed)
+    void completeApiCall(SteamApi& api, HSteamPipe pipe, PendingCalls& pending,
+                         const SteamAPICallCompleted_t& completed)
     {
         const auto found = pending.find(completed.m_hAsyncCall);
         if (found == pending.end()) {
@@ -258,7 +264,7 @@ namespace {
         std::vector<char> buffer(call.size);
         bool failed = false;
         const bool ok = api.manualDispatchGetApiCallResult(pipe, completed.m_hAsyncCall, buffer.data(),
-            static_cast<int>(call.size), call.callback, &failed);
+                                                           static_cast<int>(call.size), call.callback, &failed);
         const void* result = ok ? buffer.data() : nullptr;
         call.handler(result, failed || !ok);
     }
@@ -269,8 +275,7 @@ namespace {
 // State
 // ============================
 
-struct SteamworksAdapter::Impl
-{
+struct SteamworksAdapter::Impl {
     SteamApi api;
     PendingCalls pending;
     HSteamPipe pipe = 0;
@@ -283,10 +288,7 @@ struct SteamworksAdapter::Impl
 // Main logic
 // ============================
 
-SteamworksAdapter::SteamworksAdapter()
-    : m_impl(std::make_unique<Impl>())
-{
-}
+SteamworksAdapter::SteamworksAdapter() : m_impl(std::make_unique<Impl>()) {}
 
 SteamworksAdapter::~SteamworksAdapter() = default;
 
@@ -308,7 +310,7 @@ bool SteamworksAdapter::initialize(quint32 appId)
     qputenv("SteamAppId", appIdText);
     qputenv("SteamGameId", appIdText);
 
-    SteamErrMsg message { };
+    SteamErrMsg message {};
     if (impl.api.initFlat(&message) != k_ESteamAPIInitResult_OK) {
         impl.reason = QString::fromUtf8(message);
         return false;
@@ -337,7 +339,7 @@ void SteamworksAdapter::pumpCallbacks()
     }
 
     impl.api.manualDispatchRunFrame(impl.pipe);
-    CallbackMsg_t message { };
+    CallbackMsg_t message {};
     while (impl.api.manualDispatchGetNextCallback(impl.pipe, &message)) {
         if (message.m_iCallback == static_cast<int>(SteamAPICallCompleted_t::k_iCallback)) {
             completeApiCall(impl.api, impl.pipe, impl.pending, copyFrom<SteamAPICallCompleted_t>(message.m_pubParam));
@@ -354,11 +356,11 @@ void SteamworksAdapter::getItems(const QList<quint64>& ids, ResultCallback<QList
         return;
     }
     if (ids.isEmpty()) {
-        done(okResult(QList<SteamItem> { }));
+        done(okResult(QList<SteamItem> {}));
         return;
     }
     startDetailsQuery(impl.api, impl.ugc, impl.pending, ids, true,
-        [done = std::move(done)](SteamResult<SteamPage> page) { done(itemsOf(page)); });
+                      [done = std::move(done)](SteamResult<SteamPage> page) { done(itemsOf(page)); });
 }
 
 void SteamworksAdapter::getItem(quint64 id, ResultCallback<std::optional<SteamItem>> done)
@@ -368,8 +370,8 @@ void SteamworksAdapter::getItem(quint64 id, ResultCallback<std::optional<SteamIt
         done(failedResult<std::optional<SteamItem>>(kNotInitializedError));
         return;
     }
-    startDetailsQuery(impl.api, impl.ugc, impl.pending, { id }, true,
-        [done = std::move(done)](SteamResult<SteamPage> page) { done(firstItemOf(page)); });
+    startDetailsQuery(impl.api, impl.ugc, impl.pending, {id}, true,
+                      [done = std::move(done)](SteamResult<SteamPage> page) { done(firstItemOf(page)); });
 }
 
 void SteamworksAdapter::getAllItems(const SteamQuery& query, ResultCallback<SteamPage> done)
@@ -391,9 +393,10 @@ void SteamworksAdapter::subscribe(quint64 id, ResultCallback<bool> done)
     }
     const SteamAPICall_t call = impl.api.ugcSubscribeItem(impl.ugc, id);
     trackCall(impl.pending, call,
-        pendingFor<RemoteStorageSubscribePublishedFileResult_t>([done = std::move(done)](const void* data, bool failed) {
-            finishEResult<RemoteStorageSubscribePublishedFileResult_t>(data, failed, done);
-        }));
+              pendingFor<RemoteStorageSubscribePublishedFileResult_t>(
+                  [done = std::move(done)](const void* data, bool failed) {
+                      finishEResult<RemoteStorageSubscribePublishedFileResult_t>(data, failed, done);
+                  }));
 }
 
 void SteamworksAdapter::unsubscribe(quint64 id, ResultCallback<bool> done)
@@ -405,16 +408,17 @@ void SteamworksAdapter::unsubscribe(quint64 id, ResultCallback<bool> done)
     }
     const SteamAPICall_t call = impl.api.ugcUnsubscribeItem(impl.ugc, id);
     trackCall(impl.pending, call,
-        pendingFor<RemoteStorageUnsubscribePublishedFileResult_t>([done = std::move(done)](const void* data, bool failed) {
-            finishEResult<RemoteStorageUnsubscribePublishedFileResult_t>(data, failed, done);
-        }));
+              pendingFor<RemoteStorageUnsubscribePublishedFileResult_t>(
+                  [done = std::move(done)](const void* data, bool failed) {
+                      finishEResult<RemoteStorageUnsubscribePublishedFileResult_t>(data, failed, done);
+                  }));
 }
 
 QList<quint64> SteamworksAdapter::subscribedItems() const
 {
     const Impl& impl = *m_impl;
     if (!impl.ready) {
-        return { };
+        return {};
     }
     const uint32 count = impl.api.ugcGetNumSubscribedItems(impl.ugc, false);
     std::vector<PublishedFileId_t> ids(count);
@@ -443,7 +447,7 @@ std::optional<SteamDownloadInfo> SteamworksAdapter::downloadInfo(quint64 id) con
     if (!impl.api.ugcGetItemDownloadInfo(impl.ugc, id, &current, &total)) {
         return std::nullopt;
     }
-    return SteamDownloadInfo { current, total };
+    return SteamDownloadInfo {current, total};
 }
 
 std::optional<SteamInstallInfo> SteamworksAdapter::installInfo(quint64 id) const
@@ -454,11 +458,11 @@ std::optional<SteamInstallInfo> SteamworksAdapter::installInfo(quint64 id) const
     }
     uint64 sizeOnDisk = 0;
     uint32 timestamp = 0;
-    char folder[kInstallFolderBufferSize] { };
+    char folder[kInstallFolderBufferSize] {};
     if (!impl.api.ugcGetItemInstallInfo(impl.ugc, id, &sizeOnDisk, folder, sizeof folder, &timestamp)) {
         return std::nullopt;
     }
-    return SteamInstallInfo { fixedString(folder, sizeof folder), sizeOnDisk, static_cast<qint64>(timestamp) };
+    return SteamInstallInfo {fixedString(folder, sizeof folder), sizeOnDisk, static_cast<qint64>(timestamp)};
 }
 
 } // namespace wpe::steam

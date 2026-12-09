@@ -107,8 +107,8 @@ void TstPlaylistModel::toggleRemovesWallpaperWhenPresent() {
     PlaylistModel model(&backend.client());
     model.reload();
     backend.reply(backend.nextRequest(),
-                  playlistsReply(QJsonArray{calmPlaylist(QJsonArray{QStringLiteral("Z:/base/abc/scene.pkg"),
-                                                                    QStringLiteral("Z:/base/keep/video.mp4")})}));
+                  playlistsReply(QJsonArray{calmPlaylist(
+                      QJsonArray{QStringLiteral("Z:/base/abc/scene.pkg"), QStringLiteral("Z:/base/keep/video.mp4")})}));
     QVERIFY(QTest::qWaitFor([&] { return model.count() == 1; }, fake_backend::kWaitMs));
 
     model.toggleWallpaper(QStringLiteral("Calm"), QStringLiteral("abc"), QStringLiteral("/base/abc"),

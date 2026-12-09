@@ -35,9 +35,10 @@ public:
 private:
     bool ensureReady();
     int beginRequest();
-    int completeNow(const QVariant& result, const QString& error = { });
+    int completeNow(const QVariant& result, const QString& error = {});
     void endRequest(int requestId, const QVariant& result, const QString& error);
-    template <typename T, typename Mapper> ResultCallback<T> replyWith(int requestId, Mapper toVariant);
+    template <typename T, typename Mapper>
+    ResultCallback<T> replyWith(int requestId, Mapper toVariant);
     void startDownloadWatch();
     void updatePump();
     void onPumpTick();

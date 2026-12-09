@@ -62,8 +62,8 @@ QList<ColorCount> histogram(const QImage &image) {
     for (int y = 0; y < rgb.height(); ++y) {
         const QRgb *row = reinterpret_cast<const QRgb *>(rgb.constScanLine(y));
         for (int x = 0; x < rgb.width(); ++x) {
-            const quint32 key = (quint32(qRed(row[x])) << (2 * kBitsPerChannel)) |
-                                (quint32(qGreen(row[x])) << kBitsPerChannel) | quint32(qBlue(row[x]));
+            const quint32 key = (quint32(qRed(row[x])) << (2 * kBitsPerChannel))
+                                | (quint32(qGreen(row[x])) << kBitsPerChannel) | quint32(qBlue(row[x]));
             ++counts[key];
         }
     }

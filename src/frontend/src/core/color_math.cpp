@@ -119,9 +119,8 @@ RgbColor fromHsv(const Hsv &hsv) {
 // ============================
 
 bool isLight(const RgbColor &color) {
-    const double perceived =
-        std::sqrt(kRedWeight * color.red * color.red + kGreenWeight * color.green * color.green +
-                  kBlueWeight * color.blue * color.blue);
+    const double perceived = std::sqrt(kRedWeight * color.red * color.red + kGreenWeight * color.green * color.green
+                                       + kBlueWeight * color.blue * color.blue);
     return perceived > kLightThreshold;
 }
 

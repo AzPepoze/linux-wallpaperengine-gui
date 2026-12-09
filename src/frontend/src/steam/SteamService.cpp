@@ -2,9 +2,6 @@
 
 namespace wpe::steam {
 
-SteamService::SteamService(QObject* parent)
-    : QObject(parent)
-{
-}
+SteamService::SteamService(QObject* parent) : QObject(parent) {}
 
 } // namespace wpe::steam

@@ -70,9 +70,8 @@ QString flexibleText(const QJsonValue &value) {
 }
 
 bool isNumericFolder(const QString &folderName) {
-    return !folderName.isEmpty() && std::all_of(folderName.cbegin(), folderName.cend(), [](QChar c) {
-        return c.isDigit();
-    });
+    return !folderName.isEmpty()
+           && std::all_of(folderName.cbegin(), folderName.cend(), [](QChar c) { return c.isDigit(); });
 }
 
 QString workshopIdFor(const QString &folderName, const QJsonObject &project) {
@@ -173,8 +172,9 @@ QVariant WallpaperModel::data(const QModelIndex &index, int role) const {
     case PreviewIsThumbRole:
         return !item.thumbPath.isEmpty();
     case PosterRole:
-        return BackendClient::previewUrl(!item.posterPath.isEmpty() ? item.posterPath
-                                                                     : (item.thumbPath.isEmpty() ? item.previewPath : item.thumbPath));
+        return BackendClient::previewUrl(!item.posterPath.isEmpty()
+                                             ? item.posterPath
+                                             : (item.thumbPath.isEmpty() ? item.previewPath : item.thumbPath));
     case StripRole:
         return BackendClient::previewUrl(item.stripPath);
     case StripFrameWidthRole:
@@ -368,7 +368,9 @@ void WallpaperModel::applyThumbnail(const QString &id, const QJsonObject &payloa
         }
         const QModelIndex modelIndex = index(row);
         emit dataChanged(modelIndex, modelIndex,
-                         {PreviewRole, PreviewIsThumbRole, PosterRole, StripRole, StripFrameWidthRole, StripFrameHeightRole, StripColsRole, StripFrameCountRole, StripFrameDurationMsRole, StripLoopCountRole});
+                         {PreviewRole, PreviewIsThumbRole, PosterRole, StripRole, StripFrameWidthRole,
+                          StripFrameHeightRole, StripColsRole, StripFrameCountRole, StripFrameDurationMsRole,
+                          StripLoopCountRole});
         return;
     }
 }

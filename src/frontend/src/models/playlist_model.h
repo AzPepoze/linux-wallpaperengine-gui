@@ -42,8 +42,8 @@ class PlaylistModel : public QAbstractListModel {
     Q_INVOKABLE void rename(const QString &oldName, const QString &newName);
     Q_INVOKABLE void remove(const QString &name);
     Q_INVOKABLE void setItems(const QString &name, const QStringList &items);
-    Q_INVOKABLE void toggleWallpaper(const QString &playlistName, const QString &folderName,
-                                     const QString &folderPath, const QString &file);
+    Q_INVOKABLE void toggleWallpaper(const QString &playlistName, const QString &folderName, const QString &folderPath,
+                                     const QString &file);
     Q_INVOKABLE void removeItem(const QString &name, int index);
     Q_INVOKABLE void start(const QString &name, double intervalMinutes, bool cloneMode, const QString &screen);
     Q_INVOKABLE void stop(bool cloneMode, const QString &screen);

@@ -38,11 +38,10 @@ QJsonObject cannedProperties() {
              {QStringLiteral("type"), QStringLiteral("combo")},
              {QStringLiteral("text"), QStringLiteral("Quality")},
              {QStringLiteral("value"), QStringLiteral("high")},
-             {QStringLiteral("options"),
-              QJsonArray{QJsonObject{{QStringLiteral("label"), QStringLiteral("High")},
-                                     {QStringLiteral("value"), QStringLiteral("high")}},
-                         QJsonObject{{QStringLiteral("label"), QStringLiteral("Low")},
-                                     {QStringLiteral("value"), QStringLiteral("low")}}}},
+             {QStringLiteral("options"), QJsonArray{QJsonObject{{QStringLiteral("label"), QStringLiteral("High")},
+                                                                {QStringLiteral("value"), QStringLiteral("high")}},
+                                                    QJsonObject{{QStringLiteral("label"), QStringLiteral("Low")},
+                                                                {QStringLiteral("value"), QStringLiteral("low")}}}},
              {QStringLiteral("order"), 0},
          }},
         {QStringLiteral("header"),
@@ -126,18 +125,18 @@ void TstSidebarProperties::parsesTypesOptionsAndOrder() {
     QVERIFY(!items.at(3).noteMarkdown.contains(QStringLiteral("<big>")));
 }
 
-void TstSidebarProperties::loadWithBackend(FakeBackend &backend, WallpaperPropertyModel &model, const QJsonObject &saved) {
+void TstSidebarProperties::loadWithBackend(FakeBackend &backend, WallpaperPropertyModel &model,
+                                           const QJsonObject &saved) {
     model.load(kId);
     const QJsonObject configRequest = backend.nextRequest();
     QCOMPARE(configRequest.value(QStringLiteral("method")).toString(), QStringLiteral("get-config"));
-    backend.reply(configRequest, QJsonObject{{QStringLiteral("wallpaperProperties"),
-                                              QJsonObject{{kId, saved}}}});
+    backend.reply(configRequest, QJsonObject{{QStringLiteral("wallpaperProperties"), QJsonObject{{kId, saved}}}});
 
     const QJsonObject projectRequest = backend.nextRequest();
     QCOMPARE(projectRequest.value(QStringLiteral("method")).toString(), QStringLiteral("get-wallpaper-project-data"));
     QCOMPARE(projectRequest.value(QStringLiteral("params")).toObject().value(QStringLiteral("id")).toString(), kId);
-    backend.reply(projectRequest, QJsonObject{{QStringLiteral("success"), true},
-                                              {QStringLiteral("properties"), cannedProperties()}});
+    backend.reply(projectRequest,
+                  QJsonObject{{QStringLiteral("success"), true}, {QStringLiteral("properties"), cannedProperties()}});
     QVERIFY(QTest::qWaitFor([&model] { return !model.loading(); }, fake_backend::kWaitMs));
 }
 

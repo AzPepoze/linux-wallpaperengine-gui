@@ -35,8 +35,8 @@ constexpr int kWallpaperCount = 4;
 
 namespace home_fixture {
 
-inline QJsonObject cannedEntry(const QString &title, const QString &type, const QJsonArray &tags,
-                               const QString &rating, double installDate, bool workshop) {
+inline QJsonObject cannedEntry(const QString &title, const QString &type, const QJsonArray &tags, const QString &rating,
+                               double installDate, bool workshop) {
     const QString folder = title.toLower();
     return QJsonObject{
         {QStringLiteral("previewPath"), QString()},
@@ -89,10 +89,9 @@ class HomeFixture {
         m_i18n = std::make_unique<I18n>();
 
         m_wallpapers->reload();
-        m_backend.reply(m_backend.nextRequest(),
-                        QJsonObject{{QStringLiteral("wallpapers"), wallpapers},
-                                    {QStringLiteral("workshopPathValid"), true},
-                                    {QStringLiteral("wallpaperEnginePathValid"), true}});
+        m_backend.reply(m_backend.nextRequest(), QJsonObject{{QStringLiteral("wallpapers"), wallpapers},
+                                                             {QStringLiteral("workshopPathValid"), true},
+                                                             {QStringLiteral("wallpaperEnginePathValid"), true}});
         const int expected = wallpapers.size();
         return QTest::qWaitFor([this, expected] { return m_wallpapers->count() == expected; }, fake_backend::kWaitMs);
     }
@@ -100,8 +99,7 @@ class HomeFixture {
     bool failPlaylistsReload() {
         QSignalSpy changed(m_playlists.get(), &PlaylistModel::playlistsChanged);
         m_playlists->reload();
-        m_backend.replyError(m_backend.nextRequest(),
-                             QStringLiteral("Wallpaper Engine configuration not found"));
+        m_backend.replyError(m_backend.nextRequest(), QStringLiteral("Wallpaper Engine configuration not found"));
         return changed.wait(fake_backend::kWaitMs);
     }
 

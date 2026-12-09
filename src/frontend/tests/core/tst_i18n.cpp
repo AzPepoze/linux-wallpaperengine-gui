@@ -39,8 +39,7 @@ class TstI18n : public QObject {
 
 void TstI18n::startsWithShippedLanguage() {
     const I18n i18n;
-    const QStringList shipped{QStringLiteral("en"), QStringLiteral("ru"), QStringLiteral("th"),
-                              QStringLiteral("zh")};
+    const QStringList shipped{QStringLiteral("en"), QStringLiteral("ru"), QStringLiteral("th"), QStringLiteral("zh")};
     QVERIFY(shipped.contains(i18n.language()));
 }
 

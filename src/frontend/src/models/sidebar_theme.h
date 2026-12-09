@@ -11,6 +11,7 @@ class SidebarThemeProvider : public QObject {
   public:
     explicit SidebarThemeProvider(QObject *parent = nullptr);
 
-    // Color keys are #AARRGGBB strings; "palette" is a list of [r, g, b] integer triples. Values match what the Svelte sidebar shell resolves.
+    // Color keys are #AARRGGBB strings; "palette" is a list of [r, g, b] integer triples. Values match what the Svelte
+    // sidebar shell resolves.
     Q_INVOKABLE QVariantMap tokensFor(const QUrl &previewUrl, bool dynamicTheme) const;
 };

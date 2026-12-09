@@ -35,7 +35,7 @@ namespace {
             }
             const std::optional<SteamDownloadInfo> info = adapter.downloadInfo(id);
             if (info) {
-                entries.append(DownloadEntry { id, *info, state });
+                entries.append(DownloadEntry {id, *info, state});
             }
         }
         return entries;
@@ -44,14 +44,14 @@ namespace {
     QVariant downloadEntryMap(const DownloadEntry& entry)
     {
         return QVariantMap {
-            { "fileId", QString::number(entry.id) },
-            { "current", QString::number(entry.info.current) },
-            { "total", QString::number(entry.info.total) },
-            { "state", entry.state },
+            {"fileId", QString::number(entry.id)},
+            {"current", QString::number(entry.info.current)},
+            {"total", QString::number(entry.info.total)},
+            {"state", entry.state},
         };
     }
 
-    QVariant successReply(bool) { return QVariantMap { { "success", true } }; }
+    QVariant successReply(bool) { return QVariantMap {{"success", true}}; }
 
     // ============================
     // Main logic
@@ -60,8 +60,7 @@ namespace {
 } // namespace
 
 AdapterSteamService::AdapterSteamService(std::unique_ptr<SteamAdapter> adapter, QObject* parent)
-    : SteamService(parent)
-    , m_adapter(std::move(adapter))
+    : SteamService(parent), m_adapter(std::move(adapter))
 {
     m_pump.setInterval(kPumpIntervalMs);
     connect(&m_pump, &QTimer::timeout, this, &AdapterSteamService::onPumpTick);
@@ -108,9 +107,8 @@ int AdapterSteamService::getItems(const QStringList& fileIds)
         return completeNow(QVariant(), kInvalidItemIdError);
     }
     const int requestId = beginRequest();
-    m_adapter->getItems(*ids, replyWith<QList<SteamItem>>(requestId, [](const QList<SteamItem>& items) {
-        return QVariant(toUiItems(items));
-    }));
+    m_adapter->getItems(*ids, replyWith<QList<SteamItem>>(
+                                  requestId, [](const QList<SteamItem>& items) { return QVariant(toUiItems(items)); }));
     return requestId;
 }
 
@@ -122,7 +120,7 @@ int AdapterSteamService::query(const QVariantMap& options)
     const int requestId = beginRequest();
     runSteamQuery(*m_adapter, parseQueryOptions(options), [self = QPointer(this), requestId](SteamPage page) {
         if (self) {
-            self->endRequest(requestId, QVariant(toUiQueryResult(page)), { });
+            self->endRequest(requestId, QVariant(toUiQueryResult(page)), {});
         }
     });
     return requestId;

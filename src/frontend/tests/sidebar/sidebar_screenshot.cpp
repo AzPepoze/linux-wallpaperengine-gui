@@ -108,19 +108,17 @@ Window {
 
 QJsonObject cannedProperties() {
     return QJsonObject{
-        {QStringLiteral("speed"),
-         QJsonObject{{QStringLiteral("type"), QStringLiteral("slider")},
-                     {QStringLiteral("text"), QStringLiteral("Speed")},
-                     {QStringLiteral("value"), 1.0},
-                     {QStringLiteral("min"), 0.0},
-                     {QStringLiteral("max"), 5.0},
-                     {QStringLiteral("step"), 0.5},
-                     {QStringLiteral("order"), 0}}},
-        {QStringLiteral("enabled"),
-         QJsonObject{{QStringLiteral("type"), QStringLiteral("bool")},
-                     {QStringLiteral("text"), QStringLiteral("Enabled")},
-                     {QStringLiteral("value"), true},
-                     {QStringLiteral("order"), 1}}},
+        {QStringLiteral("speed"), QJsonObject{{QStringLiteral("type"), QStringLiteral("slider")},
+                                              {QStringLiteral("text"), QStringLiteral("Speed")},
+                                              {QStringLiteral("value"), 1.0},
+                                              {QStringLiteral("min"), 0.0},
+                                              {QStringLiteral("max"), 5.0},
+                                              {QStringLiteral("step"), 0.5},
+                                              {QStringLiteral("order"), 0}}},
+        {QStringLiteral("enabled"), QJsonObject{{QStringLiteral("type"), QStringLiteral("bool")},
+                                                {QStringLiteral("text"), QStringLiteral("Enabled")},
+                                                {QStringLiteral("value"), true},
+                                                {QStringLiteral("order"), 1}}},
     };
 }
 
@@ -145,8 +143,8 @@ bool answerScreens(FakeBackend &backend, ScreenModel &screens) {
 // Answers the property requests the QML sends when its property editor loads.
 bool answerProperties(FakeBackend &backend, WallpaperPropertyModel &properties) {
     backend.reply(backend.nextRequest(), QJsonObject{{QStringLiteral("wallpaperProperties"), QJsonObject()}});
-    backend.reply(backend.nextRequest(), QJsonObject{{QStringLiteral("success"), true},
-                                                     {QStringLiteral("properties"), cannedProperties()}});
+    backend.reply(backend.nextRequest(),
+                  QJsonObject{{QStringLiteral("success"), true}, {QStringLiteral("properties"), cannedProperties()}});
     return QTest::qWaitFor([&properties] { return !properties.loading() && properties.count() == 2; },
                            fake_backend::kWaitMs);
 }

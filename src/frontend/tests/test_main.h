@@ -26,8 +26,7 @@ inline std::vector<Runner> &runners() {
 // Helpers
 // ============================
 
-template <typename T>
-struct Registrar {
+template <typename T> struct Registrar {
     Registrar() {
         runners().push_back([](int argc, char **argv) {
             T test;

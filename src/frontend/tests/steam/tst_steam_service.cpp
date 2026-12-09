@@ -20,19 +20,17 @@ constexpr int kIdleTimeoutMs = 3000;
 
 } // namespace
 
-class TstSteamService : public QObject
-{
+class TstSteamService : public QObject {
     Q_OBJECT
 
-private slots:
-    void unsubscribeEmitsKillBeforeUnsubscribing()
-    {
+  private slots:
+    void unsubscribeEmitsKillBeforeUnsubscribing() {
         auto adapter = std::make_unique<FakeAdapter>(QByteArray(kCannedJson));
-        FakeAdapter* raw = adapter.get();
+        FakeAdapter *raw = adapter.get();
         AdapterSteamService service(std::move(adapter));
         bool unsubscribedBeforeKill = true;
         bool killSeen = false;
-        QObject::connect(&service, &SteamService::killWallpaperRequested, [&](const QString& fileId) {
+        QObject::connect(&service, &SteamService::killWallpaperRequested, [&](const QString &fileId) {
             killSeen = true;
             unsubscribedBeforeKill = raw->callLog().contains(QStringLiteral("unsubscribe 42"));
             QCOMPARE(fileId, QStringLiteral("42"));
@@ -45,10 +43,9 @@ private slots:
         QVERIFY(raw->callLog().contains(QStringLiteral("unsubscribe 42")));
     }
 
-    void pumpRunsOnlyWhileRequestIsPending()
-    {
+    void pumpRunsOnlyWhileRequestIsPending() {
         auto adapter = std::make_unique<FakeAdapter>(QByteArray(kCannedJson));
-        FakeAdapter* raw = adapter.get();
+        FakeAdapter *raw = adapter.get();
         raw->setDeferred(true);
         AdapterSteamService service(std::move(adapter));
         QSignalSpy spy(&service, &SteamService::requestFinished);
@@ -62,8 +59,7 @@ private slots:
         QVERIFY(!service.isPumping());
     }
 
-    void pumpStopsWhenNoDownloadsAfterSubscribe()
-    {
+    void pumpStopsWhenNoDownloadsAfterSubscribe() {
         auto adapter = std::make_unique<FakeAdapter>(QByteArray(kCannedJson));
         AdapterSteamService service(std::move(adapter));
 
@@ -73,8 +69,7 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(!service.isPumping(), kIdleTimeoutMs);
     }
 
-    void missingLibraryReportsUnavailable()
-    {
+    void missingLibraryReportsUnavailable() {
         auto adapter = std::make_unique<FakeAdapter>(QByteArray(kCannedJson));
         adapter->setInitFailure(QString::fromLatin1(kMissingLibReason));
         AdapterSteamService service(std::move(adapter));
