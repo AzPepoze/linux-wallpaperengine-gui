@@ -79,7 +79,7 @@ Rectangle {
 
     signal activated()
     signal doubleActivated()
-    signal contextRequested(point position)
+    signal contextMenuRequested(int index, real x, real y)
     signal downloadRequested()
 
     // ============================
@@ -488,9 +488,10 @@ Rectangle {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
         onClicked: (mouse) => {
-            if (mouse.button === Qt.RightButton)
-                root.contextRequested(root.mapToItem(null, mouse.x, mouse.y))
-            else
+            if (mouse.button === Qt.RightButton) {
+                const point = root.mapToItem(null, mouse.x, mouse.y)
+                root.contextMenuRequested(root.index, point.x, point.y)
+            } else
                 root.activated()
         }
         onDoubleClicked: (mouse) => {

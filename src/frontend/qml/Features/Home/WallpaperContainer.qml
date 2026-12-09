@@ -21,6 +21,8 @@ Item {
     readonly property int warningGap: 20
     readonly property int warningMargin: 40
     readonly property int emptyPadding: 40
+    readonly property string defaultWallpaperFile: "scene.pkg"
+    readonly property string workshopPageUrl: "https://steamcommunity.com/sharedfiles/filedetails/?id="
 
     // ============================
     // Inputs
@@ -33,6 +35,8 @@ Item {
     required property string viewMode
     required property string selectedFolder
     property bool sidebarOpen: false
+    property var steam: null
+    property var desktop: null
 
     signal sidebarToggled(bool open)
     signal viewModeRequested(string mode)
@@ -69,12 +73,57 @@ Item {
     function inActivePlaylist(folderId) {
         if (root.activePlaylist === null)
             return false;
-        const items = root.activePlaylist.items || [];
-        return items.some(item => String(item).includes(folderId));
+        return root.playlistIncludes(root.activePlaylist, folderId);
     }
 
     function openSettings() {
         Navigation.setView("settings");
+    }
+
+    function menuLabel(key) {
+        return Strings.tr(root.i18n, key);
+    }
+
+    function playlistIncludes(playlist, folderId) {
+        return (playlist.items || []).some(item => String(item).includes(folderId));
+    }
+
+    function playlistMenuItem(playlists, folderId, folderPath) {
+        return {
+            label: root.menuLabel("wallpaper.menu.addToPlaylist"),
+            icon: "playlist_add",
+            subMenu: playlists.map(playlist => ({
+                label: playlist.name,
+                icon: "queue_music",
+                disabled: root.playlistIncludes(playlist, folderId),
+                action: () => root.playlists.toggleWallpaper(playlist.name, folderId, folderPath, root.defaultWallpaperFile)
+            }))
+        };
+    }
+
+    function cardMenuItems(folderId, folderPath, isWorkshop) {
+        const items = [
+            { label: root.menuLabel("sidebar.apply"), icon: "desktop_windows", action: () => root.applyRequested(folderId) },
+            { divider: true }
+        ];
+        const playlists = root.playlists.summaries();
+        if (playlists.length > 0)
+            items.push(root.playlistMenuItem(playlists, folderId, folderPath), { divider: true });
+        items.push(
+            { label: root.menuLabel("wallpaper.menu.openFolder"), icon: "folder_open", disabled: !root.desktop, action: () => root.desktop.openPath(folderPath) },
+            { label: root.menuLabel("wallpaper.menu.copyPath"), icon: "content_copy", disabled: true }
+        );
+        if (isWorkshop)
+            items.push(
+                { divider: true },
+                { label: root.menuLabel("wallpaper.menu.viewWorkshop"), icon: "open_in_new", disabled: !root.desktop, action: () => root.desktop.openUrl(root.workshopPageUrl + folderId) },
+                { label: root.menuLabel("workshop.actions.unsubscribe"), icon: "delete", danger: true, disabled: !root.steam, action: () => root.steam.unsubscribe(folderId) }
+            );
+        return items;
+    }
+
+    function openCardMenu(card, x, y) {
+        Overlays.showContextMenu(x, y, root.cardMenuItems(card.folderId, card.folderPath, card.isWorkshop), card.title);
     }
 
     // ============================
@@ -86,11 +135,14 @@ Item {
         WallpaperCard {
             id: card
 
+            required property string folderPath
+
             selected: root.selectedFolder === card.folderId
             inPlaylist: root.inActivePlaylist(card.folderId)
             isSubscribed: false
             isDownloaded: false
             isDownloading: false
+            onContextMenuRequested: (index, x, y) => root.openCardMenu(card, x, y)
             onActivated: root.activateFolder(card.folderId)
             onDoubleActivated: {
                 if (root.settings.doubleClickApply)
@@ -105,11 +157,14 @@ Item {
         WallpaperCardList {
             id: card
 
+            required property string folderPath
+
             selected: root.selectedFolder === card.folderId
             inPlaylist: root.inActivePlaylist(card.folderId)
             isSubscribed: false
             isDownloaded: false
             isDownloading: false
+            onContextMenuRequested: (index, x, y) => root.openCardMenu(card, x, y)
             onActivated: root.activateFolder(card.folderId)
             onDoubleActivated: {
                 if (root.settings.doubleClickApply)

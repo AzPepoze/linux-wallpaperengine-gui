@@ -202,4 +202,82 @@ TestCase {
             "pill center " + pillGeo.center + " vs capsule center " + capsuleCenter)
         toolbar.destroy()
     }
+
+    function makeHomeView(mode) {
+        const view = suite.make('HomeView { i18n: ctxI18n; settings: ctxSettings; wallpapers: ctxWallpapers; library: ctxLibrary; screens: ctxScreens; playlists: ctxPlaylists; themes: ctxThemes; markup: ctxMarkup; properties: ctxProps; viewMode: "' + mode + '" }')
+        waitForRendering(view)
+        return view
+    }
+
+    function collectCards(item, found) {
+        if (item.folderId !== undefined && item.activated !== undefined)
+            found.push(item)
+        for (const child of item.children)
+            suite.collectCards(child, found)
+        return found
+    }
+
+    function firstVisibleCard(view) {
+        const card = suite.collectCards(view, []).find(c => c.visible && c.width > 0 && c.height > 0)
+        verify(card !== undefined, "no visible wallpaper card")
+        return card
+    }
+
+    function spyOn(target, signalName) {
+        const spy = Qt.createQmlObject('import QtTest; SignalSpy { }', stage, "spy")
+        spy.target = target
+        spy.signalName = signalName
+        return spy
+    }
+
+    function checkRightClickOpensMenu(mode) {
+        const view = suite.makeHomeView(mode)
+        const card = suite.firstVisibleCard(view)
+        const menu = Qt.createQmlObject('import Wpe.Controls; ContextMenu { }', stage, "menu")
+        const previous = Overlays.contextMenu
+        Overlays.contextMenu = menu
+        const rightClicks = suite.spyOn(card, "contextMenuRequested")
+
+        mouseClick(card, card.width / 2, card.height / 2, Qt.RightButton)
+
+        compare(rightClicks.count, 1, mode + " card did not receive the right click")
+        verify(menu.opened, mode + " right click should open the context menu")
+        verify(menu.items.length > 0, mode + " context menu has no items")
+
+        Overlays.contextMenu = previous
+        menu.destroy()
+        view.destroy()
+    }
+
+    function test_grid_card_right_click_opens_context_menu() {
+        suite.checkRightClickOpensMenu("grid")
+    }
+
+    function test_list_card_right_click_opens_context_menu() {
+        suite.checkRightClickOpensMenu("list")
+    }
+
+    function test_card_left_and_double_click_do_not_open_menu() {
+        for (const mode of ["grid", "list"]) {
+            const view = suite.makeHomeView(mode)
+            const card = suite.firstVisibleCard(view)
+            const menu = Qt.createQmlObject('import Wpe.Controls; ContextMenu { }', stage, "menu")
+            const previous = Overlays.contextMenu
+            Overlays.contextMenu = menu
+            const activations = suite.spyOn(card, "activated")
+            const doubleActivations = suite.spyOn(card, "doubleActivated")
+
+            mouseClick(card, card.width / 2, card.height / 2, Qt.LeftButton)
+            compare(activations.count, 1, mode + " left click should activate the card")
+            verify(!menu.opened, mode + " left click must not open the context menu")
+
+            mouseDoubleClickSequence(card, card.width / 2, card.height / 2, Qt.LeftButton)
+            compare(doubleActivations.count, 1, mode + " double click should double-activate the card")
+            verify(!menu.opened, mode + " double click must not open the context menu")
+
+            Overlays.contextMenu = previous
+            menu.destroy()
+            view.destroy()
+        }
+    }
 }

@@ -302,6 +302,8 @@ Item {
                     library: root.library
                     wallpapers: root.wallpapers
                     playlists: root.playlists
+                    steam: root.steam
+                    desktop: root.desktop
                     viewMode: root.viewMode
                     selectedFolder: root.selectedFolder
                     sidebarOpen: !Navigation.sidebarHidden
