@@ -32,12 +32,26 @@ tray app (Go, src/backend)  ──Unix socket──▶  window (Qt 6 + QML, src/
 | Command | What it does |
 |---|---|
 | `xmake` | Build the app |
-| `xmake dev` | Run the app with live QML reload: save a `.qml` file and the window updates |
+| `xmake run` | Run the app |
+| `xmake dev` | Run with live QML reload: save a `.qml` file and the window updates |
 | `xmake test` | Run every test (no window opens) |
+| `xmake test 'home-*/default'` | Run one area's tests (`home`, `sidebar`, `controls`, ...) |
 | `xmake checks` | Build, run every test and every Go check |
 | `xmake lint` | Check code style (Go, C++, QML) |
 | `xmake fmt` | Fix code style (Go, C++) |
-| `cd src/backend && go test ./...` | Run only the Go tests |
+| `xmake qmllint` | Check only the QML files |
+
+### Tests
+
+Each folder in `src/frontend/tests/` is one area and builds up to three targets:
+
+| Target | Holds |
+|---|---|
+| `<area>-unit` | All C++ tests of that area, in one program |
+| `<area>-ui` | The QML tests of that area |
+| `<area>-shot` | A tool that saves screenshots (not a test) |
+
+Tests always run headless. You never need `QT_QPA_PLATFORM=offscreen`.
 
 ## Translations
 
