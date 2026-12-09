@@ -47,6 +47,13 @@ T.ComboBox {
         return root.options.reduce((longest, option) => option.label.length > longest.length ? option.label : longest, root.placeholder)
     }
 
+    function widestOptionLabel() {
+        let widest = 0
+        for (let i = 0; i < optionLabels.count; i++)
+            widest = Math.max(widest, optionLabels.itemAt(i).implicitWidth)
+        return widest
+    }
+
     function optionColor(selected, hovered) {
         if (selected)
             return Theme.bgSurfaceActive
@@ -80,6 +87,25 @@ T.ComboBox {
         font: root.font
         text: root.longestLabel()
     }
+
+    Repeater {
+        id: optionLabels
+
+        model: root.options
+
+        Text {
+            required property var modelData
+
+            visible: false
+            text: modelData.label
+            font.family: Theme.fontFamily
+            font.pixelSize: root.optionSize
+            font.weight: Font.Bold
+        }
+    }
+
+    readonly property real optionRowWidth: root.widestOptionLabel() + root.optionPaddingX * 2 + root.optionGap + root.checkSize
+    readonly property real overlayWidth: T.Overlay.overlay ? T.Overlay.overlay.width : root.width
 
     onValueChanged: root.syncIndex()
     onModelChanged: root.syncIndex()
@@ -142,7 +168,7 @@ T.ComboBox {
         required property var modelData
         required property int index
 
-        width: root.popup.width
+        width: root.popup.contentItem.width
         padding: 0
         highlighted: option.index === root.currentIndex
 
@@ -182,8 +208,9 @@ T.ComboBox {
             name: "check"
             size: root.checkSize
             color: Theme.btnPrimaryBg
-            x: option.width - width - root.optionPaddingX
-            y: (option.height - height) / 2
+            anchors.right: parent.right
+            anchors.rightMargin: root.optionPaddingX
+            anchors.verticalCenter: parent.verticalCenter
         }
 
         implicitHeight: root.optionSize * 1.5 + root.optionPaddingY * 2
@@ -192,7 +219,7 @@ T.ComboBox {
     popup: T.Popup {
         x: (root.width - width) / 2
         y: root.height + root.popupGap
-        width: Math.max(root.width, labelMetrics.advanceWidth + root.optionPaddingX * 2 + root.checkSize + root.optionGap + root.popupPadding * 2 + root.borderWidth * 2)
+        width: Math.max(root.width, Math.min(root.optionRowWidth + root.popupPadding * 2 + root.borderWidth * 2, root.overlayWidth))
         height: Math.min(list.contentHeight + root.popupPadding * 2, root.popupMaxHeight)
         padding: root.popupPadding
         closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
