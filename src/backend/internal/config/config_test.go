@@ -42,8 +42,8 @@ func TestScrollSpeedDefaultAndRoundTrip(t *testing.T) {
 	t.Cleanup(func() { ConfigPath = originalConfigPath })
 
 	ConfigPath = filepath.Join(t.TempDir(), "config.json")
-	if got := NewDefaultConfig().ScrollSpeed; got != 3 {
-		t.Fatalf("default ScrollSpeed = %v, want 3", got)
+	if got := NewDefaultConfig().ScrollSpeed; got != 1 {
+		t.Fatalf("default ScrollSpeed = %v, want 1", got)
 	}
 
 	if err := os.WriteFile(ConfigPath, []byte(`{"FPS": 30}`), 0644); err != nil {
@@ -53,8 +53,8 @@ func TestScrollSpeedDefaultAndRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadConfig without scrollSpeed: %v", err)
 	}
-	if conf.ScrollSpeed != 3 {
-		t.Fatalf("ScrollSpeed without key = %v, want default 3", conf.ScrollSpeed)
+	if conf.ScrollSpeed != 1 {
+		t.Fatalf("ScrollSpeed without key = %v, want default 1", conf.ScrollSpeed)
 	}
 
 	conf.ScrollSpeed = 4.5

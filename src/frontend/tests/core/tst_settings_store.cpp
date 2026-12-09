@@ -21,6 +21,8 @@ constexpr int kDefaultUiTransparency = 90;
 constexpr int kLoadedTransparency = 55;
 constexpr double kDefaultScrollSpeed = 1.0;
 constexpr double kLoadedScrollSpeed = 1.5;
+constexpr double kStoredHighScrollSpeed = 6.0;
+constexpr double kStoredLowScrollSpeed = 0.1;
 
 } // namespace
 
@@ -78,6 +80,7 @@ class TstSettingsStore : public QObject {
     void defaultsMatchBackendConfig();
     void setValueSendsUpdateConfig();
     void scrollSpeedSetterSendsUpdateConfig();
+    void scrollSpeedClampsStoredValues();
     void loadAppliesConfigOverDefaults();
 };
 
@@ -142,6 +145,17 @@ void TstSettingsStore::scrollSpeedSetterSendsUpdateConfig() {
     backend.reply(request, QJsonObject{{QStringLiteral("success"), true}});
     QCOMPARE(store.scrollSpeed(), kLoadedScrollSpeed);
     QCOMPARE(changed.count(), 1);
+}
+
+void TstSettingsStore::scrollSpeedClampsStoredValues() {
+    BackendClient client(QStringLiteral("/nonexistent/wpe-test.sock"));
+    SettingsStore store(&client);
+
+    store.setValue(QStringLiteral("scrollSpeed"), kStoredHighScrollSpeed);
+    QCOMPARE(store.scrollSpeed(), kScrollSpeedMax);
+
+    store.setValue(QStringLiteral("scrollSpeed"), kStoredLowScrollSpeed);
+    QCOMPARE(store.scrollSpeed(), kScrollSpeedMin);
 }
 
 void TstSettingsStore::loadAppliesConfigOverDefaults() {
