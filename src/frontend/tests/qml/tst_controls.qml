@@ -63,6 +63,64 @@ TestCase {
         select.destroy()
     }
 
+    readonly property var sortLabels: ["Trend", "Recent", "Popular", "Subscriptions", "Voted Up", "Last Updated"]
+
+    function openSelect(labels, selectedIndex) {
+        const select = suite.make("Select { x: 20; y: 20 }")
+        select.options = labels.map((label, index) => ({ value: String(index), label: label }))
+        select.value = String(selectedIndex)
+        select.popup.open()
+        verify(select.popup.visible, "popup should open")
+        wait(50)
+        return select
+    }
+
+    function checkIconOf(row) {
+        for (const child of row.children) {
+            if (child.name === "check")
+                return child
+        }
+        return null
+    }
+
+    function test_select_popup_fits_rows() {
+        const select = suite.openSelect(suite.sortLabels, 2)
+        const popup = select.popup
+        const list = popup.contentItem
+        const contentRight = popup.width - popup.rightPadding
+        console.log("[select-popup] button width " + select.width + ", popup width " + popup.width + ", content right " + contentRight + ", list width " + list.width)
+        for (let i = 0; i < suite.sortLabels.length; i++) {
+            const row = list.itemAtIndex(i)
+            verify(row !== null, "row " + i + " should be realized")
+            const check = suite.checkIconOf(row)
+            verify(check !== null, "row " + i + " should have a check icon")
+            const checkRight = check.mapToItem(popup.background, check.width, 0).x
+            console.log("[select-popup] row " + i + " width " + row.width + " implicitWidth " + row.implicitWidth + " check right " + checkRight)
+            verify(checkRight <= contentRight, "row " + i + " check right " + checkRight + " exceeds popup content right " + contentRight)
+            compare(row.width, list.width, "row " + i + " should fill the popup content width")
+        }
+        popup.close()
+        select.destroy()
+    }
+
+    function test_select_popup_elides_long_label() {
+        const longLabel = "Sorted by a very long label that keeps going well past any sensible popup width ".repeat(4)
+        const select = suite.openSelect([longLabel, "Short"], 0)
+        select.width = 160
+        const popup = select.popup
+        console.log("[select-popup] long label popup width " + popup.width + ", window width " + suite.width)
+        verify(popup.width <= suite.width, "popup width " + popup.width + " exceeds window width " + suite.width)
+        verify(popup.width >= select.width, "popup should be at least as wide as the button")
+        const row = popup.contentItem.itemAtIndex(0)
+        verify(row !== null, "long row should be realized")
+        const check = suite.checkIconOf(row)
+        const checkRight = check.mapToItem(popup.background, check.width, 0).x
+        verify(checkRight <= popup.width - popup.rightPadding, "long row check right " + checkRight + " exceeds popup content right")
+        verify(row.contentItem.truncated, "long label should elide")
+        popup.close()
+        select.destroy()
+    }
+
     function test_range_clamps() {
         const range = suite.make("Range { from: 0; to: 100; value: 50 }")
         range.value = 500
