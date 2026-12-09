@@ -16,6 +16,7 @@ Column {
     readonly property int pillGap: 8
     readonly property int infoGap: 8
     readonly property int ruleHeight: 1
+    readonly property int pillSpacing: 6
 
     // ============================
     // Inputs
@@ -25,7 +26,6 @@ Column {
     required property var i18n
     required property var markup
     required property var properties
-    property real fileSize: 0
     property string previewingId: ""
 
     signal openFolderRequested(string folderId)
@@ -38,10 +38,13 @@ Column {
     readonly property var projectData: root.wallpaper.projectData || ({})
     readonly property string title: root.projectData.title || root.folderId
     readonly property bool previewing: root.previewingId === root.folderId
-    readonly property real displaySize: root.fileSize || (root.projectData.file_size ? parseInt(root.projectData.file_size) : root.projectData.fileSize || 0)
+    readonly property real displaySize: root.wallpaper.folderSize || 0
     readonly property string description: root.projectData.description || ""
     readonly property string descriptionMarkdown: root.markup ? root.markup.toMarkdown(root.description) : root.description
     readonly property real installedMs: SidebarFormat.timestampMs(root.wallpaper.installDate)
+    readonly property var tags: root.projectData.tags || []
+    readonly property string workshopId: root.projectData.workshopid || ""
+    readonly property bool approved: !!root.projectData.approved
 
     // ============================
     // Main logic
@@ -98,6 +101,7 @@ Column {
             spacing: root.infoGap
 
             SidebarInfoRow {
+                objectName: "info-size"
                 visible: root.displaySize > 0
                 tokens: root.tokens
                 label: Strings.tr(root.i18n, "sidebar.local.size")
@@ -105,31 +109,83 @@ Column {
             }
 
             SidebarInfoRow {
+                objectName: "info-file"
+                visible: !!root.projectData.file
+                tokens: root.tokens
+                label: Strings.tr(root.i18n, "sidebar.local.file")
+                value: root.projectData.file || ""
+            }
+
+            SidebarInfoRow {
+                objectName: "info-type"
                 visible: !!root.projectData.type
                 tokens: root.tokens
                 label: Strings.tr(root.i18n, "sidebar.local.type")
-                value: root.projectData.type || ""
+                value: SidebarFormat.capitalize(root.projectData.type || "")
             }
 
             SidebarInfoRow {
+                objectName: "info-version"
                 visible: !!root.projectData.version
                 tokens: root.tokens
                 label: Strings.tr(root.i18n, "sidebar.local.version")
-                value: root.projectData.version || ""
+                value: String(root.projectData.version || "")
             }
 
             SidebarInfoRow {
+                objectName: "info-rating"
                 visible: !!root.projectData.contentrating
                 tokens: root.tokens
                 label: Strings.tr(root.i18n, "sidebar.local.rating")
-                value: root.projectData.contentrating || ""
+                value: SidebarFormat.capitalize(root.projectData.contentrating || "")
             }
 
             SidebarInfoRow {
+                objectName: "info-workshop-id"
+                visible: root.workshopId !== ""
+                tokens: root.tokens
+                label: Strings.tr(root.i18n, "sidebar.local.workshopId")
+                value: root.workshopId
+            }
+
+            SidebarInfoRow {
+                objectName: "info-approved"
+                visible: root.approved
+                tokens: root.tokens
+                label: Strings.tr(root.i18n, "sidebar.local.approved")
+                value: Strings.tr(root.i18n, "sidebar.local.yes")
+            }
+
+            SidebarInfoRow {
+                objectName: "info-installed"
                 visible: root.installedMs > 0
                 tokens: root.tokens
                 label: Strings.tr(root.i18n, "sidebar.local.installed")
                 value: root.installedMs > 0 ? SidebarFormat.dateTime(root.installedMs) : ""
+            }
+        }
+    }
+
+    SidebarSection {
+        visible: root.tags.length > 0
+        tokens: root.tokens
+        title: Strings.tr(root.i18n, "sidebar.local.tags")
+
+        Flow {
+            width: parent.width
+            spacing: root.pillSpacing
+
+            Repeater {
+                model: root.tags
+
+                SidebarPill {
+                    required property string modelData
+
+                    objectName: "tag-" + modelData
+                    tokens: root.tokens
+                    label: modelData
+                    muted: true
+                }
             }
         }
     }

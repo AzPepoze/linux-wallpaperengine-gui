@@ -16,7 +16,12 @@
 		"properties": "Properties",
 		"installed": "Installed:",
 		"livePreview": "Live Preview",
-		"stopPreview": "Stop Preview"
+		"stopPreview": "Stop Preview",
+		"file": "File:",
+		"workshopId": "Workshop ID:",
+		"approved": "Approved:",
+		"yes": "Yes",
+		"tags": "Tags"
 	},
 	"workshop": {
 		"tags": "Tags",

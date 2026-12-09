@@ -13,7 +13,6 @@ Item {
     required property var i18n
     required property var markup
     required property var properties
-    property real fileSize: 0
     property string previewingId: ""
 
     signal openFolderRequested(string folderId)
@@ -30,7 +29,7 @@ Item {
 
         width: root.width
         active: root.wallpaper !== null
-        sourceComponent: root.wallpaper && root.wallpaper.isWorkshop ? workshopContent : localContent
+        sourceComponent: localContent
     }
 
     Component {
@@ -42,22 +41,9 @@ Item {
             i18n: root.i18n
             markup: root.markup
             properties: root.properties
-            fileSize: root.fileSize
             previewingId: root.previewingId
             onOpenFolderRequested: (folderId) => root.openFolderRequested(folderId)
             onPreviewToggleRequested: (folderId) => root.previewToggleRequested(folderId)
-        }
-    }
-
-    Component {
-        id: workshopContent
-
-        WorkshopItemContent {
-            wallpaper: root.wallpaper
-            tokens: root.tokens
-            i18n: root.i18n
-            markup: root.markup
-            fileSize: root.fileSize
         }
     }
 }

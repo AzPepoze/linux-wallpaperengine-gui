@@ -54,7 +54,10 @@ Item {
     })
     readonly property var selectedWallpaper: root.wallpaperFor(root.selectedFolder)
 
-    onSelectedFolderChanged: root.revealOnPick(root.selectedFolder)
+    onSelectedFolderChanged: {
+        root.revealOnPick(root.selectedFolder);
+        root.requestFolderSize(root.selectedFolder);
+    }
 
     // ============================
     // Helpers
@@ -64,6 +67,11 @@ Item {
             return;
         SidebarState.lastPickedFolder = folder;
         Navigation.sidebarHidden = false;
+    }
+
+    function requestFolderSize(folder) {
+        if (folder)
+            root.wallpapers.loadFolderSize(folder);
     }
 
     function wallpaperFor(id) {
@@ -87,8 +95,13 @@ Item {
                     stripFrameCount: row.stripFrameCount || 0,
                     stripFrameDurationMs: row.stripFrameDurationMs || 0,
                     stripLoopCount: row.stripLoopCount || 0,
+                    folderSize: row.folderSize || 0,
                     projectData: {
                         title: row.title,
+                        description: row.description || "",
+                        file: row.file || "",
+                        version: row.version || "",
+                        workshopid: row.workshopId || "",
                         type: row.type,
                         contentrating: row.contentRating,
                         tags: row.tags || [],
@@ -107,6 +120,14 @@ Item {
     anchors.margins: root.pagePadding
 
     Component.onCompleted: root.steamRunning = root.steam ? root.steam.available : true
+
+    Connections {
+        target: root.wallpapers
+
+        function onCountChanged() {
+            root.requestFolderSize(root.selectedFolder);
+        }
+    }
 
     Connections {
         target: root.steam
@@ -143,6 +164,11 @@ Item {
                 required property int stripFrameCount
                 required property int stripFrameDurationMs
                 required property int stripLoopCount
+                required property string description
+                required property string file
+                required property string version
+                required property string workshopId
+                required property real folderSize
             }
         }
     }
@@ -311,7 +337,6 @@ Item {
                 i18n: root.i18n
                 markup: root.markup
                 properties: root.properties
-                fileSize: 0
                 previewingId: root.previewingId
                 onPreviewToggleRequested: (folderId) => root.previewToggleRequested(folderId)
                 onOpenFolderRequested: (folderId) => {
