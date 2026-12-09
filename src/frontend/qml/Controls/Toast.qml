@@ -52,6 +52,7 @@ Item {
     property bool closing: false
     property rect backdropRect: Qt.rect(0, 0, 0, 0)
     readonly property bool hovered: hoverHandler.hovered
+    readonly property bool entering: enterFly.running || enterFade.running
     readonly property color borderColor: root.hovered ? root.hoverBorderColor : Theme.borderColor
 
     // ============================

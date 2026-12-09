@@ -310,13 +310,10 @@ TestCase {
         mouseMove(stage, 0, 0)
         const toast = suite.make("Toast { message: \"Progress\"; duration: 1000; remaining: 1000 }")
         waitForItemPolished(toast)
-        toast.x = 10
-        toast.y = 10
-        wait(150)
-        verify(toast.progress < 1, "progress should drain while idle")
+        tryCompare(toast, "entering", false, 2000)
+        tryVerify(() => toast.progress < 1, 2000, "progress should drain while idle")
         mouseMove(toast, toast.width / 2, toast.height / 2)
-        verify(toast.hovered, "toast should be hovered")
-        wait(120)
+        tryVerify(() => toast.hovered, 2000, "toast should be hovered")
         const held = toast.progress
         wait(150)
         compare(toast.progress, held)
