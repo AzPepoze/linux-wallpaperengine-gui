@@ -27,7 +27,6 @@ T.ComboBox {
     readonly property int optionPaddingY: 12
     readonly property int optionGap: 12
     readonly property int checkSize: 14
-    readonly property int hoverShift: 4
     readonly property int slideOffset: 10
     readonly property int openDuration: 200
     readonly property int closeDuration: 150
@@ -186,8 +185,7 @@ T.ComboBox {
         }
 
         background: Rectangle {
-            x: option.hovered ? root.hoverShift : 0
-            width: option.width - root.hoverShift * 0
+            width: option.width
             height: option.height
             radius: Theme.radiusMd
             color: root.optionColor(option.highlighted, option.hovered)
