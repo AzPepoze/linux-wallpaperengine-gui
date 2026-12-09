@@ -22,9 +22,7 @@ Item {
     readonly property int paddingX: 12
     readonly property int labelGap: 10
     readonly property int borderWidth: 1
-    readonly property int baseFontSize: 16
-    readonly property real labelScale: 0.9
-    readonly property int labelSize: Math.round(root.baseFontSize * root.labelScale)
+    readonly property int labelSize: Theme.fontSizeBase
     readonly property string successIcon: "check_circle"
     readonly property string errorIcon: "error"
 
