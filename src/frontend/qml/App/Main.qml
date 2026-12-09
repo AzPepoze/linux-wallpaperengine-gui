@@ -308,6 +308,17 @@ Window {
         anchors.fill: parent
         color: Theme.bgApp
 
+        Behavior on color {
+            EasedColorAnimation {
+                duration: Theme.durationBackdrop
+            }
+        }
+
+        AppBackground {
+            anchors.fill: parent
+            source: SettingsStore.dynamicUiTheme ? themeSync.previewUrl : ""
+        }
+
         Item {
             id: appContainer
 

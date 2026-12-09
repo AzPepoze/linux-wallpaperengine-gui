@@ -25,7 +25,7 @@ import QtQuick
 // --font-main                fontFamily
 // --radius-sm .. --radius-full   radiusSm .. radiusFull
 // --shadow-sm / -md / -lg    shadowSm / shadowMd / shadowLg   (offsetY, blur, color)
-// --transition-base / -slow  durationBase / durationSlow (ms) and bezierCurve
+// --transition-base / -slow  durationBase / durationSlow / durationBackdrop (ms) and bezierCurve
 //
 // applyOverrides() takes the CSS names as keys and QML colors as values.
 // Derived tokens (rangeFill, focusRing, ...) follow their source automatically.
@@ -213,6 +213,8 @@ QtObject {
 
     readonly property int durationBase: duration(200)
     readonly property int durationSlow: duration(300)
+    // Old app: html { transition: background-color 0.8s ease } (app.scss).
+    readonly property int durationBackdrop: duration(800)
     readonly property int durationSpinner: duration(1000)
     readonly property int durationShimmer: duration(1400)
 
