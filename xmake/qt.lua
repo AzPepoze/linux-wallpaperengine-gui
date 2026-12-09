@@ -12,7 +12,7 @@ local DEFAULT_QML_DIR = "qml"
 
 -- Libraries each feature brings to a test target; domain tests combine them.
 WPE_FEATURES = {
-    controls = { "wpe_controls", "wpe_theme" },
+    controls = { "wpe_controls", "wpe_theme", "wpe_preview" },
     layout = { "wpe_layout" },
     wallpaper = { "wpe_features_wallpaper" },
     display = { "wpe_features_display" },

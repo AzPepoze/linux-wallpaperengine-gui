@@ -1,0 +1,28 @@
+import QtQuick.tooling 1.2
+
+// Hand-written for qmllint only. The runtime types come from C++ (src/frontend/src/preview).
+// Keep in sync with PreviewItem's Q_PROPERTY list.
+Module {
+    Component {
+        name: "PreviewItem"
+        prototype: "QQuickItem"
+        exports: ["Wpe.Preview/PreviewItem 1.0"]
+        exportMetaObjectRevisions: [256]
+        Enum {
+            name: "FillMode"
+            values: { "PreserveAspectFit": 1, "PreserveAspectCrop": 2 }
+        }
+        Property { name: "stripSource"; type: "QUrl" }
+        Property { name: "stripFrameWidth"; type: "int" }
+        Property { name: "stripFrameHeight"; type: "int" }
+        Property { name: "stripFrameCount"; type: "int" }
+        Property { name: "stripFrameDurationMs"; type: "int" }
+        Property { name: "stripLoops"; type: "int" }
+        Property { name: "fillMode"; type: "int" }
+        Property { name: "active"; type: "bool" }
+        Property { name: "ready"; type: "bool"; isReadonly: true }
+        Property { name: "playing"; type: "bool"; isReadonly: true }
+        Property { name: "currentFrame"; type: "int"; isReadonly: true }
+        Property { name: "frameCount"; type: "int"; isReadonly: true }
+    }
+}

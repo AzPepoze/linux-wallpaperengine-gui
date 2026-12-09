@@ -1,0 +1,7 @@
+target("wpe_preview")
+    set_kind("static")
+    add_rules("qt.static")
+    add_frameworks("QtCore", "QtGui", "QtQml", "QtQuick")
+    add_includedirs(".", { public = true })
+    add_headerfiles("preview_strip.h", "preview_frame_cache.h", "preview_player.h", "preview_item.h")
+    add_files("preview_strip.cpp", "preview_frame_cache.cpp", "preview_player.cpp", "preview_item.cpp", "preview_register.cpp")
