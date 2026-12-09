@@ -16,6 +16,8 @@ namespace {
 
     const char* const kLibraryPathEnv = "LWEG_STEAM_API_PATH";
     const char* const kNotFoundReason = "libsteam_api.so not found next to the app, in LWEG_STEAM_API_PATH or in build/third_party/steamworks";
+    const char* const kUgcAccessorPrefix = "SteamAPI_SteamUGC_v";
+    const int kInterfaceVersionDigits = 3;
 
     // ============================
     // Helpers
@@ -31,6 +33,13 @@ namespace {
         }
         target = reinterpret_cast<Fn>(symbol);
         return true;
+    }
+
+    // The accessor is versioned; take the version from the headers so it always matches the library fetched with them.
+    QByteArray ugcAccessorName()
+    {
+        const QByteArray version(STEAMUGC_INTERFACE_VERSION);
+        return QByteArray(kUgcAccessorPrefix) + version.right(kInterfaceVersionDigits);
     }
 
 } // namespace
@@ -67,7 +76,7 @@ bool SteamApi::resolveSymbols(QString& error)
         && resolveSymbol(m_library, "SteamAPI_ManualDispatch_GetNextCallback", manualDispatchGetNextCallback, error)
         && resolveSymbol(m_library, "SteamAPI_ManualDispatch_FreeLastCallback", manualDispatchFreeLastCallback, error)
         && resolveSymbol(m_library, "SteamAPI_ManualDispatch_GetAPICallResult", manualDispatchGetApiCallResult, error)
-        && resolveSymbol(m_library, "SteamAPI_SteamUGC_v020", ugcAccessor, error)
+        && resolveSymbol(m_library, ugcAccessorName().constData(), ugcAccessor, error)
         && resolveSymbol(m_library, "SteamAPI_ISteamUGC_CreateQueryAllUGCRequestPage", ugcCreateAllQuery, error)
         && resolveSymbol(m_library, "SteamAPI_ISteamUGC_CreateQueryUGCDetailsRequest", ugcCreateDetailsQuery, error)
         && resolveSymbol(m_library, "SteamAPI_ISteamUGC_SendQueryUGCRequest", ugcSendQuery, error)
