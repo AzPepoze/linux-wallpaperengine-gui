@@ -12,8 +12,6 @@ Column {
     readonly property int resetAllGap: 4
     readonly property int statusPadding: 8
     readonly property int statusSize: 14
-    readonly property int skeletonRows: 3
-    readonly property int skeletonRowHeight: 36
     readonly property string resetAllLabel: "Reset all"
 
     // ============================
@@ -86,22 +84,10 @@ Column {
         }
     }
 
-    Column {
-        width: parent.width
-        spacing: root.statusPadding
+    Spinner {
+        objectName: "propertiesSpinner"
+        x: (parent.width - width) / 2
         visible: root.properties !== null && root.properties.loading
-
-        Repeater {
-            model: root.skeletonRows
-
-            LoadingSkeleton {
-                objectName: "propertiesSkeleton"
-
-                width: parent.width
-                height: root.skeletonRowHeight
-                radius: Theme.radiusSm
-            }
-        }
     }
 
     Repeater {

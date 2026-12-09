@@ -45,7 +45,6 @@ Item {
     readonly property int loadingGap: 16
     readonly property int loadingTextSize: 16
     readonly property int loaderTextSize: 14
-    readonly property int skeletonCount: 24
     readonly property int resultsOffsetY: 20
     readonly property int resultsDelay: 100
     readonly property int resultsDuration: 400
@@ -397,24 +396,6 @@ Item {
             }
         }
 
-        Flow {
-            objectName: "workshopLoadingSkeleton"
-
-            anchors.fill: parent
-            anchors.margins: root.scrollPadding
-            spacing: root.gridGap
-            visible: root.showLoading && root.viewMode === "grid"
-
-            Repeater {
-                model: root.skeletonCount
-
-                LoadingSkeleton {
-                    width: root.gridItemSize
-                    height: root.gridItemSize
-                    radius: Theme.radiusXl
-                }
-            }
-        }
 
         EmptyState {
             anchors.centerIn: parent

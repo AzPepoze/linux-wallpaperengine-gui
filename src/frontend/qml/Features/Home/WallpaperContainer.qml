@@ -21,10 +21,6 @@ Item {
     readonly property int warningGap: 20
     readonly property int warningMargin: 40
     readonly property int emptyPadding: 40
-    readonly property int skeletonCardSize: 170
-    readonly property int skeletonGap: 5
-    readonly property int skeletonCount: 24
-    readonly property int skeletonPadding: 10
     readonly property string defaultWallpaperFile: "scene.pkg"
     readonly property string workshopPageUrl: "https://steamcommunity.com/sharedfiles/filedetails/?id="
 
@@ -261,33 +257,10 @@ Item {
                     onActionRequested: root.openSettings()
                 }
 
-                Item {
-                    id: homeSkeleton
-
-                    objectName: "homeLoadingSkeleton"
-
-                    anchors.fill: parent
+                Spinner {
+                    objectName: "homeLoadingSpinner"
+                    anchors.centerIn: parent
                     visible: root.wallpapers.loading && root.library.count === 0
-
-                    Flow {
-                        anchors.fill: parent
-                        anchors.margins: root.skeletonPadding
-                        spacing: root.skeletonGap
-
-                        Repeater {
-                            model: root.skeletonCount
-
-                            LoadingSkeleton {
-                                width: root.skeletonCardSize
-                                height: root.skeletonCardSize
-                                radius: Theme.radiusXl
-                            }
-                        }
-                    }
-
-                    Spinner {
-                        anchors.centerIn: parent
-                    }
                 }
 
                 Text {

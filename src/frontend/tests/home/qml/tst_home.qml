@@ -93,9 +93,9 @@ TestCase {
         const grid = findChild(view, "wallpaperGrid")
         verify(grid !== null)
         compare(grid.active, true)
-        const skeleton = findChild(view, "homeLoadingSkeleton")
+        const skeleton = findChild(view, "homeLoadingSpinner")
         verify(skeleton !== null)
-        compare(skeleton.visible, false, "skeleton must hide once cards are loaded")
+        compare(skeleton.visible, false, "spinner must hide once cards are loaded")
         view.destroy()
     }
 
@@ -104,9 +104,9 @@ TestCase {
         compare(ctxLoadingLibrary.count, 0)
         const view = suite.make('HomeView { i18n: ctxI18n; settings: ctxSettings; wallpapers: ctxLoadingWallpapers; library: ctxLoadingLibrary; screens: ctxScreens; playlists: ctxPlaylists; themes: ctxThemes; markup: ctxMarkup; properties: ctxProps }')
         verify(view !== null)
-        const skeleton = findChild(view, "homeLoadingSkeleton")
+        const skeleton = findChild(view, "homeLoadingSpinner")
         verify(skeleton !== null)
-        compare(skeleton.visible, true, "skeleton must show while loading with no cards yet")
+        compare(skeleton.visible, true, "spinner must show while loading with no cards yet")
         const grid = findChild(view, "wallpaperGrid")
         verify(grid !== null)
         compare(grid.active, false)
