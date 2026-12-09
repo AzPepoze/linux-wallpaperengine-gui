@@ -18,6 +18,9 @@ readonly LINUXDEPLOY_TAG="1-alpha-20251107-1"
 readonly PLUGIN_QT_TAG="1-alpha-20250213-1"
 readonly PLUGIN_APPIMAGE_TAG="1-alpha-20250213-1"
 readonly RELEASES_URL="https://github.com/linuxdeploy"
+# Optional libs of third-party image plugins (KDE kimageformats) that some distros ship without.
+readonly EXCLUDED_LIBS=(libjpegxr.so libjxrglue.so)
+readonly QMAKE_CANDIDATES=(qmake6 /usr/lib/qt6/bin/qmake /usr/lib64/qt6/bin/qmake)
 
 # ============================
 # Helpers
@@ -40,6 +43,19 @@ fetch_tools() {
     fetch_tool linuxdeploy-plugin-appimage "${PLUGIN_APPIMAGE_TAG}" linuxdeploy-plugin-appimage-x86_64.AppImage
 }
 
+# `qmake` on PATH is Qt 5 on some distros; the Qt plugin must see Qt 6.
+find_qmake6() {
+    local candidate
+    for candidate in "${QMAKE_CANDIDATES[@]}"; do
+        if command -v "${candidate}" >/dev/null; then
+            command -v "${candidate}"
+            return
+        fi
+    done
+    echo "Qt 6 qmake not found (tried: ${QMAKE_CANDIDATES[*]})" >&2
+    exit 1
+}
+
 require_binaries() {
     local bin
     for bin in "${BACKEND_BIN}" "${UI_BIN}"; do
@@ -57,6 +73,10 @@ require_binaries() {
 build_appdir() {
     local appdir="$1"
     shift
+    local excludes=() lib
+    for lib in "${EXCLUDED_LIBS[@]}"; do
+        excludes+=(--exclude-library "${lib}")
+    done
     require_binaries
     fetch_tools
     rm -rf "${appdir}"
@@ -64,7 +84,8 @@ build_appdir() {
     # The tray app looks for the UI next to itself (src/backend/internal/ui/launcher).
     install -m 755 "${BACKEND_BIN}" "${UI_BIN}" "${appdir}/usr/bin/"
     install -m 644 "${ICON_FILE}" "${appdir}/usr/bin/icon.png"
-    QML_SOURCES_PATHS="${QML_SOURCES}" APPIMAGE_EXTRACT_AND_RUN=1 \
+    # linuxdeploy's bundled strip cannot read newer ELF sections (.relr.dyn) on current distros.
+    QMAKE="$(find_qmake6)" PATH="${TOOLS_DIR}:${PATH}" QML_SOURCES_PATHS="${QML_SOURCES}" APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=1 \
         "${TOOLS_DIR}/linuxdeploy-x86_64.AppImage" \
         --appdir "${appdir}" \
         --executable "${appdir}/usr/bin/${APP_ID}" \
@@ -72,5 +93,6 @@ build_appdir() {
         --desktop-file "${DESKTOP_FILE}" \
         --icon-file "${ICON_FILE}" \
         --plugin qt \
+        "${excludes[@]}" \
         "$@"
 }
