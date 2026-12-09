@@ -69,24 +69,19 @@ struct FrameFit {
 
 namespace {
 
-QRectF normalized(const QRectF &rect, const QSizeF &size) {
-    return QRectF(rect.x() / size.width(), rect.y() / size.height(), rect.width() / size.width(),
-                  rect.height() / size.height());
-}
-
 FrameFit cropFrame(const QSizeF &frame, const QSizeF &item) {
     const qreal scale = std::max(item.width() / frame.width(), item.height() / frame.height());
     const QSizeF visible(item.width() / scale, item.height() / scale);
     const QRectF source((frame.width() - visible.width()) / 2, (frame.height() - visible.height()) / 2, visible.width(),
                         visible.height());
-    return {QRectF(QPointF(0, 0), item), normalized(source, frame)};
+    return {QRectF(QPointF(0, 0), item), source};
 }
 
 FrameFit fitFrame(const QSizeF &frame, const QSizeF &item) {
     const qreal scale = std::min(item.width() / frame.width(), item.height() / frame.height());
     const QSizeF shown = frame * scale;
     const QPointF origin((item.width() - shown.width()) / 2, (item.height() - shown.height()) / 2);
-    return {QRectF(origin, shown), QRectF(0, 0, kUnitScale, kUnitScale)};
+    return {QRectF(origin, shown), QRectF(QPointF(0, 0), frame)};
 }
 
 FrameFit frameFit(const QSizeF &frame, const QSizeF &item, int fillMode) {
@@ -289,25 +284,50 @@ void PreviewItem::reconcile() {
 
 // Plays only while active, visible, in a window and with a valid strip.
 void PreviewItem::refresh() {
+    if (wantsPlayback()) {
+        m_player->track(this);
+    }
+    syncViewport();
+}
+
+// Runs on every clock tick, so scrolling and relayout are picked up without a signal.
+void PreviewItem::syncViewport() {
     if (!wantsPlayback()) {
         release();
+        return;
+    }
+    setOnScreen(isInViewport());
+}
+
+void PreviewItem::setOnScreen(bool onScreen) {
+    if (!onScreen) {
+        leaveViewport();
         return;
     }
     if (!m_attached) {
         m_player->attach(this);
         m_attached = true;
-        m_onScreen = isInViewport();
     }
+    m_onScreen = true;
     requestFrames();
 }
 
-void PreviewItem::release() {
+// Culled cards drop their queued decode and keep the frames they already have.
+void PreviewItem::leaveViewport() {
     if (m_attached) {
         m_player->detach(this);
         m_attached = false;
     }
     m_onScreen = false;
     m_player->cancel(this);
+    if (!m_frames) {
+        m_requestedSize = QSize();
+    }
+}
+
+void PreviewItem::release() {
+    leaveViewport();
+    m_player->forget(this);
     m_requestedLayout = StripLayout{};
     m_requestedSize = QSize();
 }
@@ -316,7 +336,7 @@ bool PreviewItem::wantsPlayback() const {
     return m_active && isVisible() && window() && !size().isEmpty() && m_layout.isValid();
 }
 
-// Checks against the window and the nearest clipping ancestor, such as a GridView or Flickable.
+// Checks the window and every clipping ancestor, so a card inside a clipped face inside a GridView is culled too.
 bool PreviewItem::isInViewport() const {
     if (!window()) {
         return false;
@@ -327,28 +347,11 @@ bool PreviewItem::isInViewport() const {
         return false;
     }
     for (const QQuickItem *ancestor = parentItem(); ancestor; ancestor = ancestor->parentItem()) {
-        if (ancestor->clip()) {
-            return ancestor->mapRectToScene(ancestor->boundingRect()).intersects(itemRect);
+        if (ancestor->clip() && !ancestor->mapRectToScene(ancestor->boundingRect()).intersects(itemRect)) {
+            return false;
         }
     }
     return true;
-}
-
-// Culled cards drop their queued decode and keep the frames they already have.
-void PreviewItem::updateViewport() {
-    const bool onScreen = isInViewport();
-    if (onScreen == m_onScreen) {
-        return;
-    }
-    m_onScreen = onScreen;
-    if (m_onScreen) {
-        requestFrames();
-        return;
-    }
-    m_player->cancel(this);
-    if (!m_frames) {
-        m_requestedSize = QSize();
-    }
 }
 
 QSize PreviewItem::targetSize() const {
@@ -383,7 +386,6 @@ void PreviewItem::deliverFrames(const PreviewFramesPtr &frames) {
 
 void PreviewItem::advancePlayback(qint64 deltaMs) {
     const Snapshot before = snapshot();
-    updateViewport();
     if (m_frames && m_onScreen && stepPlayback(m_playback, deltaMs, m_layout)) {
         update();
     }
