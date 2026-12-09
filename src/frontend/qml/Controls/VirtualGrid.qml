@@ -17,6 +17,7 @@ Item {
     property bool warpEnabled: false
     property bool edgeFade: false
     property bool transitionEnabled: false
+    property bool expectEnter: false
     readonly property real cellWidth: root.itemWidth + root.gap
     readonly property real cellHeight: root.itemHeight + root.gap
     readonly property int columns: Math.max(1, Math.floor((root.width - 2 * root.padding + root.gap) / root.cellWidth))
@@ -33,9 +34,11 @@ Item {
     property real _anchorOffset: 0
     property string _phase: "idle"
     property bool _dataReady: false
+    property bool _enterHasItems: false
     property var _enterItems: []
     readonly property bool transitioning: root._phase !== "idle"
     readonly property bool awaitingData: root._phase === "waiting"
+    readonly property bool enterPending: root.transitionEnabled && (root.expectEnter || root._phase === "waiting" || root._phase === "entering")
 
     signal exitFinished()
 
@@ -127,8 +130,7 @@ Item {
         if (root._enterItems.indexOf(item) >= 0)
             return;
         root._enterItems.push(item);
-        item.opacity = 0;
-        item.scale = root.transitionExitScale;
+        root._enterHasItems = true;
         if (root.transitionDuration === 0) {
             item.opacity = 1;
             item.scale = 1;
@@ -148,6 +150,7 @@ Item {
     function _beginEnter() {
         root._phase = "entering";
         root._enterItems = [];
+        root._enterHasItems = false;
         root._enterLiveDelegates();
         _enterTimer.restart();
     }
@@ -156,10 +159,6 @@ Item {
         root._phase = "idle";
         root._dataReady = false;
         root._enterItems = [];
-        for (const item of root._liveDelegates()) {
-            item.opacity = 1;
-            item.scale = 1;
-        }
     }
 
     // ============================
@@ -177,6 +176,8 @@ Item {
                 root._beginEnter();
             else if (root._phase === "exiting")
                 root._dataReady = true;
+            else if (root.expectEnter)
+                root._beginEnter();
         }
     }
 
@@ -345,6 +346,6 @@ Item {
         objectName: "transitionSpinner"
 
         anchors.centerIn: parent
-        visible: root.awaitingData
+        visible: root.awaitingData || (root._phase === "entering" && !root._enterHasItems)
     }
 }

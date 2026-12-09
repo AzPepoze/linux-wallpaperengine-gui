@@ -70,6 +70,7 @@ namespace {
 
 FakeAdapter::FakeAdapter(const QByteArray& cannedJson)
 {
+    m_clock.start();
     const QJsonObject root = QJsonDocument::fromJson(cannedJson).object();
     for (const QJsonValue& value : root.value(kItemsKey).toArray()) {
         m_items.append(parseItem(value.toObject()));
@@ -83,6 +84,8 @@ void FakeAdapter::setInitFailure(const QString& reason) { m_initFailure = reason
 
 void FakeAdapter::setDeferred(bool deferred) { m_deferred = deferred; }
 
+void FakeAdapter::setQueryDelayMs(int delayMs) { m_queryDelayMs = qMax(0, delayMs); }
+
 void FakeAdapter::setQueryHandler(std::function<SteamResult<SteamPage>(const SteamQuery&)> handler)
 {
     m_queryHandler = std::move(handler);
@@ -90,10 +93,14 @@ void FakeAdapter::setQueryHandler(std::function<SteamResult<SteamPage>(const Ste
 
 void FakeAdapter::flush()
 {
-    while (!m_queued.empty()) {
+    while (!m_queued.empty() || !m_delayed.empty()) {
         std::vector<std::function<void()>> steps = std::exchange(m_queued, {});
+        std::vector<DelayedStep> delayed = std::exchange(m_delayed, {});
         for (auto& step : steps) {
             step();
+        }
+        for (auto& delayedStep : delayed) {
+            delayedStep.step();
         }
     }
 }
@@ -104,7 +111,21 @@ bool FakeAdapter::initialize(quint32) { return m_initFailure.isEmpty(); }
 
 QString FakeAdapter::unavailableReason() const { return m_initFailure; }
 
-void FakeAdapter::pumpCallbacks() {}
+void FakeAdapter::pumpCallbacks()
+{
+    std::vector<DelayedStep> due;
+    for (auto it = m_delayed.begin(); it != m_delayed.end();) {
+        if (it->dueMs <= m_clock.elapsed()) {
+            due.push_back(std::move(*it));
+            it = m_delayed.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    for (auto& step : due) {
+        step.step();
+    }
+}
 
 void FakeAdapter::getItems(const QList<quint64>& ids, ResultCallback<QList<SteamItem>> done)
 {
@@ -132,6 +153,10 @@ void FakeAdapter::getAllItems(const SteamQuery& query, ResultCallback<SteamPage>
 {
     log(QStringLiteral("query page=%1 type=%2 item=%3").arg(query.page).arg(query.queryType).arg(query.itemType));
     const SteamResult<SteamPage> result = m_queryHandler ? m_queryHandler(query) : cannedPage(query.page);
+    if (m_queryDelayMs > 0) {
+        m_delayed.push_back(DelayedStep {m_clock.elapsed() + m_queryDelayMs, [done, result] { done(result); }});
+        return;
+    }
     defer([done, result] { done(result); });
 }
 

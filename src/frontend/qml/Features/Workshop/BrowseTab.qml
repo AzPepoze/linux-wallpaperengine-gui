@@ -325,6 +325,7 @@ Item {
                 padding: root.scrollPadding
                 warpEnabled: root.settings !== null && root.settings.enableGridWarpAnimation === true && !Theme.performanceMode
                 transitionEnabled: true
+                expectEnter: root.browseLoading && root.currentPage === 0
                 delegate: Item {
                     id: gridDelegate
 
@@ -334,6 +335,8 @@ Item {
                     required property string previewUrl
                     required property bool approved
 
+                    opacity: gridView.enterPending ? 0 : 1
+                    scale: gridView.enterPending ? gridView.transitionExitScale : 1
                     width: root.gridItemSize
                     height: root.gridItemSize
 
@@ -374,6 +377,7 @@ Item {
                 gap: root.listGap
                 padding: root.scrollPadding
                 transitionEnabled: true
+                expectEnter: root.browseLoading && root.currentPage === 0
                 delegate: Item {
                     id: listDelegate
 
@@ -386,6 +390,8 @@ Item {
                     required property int subscriptions
                     required property int views
 
+                    opacity: listView.enterPending ? 0 : 1
+                    scale: listView.enterPending ? listView.transitionExitScale : 1
                     width: ListView.view ? ListView.view.width - 2 * root.scrollPadding : 0
                     height: root.listItemHeight
 

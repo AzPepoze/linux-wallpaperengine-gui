@@ -14,6 +14,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPointer>
 #include <QPointingDevice>
 #include <QQmlApplicationEngine>
 #include <QSet>
@@ -81,10 +82,16 @@ constexpr char kSteamAuthor[] = "100000001";
 constexpr char kSteamDescription[] = "Probe workshop description one.";
 constexpr int kContextMenuSampleMs = 1200;
 constexpr int kSteamTotalResults = 150;
+constexpr char kSteamPageOneFirstId[] = "4000000001";
 constexpr char kSteamPageTwoFirstId[] = "4000000004";
+constexpr char kSteamPageThreeFirstId[] = "4000000007";
+constexpr int kSlowSteamDelayMs = 1500;
 constexpr int kWorkshopPageSampleMs = 16;
 constexpr double kOpacityEps = 0.001;
 constexpr double kEnterStaggerEps = 0.01;
+constexpr double kFirstFrameOpacityMax = 0.05;
+constexpr int kMinWaitingSpinnerFrames = 3;
+constexpr int kResumeCardIndex = 0;
 
 } // namespace
 
@@ -113,9 +120,10 @@ wpe::steam::SteamItem steamItem(quint64 id, const char *title, const char *descr
     return item;
 }
 
-std::unique_ptr<wpe::steam::SteamService> makeSteam(const QString &previewUrl) {
+std::unique_ptr<wpe::steam::SteamService> makeSteam(const QString &previewUrl, int queryDelayMs) {
     auto adapter = std::make_unique<wpe::steam::FakeAdapter>(
         QByteArray(R"({"subscriptions":[{"fileId":"4000000001","state":1}]})"));
+    adapter->setQueryDelayMs(queryDelayMs);
     adapter->setQueryHandler([previewUrl](const wpe::steam::SteamQuery &query) {
         wpe::steam::SteamPage page;
         page.totalResults = kSteamTotalResults;
@@ -202,9 +210,27 @@ double effectiveOpacity(const QQuickItem *item) {
     return opacity;
 }
 
-double effectiveScale(const QQuickItem *item) {
-    double scale = 1.0;
+bool chainVisible(const QQuickItem *item) {
     for (const QQuickItem *current = item; current != nullptr; current = current->parentItem()) {
+        if (!current->isVisible()) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Card times its delegate wrapper only: ancestors above the view (results, tab slot) run their own fades.
+double cardLocalOpacity(const QQuickItem *card, const QQuickItem *contentItem) {
+    double opacity = 1.0;
+    for (const QQuickItem *current = card; current != nullptr && current != contentItem; current = current->parentItem()) {
+        opacity *= current->opacity();
+    }
+    return opacity;
+}
+
+double cardLocalScale(const QQuickItem *card, const QQuickItem *contentItem) {
+    double scale = 1.0;
+    for (const QQuickItem *current = card; current != nullptr && current != contentItem; current = current->parentItem()) {
         scale *= current->scale();
     }
     return scale;
@@ -237,8 +263,8 @@ bool transitionSpinnerVisible(QQuickItem *root) {
 }
 
 bool isCard(QQuickItem *item) {
-    return item->property("folderId").isValid() && item->property("imageReady").isValid()
-           && item->metaObject()->indexOfProperty("folderId") >= 0;
+    return item->property("folderId").isValid() && item->metaObject()->indexOfProperty("folderId") >= 0
+           && (item->property("imageReady").isValid() || item->metaObject()->indexOfProperty("isWorkshop") >= 0);
 }
 
 QList<QQuickItem *> cardsIn(QQuickItem *root) {
@@ -265,6 +291,45 @@ QQuickItem *findCardGrid(QQuickItem *root) {
         const int count = cardsIn(grid).size();
         if (count > bestCount) {
             best = grid;
+            bestCount = count;
+        }
+    }
+    return best;
+}
+
+bool anySpinnerVisible(QQuickItem *root) {
+    QList<QQuickItem *> found;
+    collectItems(
+        root,
+        [](QQuickItem *item) {
+            return item->property("spinnerSize").isValid() && effectivelyVisible(item) && item->width() > 0;
+        },
+        found);
+    return !found.isEmpty();
+}
+
+QQuickItem *findWorkshopView(QQuickItem *root, bool listMode) {
+    QList<QQuickItem *> views;
+    const QLatin1String wanted =
+        listMode ? QLatin1StringView("QQuickListView") : QLatin1StringView("QQuickGridView");
+    collectItems(
+        root,
+        [wanted](QQuickItem *item) {
+            return QString::fromLatin1(item->metaObject()->className()).startsWith(wanted) && chainVisible(item)
+                   && item->width() > 0;
+        },
+        views);
+    QQuickItem *best = nullptr;
+    int bestCount = -1;
+    for (QQuickItem *view : views) {
+        int count = 0;
+        for (QQuickItem *card : cardsIn(view)) {
+            if (card->property("isWorkshop").toBool()) {
+                ++count;
+            }
+        }
+        if (count > bestCount) {
+            best = view;
             bestCount = count;
         }
     }
@@ -337,13 +402,15 @@ double meanAbsDiff(const QImage &a, const QImage &b, int dx, int dy) {
 
 class Probe {
   public:
-    Probe(QString scenario, QString outDir, QString fixtureDir, double scrollSpeed, int notches, int stripFrameMs)
+    Probe(QString scenario, QString outDir, QString fixtureDir, double scrollSpeed, int notches, int stripFrameMs,
+          int steamDelayMs)
         : m_scenario(std::move(scenario)),
           m_outDir(std::move(outDir)),
           m_fixtureDir(std::move(fixtureDir)),
           m_scrollSpeed(scrollSpeed),
           m_notches(notches),
           m_stripFrameMs(stripFrameMs),
+          m_steamDelayMs(steamDelayMs),
           m_wallpaperPayload(probeWallpapers(m_fixtureDir, QString(), stripFrameMs)) {}
 
     bool start() {
@@ -368,7 +435,8 @@ class Probe {
             preview_test::writeAnimatedGif(gifPath);
             previewUrl = QUrl::fromLocalFile(gifPath).toString();
         }
-        m_services = std::make_unique<AppServices>(m_backend.socketPath(), kThumbSize, makeSteam(previewUrl));
+        m_services = std::make_unique<AppServices>(m_backend.socketPath(), kThumbSize,
+                                                    makeSteam(previewUrl, m_steamDelayMs));
         if (!m_backend.acceptPeer()) {
             std::printf("probe %s: ERROR backend peer failed\n", qPrintable(m_scenario));
             return false;
@@ -407,8 +475,10 @@ class Probe {
             result = runWorkshopGif();
         } else if (m_scenario == QLatin1StringView("workshop")) {
             result = runWorkshop();
-        } else if (m_scenario == QLatin1StringView("workshoppage")) {
+        } else if (m_scenario == QLatin1StringView("workshoppage") || m_scenario == QLatin1StringView("workshoppage-slow")) {
             result = runWorkshopPage();
+        } else if (m_scenario == QLatin1StringView("workshopfirst")) {
+            result = runWorkshopFirst();
         } else if (m_scenario == QLatin1StringView("contextmenu")) {
             result = runContextMenu();
         }
@@ -435,6 +505,9 @@ class Probe {
     void serviceFrameGrabs() {
         if (m_grabbing) {
             return;
+        }
+        if (m_workshopFrameRecording) {
+            recordWorkshopFrame();
         }
         if ((m_wheelRecording || m_menuRecording)
             && m_recordTimer.elapsed() - m_lastFrameSaveMs >= kFrameSaveIntervalMs) {
@@ -578,7 +651,7 @@ class Probe {
                                           {QStringLiteral("phase"), m_resumePhase},
                                           {QStringLiteral("contentY"), gridContentY()}});
         }
-        if (m_wheelRecording || m_menuRecording || m_resumeRecording) {
+        if (m_wheelRecording || m_menuRecording || m_resumeRecording || m_workshopFrameRecording) {
             m_frameDirty = true;
         }
     }
@@ -591,8 +664,8 @@ class Probe {
         }
     }
 
-    int finish(const char *scenario, bool pass, const QString &numbers, const QJsonObject &report) {
-        std::printf("%s: %s %s wallMs=%lld\n", scenario, pass ? "PASS" : "FAIL", qPrintable(numbers),
+    int finish(const QString &scenario, bool pass, const QString &numbers, const QJsonObject &report) {
+        std::printf("%s: %s %s wallMs=%lld\n", qPrintable(scenario), pass ? "PASS" : "FAIL", qPrintable(numbers),
                     static_cast<long long>(m_clock.elapsed()));
         std::fflush(stdout);
         writeReport(report);
@@ -793,11 +866,38 @@ class Probe {
         if (!waitForHome()) {
             return finish("resume", false, QStringLiteral("setup=grid-not-ready"), {});
         }
-        const QList<QQuickItem *> first = visibleCards(m_grid);
-        if (first.isEmpty()) {
-            return finish("resume", false, QStringLiteral("setup=no-visible-card"), {});
+        const double minY = m_grid->property("originY").toDouble() - m_grid->property("topMargin").toDouble();
+        const double beforeProbeY = gridContentY();
+        sendWheel(gridCentre(), kAngleDeltaY, kPixelDeltaY);
+        pumpBackend(kAwaySettleMs);
+        const bool positiveIsUp = gridContentY() < beforeProbeY - kEpsilonPx;
+        const int upAngle = positiveIsUp ? kAngleDeltaY : -kAngleDeltaY;
+        const int upPixel = positiveIsUp ? kPixelDeltaY : -kPixelDeltaY;
+        for (int i = 0; i < kMaxScrollNotches && gridContentY() > minY + kEpsilonPx; ++i) {
+            sendWheel(gridCentre(), upAngle, upPixel);
+            pumpBackend(kNotchIntervalMs);
         }
-        m_resumeFolderId = first.constFirst()->property("folderId").toString();
+        pumpBackend(kSettleMs);
+        // Parked pooled delegates share the top-left corner, so pick by model index, not by position.
+        for (QQuickItem *card : cardsIn(m_grid)) {
+            if (card->property("index").toInt() == kResumeCardIndex && cardIntersectsGrid(card, m_grid)) {
+                m_resumeFolderId = card->property("folderId").toString();
+                break;
+            }
+        }
+        if (m_resumeFolderId.isEmpty()) {
+            QStringList visibleIds;
+            for (QQuickItem *card : visibleCards(m_grid)) {
+                visibleIds.append(card->property("folderId").toString());
+            }
+            return finish("resume", false,
+                          QStringLiteral("setup=resume-card-not-found index=%1 contentY=%2 minY=%3 visible=%4")
+                              .arg(kResumeCardIndex)
+                              .arg(gridContentY(), 0, 'f', 1)
+                              .arg(minY, 0, 'f', 1)
+                              .arg(visibleIds.join(QStringLiteral(","))),
+                          {});
+        }
         m_resumePhase = QStringLiteral("pre");
         m_timeline = QJsonArray{};
         m_resumeRecording = true;
@@ -1158,79 +1258,115 @@ class Probe {
         return finish("workshopgif", pass, numbers, report);
     }
 
-    int runWorkshopPage() {
-        if (!waitForHome()) {
-            return finish("workshoppage", false, QStringLiteral("setup=home-not-ready"), {});
-        }
-        QList<QQuickItem *> icons;
-        collectItems(
-            m_window->contentItem(),
-            [](QQuickItem *item) {
-                return item->property("name").toString() == QLatin1StringView("storefront") && effectivelyVisible(item);
-            },
-            icons);
-        if (icons.isEmpty()) {
-            return finish("workshoppage", false, QStringLiteral("setup=workshop-nav-not-found"), {});
-        }
-        clickItemCentre(icons.constFirst());
-        QObject *model = m_engine->singletonInstance<QObject *>(QString::fromLatin1(kModuleUri),
-                                                                QString::fromLatin1(kWorkshopModelType));
-        const bool loaded =
-            model != nullptr && waitFor([model] { return model->property("count").toInt() >= 3; }, kWaitTimeoutMs);
-        pumpBackend(kSettleMs);
-        m_grid = findCardGrid(m_window->contentItem());
-        if (!loaded || m_grid == nullptr) {
-            return finish("workshoppage", false,
-                          QStringLiteral("setup=workshop-items-not-loaded count=%1")
-                              .arg(model != nullptr ? model->property("count").toInt() : -1),
-                          {});
-        }
-        QSet<QString> oldIds;
-        for (QQuickItem *card : visibleCards(m_grid)) {
-            if (card->property("isWorkshop").toBool()) {
-                oldIds.insert(card->property("folderId").toString());
-            }
-        }
-        if (oldIds.isEmpty()) {
-            return finish("workshoppage", false, QStringLiteral("setup=no-workshop-card"), {});
-        }
-        const bool settled = waitFor(
-            [this, &oldIds] {
-                for (QQuickItem *card : cardsIn(m_grid)) {
-                    if (oldIds.contains(card->property("folderId").toString())
-                        && effectiveOpacity(card) > 1.0 - kOpacityEps) {
-                        return true;
-                    }
-                }
-                return false;
-            },
-            kWaitTimeoutMs);
-        if (!settled) {
-            return finish("workshoppage", false, QStringLiteral("setup=page1-not-settled"), {});
-        }
-        QList<QQuickItem *> nextTexts;
-        collectItems(
-            m_window->contentItem(),
-            [](QQuickItem *item) {
-                return isTextItem(item) && item->property("text").toString() == QLatin1StringView("Next")
-                       && effectivelyVisible(item);
-            },
-            nextTexts);
-        if (nextTexts.isEmpty()) {
-            return finish("workshoppage", false, QStringLiteral("setup=next-button-not-found"), {});
-        }
-        clickItemCentre(nextTexts.constFirst());
-
+    struct PageTransitionStats {
         int intermediateFrames = 0;
         int enterIntermediateFrames = 0;
-        int enterScaleFrames = 0;
         int enterStaggeredFrames = 0;
-        QJsonArray enterSamples;
+        int enterScaleFrames = 0;
         int earlyReplacements = 0;
         int emptyWithoutSpinner = 0;
         int waitingSpinnerFrames = 0;
         bool sawNew = false;
         double finalNewOpacity = 0.0;
+        QJsonArray enterSamples;
+        bool pass = false;
+    };
+
+    void beginWorkshopFrameRecording(QQuickItem *view, bool listMode, const QSet<QString> &preExistingIds) {
+        m_recordingView = view;
+        m_recordingListMode = listMode;
+        m_preExistingIds = preExistingIds;
+        m_newCardSeen.clear();
+        m_newCardMaxOpacity.clear();
+        m_newCardMaxScale.clear();
+        m_firstFrameFlashes = 0;
+        m_firstFrameScaleFlashes = 0;
+        m_opacityDecreases = 0;
+        m_scaleDecreases = 0;
+        m_workshopFrames = QJsonArray{};
+        m_workshopFrameRecording = true;
+        m_workshopRecordTimer.start();
+    }
+
+    void stopWorkshopFrameRecording() {
+        pumpBackend(kWorkshopPageSampleMs);
+        m_workshopFrameRecording = false;
+    }
+
+    void recordWorkshopFrame() {
+        if (!m_workshopFrameRecording || m_window == nullptr) {
+            return;
+        }
+        QQuickItem *view = m_recordingView.data();
+        if (view == nullptr) {
+            view = findWorkshopView(m_window->contentItem(), m_recordingListMode);
+        }
+        if (view == nullptr) {
+            return;
+        }
+        QQuickItem *content = qvariant_cast<QQuickItem *>(view->property("contentItem"));
+        QJsonObject cardsJson;
+        for (QQuickItem *card : cardsIn(view)) {
+            if (!card->property("isWorkshop").toBool()) {
+                continue;
+            }
+            const QString folderId = card->property("folderId").toString();
+            if (folderId.isEmpty() || m_preExistingIds.contains(folderId)) {
+                continue;
+            }
+            const double opacity = cardLocalOpacity(card, content);
+            const double scale = cardLocalScale(card, content);
+            if (!m_newCardSeen.contains(folderId)) {
+                m_newCardSeen.insert(folderId);
+                if (opacity > kFirstFrameOpacityMax) {
+                    ++m_firstFrameFlashes;
+                }
+                if (scale > 1.0 - kOpacityEps) {
+                    ++m_firstFrameScaleFlashes;
+                }
+            } else {
+                if (opacity < m_newCardMaxOpacity.value(folderId) - kOpacityEps) {
+                    ++m_opacityDecreases;
+                }
+                if (scale < m_newCardMaxScale.value(folderId) - kOpacityEps) {
+                    ++m_scaleDecreases;
+                }
+            }
+            m_newCardMaxOpacity.insert(folderId, qMax(m_newCardMaxOpacity.value(folderId), opacity));
+            m_newCardMaxScale.insert(folderId, qMax(m_newCardMaxScale.value(folderId), scale));
+            cardsJson.insert(folderId, QJsonArray{opacity, scale});
+        }
+        if (!cardsJson.isEmpty()) {
+            m_workshopFrames.append(QJsonObject{{QStringLiteral("t_ms"), static_cast<double>(m_workshopRecordTimer.elapsed())},
+                                                {QStringLiteral("cards"), cardsJson}});
+        }
+    }
+
+    QQuickItem *findTextButton(const QString &text) {
+        QList<QQuickItem *> found;
+        collectItems(
+            m_window->contentItem(),
+            [&text](QQuickItem *item) {
+                return isTextItem(item) && item->property("text").toString() == text && effectivelyVisible(item);
+            },
+            found);
+        return found.isEmpty() ? nullptr : found.constFirst();
+    }
+
+    QSet<QString> workshopIdsIn(QQuickItem *view) {
+        QSet<QString> ids;
+        for (QQuickItem *card : visibleCards(view)) {
+            if (card->property("isWorkshop").toBool()) {
+                ids.insert(card->property("folderId").toString());
+            }
+        }
+        return ids;
+    }
+
+    PageTransitionStats samplePageTransition(const QSet<QString> &oldIds, const QString &firstNewId,
+                                             bool requireWaitingSpinner) {
+        PageTransitionStats stats;
+        QQuickItem *content = qvariant_cast<QQuickItem *>(m_grid != nullptr ? m_grid->property("contentItem") : QVariant());
         QElapsedTimer sampleTimer;
         sampleTimer.start();
         while (sampleTimer.elapsed() < kWaitTimeoutMs) {
@@ -1246,7 +1382,7 @@ class Probe {
                     continue;
                 }
                 const QString folderId = card->property("folderId").toString();
-                const double opacity = effectiveOpacity(card);
+                const double opacity = cardLocalOpacity(card, content);
                 if (oldIds.contains(folderId)) {
                     oldPresent = true;
                     oldMaxOpacity = qMax(oldMaxOpacity, opacity);
@@ -1254,11 +1390,305 @@ class Probe {
                         anyIntermediate = true;
                     }
                 } else {
-                    newCards.insert(folderId, QJsonArray{opacity, effectiveScale(card)});
-                    if (folderId == QLatin1StringView(kSteamPageTwoFirstId)) {
+                    newCards.insert(folderId, QJsonArray{opacity, cardLocalScale(card, content)});
+                    if (folderId == firstNewId) {
                         newPresent = true;
                         newMaxOpacity = qMax(newMaxOpacity, opacity);
                     }
+                }
+            }
+            if (!newCards.isEmpty()) {
+                bool anyEnterIntermediate = false;
+                bool anyEnterScale = false;
+                double minOpacity = 1.0;
+                double maxOpacity = 0.0;
+                for (auto it = newCards.constBegin(); it != newCards.constEnd(); ++it) {
+                    const double opacity = it.value().at(0).toDouble();
+                    const double scale = it.value().at(1).toDouble();
+                    if (opacity > kOpacityEps && opacity < 1.0 - kOpacityEps) {
+                        anyEnterIntermediate = true;
+                    }
+                    if (scale > kOpacityEps && scale < 1.0 - kOpacityEps) {
+                        anyEnterScale = true;
+                    }
+                    minOpacity = qMin(minOpacity, opacity);
+                    maxOpacity = qMax(maxOpacity, opacity);
+                }
+                if (anyEnterIntermediate) {
+                    ++stats.enterIntermediateFrames;
+                }
+                if (anyEnterScale) {
+                    ++stats.enterScaleFrames;
+                }
+                if (newCards.size() >= 2 && maxOpacity - minOpacity > kEnterStaggerEps) {
+                    ++stats.enterStaggeredFrames;
+                }
+                QJsonObject sample;
+                QJsonObject cardsJson;
+                for (auto it = newCards.constBegin(); it != newCards.constEnd(); ++it) {
+                    cardsJson.insert(it.key(), it.value());
+                }
+                sample.insert(QStringLiteral("cards"), cardsJson);
+                stats.enterSamples.append(sample);
+            }
+            if (anyIntermediate) {
+                ++stats.intermediateFrames;
+            }
+            if (newPresent) {
+                stats.sawNew = true;
+                if (oldPresent && oldMaxOpacity > kOpacityEps) {
+                    ++stats.earlyReplacements;
+                }
+            }
+            const bool spinner = transitionSpinnerVisible(m_window->contentItem());
+            if (!oldPresent && !newPresent && !spinner) {
+                ++stats.emptyWithoutSpinner;
+            }
+            bool awaiting = false;
+            for (QQuickItem *current = m_grid; current != nullptr; current = current->parentItem()) {
+                if (current->metaObject()->indexOfProperty("awaitingData") >= 0) {
+                    awaiting = current->property("awaitingData").toBool();
+                    break;
+                }
+            }
+            if (awaiting) {
+                if (spinner) {
+                    ++stats.waitingSpinnerFrames;
+                } else {
+                    ++stats.emptyWithoutSpinner;
+                }
+            }
+            stats.finalNewOpacity = newMaxOpacity;
+            if (stats.sawNew && newMaxOpacity > 1.0 - kOpacityEps && stats.enterIntermediateFrames >= 1) {
+                break;
+            }
+        }
+        stats.pass = stats.intermediateFrames >= 3 && stats.enterIntermediateFrames >= 3
+                     && stats.enterStaggeredFrames >= 1 && stats.enterScaleFrames >= 3
+                     && stats.earlyReplacements == 0 && stats.emptyWithoutSpinner == 0 && stats.sawNew
+                     && stats.finalNewOpacity > 1.0 - kOpacityEps
+                     && (!requireWaitingSpinner || stats.waitingSpinnerFrames >= kMinWaitingSpinnerFrames);
+        return stats;
+    }
+
+    static QString pageStatsNumbers(const QString &prefix, const PageTransitionStats &stats) {
+        return QStringLiteral("%1 intermediateFrames=%2 enterIntermediateFrames=%3 enterStaggeredFrames=%4 "
+                              "enterScaleFrames=%5 earlyReplacements=%6 emptyWithoutSpinner=%7 "
+                              "waitingSpinnerFrames=%8 sawNew=%9 finalNewOpacity=%10 pass=%11")
+            .arg(prefix)
+            .arg(stats.intermediateFrames)
+            .arg(stats.enterIntermediateFrames)
+            .arg(stats.enterStaggeredFrames)
+            .arg(stats.enterScaleFrames)
+            .arg(stats.earlyReplacements)
+            .arg(stats.emptyWithoutSpinner)
+            .arg(stats.waitingSpinnerFrames)
+            .arg(stats.sawNew)
+            .arg(stats.finalNewOpacity, 0, 'f', 3)
+            .arg(stats.pass);
+    }
+
+    void addFrameStats(int &flashes, int &scaleFlashes, int &decreases, int &scaleDecreases) {
+        flashes += m_firstFrameFlashes;
+        scaleFlashes += m_firstFrameScaleFlashes;
+        decreases += m_opacityDecreases;
+        scaleDecreases += m_scaleDecreases;
+    }
+
+    int runWorkshopPage() {
+        const bool slow = m_scenario == QLatin1StringView("workshoppage-slow");
+        if (!waitForHome()) {
+            return finish(m_scenario, false, QStringLiteral("setup=home-not-ready"), {});
+        }
+        QList<QQuickItem *> icons;
+        collectItems(
+            m_window->contentItem(),
+            [](QQuickItem *item) {
+                return item->property("name").toString() == QLatin1StringView("storefront") && effectivelyVisible(item);
+            },
+            icons);
+        if (icons.isEmpty()) {
+            return finish(m_scenario, false, QStringLiteral("setup=workshop-nav-not-found"), {});
+        }
+        clickItemCentre(icons.constFirst());
+        QObject *model = m_engine->singletonInstance<QObject *>(QString::fromLatin1(kModuleUri),
+                                                                QString::fromLatin1(kWorkshopModelType));
+        const bool loaded =
+            model != nullptr && waitFor([model] { return model->property("count").toInt() >= 3; }, kWaitTimeoutMs);
+        pumpBackend(kSettleMs);
+        m_grid = findCardGrid(m_window->contentItem());
+        if (!loaded || m_grid == nullptr) {
+            return finish(m_scenario, false,
+                          QStringLiteral("setup=workshop-items-not-loaded count=%1 delayMs=%2")
+                              .arg(model != nullptr ? model->property("count").toInt() : -1)
+                              .arg(m_steamDelayMs),
+                          {});
+        }
+        const QSet<QString> oldIds = workshopIdsIn(m_grid);
+        if (oldIds.isEmpty()) {
+            return finish(m_scenario, false, QStringLiteral("setup=no-workshop-card"), {});
+        }
+        const bool settled = waitFor(
+            [this, &oldIds] {
+                for (QQuickItem *card : cardsIn(m_grid)) {
+                    if (oldIds.contains(card->property("folderId").toString())
+                        && effectiveOpacity(card) > 1.0 - kOpacityEps) {
+                        return true;
+                    }
+                }
+                return false;
+            },
+            kWaitTimeoutMs);
+        if (!settled) {
+            return finish(m_scenario, false, QStringLiteral("setup=page1-not-settled"), {});
+        }
+
+        int flashes = 0;
+        int scaleFlashes = 0;
+        int decreases = 0;
+        int scaleDecreases = 0;
+        int frameCount = 0;
+        QJsonArray allFrameSamples;
+
+        QQuickItem *nextButton = findTextButton(QStringLiteral("Next"));
+        if (nextButton == nullptr) {
+            return finish(m_scenario, false, QStringLiteral("setup=next-button-not-found"), {});
+        }
+        beginWorkshopFrameRecording(m_grid, false, oldIds);
+        clickItemCentre(nextButton);
+        const PageTransitionStats gridStats =
+            samplePageTransition(oldIds, QString::fromLatin1(kSteamPageTwoFirstId), slow);
+        stopWorkshopFrameRecording();
+        addFrameStats(flashes, scaleFlashes, decreases, scaleDecreases);
+        frameCount += m_workshopFrames.size();
+        allFrameSamples.append(m_workshopFrames);
+
+        PageTransitionStats listStats;
+        bool listPass = !slow;
+        if (slow) {
+            QQuickItem *listButton = findTextButton(QStringLiteral("List"));
+            if (listButton == nullptr) {
+                return finish(m_scenario, false, QStringLiteral("setup=list-button-not-found"), {});
+            }
+            clickItemCentre(listButton);
+            QQuickItem *listView = nullptr;
+            const bool listSettled = waitFor(
+                [this, &listView] {
+                    listView = findWorkshopView(m_window->contentItem(), true);
+                    if (listView == nullptr) {
+                        return false;
+                    }
+                    const QSet<QString> ids = workshopIdsIn(listView);
+                    if (ids.isEmpty()) {
+                        return false;
+                    }
+                    for (QQuickItem *card : cardsIn(listView)) {
+                        if (card->property("isWorkshop").toBool() && effectiveOpacity(card) <= 1.0 - kOpacityEps) {
+                            return false;
+                        }
+                    }
+                    return true;
+                },
+                kWaitTimeoutMs);
+            if (!listSettled || listView == nullptr) {
+                return finish(m_scenario, false, QStringLiteral("setup=list-not-settled"), {});
+            }
+            m_grid = listView;
+            const QSet<QString> listOldIds = workshopIdsIn(m_grid);
+            QQuickItem *listNext = findTextButton(QStringLiteral("Next"));
+            if (listNext == nullptr) {
+                return finish(m_scenario, false, QStringLiteral("setup=list-next-button-not-found"), {});
+            }
+            beginWorkshopFrameRecording(m_grid, true, listOldIds);
+            clickItemCentre(listNext);
+            listStats = samplePageTransition(listOldIds, QString::fromLatin1(kSteamPageThreeFirstId), true);
+            stopWorkshopFrameRecording();
+            addFrameStats(flashes, scaleFlashes, decreases, scaleDecreases);
+            frameCount += m_workshopFrames.size();
+            allFrameSamples.append(m_workshopFrames);
+            listPass = listStats.pass;
+        }
+
+        saveGrab(QStringLiteral("frame_final.png"));
+        const bool frameOk = flashes == 0 && scaleFlashes == 0 && decreases == 0 && scaleDecreases == 0;
+        const bool pass = gridStats.pass && listPass && frameOk;
+        const QString numbers =
+            QStringLiteral("delayMs=%1 oldIds=%2 %3 | list %4 | flashes=%5 scaleFlashes=%6 decreases=%7 "
+                           "scaleDecreases=%8 frames=%9 page=%10")
+                .arg(m_steamDelayMs)
+                .arg(oldIds.size())
+                .arg(pageStatsNumbers(QStringLiteral("grid"), gridStats))
+                .arg(pageStatsNumbers(QStringLiteral("list"), listStats))
+                .arg(flashes)
+                .arg(scaleFlashes)
+                .arg(decreases)
+                .arg(scaleDecreases)
+                .arg(frameCount)
+                .arg(model != nullptr ? model->property("page").toInt() : -1);
+        QJsonObject report;
+        report.insert(QStringLiteral("scenario"), m_scenario);
+        report.insert(QStringLiteral("delayMs"), m_steamDelayMs);
+        report.insert(QStringLiteral("flashes"), flashes);
+        report.insert(QStringLiteral("scaleFlashes"), scaleFlashes);
+        report.insert(QStringLiteral("decreases"), decreases);
+        report.insert(QStringLiteral("scaleDecreases"), scaleDecreases);
+        report.insert(QStringLiteral("frames"), allFrameSamples);
+        report.insert(QStringLiteral("gridPass"), gridStats.pass);
+        report.insert(QStringLiteral("listPass"), listStats.pass);
+        report.insert(QStringLiteral("gridWaitingSpinnerFrames"), gridStats.waitingSpinnerFrames);
+        report.insert(QStringLiteral("listWaitingSpinnerFrames"), listStats.waitingSpinnerFrames);
+        report.insert(QStringLiteral("page"), model != nullptr ? model->property("page").toInt() : -1);
+        report.insert(QStringLiteral("pass"), pass);
+        return finish(m_scenario, pass, numbers, report);
+    }
+
+    int runWorkshopFirst() {
+        if (!waitForHome()) {
+            return finish(m_scenario, false, QStringLiteral("setup=home-not-ready"), {});
+        }
+        QList<QQuickItem *> icons;
+        collectItems(
+            m_window->contentItem(),
+            [](QQuickItem *item) {
+                return item->property("name").toString() == QLatin1StringView("storefront") && effectivelyVisible(item);
+            },
+            icons);
+        if (icons.isEmpty()) {
+            return finish(m_scenario, false, QStringLiteral("setup=workshop-nav-not-found"), {});
+        }
+        beginWorkshopFrameRecording(nullptr, false, {});
+        clickItemCentre(icons.constFirst());
+
+        int spinnerFrames = 0;
+        int enterIntermediateFrames = 0;
+        int enterScaleFrames = 0;
+        int enterStaggeredFrames = 0;
+        bool sawNew = false;
+        double finalOpacity = 0.0;
+        QElapsedTimer sampleTimer;
+        sampleTimer.start();
+        while (sampleTimer.elapsed() < kWaitTimeoutMs) {
+            pumpBackend(kWorkshopPageSampleMs);
+            if (!sawNew && anySpinnerVisible(m_window->contentItem())) {
+                ++spinnerFrames;
+            }
+            QQuickItem *view = findWorkshopView(m_window->contentItem(), false);
+            if (view == nullptr) {
+                continue;
+            }
+            m_grid = view;
+            QQuickItem *content = qvariant_cast<QQuickItem *>(view->property("contentItem"));
+            QMap<QString, QJsonArray> newCards;
+            for (QQuickItem *card : cardsIn(view)) {
+                if (!card->property("isWorkshop").toBool()) {
+                    continue;
+                }
+                const QString folderId = card->property("folderId").toString();
+                const double opacity = cardLocalOpacity(card, content);
+                newCards.insert(folderId, QJsonArray{opacity, cardLocalScale(card, content)});
+                if (folderId == QLatin1StringView(kSteamPageOneFirstId)) {
+                    sawNew = true;
+                    finalOpacity = opacity;
                 }
             }
             if (!newCards.isEmpty()) {
@@ -1287,81 +1717,50 @@ class Probe {
                 if (newCards.size() >= 2 && maxOpacity - minOpacity > kEnterStaggerEps) {
                     ++enterStaggeredFrames;
                 }
-                QJsonObject sample;
-                QJsonObject cardsJson;
-                for (auto it = newCards.constBegin(); it != newCards.constEnd(); ++it) {
-                    cardsJson.insert(it.key(), it.value());
-                }
-                sample.insert(QStringLiteral("cards"), cardsJson);
-                enterSamples.append(sample);
             }
-            if (anyIntermediate) {
-                ++intermediateFrames;
-            }
-            if (newPresent) {
-                sawNew = true;
-                if (oldPresent && oldMaxOpacity > kOpacityEps) {
-                    ++earlyReplacements;
-                }
-            }
-            const bool spinner = transitionSpinnerVisible(m_window->contentItem());
-            if (!oldPresent && !newPresent && !spinner) {
-                ++emptyWithoutSpinner;
-            }
-            bool awaiting = false;
-            for (QQuickItem *current = m_grid; current != nullptr; current = current->parentItem()) {
-                if (current->metaObject()->indexOfProperty("awaitingData") >= 0) {
-                    awaiting = current->property("awaitingData").toBool();
-                    break;
-                }
-            }
-            if (awaiting) {
-                if (spinner) {
-                    ++waitingSpinnerFrames;
-                } else {
-                    ++emptyWithoutSpinner;
-                }
-            }
-            finalNewOpacity = newMaxOpacity;
-            if (sawNew && newMaxOpacity > 1.0 - kOpacityEps) {
+            if (sawNew && finalOpacity > 1.0 - kOpacityEps && enterIntermediateFrames >= 1) {
                 break;
             }
         }
+        stopWorkshopFrameRecording();
         saveGrab(QStringLiteral("frame_final.png"));
-        const bool pass = intermediateFrames >= 3 && enterIntermediateFrames >= 3 && enterStaggeredFrames >= 1
-                          && enterScaleFrames >= 3 && earlyReplacements == 0 && emptyWithoutSpinner == 0 && sawNew
-                          && finalNewOpacity > 1.0 - kOpacityEps;
+        const bool frameOk = m_firstFrameFlashes == 0 && m_firstFrameScaleFlashes == 0 && m_opacityDecreases == 0
+                             && m_scaleDecreases == 0;
+        const bool pass = spinnerFrames >= kMinWaitingSpinnerFrames && enterIntermediateFrames >= 3
+                          && enterStaggeredFrames >= 1 && enterScaleFrames >= 3 && sawNew
+                          && finalOpacity > 1.0 - kOpacityEps && frameOk;
         const QString numbers =
-            QStringLiteral("oldIds=%1 intermediateFrames=%2 enterIntermediateFrames=%3 enterStaggeredFrames=%4 "
-                           "enterScaleFrames=%5 earlyReplacements=%6 emptyWithoutSpinner=%7 "
-                           "waitingSpinnerFrames=%8 sawNew=%9 finalNewOpacity=%10 page=%11")
-                .arg(oldIds.size())
-                .arg(intermediateFrames)
+            QStringLiteral("delayMs=%1 spinnerFrames=%2 enterIntermediateFrames=%3 enterStaggeredFrames=%4 "
+                           "enterScaleFrames=%5 flashes=%6 scaleFlashes=%7 decreases=%8 scaleDecreases=%9 "
+                           "frames=%10 sawNew=%11 finalOpacity=%12")
+                .arg(m_steamDelayMs)
+                .arg(spinnerFrames)
                 .arg(enterIntermediateFrames)
                 .arg(enterStaggeredFrames)
                 .arg(enterScaleFrames)
-                .arg(earlyReplacements)
-                .arg(emptyWithoutSpinner)
-                .arg(waitingSpinnerFrames)
+                .arg(m_firstFrameFlashes)
+                .arg(m_firstFrameScaleFlashes)
+                .arg(m_opacityDecreases)
+                .arg(m_scaleDecreases)
+                .arg(m_workshopFrames.size())
                 .arg(sawNew)
-                .arg(finalNewOpacity, 0, 'f', 3)
-                .arg(model != nullptr ? model->property("page").toInt() : -1);
+                .arg(finalOpacity, 0, 'f', 3);
         QJsonObject report;
-        report.insert(QStringLiteral("scenario"), QStringLiteral("workshoppage"));
-        report.insert(QStringLiteral("oldIds"), oldIds.size());
-        report.insert(QStringLiteral("intermediateFrames"), intermediateFrames);
+        report.insert(QStringLiteral("scenario"), m_scenario);
+        report.insert(QStringLiteral("delayMs"), m_steamDelayMs);
+        report.insert(QStringLiteral("spinnerFrames"), spinnerFrames);
         report.insert(QStringLiteral("enterIntermediateFrames"), enterIntermediateFrames);
         report.insert(QStringLiteral("enterStaggeredFrames"), enterStaggeredFrames);
         report.insert(QStringLiteral("enterScaleFrames"), enterScaleFrames);
-        report.insert(QStringLiteral("enterSamples"), enterSamples);
-        report.insert(QStringLiteral("earlyReplacements"), earlyReplacements);
-        report.insert(QStringLiteral("emptyWithoutSpinner"), emptyWithoutSpinner);
-        report.insert(QStringLiteral("waitingSpinnerFrames"), waitingSpinnerFrames);
+        report.insert(QStringLiteral("flashes"), m_firstFrameFlashes);
+        report.insert(QStringLiteral("scaleFlashes"), m_firstFrameScaleFlashes);
+        report.insert(QStringLiteral("decreases"), m_opacityDecreases);
+        report.insert(QStringLiteral("scaleDecreases"), m_scaleDecreases);
+        report.insert(QStringLiteral("frames"), m_workshopFrames);
         report.insert(QStringLiteral("sawNew"), sawNew);
-        report.insert(QStringLiteral("finalNewOpacity"), finalNewOpacity);
-        report.insert(QStringLiteral("page"), model != nullptr ? model->property("page").toInt() : -1);
+        report.insert(QStringLiteral("finalOpacity"), finalOpacity);
         report.insert(QStringLiteral("pass"), pass);
-        return finish("workshoppage", pass, numbers, report);
+        return finish(m_scenario, pass, numbers, report);
     }
 
     QObject *findContextMenu() {
@@ -1521,6 +1920,7 @@ class Probe {
     double m_scrollSpeed;
     int m_notches;
     int m_stripFrameMs;
+    int m_steamDelayMs = 0;
     QTemporaryDir m_stripDir;
     QJsonObject m_wallpaperPayload;
     FakeBackend m_backend;
@@ -1550,6 +1950,19 @@ class Probe {
     int m_resumeFrame = -1;
     QImage m_preCullGrab;
     QImage m_resumeGrab;
+    bool m_workshopFrameRecording = false;
+    bool m_recordingListMode = false;
+    QPointer<QQuickItem> m_recordingView;
+    QElapsedTimer m_workshopRecordTimer;
+    QSet<QString> m_preExistingIds;
+    QSet<QString> m_newCardSeen;
+    QMap<QString, double> m_newCardMaxOpacity;
+    QMap<QString, double> m_newCardMaxScale;
+    QJsonArray m_workshopFrames;
+    int m_firstFrameFlashes = 0;
+    int m_firstFrameScaleFlashes = 0;
+    int m_opacityDecreases = 0;
+    int m_scaleDecreases = 0;
 };
 
 // ============================
@@ -1561,7 +1974,7 @@ int main(int argc, char *argv[]) {
     qputenv("QSG_RHI_BACKEND", "opengl");
     QGuiApplication app(argc, argv);
     if (argc < 2) {
-        std::printf("usage: app-probe <wheel|resume|workshop|workshopgif|workshoppage|contextmenu> [scrollSpeed] [notches] [--out=dir]\n");
+        std::printf("usage: app-probe <wheel|resume|workshop|workshopgif|workshoppage|workshoppage-slow|workshopfirst|contextmenu> [scrollSpeed] [notches] [--out=dir]\n");
         return 2;
     }
     const QString scenario = QString::fromLocal8Bit(argv[1]);
@@ -1594,6 +2007,8 @@ int main(int argc, char *argv[]) {
     QCoreApplication::setApplicationName(QStringLiteral("wpe-probe-tests"));
     QSettings::setDefaultFormat(QSettings::IniFormat);
     const int stripFrameMs = scenario == QLatin1StringView("resume") ? kResumeFrameMs : kStripFrameMs;
-    Probe probe(scenario, outDir, fixtureDir, scrollSpeed, notches, stripFrameMs);
+    const bool slowSteam = scenario == QLatin1StringView("workshoppage-slow") || scenario == QLatin1StringView("workshopfirst");
+    const int steamDelayMs = slowSteam ? kSlowSteamDelayMs : 0;
+    Probe probe(scenario, outDir, fixtureDir, scrollSpeed, notches, stripFrameMs, steamDelayMs);
     return probe.run();
 }
