@@ -15,11 +15,6 @@ TestCase {
 
     readonly property string redSource: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEUlEQVR4nGP4z8AARwgWXg4ArpMP8aaUSCMAAAAASUVORK5CYII="
     readonly property string blueSource: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGNgYPiPhIjiAACOsw/xs6MvMwAAAABJRU5ErkJggg=="
-    readonly property var fakeProblems: [
-        { kind: "qt", message: "Qt 6 not found", hint: "Install Qt 6.5 or newer." },
-        { kind: "engine", message: "linux-wallpaperengine not found (looked in: PATH)", hint: "" }
-    ]
-
     function init() {
         Navigation.setView("wallpapers")
         Navigation.sidebarHidden = true
@@ -87,16 +82,16 @@ TestCase {
         slot.destroy()
     }
 
-    function test_problemsDialogShowsGivenList() {
-        const dialog = Qt.createQmlObject('import Wpe.Layout; ProblemsDialog {}', suite, "problems")
-        dialog.problems = fakeProblems
-        compare(dialog.messages.length, 2)
-        compare(dialog.messages[0], "Qt 6 not found")
-        compare(dialog.messages[1], "linux-wallpaperengine not found (looked in: PATH)")
-        dialog.open()
-        tryCompare(dialog, "visible", true)
-        dialog.close()
-        dialog.destroy()
+    function test_problemsDialogNoLongerExists() {
+        let dialog = null
+        try {
+            dialog = Qt.createQmlObject('import Wpe.Layout; ProblemsDialog {}', suite, "problems")
+        } catch (error) {
+            dialog = null
+        }
+        verify(dialog === null)
+        if (dialog !== null)
+            dialog.destroy()
     }
 
     function test_topbarIndicatorFollowsActiveView() {

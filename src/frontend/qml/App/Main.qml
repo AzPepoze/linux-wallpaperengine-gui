@@ -22,7 +22,6 @@ Window {
     // ============================
     // State
     // ============================
-    property var startupProblems: []
     property string previewingId: ""
 
     signal previewToggleRequested(string folderId)
@@ -133,15 +132,7 @@ Window {
         return { required: required, excluded: excluded }
     }
 
-    function requestStartupProblems() {
-        Backend.request("get-startup-problems", null, (result, error) => {
-            if (error === "")
-                root.startupProblems = result
-        })
-    }
-
     function loadBackendInfo() {
-        root.requestStartupProblems()
         root.refreshDetectedPaths()
     }
 
@@ -224,11 +215,6 @@ Window {
 
     onPreviewToggleRequested: (folderId) => root.togglePreview(folderId)
 
-    onStartupProblemsChanged: {
-        if (root.startupProblems.length > 0)
-            problemsDialog.open()
-    }
-
     Binding {
         target: Theme
         property: "performanceMode"
@@ -253,6 +239,11 @@ Window {
         function onConnectedChanged() {
             if (Backend.connected)
                 root.loadBackendInfo()
+        }
+
+        function onEvent(method, params) {
+            if (method === "open-settings")
+                Navigation.setView("settings")
         }
     }
 
@@ -449,16 +440,12 @@ Window {
         ContextMenu {
             id: contextMenu
         }
-
-        ProblemsDialog {
-            id: problemsDialog
-
-            problems: root.startupProblems
-        }
     }
 
     Component.onCompleted: {
         Overlays.contextMenu = contextMenu
+        if (Backend.initialView !== "")
+            Navigation.setView(Backend.initialView)
         root.syncSteamStatus()
         if (Backend.connected)
             root.loadBackendInfo()

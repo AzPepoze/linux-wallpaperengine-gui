@@ -99,7 +99,6 @@ QJsonValue resultFor(const QString &method) {
          QJsonObject{{QStringLiteral("wallpapers"), home_fixture::cannedWallpapers()},
                      {QStringLiteral("workshopPathValid"), true},
                      {QStringLiteral("wallpaperEnginePathValid"), true}}},
-        {QStringLiteral("get-startup-problems"), QJsonArray{}},
         {QStringLiteral("get-wallpaper-base-path"),
          gWorkshopPath.isEmpty() ? QJsonValue(QStringLiteral("/canned/workshop")) : QJsonValue(gWorkshopPath)},
         {QStringLiteral("get-assets-base-path"), QStringLiteral("/canned/assets")},

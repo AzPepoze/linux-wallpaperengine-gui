@@ -17,6 +17,7 @@ class QJSEngine;
 class BackendClient : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool connected READ isConnected NOTIFY connectedChanged)
+    Q_PROPERTY(QString initialView READ initialView CONSTANT)
 
   public:
     using Callback = std::function<void(QJsonValue result, QString error)>;
@@ -28,6 +29,7 @@ class BackendClient : public QObject {
     static QString previewUrl(const QString &previewPath);
 
     bool isConnected() const;
+    QString initialView() const;
     void call(const QString &method, const QJsonObject &params, Callback callback);
     void setScriptEngine(QJSEngine *engine);
 
@@ -48,6 +50,7 @@ class BackendClient : public QObject {
     void failPending(const QString &error);
 
     QString m_socketPath;
+    QString m_initialView;
     QLocalSocket m_socket;
     QByteArray m_buffer;
     QHash<qint64, Callback> m_pending;

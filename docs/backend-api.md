@@ -28,7 +28,6 @@ Each message is one JSON object. Requests and responses share the same connectio
 | `open-ui` | none | `{"status": "starting"}` or `{"status": "already_running"}` |
 | `restart-ui` | none | `"ok"`, then the UI is restarted |
 | `set-language` | language code (string) | `{"success": true}` |
-| `get-startup-problems` | none | list of `{kind, message, hint?}` (empty list when all checks pass) |
 
 ### Config
 
@@ -108,6 +107,7 @@ Events have no `id`. Any connected client receives them.
 | `log` | `{"type": string, "message": string}` | Every backend log line. |
 | `thumbnail-ready` | `{"id": string, "thumbPath": string}` | A thumbnail has been generated. |
 | `screens-changed` | none | The display layout changed. Wallpapers were re-applied. |
+| `open-settings` | none | The startup-problems dialog's "Open Settings" button was picked. Switch to the Settings view. |
 
 ## Related
 

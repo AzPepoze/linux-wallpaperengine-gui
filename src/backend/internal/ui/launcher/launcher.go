@@ -18,8 +18,9 @@ import (
 // ============================
 
 const (
-	qtBinaryName = "linux-wallpaperengine-gui-qt"
-	qtBinaryEnv  = "LWEG_QT_UI"
+	qtBinaryName   = "linux-wallpaperengine-gui-qt"
+	qtBinaryEnv    = "LWEG_QT_UI"
+	initialViewEnv = "LWEG_INITIAL_VIEW"
 )
 
 // ============================
@@ -62,7 +63,7 @@ func hasArgument(name string) bool {
 	return false
 }
 
-func qtTarget(executable string, wayland bool) target {
+func qtTarget(executable string, wayland bool, view string) target {
 	path := os.Getenv(qtBinaryEnv)
 	if path == "" {
 		path = filepath.Join(filepath.Dir(executable), qtBinaryName)
@@ -71,9 +72,13 @@ func qtTarget(executable string, wayland bool) target {
 	if wayland {
 		platform = "wayland"
 	}
+	env := []string{"INTERNAL_START=true", "QT_QPA_PLATFORM=" + platform}
+	if view != "" {
+		env = append(env, initialViewEnv+"="+view)
+	}
 	return target{
 		name: path,
-		env:  []string{"INTERNAL_START=true", "QT_QPA_PLATFORM=" + platform},
+		env:  env,
 		log:  logger.QtLog,
 	}
 }
@@ -143,8 +148,17 @@ func pipeLines(reader io.Reader, log func(string)) {
 
 // Start launches the Qt UI. When Qt cannot start, nothing is launched and the
 // backend/tray keep running; the same problem is reported through the startup
-// checks (requirements.Check in internal/app, which logs and notifies).
+// checks (requirements.Check in internal/app, which logs and shows a dialog).
 func Start() {
+	start("")
+}
+
+// StartWithView launches the Qt UI opened on the given view (for example "settings").
+func StartWithView(view string) {
+	start(view)
+}
+
+func start(view string) {
 	if uiProcess != nil {
 		return
 	}
@@ -154,7 +168,7 @@ func Start() {
 	wayland := conf.NativeWayland || hasArgument("--native-wayland")
 	logger.Printf("Configuring UI platform: wayland=%v (NativeWayland: %v)", wayland, conf.NativeWayland)
 
-	qtLaunch := qtTarget(executable, wayland)
+	qtLaunch := qtTarget(executable, wayland, view)
 	launch, blocker := launchPlan(qtLaunch, qtBlocker(qtLaunch))
 	if blocker != "" {
 		logger.Printf("Qt UI not started: %s", blocker)
