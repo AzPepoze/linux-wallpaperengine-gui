@@ -72,7 +72,7 @@ Which wallpaper types play (scene, video, web) depends on linux-wallpaperengine.
 > Not done yet:
 > - Playlist order other than random
 > - Resolution filter
-> - Full-screen pause on Wayland (X11 only for now)
+> - On Wayland, playlists keep switching wallpapers while a game is full screen (works on X11)
 
 ## Screenshots
 
