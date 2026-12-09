@@ -213,9 +213,11 @@ linux-wallpaperengine-gui [options]
 Run the checks:
 
 ```bash
-utils/check.sh            # backend and Qt
-utils/check.sh --backend  # Go: gofmt, vet, golangci-lint and tests
-utils/check.sh --qt       # Qt: xmake build and tests
+xmake checks            # backend and Qt
+xmake checks --backend  # Go: gofmt, vet, golangci-lint and tests
+xmake checks --qt       # Qt: xmake build and tests
+xmake lint              # gofmt, vet, golangci-lint, clang-format and qmllint
+xmake fmt               # format Go and C++ sources (QML is not formatted)
 ```
 
 Or run the tests directly:
