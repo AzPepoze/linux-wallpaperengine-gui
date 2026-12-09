@@ -129,6 +129,8 @@ Item {
                 markup: root.markup
                 settings: root.settings
                 browseLoading: workshopController.browseLoading
+                errorMessage: workshopController.searchError
+                onRetryRequested: workshopController.retry()
                 infiniteScroll: workshopController.infiniteScroll
                 viewMode: workshopController.viewMode
                 currentPage: workshopController.currentPage

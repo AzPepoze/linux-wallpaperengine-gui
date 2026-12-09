@@ -170,8 +170,9 @@ QtObject {
             return
 
         root.model.setResults(result.items || [], result.total || 0, root.infiniteScroll && page > 1)
-        if (!isNewSearch && root.model.count === 0)
-            root.toast(root.t("playlist.messages.noItemsFound"), "info")
+        if (root.model.count === 0)
+            console.warn("Workshop query returned no items: page=" + page + " total=" + (result.total || 0)
+                         + " sort=" + root.sortOrder + " type=" + root.itemType)
     }
 
     Component.onCompleted: {

@@ -2,6 +2,7 @@ import QtQuick
 import Wpe.Controls
 import Wpe.Theme
 import Wpe.Layout
+import "../Wallpaper/Format.js" as Format
 
 Rectangle {
     id: root
@@ -66,7 +67,7 @@ Rectangle {
     }
 
     function itemsFound(count) {
-        return root.tr("workshop.controls.itemsFound", { count: Number(count).toLocaleString() })
+        return root.tr("workshop.controls.itemsFound", { count: Format.localeNumber(count) })
     }
 
     // ============================

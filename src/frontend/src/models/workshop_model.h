@@ -12,6 +12,9 @@ struct WorkshopItem {
     QStringList tags;
     quint64 subscriptions = 0;
     quint64 views = 0;
+    qint64 timeCreated = 0;
+    qint64 timeUpdated = 0;
+    quint64 favorites = 0;
 };
 
 class WorkshopModel : public QAbstractListModel {
@@ -33,6 +36,9 @@ class WorkshopModel : public QAbstractListModel {
         SubscriptionsRole,
         ViewsRole,
         ApprovedRole,
+        TimeCreatedRole,
+        TimeUpdatedRole,
+        FavoritesRole,
     };
 
     explicit WorkshopModel(QObject *parent = nullptr);

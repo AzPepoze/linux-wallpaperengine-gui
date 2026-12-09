@@ -32,7 +32,7 @@ TestCase {
         property int revision: 0
 
         function t(key, params) {
-            return key
+            return params && params.count !== undefined ? key + ":" + params.count : key
         }
     }
 
@@ -145,6 +145,36 @@ TestCase {
         return suite.findDeep(rootItem, item => item.folderId === folderId)
     }
 
+    function fullWorkshopItem() {
+        return {
+            publishedfileid: "1",
+            result: 1,
+            title: "Sidebar Title",
+            description: "Sidebar description text",
+            tags: ["SidebarTagOne", "SidebarTagTwo"],
+            preview_url: "",
+            subscriptions: 5,
+            views: 7,
+            favorites: 1234,
+            time_created: 1700000000,
+            time_updated: 1710000000
+        }
+    }
+
+    function inSidebar(item) {
+        let parent = item.parent
+        while (parent) {
+            if (parent.contentKey !== undefined)
+                return true
+            parent = parent.parent
+        }
+        return false
+    }
+
+    function sidebarTextMatch(rootItem, text) {
+        return suite.findDeep(rootItem, item => typeof item.text === "string" && item.text.indexOf(text) >= 0 && suite.inSidebar(item))
+    }
+
     function lastQuery(steam) {
         const queries = steam.callsFor("query")
         return queries[queries.length - 1].args[0]
@@ -223,12 +253,13 @@ TestCase {
         suite.cleanup()
     }
 
-    function test_pages_past_the_end_show_info_toast() {
+    function test_empty_result_shows_inline_state_without_toast() {
         const built = build(true, { query: args => ({ result: { items: [], total: 0 }, error: "" }) })
         const before = ToastManager.model.count
         built.controller.changePage(4)
         compare(built.model.count, 0)
-        verify(ToastManager.model.count > before)
+        tryVerify(() => suite.findDeep(built.view, item => item.title === "playlist.messages.noItemsFound" && item.visible === true) !== null)
+        compare(ToastManager.model.count, before)
         suite.cleanup()
     }
 
@@ -449,6 +480,33 @@ TestCase {
         built.controller.search()
         compare(built.view.browse.selectedItemId, "")
         verify(built.view.browse.selectedWallpaper === null)
+        suite.cleanup()
+    }
+
+    function test_sidebar_shows_full_workshop_item_fields() {
+        const item = suite.fullWorkshopItem()
+        const built = suite.build(true, { query: () => ({ result: { items: [item], total: 1 }, error: "" }) })
+        tryVerify(() => suite.cardFor(built.view, "1") !== null)
+        waitForRendering(built.view)
+        mouseClick(suite.cardFor(built.view, "1"))
+
+        tryVerify(() => suite.sidebarTextMatch(built.view, item.title) !== null)
+        verify(suite.sidebarTextMatch(built.view, item.description) !== null, "sidebar description")
+        verify(suite.sidebarTextMatch(built.view, item.tags[0]) !== null, "sidebar first tag")
+        verify(suite.sidebarTextMatch(built.view, item.tags[1]) !== null, "sidebar second tag")
+        verify(suite.sidebarTextMatch(built.view, "sidebar.workshop.created:") !== null, "sidebar created date row")
+        verify(suite.sidebarTextMatch(built.view, "sidebar.workshop.updated:") !== null, "sidebar updated date row")
+        verify(suite.sidebarTextMatch(built.view, Qt.locale().toString(item.favorites, "f", 0)) !== null, "sidebar favorites value")
+        suite.cleanup()
+    }
+
+    function test_item_count_uses_locale_grouping() {
+        const total = 1981680
+        const expected = Qt.locale().toString(total, "f", 0)
+        verify(expected.indexOf("e+") < 0, "locale count is exponential: " + expected)
+        const built = suite.build(true, { query: () => ({ result: { items: [], total: total }, error: "" }) })
+        const text = "workshop.controls.itemsFound:" + expected
+        tryVerify(() => suite.findDeep(built.view, item => item.text === text) !== null)
         suite.cleanup()
     }
 
