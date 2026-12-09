@@ -275,7 +275,7 @@ TestCase {
         mouseClick(card, card.width / 2, card.height / 2, Qt.RightButton)
 
         compare(rightClicks.count, 1, mode + " card did not receive the right click")
-        verify(menu.opened, mode + " right click should open the context menu")
+        tryVerify(() => menu.opened, 1000, mode + " right click should open the context menu")
         verify(menu.items.length > 0, mode + " context menu has no items")
 
         Overlays.contextMenu = previous

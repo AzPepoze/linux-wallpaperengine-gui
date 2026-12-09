@@ -29,6 +29,11 @@ T.Popup {
     readonly property real headerSize: 12
     readonly property real headerSpacing: 0.5
     readonly property real dividerAlpha: 0.1
+    readonly property int slideOffset: 5
+    readonly property real openScale: 0.96
+    readonly property int openDuration: 150
+    readonly property int closeDuration: 100
+    readonly property int hoverDuration: 100
 
     // ============================
     // State
@@ -64,6 +69,41 @@ T.Popup {
     padding: 0
     modal: false
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
+    transformOrigin: Item.TopLeft
+
+    enter: Transition {
+        ParallelAnimation {
+            EasedAnimation {
+                property: "opacity"
+                from: 0
+                to: 1
+                duration: Theme.duration(root.openDuration)
+            }
+
+            EasedAnimation {
+                property: "scale"
+                from: root.openScale
+                to: 1
+                duration: Theme.duration(root.openDuration)
+            }
+
+            EasedAnimation {
+                property: "y"
+                from: root.y - root.slideOffset
+                to: root.y
+                duration: Theme.duration(root.openDuration)
+            }
+        }
+    }
+
+    exit: Transition {
+        EasedAnimation {
+            property: "opacity"
+            from: 1
+            to: 0
+            duration: Theme.duration(root.closeDuration)
+        }
+    }
 
     background: null
 
@@ -140,6 +180,12 @@ T.Popup {
                             color: itemArea.containsMouse && !row.modelData.disabled
                                 ? (row.modelData.danger ? Theme.errorBg : Theme.btnPrimaryBg)
                                 : "transparent"
+
+                            Behavior on color {
+                                EasedColorAnimation {
+                                    duration: Theme.duration(root.hoverDuration)
+                                }
+                            }
                         }
 
                         Row {
@@ -154,6 +200,12 @@ T.Popup {
                                 size: root.iconSize
                                 color: itemArea.containsMouse ? Theme.btnPrimaryText : Theme.textColor
                                 anchors.verticalCenter: parent.verticalCenter
+
+                                Behavior on color {
+                                    EasedColorAnimation {
+                                        duration: Theme.duration(root.hoverDuration)
+                                    }
+                                }
                             }
 
                             Text {
@@ -163,6 +215,12 @@ T.Popup {
                                 font.pixelSize: root.itemSize
                                 font.weight: Font.Medium
                                 anchors.verticalCenter: parent.verticalCenter
+
+                                Behavior on color {
+                                    EasedColorAnimation {
+                                        duration: Theme.duration(root.hoverDuration)
+                                    }
+                                }
                             }
                         }
 
@@ -234,6 +292,12 @@ T.Popup {
                                         font.family: Theme.fontFamily
                                         font.pixelSize: root.itemSize
                                         font.weight: Font.Medium
+
+                                        Behavior on color {
+                                            EasedColorAnimation {
+                                                duration: Theme.duration(root.hoverDuration)
+                                            }
+                                        }
                                     }
 
                                     Rectangle {
@@ -242,6 +306,12 @@ T.Popup {
                                         visible: !subRow.modelData.divider && subArea.containsMouse
                                         color: subRow.modelData.danger ? Theme.errorBg : Theme.btnPrimaryBg
                                         z: -1
+
+                                        Behavior on color {
+                                            EasedColorAnimation {
+                                                duration: Theme.duration(root.hoverDuration)
+                                            }
+                                        }
                                     }
 
                                     MouseArea {
