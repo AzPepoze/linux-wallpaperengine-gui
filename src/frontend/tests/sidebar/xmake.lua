@@ -1,4 +1,4 @@
-local SIDEBAR_FEATURES = table.join(WPE_FEATURES.sidebar, WPE_FEATURES.wallpaper, WPE_FEATURES.controls)
+local SIDEBAR_FEATURES = table.join(WPE_FEATURES.sidebar, WPE_FEATURES.wallpaper, WPE_FEATURES.controls, WPE_FEATURES.layout)
 
 wpe_test({
     name = "sidebar-unit",

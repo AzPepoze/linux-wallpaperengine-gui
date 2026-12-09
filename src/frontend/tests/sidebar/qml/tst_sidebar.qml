@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import Wpe.Features.Sidebar
+import Wpe.Layout
 
 TestCase {
     id: suite
@@ -149,6 +150,12 @@ TestCase {
         id: rowComponent
 
         WallpaperPropertyRow {}
+    }
+
+    Component {
+        id: infoRowComponent
+
+        SidebarInfoRow {}
     }
 
     Column {
@@ -325,5 +332,122 @@ TestCase {
         compare(resetAll.method, "reset-wallpaper-properties")
         compare(resetAll.params.id, suite.folderId)
         propsLoader.active = false
+    }
+
+    function test_info_row_long_value_elides_without_overlapping_label() {
+        let longValue = ""
+        for (let i = 0; i < 200; i++)
+            longValue += "x"
+        const row = infoRowComponent.createObject(rowHost, {
+            tokens: suite.tokens,
+            label: "File",
+            value: longValue
+        })
+        verify(row !== null)
+        wait(0)
+        const label = suite.findNamed(row, "info-label")
+        const value = suite.findNamed(row, "info-value")
+        verify(label !== null, "info label should exist")
+        verify(value !== null, "info value should exist")
+        const labelLeft = label.mapToItem(row, 0, 0).x
+        const valueLeft = value.mapToItem(row, 0, 0).x
+        verify(labelLeft + label.width <= valueLeft, "label and value rects intersect: label right " + (labelLeft + label.width) + " value left " + valueLeft)
+        compare(value.elide, Text.ElideMiddle)
+        verify(value.truncated, "long value should be elided")
+        verify(!label.truncated, "label must not be truncated")
+        verify(label.width >= label.implicitWidth - 1, "label text is clipped: width " + label.width + " implicit " + label.implicitWidth)
+        verify(value.width > 0 && value.width < row.width, "value should take the remaining width")
+        row.destroy()
+    }
+
+    function makeSwapShell() {
+        return Qt.createQmlObject(
+            'import QtQuick; import Wpe.Layout; SidebarShell { id: shell; width: 370; height: 600; hasContent: true; contentKey: "A"; content: [Text { objectName: "swapTitle"; text: shell.displayedContentKey; width: 300; height: 40 }] }',
+            stage, "swapShell")
+    }
+
+    function settleSwapShell(shell, swapItem) {
+        tryVerify(() => shell.displayedContentKey === "A" && shell.swapPhase === "idle" && swapItem.opacity === 1, 3000)
+    }
+
+    function stepFrames(shell, count) {
+        for (let i = 0; i < count; i++) {
+            waitForRendering(shell)
+            wait(16)
+        }
+    }
+
+    function collectSwapFrames(shell, title, swapItem) {
+        const frames = []
+        for (let i = 0; i < 400; i++) {
+            waitForRendering(shell)
+            wait(16)
+            frames.push({title: title.text, opacity: swapItem.opacity, phase: shell.swapPhase})
+            if (shell.swapPhase === "idle" && swapItem.opacity === 1 && title.text === shell.contentKey)
+                break
+        }
+        return frames
+    }
+
+    function test_selection_fades_out_before_showing_new_content() {
+        const wasHidden = Navigation.sidebarHidden
+        Navigation.sidebarHidden = false
+        const shell = suite.makeSwapShell()
+        verify(shell !== null)
+        const title = findChild(shell, "swapTitle")
+        const swapItem = findChild(shell, "sidebarSwapItem")
+        verify(title !== null && swapItem !== null)
+        suite.settleSwapShell(shell, swapItem)
+        compare(title.text, "A")
+
+        shell.contentKey = "B"
+        const frames = suite.collectSwapFrames(shell, title, swapItem)
+        let outMid = 0
+        let bWhileOut = 0
+        let inMid = 0
+        for (const frame of frames) {
+            if (frame.title === "A" && frame.opacity > 0.001 && frame.opacity < 0.999 && frame.phase === "out")
+                outMid++
+            if (frame.title === "B" && frame.phase === "out")
+                bWhileOut++
+            if (frame.title === "B" && frame.opacity > 0.001 && frame.opacity < 0.999 && frame.phase === "in")
+                inMid++
+        }
+        verify(outMid >= 3, "A should fade out over >= 3 frames, got " + outMid + " frames " + JSON.stringify(frames))
+        compare(bWhileOut, 0, "B must not show before A reaches opacity 0")
+        verify(inMid >= 3, "B should fade in over >= 3 frames, got " + inMid)
+        compare(title.text, "B")
+        compare(swapItem.opacity, 1)
+        compare(shell.swapPhase, "idle")
+        shell.destroy()
+        Navigation.sidebarHidden = wasHidden
+    }
+
+    function test_rapid_selections_end_on_last_without_stale_content() {
+        const wasHidden = Navigation.sidebarHidden
+        Navigation.sidebarHidden = false
+        const shell = suite.makeSwapShell()
+        verify(shell !== null)
+        const title = findChild(shell, "swapTitle")
+        const swapItem = findChild(shell, "sidebarSwapItem")
+        verify(title !== null && swapItem !== null)
+        suite.settleSwapShell(shell, swapItem)
+
+        shell.contentKey = "B"
+        suite.stepFrames(shell, 4)
+        shell.contentKey = "C"
+        suite.stepFrames(shell, 4)
+        shell.contentKey = "D"
+        const frames = suite.collectSwapFrames(shell, title, swapItem)
+        for (const frame of frames) {
+            verify(frame.title !== "B" && frame.title !== "C", "stale content showed during rapid selections: " + frame.title)
+            verify(!(frame.phase === "out" && frame.title !== "A"), "content switched before fade-out finished: " + JSON.stringify(frame))
+        }
+        compare(title.text, "D")
+        compare(shell.displayedContentKey, "D")
+        compare(swapItem.opacity, 1)
+        compare(shell.swapPhase, "idle")
+        shell.destroy()
+        Navigation.sidebarHidden = wasHidden
     }
 }

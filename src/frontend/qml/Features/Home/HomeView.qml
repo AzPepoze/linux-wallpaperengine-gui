@@ -45,7 +45,7 @@ Item {
     property bool steamRunning: true
     readonly property var sidebarTokens: {
         root.themes.revision
-        return root.themes.tokensFor(root.selectedWallpaper ? (root.selectedWallpaper.previewPath || "") : "", root.settings.dynamicSidebarTheme)
+        return root.themes.tokensFor(root.displayedWallpaper ? (root.displayedWallpaper.previewPath || "") : "", root.settings.dynamicSidebarTheme)
     }
     readonly property var effectiveWorkshop: root.workshop ?? root.fallbackWorkshop
     readonly property var fallbackWorkshop: ({
@@ -56,6 +56,7 @@ Item {
         unsubscribe: function(fileId) {}
     })
     readonly property var selectedWallpaper: root.wallpaperFor(root.selectedFolder)
+    readonly property var displayedWallpaper: root.wallpaperFor(sidebar.displayedContentKey)
 
     onSelectedFolderChanged: {
         root.revealOnPick(root.selectedFolder);
@@ -322,15 +323,15 @@ Item {
 
             height: parent.height
             hasContent: root.selectedWallpaper !== null
-            previewSource: root.selectedWallpaper ? (root.selectedWallpaper.thumbPath || root.selectedWallpaper.previewPath || "") : ""
-            posterSource: root.selectedWallpaper ? (root.selectedWallpaper.poster || root.selectedWallpaper.thumbPath || root.selectedWallpaper.previewPath || "") : ""
-            stripSource: root.selectedWallpaper ? (root.selectedWallpaper.strip || "") : ""
-            stripFrameWidth: root.selectedWallpaper ? (root.selectedWallpaper.stripFrameWidth || 0) : 0
-            stripFrameHeight: root.selectedWallpaper ? (root.selectedWallpaper.stripFrameHeight || 0) : 0
-            stripFrameCount: root.selectedWallpaper ? (root.selectedWallpaper.stripFrameCount || 0) : 0
-            stripFrameDurationMs: root.selectedWallpaper ? (root.selectedWallpaper.stripFrameDurationMs || 0) : 0
-            stripLoopCount: root.selectedWallpaper ? (root.selectedWallpaper.stripLoopCount || 0) : 0
-            previewAnimated: root.selectedWallpaper ? (!!root.selectedWallpaper.strip || !!root.selectedWallpaper.thumbPath) : false
+            previewSource: root.displayedWallpaper ? (root.displayedWallpaper.thumbPath || root.displayedWallpaper.previewPath || "") : ""
+            posterSource: root.displayedWallpaper ? (root.displayedWallpaper.poster || root.displayedWallpaper.thumbPath || root.displayedWallpaper.previewPath || "") : ""
+            stripSource: root.displayedWallpaper ? (root.displayedWallpaper.strip || "") : ""
+            stripFrameWidth: root.displayedWallpaper ? (root.displayedWallpaper.stripFrameWidth || 0) : 0
+            stripFrameHeight: root.displayedWallpaper ? (root.displayedWallpaper.stripFrameHeight || 0) : 0
+            stripFrameCount: root.displayedWallpaper ? (root.displayedWallpaper.stripFrameCount || 0) : 0
+            stripFrameDurationMs: root.displayedWallpaper ? (root.displayedWallpaper.stripFrameDurationMs || 0) : 0
+            stripLoopCount: root.displayedWallpaper ? (root.displayedWallpaper.stripLoopCount || 0) : 0
+            previewAnimated: root.displayedWallpaper ? (!!root.displayedWallpaper.strip || !!root.displayedWallpaper.thumbPath) : false
             contentKey: root.selectedFolder
             tokens: root.sidebarTokens
             onCloseRequested: root.selectedFolder = ""
@@ -338,13 +339,13 @@ Item {
                 tokens: root.sidebarTokens
                 i18n: root.i18n
                 workshop: root.effectiveWorkshop
-                wallpaperId: root.selectedFolder
-                isWorkshop: root.selectedWallpaper !== null && root.selectedWallpaper.isWorkshop
+                wallpaperId: sidebar.displayedContentKey
+                isWorkshop: root.displayedWallpaper !== null && root.displayedWallpaper.isWorkshop
                 canSubscribe: false
                 steamRunning: root.steamRunning
             }]
             content: [SidebarContent {
-                wallpaper: root.selectedWallpaper
+                wallpaper: root.displayedWallpaper
                 tokens: root.sidebarTokens
                 i18n: root.i18n
                 markup: root.markup
@@ -352,15 +353,15 @@ Item {
                 previewingId: root.previewingId
                 onPreviewToggleRequested: (folderId) => root.previewToggleRequested(folderId)
                 onOpenFolderRequested: (folderId) => {
-                    if (root.desktop !== null && root.selectedWallpaper !== null && root.selectedWallpaper.folderPath)
-                        root.desktop.openPath(root.selectedWallpaper.folderPath);
+                    if (root.desktop !== null && root.displayedWallpaper !== null && root.displayedWallpaper.folderPath)
+                        root.desktop.openPath(root.displayedWallpaper.folderPath);
                 }
             }]
             footer: [ApplyButton {
                 tokens: root.sidebarTokens
                 screens: root.screens
                 i18n: root.i18n
-                wallpaperId: root.selectedFolder
+                wallpaperId: sidebar.displayedContentKey
                 isWorkshop: false
                 workshop: root.effectiveWorkshop
             }]
