@@ -3,11 +3,13 @@
 #include "preview_frame_cache.h"
 #include "preview_strip.h"
 
+#include <QByteArray>
 #include <QElapsedTimer>
 #include <QHash>
 #include <QList>
 #include <QThreadPool>
 #include <QTimer>
+#include <QUrl>
 
 class PreviewItem;
 
@@ -27,6 +29,7 @@ class PreviewPlayer : public QObject {
     ~PreviewPlayer() override;
 
     void request(PreviewItem *item, const StripLayout &layout, const QSize &targetSize);
+    void requestGif(PreviewItem *item, const QUrl &source, const QByteArray &bytes, const QSize &targetSize);
     void cancel(PreviewItem *item);
     void track(PreviewItem *item);
     void forget(PreviewItem *item);
@@ -44,6 +47,9 @@ class PreviewPlayer : public QObject {
         PreviewItem *item = nullptr;
         StripLayout layout;
         QSize targetSize;
+        QUrl gifSource;
+        QByteArray gifBytes;
+        bool isGif = false;
     };
 
     struct InFlight {
@@ -55,7 +61,7 @@ class PreviewPlayer : public QObject {
     void stopClockIfIdle();
     void pump();
     void startDecode(const QString &key, const LoadRequest &request);
-    void finishDecode(const QString &key, const PreviewFramesPtr &frames);
+    void finishDecode(const QString &key, const DecodedAnimationPtr &animation);
 
     QTimer m_clock;
     QElapsedTimer m_frameTimer;

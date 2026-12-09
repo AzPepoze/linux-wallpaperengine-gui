@@ -27,11 +27,13 @@ Item {
     // ============================
     readonly property int stillFrameCount: 1
     readonly property bool useStrip: root.stripSource !== "" && root.stripFrameWidth > 0 && root.stripFrameHeight > 0 && root.stripFrameCount > 1 && root.stripFrameDurationMs > 0
+    readonly property bool useGif: !root.useStrip && root.animate && root.source !== ""
+    readonly property bool animatedReady: (root.useStrip || root.useGif) && preview.ready
     readonly property bool stripReady: root.useStrip && preview.ready
-    readonly property int status: root.stripReady ? Image.Ready : posterImage.status
+    readonly property int status: root.animatedReady ? Image.Ready : posterImage.status
     readonly property bool playing: preview.playing
     readonly property int currentFrame: preview.currentFrame
-    readonly property int frameCount: root.useStrip ? preview.frameCount : root.stillFrameCount
+    readonly property int frameCount: root.useStrip || root.useGif ? preview.frameCount : root.stillFrameCount
 
     // ============================
     // Main logic
@@ -40,8 +42,8 @@ Item {
         id: posterImage
 
         anchors.fill: parent
-        source: root.useStrip && root.posterSource !== "" ? root.posterSource : root.source
-        visible: !root.stripReady
+        source: (root.useStrip || root.useGif) && root.posterSource !== "" ? root.posterSource : root.source
+        visible: !root.animatedReady
         asynchronous: root.asynchronous
         cache: root.cache
         fillMode: root.fillMode
@@ -52,13 +54,14 @@ Item {
         id: preview
 
         anchors.fill: parent
-        visible: root.useStrip
+        visible: root.useStrip || root.useGif
         stripSource: root.useStrip ? root.stripSource : ""
         stripFrameWidth: root.stripFrameWidth
         stripFrameHeight: root.stripFrameHeight
         stripFrameCount: root.stripFrameCount
         stripFrameDurationMs: root.stripFrameDurationMs
         stripLoops: root.stripLoops
+        gifSource: root.useGif ? root.source : ""
         fillMode: root.fillMode
         active: root.animate && !Theme.performanceMode
     }

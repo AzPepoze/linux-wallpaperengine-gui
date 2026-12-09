@@ -60,6 +60,28 @@ TestCase {
             active: true
         }
 
+        PreviewItem {
+            id: gifItem
+
+            x: 256
+            y: 0
+            width: 64
+            height: 64
+            gifSource: gifUrl
+            active: true
+        }
+
+        AnimatedPreviewImage {
+            id: gifPreview
+
+            x: 256
+            y: 64
+            width: 64
+            height: 64
+            source: gifUrl
+            animate: true
+        }
+
         AnimatedPreviewImage {
             id: preview
 
@@ -143,6 +165,32 @@ TestCase {
         compare(preview.status, Image.Ready)
         compare(preview.frameCount, frameCount)
         tryCompare(preview, "playing", true, 3000)
+    }
+
+    function test_gifDecodesAndPlays() {
+        tryCompare(gifItem, "ready", true, 5000)
+        compare(gifItem.frameCount, 3)
+        tryVerify(function () { return gifItem.currentFrame > 0 }, 3000)
+        verify(gifItem.playing)
+    }
+
+    function test_animatedPreviewUsesGif() {
+        tryCompare(gifPreview, "animatedReady", true, 5000)
+        compare(gifPreview.status, Image.Ready)
+        compare(gifPreview.frameCount, 3)
+        tryCompare(gifPreview, "playing", true, 3000)
+        tryVerify(function () { return gifPreview.currentFrame > 0 }, 3000)
+    }
+
+    function test_gifStopsWhenCulledOffScreen() {
+        tryCompare(gifItem, "playing", true, 5000)
+        gifItem.x = 1000
+        tryCompare(gifItem, "playing", false, 5000)
+        const stoppedFrame = gifItem.currentFrame
+        wait(350)
+        compare(gifItem.currentFrame, stoppedFrame)
+        gifItem.x = 256
+        tryCompare(gifItem, "playing", true, 5000)
     }
 
     function test_onlyActiveCardsTick() {
