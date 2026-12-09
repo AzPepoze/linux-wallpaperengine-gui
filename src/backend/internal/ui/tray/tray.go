@@ -49,9 +49,9 @@ func onReady() {
 
 	// Potential icon paths in order of priority
 	iconPaths := []string{
-		filepath.Join(cwd, "src", "public", "icon.png"), // dev
-		filepath.Join(appDir, "icon.png"),               // next to binary
-		"/usr/share/icons/hicolor/48x48/apps/linux-wallpaperengine-gui.png",
+		filepath.Join(cwd, "assets", "icons", "linux-wallpaperengine-gui.png"), // dev
+		filepath.Join(appDir, "icon.png"),                                      // next to binary
+		"/usr/share/icons/hicolor/512x512/apps/linux-wallpaperengine-gui.png",
 	}
 
 	var iconData []byte

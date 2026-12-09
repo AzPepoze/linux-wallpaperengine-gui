@@ -38,9 +38,17 @@ overrides:
       - libQt6QuickLayouts.so.6()(64bit)
 
 contents:
-  - src: build/linux/x86_64/release/linux-wallpaperengine-gui-qt
-    dst: /usr/bin/linux-wallpaperengine-gui-qt
+  # The tray app finds the UI next to itself, so both live in one folder.
   - src: build/backend/linux-wallpaperengine-gui
     dst: /usr/lib/linux-wallpaperengine-gui/linux-wallpaperengine-gui
+  - src: build/linux/x86_64/release/linux-wallpaperengine-gui-qt
+    dst: /usr/lib/linux-wallpaperengine-gui/linux-wallpaperengine-gui-qt
+  - src: /usr/lib/linux-wallpaperengine-gui/linux-wallpaperengine-gui
+    dst: /usr/bin/linux-wallpaperengine-gui
+    type: symlink
+  - src: packaging/common/linux-wallpaperengine-gui.desktop
+    dst: /usr/share/applications/linux-wallpaperengine-gui.desktop
+  - src: assets/icons/linux-wallpaperengine-gui.png
+    dst: /usr/share/icons/hicolor/512x512/apps/linux-wallpaperengine-gui.png
   - src: packaging/common/io.github.AzPepoze.linux-wallpaperengine-gui.metainfo.xml
     dst: /usr/share/metainfo/io.github.AzPepoze.linux-wallpaperengine-gui.metainfo.xml
