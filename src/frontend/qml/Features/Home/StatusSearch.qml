@@ -11,7 +11,7 @@ Item {
     // ============================
     // Config
     // ============================
-    readonly property int barHeight: 36
+    readonly property int barHeight: Theme.toolbarControlHeight
     readonly property int paddingX: 12
     readonly property int radius: 10
     readonly property int debounceMs: 200
@@ -125,7 +125,9 @@ Item {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, Math.max(0, statusLayer.width - hintIcon.width - root.layerSpacing * 2))
                 text: Strings.tr(root.i18n, "wallpaper.toolbar.currentlyUsing")
+                elide: Text.ElideRight
                 color: Theme.textMuted
                 font.family: Theme.fontFamily
                 font.pixelSize: root.labelSize

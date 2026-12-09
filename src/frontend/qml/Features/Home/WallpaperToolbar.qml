@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Layouts
 import Wpe.Controls
 import Wpe.Theme
 import "../Wallpaper/Strings.js" as Strings
@@ -17,6 +16,7 @@ Rectangle {
     readonly property int displayButtonPaddingX: 10
     readonly property int buttonRadius: 10
     readonly property int sortWidth: 160
+    readonly property int searchMinWidth: 180
     readonly property var sortKeys: [
         { value: "date-desc", key: "wallpaper.sort.dateDesc" },
         { value: "date-asc", key: "wallpaper.sort.dateAsc" },
@@ -49,7 +49,7 @@ Rectangle {
     // ============================
     // Main logic
     // ============================
-    implicitHeight: row.implicitHeight + 2 * root.paddingY
+    implicitHeight: wrapRow.implicitHeight + 2 * root.paddingY
     radius: 20
     color: Theme.topBarBg
 
@@ -58,21 +58,24 @@ Rectangle {
         return root.sortKeys.map(option => ({ value: option.value, label: root.i18n.t(option.key) }));
     }
 
-    RowLayout {
-        id: row
+    WrapRow {
+        id: wrapRow
 
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.top: parent.top
         anchors.leftMargin: root.paddingX
         anchors.rightMargin: root.paddingX
+        anchors.topMargin: root.paddingY
         spacing: root.gap
+        flexibleItem: statusSearch
+        flexibleMinWidth: root.searchMinWidth
+        groups: [[playlistButton, filterButton, statusSearch, displayButton], [sortSelect, refreshButton, viewToggle, sidebarToggle]]
 
         Button {
             id: playlistButton
 
-            Layout.minimumWidth: implicitWidth
-            Layout.preferredWidth: implicitWidth
+            height: Theme.toolbarControlHeight
             leftPadding: root.buttonPadding
             rightPadding: root.buttonPadding
             topPadding: root.buttonPadding
@@ -88,8 +91,7 @@ Rectangle {
         Button {
             id: filterButton
 
-            Layout.minimumWidth: implicitWidth
-            Layout.preferredWidth: implicitWidth
+            height: Theme.toolbarControlHeight
             leftPadding: root.buttonPadding
             rightPadding: root.buttonPadding
             topPadding: root.buttonPadding
@@ -103,8 +105,9 @@ Rectangle {
         }
 
         StatusSearch {
-            Layout.fillWidth: true
-            Layout.minimumWidth: 120
+            id: statusSearch
+
+            height: Theme.toolbarControlHeight
             i18n: root.i18n
             activeTitle: root.activeTitle
             searchText: root.searchText
@@ -114,8 +117,7 @@ Rectangle {
         Button {
             id: displayButton
 
-            Layout.minimumWidth: implicitWidth
-            Layout.preferredWidth: implicitWidth
+            height: Theme.toolbarControlHeight
             leftPadding: root.displayButtonPaddingX
             rightPadding: root.displayButtonPaddingX
             topPadding: root.buttonPadding
@@ -129,26 +131,32 @@ Rectangle {
         }
 
         Select {
-            Layout.preferredWidth: root.sortWidth
+            id: sortSelect
+
+            width: root.sortWidth
+            height: Theme.toolbarControlHeight
             value: root.sortMethod
             options: root.sortOptions()
             onChanged: (value) => root.sortRequested(value)
         }
 
         Refresh {
+            id: refreshButton
+
+            height: Theme.toolbarControlHeight
             onRefreshRequested: root.refreshRequested()
         }
 
         ViewToggle {
             id: viewToggle
 
-            Layout.alignment: Qt.AlignVCenter
             viewMode: root.viewMode
             onViewModeChanged: root.viewModeRequested(viewToggle.viewMode)
         }
 
         SidebarToggle {
-            Layout.alignment: Qt.AlignVCenter
+            id: sidebarToggle
+
             checked: root.sidebarOpen
             onToggled: root.sidebarToggled(checked)
         }

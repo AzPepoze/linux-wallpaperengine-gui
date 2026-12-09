@@ -52,6 +52,8 @@ QtObject {
     readonly property int radiusFull: 9999
 
     readonly property int toolbarControlHeight: 36
+    readonly property int toolbarGap: 8
+    readonly property int toolbarRowGap: 8
     readonly property int spinnerSize: 40
     readonly property int spinnerThickness: 4
 
