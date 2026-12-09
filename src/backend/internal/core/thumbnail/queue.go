@@ -72,7 +72,7 @@ func (queue *Queue) run(job Job) {
 		logger.Error("Failed to generate thumbnail for %s: %v", job.ID, err)
 		return
 	}
-	queue.onReady(Ready{ID: job.ID, ThumbPath: ProtocolPath(job.DstPath)})
+	queue.onReady(readyForJob(job))
 }
 
 func (queue *Queue) finish(job Job) {

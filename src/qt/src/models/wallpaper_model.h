@@ -14,6 +14,14 @@ struct WallpaperItem {
     QString title;
     QString previewPath;
     QString thumbPath;
+    QString stripPath;
+    QString posterPath;
+    int stripFrameWidth = 0;
+    int stripFrameHeight = 0;
+    int stripCols = 0;
+    int stripFrameCount = 0;
+    int stripFrameDurationMs = 0;
+    int stripLoopCount = 0;
     QString folderPath;
     QString type;
     QString contentRating;
@@ -46,6 +54,14 @@ class WallpaperModel : public QAbstractListModel {
         InstallDateRole,
         FolderPathRole,
         PreviewIsThumbRole,
+        PosterRole,
+        StripRole,
+        StripFrameWidthRole,
+        StripFrameHeightRole,
+        StripColsRole,
+        StripFrameCountRole,
+        StripFrameDurationMsRole,
+        StripLoopCountRole,
     };
 
     WallpaperModel(BackendClient *client, int thumbSize, QObject *parent = nullptr);
@@ -75,7 +91,7 @@ class WallpaperModel : public QAbstractListModel {
   private:
     void setItems(QList<WallpaperItem> items);
     void handleEvent(const QString &method, const QJsonValue &params);
-    void applyThumbnail(const QString &id, const QString &thumbPath);
+    void applyThumbnail(const QString &id, const QJsonObject &payload);
     void setLoadState(bool loading, const QString &error);
 
     BackendClient *m_client;

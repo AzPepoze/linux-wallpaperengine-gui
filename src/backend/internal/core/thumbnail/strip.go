@@ -86,6 +86,35 @@ func ReadStripMetadata(metaPath string) (StripMetadata, error) {
 	return meta, nil
 }
 
+// readyForJob builds the Ready report for a job, adding strip fields only when the
+// strip and poster files exist and their sidecar metadata is valid.
+func readyForJob(job Job) Ready {
+	ready := Ready{ID: job.ID, ThumbPath: ProtocolPath(job.DstPath)}
+	stripPath, posterPath, metaPath := StripPaths(job.DstPath)
+	if _, err := os.Stat(stripPath); err != nil {
+		return ready
+	}
+	if _, err := os.Stat(posterPath); err != nil {
+		return ready
+	}
+	meta, err := ReadStripMetadata(metaPath)
+	if err != nil {
+		return ready
+	}
+	if meta.FrameWidth <= 0 || meta.FrameHeight <= 0 || meta.Cols <= 0 || meta.FrameCount <= 0 || meta.FrameDurationMs <= 0 {
+		return ready
+	}
+	ready.StripPath = ProtocolPath(stripPath)
+	ready.PosterPath = ProtocolPath(posterPath)
+	ready.StripFrameWidth = meta.FrameWidth
+	ready.StripFrameHeight = meta.FrameHeight
+	ready.StripCols = meta.Cols
+	ready.StripFrameCount = meta.FrameCount
+	ready.StripFrameDurationMs = meta.FrameDurationMs
+	ready.StripLoopCount = meta.LoopCount
+	return ready
+}
+
 func normalizedDelays(src *gif.GIF) []int {
 	delays := make([]int, len(src.Image))
 	for i := range delays {

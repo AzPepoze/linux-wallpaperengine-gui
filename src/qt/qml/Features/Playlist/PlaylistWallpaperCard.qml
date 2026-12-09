@@ -37,6 +37,13 @@ Item {
     property bool selected: false
     property bool previewIsThumb: false
     property bool scrolling: false
+    required property string poster
+    required property string strip
+    required property int stripFrameWidth
+    required property int stripFrameHeight
+    required property int stripFrameCount
+    required property int stripFrameDurationMs
+    required property int stripLoopCount
 
     // ============================
     // Signals
@@ -84,6 +91,13 @@ Item {
         AnimatedPreviewImage {
             anchors.fill: parent
             source: root.preview
+            posterSource: root.poster
+            stripSource: root.strip
+            stripFrameWidth: root.stripFrameWidth
+            stripFrameHeight: root.stripFrameHeight
+            stripFrameCount: root.stripFrameCount
+            stripFrameDurationMs: root.stripFrameDurationMs
+            stripLoops: root.stripLoopCount
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             animate: root.previewIsThumb

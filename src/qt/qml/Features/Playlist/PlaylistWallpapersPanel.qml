@@ -70,6 +70,41 @@ Item {
         return entry ? !!entry.previewIsThumb : false;
     }
 
+    function posterOf(path) {
+        const entry = root.entryOf(path);
+        return entry ? (entry.poster || "") : "";
+    }
+
+    function stripOf(path) {
+        const entry = root.entryOf(path);
+        return entry ? (entry.strip || "") : "";
+    }
+
+    function stripFrameWidthOf(path) {
+        const entry = root.entryOf(path);
+        return entry ? (entry.stripFrameWidth || 0) : 0;
+    }
+
+    function stripFrameHeightOf(path) {
+        const entry = root.entryOf(path);
+        return entry ? (entry.stripFrameHeight || 0) : 0;
+    }
+
+    function stripFrameCountOf(path) {
+        const entry = root.entryOf(path);
+        return entry ? (entry.stripFrameCount || 0) : 0;
+    }
+
+    function stripFrameDurationMsOf(path) {
+        const entry = root.entryOf(path);
+        return entry ? (entry.stripFrameDurationMs || 0) : 0;
+    }
+
+    function stripLoopCountOf(path) {
+        const entry = root.entryOf(path);
+        return entry ? (entry.stripLoopCount || 0) : 0;
+    }
+
     function isSelected(path) {
         return root.selectedFolder !== "" && path.includes(root.selectedFolder);
     }
@@ -160,6 +195,13 @@ Item {
                             title: root.titleOf(card.modelData)
                             preview: root.previewOf(card.modelData)
                             previewIsThumb: root.previewIsThumbOf(card.modelData)
+                            poster: root.posterOf(card.modelData)
+                            strip: root.stripOf(card.modelData)
+                            stripFrameWidth: root.stripFrameWidthOf(card.modelData)
+                            stripFrameHeight: root.stripFrameHeightOf(card.modelData)
+                            stripFrameCount: root.stripFrameCountOf(card.modelData)
+                            stripFrameDurationMs: root.stripFrameDurationMsOf(card.modelData)
+                            stripLoopCount: root.stripLoopCountOf(card.modelData)
                             scrolling: strip.moving
                             selected: root.isSelected(card.modelData)
                             onActivated: root.itemActivated(card.modelData)

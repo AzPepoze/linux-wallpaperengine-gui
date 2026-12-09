@@ -80,6 +80,13 @@ Item {
                     previewPath: row.preview,
                     thumbPath: row.previewIsThumb ? row.preview : "",
                     previewIsThumb: !!row.previewIsThumb,
+                    poster: row.poster || "",
+                    strip: row.strip || "",
+                    stripFrameWidth: row.stripFrameWidth || 0,
+                    stripFrameHeight: row.stripFrameHeight || 0,
+                    stripFrameCount: row.stripFrameCount || 0,
+                    stripFrameDurationMs: row.stripFrameDurationMs || 0,
+                    stripLoopCount: row.stripLoopCount || 0,
                     projectData: {
                         title: row.title,
                         type: row.type,
@@ -129,6 +136,13 @@ Item {
                 required property var installDate
                 required property string folderPath
                 property bool previewIsThumb: false
+                property string poster: ""
+                property string strip: ""
+                property int stripFrameWidth: 0
+                property int stripFrameHeight: 0
+                property int stripFrameCount: 0
+                property int stripFrameDurationMs: 0
+                property int stripLoopCount: 0
             }
         }
     }
@@ -271,7 +285,14 @@ Item {
             height: parent.height
             hasContent: root.selectedWallpaper !== null
             previewSource: root.selectedWallpaper ? (root.selectedWallpaper.thumbPath || root.selectedWallpaper.previewPath || "") : ""
-            previewAnimated: root.selectedWallpaper ? !!root.selectedWallpaper.thumbPath : false
+            posterSource: root.selectedWallpaper ? (root.selectedWallpaper.poster || root.selectedWallpaper.thumbPath || root.selectedWallpaper.previewPath || "") : ""
+            stripSource: root.selectedWallpaper ? (root.selectedWallpaper.strip || "") : ""
+            stripFrameWidth: root.selectedWallpaper ? (root.selectedWallpaper.stripFrameWidth || 0) : 0
+            stripFrameHeight: root.selectedWallpaper ? (root.selectedWallpaper.stripFrameHeight || 0) : 0
+            stripFrameCount: root.selectedWallpaper ? (root.selectedWallpaper.stripFrameCount || 0) : 0
+            stripFrameDurationMs: root.selectedWallpaper ? (root.selectedWallpaper.stripFrameDurationMs || 0) : 0
+            stripLoopCount: root.selectedWallpaper ? (root.selectedWallpaper.stripLoopCount || 0) : 0
+            previewAnimated: root.selectedWallpaper ? (!!root.selectedWallpaper.strip || !!root.selectedWallpaper.thumbPath) : false
             contentKey: root.selectedFolder
             tokens: root.sidebarTokens
             onCloseRequested: root.selectedFolder = ""

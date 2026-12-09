@@ -34,8 +34,17 @@ type Job struct {
 }
 
 type Ready struct {
-	ID        string `json:"id"`
-	ThumbPath string `json:"thumbPath"`
+	ID                   string `json:"id"`
+	ThumbPath            string `json:"thumbPath"`
+	StripPath            string `json:"stripPath,omitempty"`
+	PosterPath           string `json:"posterPath,omitempty"`
+	StripFrameWidth      int    `json:"stripFrameWidth,omitempty"`
+	StripFrameHeight     int    `json:"stripFrameHeight,omitempty"`
+	StripCols            int    `json:"stripCols,omitempty"`
+	StripFrameCount      int    `json:"stripFrameCount,omitempty"`
+	StripFrameDurationMs int    `json:"stripFrameDurationMs,omitempty"`
+	// StripLoopCount 0 (infinite) is omitted; a missing key means infinite.
+	StripLoopCount int `json:"stripLoopCount,omitempty"`
 }
 
 // ============================

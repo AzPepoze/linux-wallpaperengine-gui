@@ -58,6 +58,13 @@ Rectangle {
     required property var tags
     required property string type
     required property bool previewIsThumb
+    required property string poster
+    required property string strip
+    required property int stripFrameWidth
+    required property int stripFrameHeight
+    required property int stripFrameCount
+    required property int stripFrameDurationMs
+    required property int stripLoopCount
 
     property bool selected: false
     property bool inPlaylist: false
@@ -161,6 +168,13 @@ Rectangle {
 
                     anchors.fill: parent
                     source: root.preview
+                    posterSource: root.poster
+                    stripSource: root.strip
+                    stripFrameWidth: root.stripFrameWidth
+                    stripFrameHeight: root.stripFrameHeight
+                    stripFrameCount: root.stripFrameCount
+                    stripFrameDurationMs: root.stripFrameDurationMs
+                    stripLoops: root.stripLoopCount
                     asynchronous: true
                     animate: root.previewIsThumb
                     scrolling: root.scrollPaused
