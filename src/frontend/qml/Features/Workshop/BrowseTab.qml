@@ -300,6 +300,7 @@ Item {
                 itemHeight: root.gridItemSize
                 gap: root.gridGap
                 padding: root.scrollPadding
+                warpEnabled: root.settings !== null && root.settings.enableGridWarpAnimation === true && !Theme.performanceMode
                 delegate: Item {
                     id: gridDelegate
 
@@ -320,7 +321,7 @@ Item {
                         approved: gridDelegate.approved
                         isWorkshop: true
                         showDownload: true
-                        previewIsThumb: false
+                        previewIsThumb: true
                         poster: ""
                         strip: ""
                         stripFrameWidth: 0
@@ -372,7 +373,7 @@ Item {
                         approved: listDelegate.approved
                         isWorkshop: true
                         showDownload: true
-                        previewIsThumb: false
+                        previewIsThumb: true
                         poster: ""
                         strip: ""
                         stripFrameWidth: 0

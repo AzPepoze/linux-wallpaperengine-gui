@@ -100,7 +100,7 @@ Rectangle {
         flexibleItem: searchInput
         flexibleMinWidth: root.searchMinWidth
         flexibleMaxWidth: root.searchFieldWidth
-        groups: [[filterButton, searchInput, searchButton], [infiniteGroup, itemsFoundText, viewToggle, sidebarToggle]]
+        groups: [[filterButton, searchInput, searchButton], [infiniteGroup, viewToggle, sidebarToggle]]
 
         Button {
             id: filterButton
@@ -160,6 +160,22 @@ Rectangle {
                 font.pixelSize: root.buttonTextSize
                 font.weight: Font.DemiBold
             }
+        }
+
+        Text {
+            id: itemsFoundText
+
+            visible: root.controller.totalItems > 0
+            width: implicitWidth
+            height: root.rowHeight
+            leftPadding: 0
+            rightPadding: root.statusMarginRight
+            verticalAlignment: Text.AlignVCenter
+            text: root.itemsFound(root.controller.totalItems)
+            color: Theme.textMuted
+            font.family: Theme.fontFamily
+            font.pixelSize: root.statusSize
+            font.weight: Font.Medium
         }
 
         Row {
@@ -264,19 +280,6 @@ Rectangle {
                 font.pixelSize: root.toggleLabelSize
                 font.weight: Font.Medium
             }
-        }
-
-        Text {
-            id: itemsFoundText
-
-            visible: root.controller.totalItems > 0
-            leftPadding: 0
-            rightPadding: root.statusMarginRight
-            text: root.itemsFound(root.controller.totalItems)
-            color: Theme.textMuted
-            font.family: Theme.fontFamily
-            font.pixelSize: root.statusSize
-            font.weight: Font.Medium
         }
 
         ViewToggle {

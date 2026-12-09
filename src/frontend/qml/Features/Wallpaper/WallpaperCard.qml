@@ -102,6 +102,8 @@ Item {
     readonly property int staggerDelay: Theme.performanceMode ? 0 : (root.index % root.staggerSlots) * root.staggerStep
     readonly property bool imageReady: image.status === Image.Ready
     readonly property bool imageFailed: image.status === Image.Error
+    readonly property bool previewIsRemote: root.preview.indexOf("http://") === 0 || root.preview.indexOf("https://") === 0
+    readonly property bool animatePreview: root.previewIsThumb || root.previewIsRemote
     readonly property var scrollView: GridView.view
     readonly property bool warpOn: root.scrollView ? root.scrollView.warpActive === true : false
     property real _lastX: NaN
@@ -253,8 +255,8 @@ Item {
                 stripFrameDurationMs: root.stripFrameDurationMs
                 stripLoops: root.stripLoopCount
                 asynchronous: true
-                animate: root.previewIsThumb
-                cache: root.previewIsThumb
+                animate: root.animatePreview
+                cache: root.animatePreview
                 fillMode: Image.PreserveAspectCrop
                 sourceSize.width: root.cardSize - 2 * root.borderWidth
                 sourceSize.height: root.cardSize - 2 * root.borderWidth

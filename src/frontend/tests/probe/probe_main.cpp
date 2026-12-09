@@ -3,6 +3,7 @@
 #include "SteamTypes.h"
 #include "app_services.h"
 #include "fake_backend.h"
+#include "../preview/test_strip_fixture.h"
 
 #include <QDir>
 #include <QElapsedTimer>
@@ -293,7 +294,12 @@ class Probe {
             std::printf("probe %s: ERROR backend listen failed\n", qPrintable(m_scenario));
             return false;
         }
-        const QString previewUrl = QUrl::fromLocalFile(m_fixtureDir + QStringLiteral("/preview.png")).toString();
+        QString previewUrl = QUrl::fromLocalFile(m_fixtureDir + QStringLiteral("/preview.png")).toString();
+        if (m_scenario == QLatin1StringView("workshopgif")) {
+            const QString gifPath = QDir(m_outDir).filePath(QStringLiteral("animated.gif"));
+            preview_test::writeAnimatedGif(gifPath);
+            previewUrl = QUrl::fromLocalFile(gifPath).toString();
+        }
         m_services = std::make_unique<AppServices>(m_backend.socketPath(), kThumbSize, makeSteam(previewUrl));
         if (!m_backend.acceptPeer()) {
             std::printf("probe %s: ERROR backend peer failed\n", qPrintable(m_scenario));
@@ -329,6 +335,8 @@ class Probe {
             result = runWheel();
         } else if (m_scenario == QLatin1StringView("resume")) {
             result = runResume();
+        } else if (m_scenario == QLatin1StringView("workshopgif")) {
+            result = runWorkshopGif();
         } else if (m_scenario == QLatin1StringView("workshop")) {
             result = runWorkshop();
         } else if (m_scenario == QLatin1StringView("contextmenu")) {
@@ -962,6 +970,87 @@ class Probe {
         return finish("workshop", pass, numbers, report);
     }
 
+    int runWorkshopGif() {
+        constexpr int kSampleMs = 1000;
+        constexpr int kSampleStepMs = 50;
+        constexpr int kMinDistinctFrames = 3;
+        if (!waitForHome()) {
+            return finish("workshopgif", false, QStringLiteral("setup=home-not-ready"), {});
+        }
+        QList<QQuickItem *> icons;
+        collectItems(
+            m_window->contentItem(),
+            [](QQuickItem *item) {
+                return item->property("name").toString() == QLatin1StringView("storefront") && effectivelyVisible(item);
+            },
+            icons);
+        if (icons.isEmpty()) {
+            return finish("workshopgif", false, QStringLiteral("setup=workshop-nav-not-found"), {});
+        }
+        clickItemCentre(icons.constFirst());
+        QObject *model = m_engine->singletonInstance<QObject *>(QString::fromLatin1(kModuleUri),
+                                                                QString::fromLatin1(kWorkshopModelType));
+        const bool loaded =
+            model != nullptr && waitFor([model] { return model->property("count").toInt() >= 3; }, kWaitTimeoutMs);
+        pumpBackend(kSettleMs);
+        m_grid = findCardGrid(m_window->contentItem());
+        if (!loaded || m_grid == nullptr) {
+            return finish("workshopgif", false,
+                          QStringLiteral("setup=workshop-items-not-loaded count=%1")
+                              .arg(model != nullptr ? model->property("count").toInt() : -1),
+                          {});
+        }
+        QQuickItem *card = nullptr;
+        for (QQuickItem *candidate : visibleCards(m_grid)) {
+            if (candidate->property("isWorkshop").toBool()) {
+                card = candidate;
+                break;
+            }
+        }
+        if (card == nullptr) {
+            return finish("workshopgif", false, QStringLiteral("setup=no-visible-workshop-card"), {});
+        }
+        QQuickItem *preview = findPreview(card);
+        const bool playing = preview != nullptr
+                             && waitFor([preview] {
+                                    return preview->property("playing").toBool()
+                                           && preview->property("frameCount").toInt() >= kMinDistinctFrames;
+                                },
+                                kWaitTimeoutMs);
+        if (!playing) {
+            return finish("workshopgif", false, QStringLiteral("setup=gif-not-playing folder=%1")
+                                                     .arg(card->property("folderId").toString()),
+                          QJsonObject{{QStringLiteral("scenario"), QStringLiteral("workshopgif")},
+                                      {QStringLiteral("folderId"), card->property("folderId").toString()},
+                                      {QStringLiteral("frameCount"),
+                                       preview != nullptr ? preview->property("frameCount").toInt() : -1}});
+        }
+        const int frameCount = preview->property("frameCount").toInt();
+        QSet<int> seen;
+        QElapsedTimer sampleTimer;
+        sampleTimer.start();
+        while (sampleTimer.elapsed() < kSampleMs) {
+            pumpBackend(kSampleStepMs);
+            if (preview->property("playing").toBool()) {
+                seen.insert(preview->property("currentFrame").toInt());
+            }
+        }
+        saveGrab(QStringLiteral("frame_final.png"));
+        const bool pass = seen.size() >= kMinDistinctFrames;
+        const QString numbers =
+            QStringLiteral("folder=%1 frameCount=%2 distinctFrames=%3")
+                .arg(card->property("folderId").toString())
+                .arg(frameCount)
+                .arg(seen.size());
+        QJsonObject report;
+        report.insert(QStringLiteral("scenario"), QStringLiteral("workshopgif"));
+        report.insert(QStringLiteral("folderId"), card->property("folderId").toString());
+        report.insert(QStringLiteral("frameCount"), frameCount);
+        report.insert(QStringLiteral("distinctFrames"), seen.size());
+        report.insert(QStringLiteral("pass"), pass);
+        return finish("workshopgif", pass, numbers, report);
+    }
+
     QObject *findContextMenu() {
         // Popups are not visual children until opened, so walk QObject children as well as items.
         QList<QObject *> stack{m_window};
@@ -1158,7 +1247,7 @@ int main(int argc, char *argv[]) {
     qputenv("QSG_RHI_BACKEND", "opengl");
     QGuiApplication app(argc, argv);
     if (argc < 2) {
-        std::printf("usage: app-probe <wheel|resume|workshop|contextmenu> [scrollSpeed] [notches] [--out=dir]\n");
+        std::printf("usage: app-probe <wheel|resume|workshop|workshopgif|contextmenu> [scrollSpeed] [notches] [--out=dir]\n");
         return 2;
     }
     const QString scenario = QString::fromLocal8Bit(argv[1]);
