@@ -154,11 +154,15 @@ int PreviewPlayer::pendingCount() const {
 
 void PreviewPlayer::tick() {
     const qint64 deltaMs = std::min(m_frameTimer.restart(), kMaxFrameDeltaMs);
+    const QList<PreviewItem *> wasPlaying = m_playing;
     for (PreviewItem *item : QList<PreviewItem *>(m_tracked)) {
         item->syncViewport();
     }
-    for (PreviewItem *item : QList<PreviewItem *>(m_playing)) {
-        item->advancePlayback(deltaMs);
+    // Items attached by this tick were not playing during deltaMs, so it must not advance them.
+    for (PreviewItem *item : wasPlaying) {
+        if (m_playing.contains(item)) {
+            item->advancePlayback(deltaMs);
+        }
     }
 }
 
