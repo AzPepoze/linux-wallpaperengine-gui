@@ -2,6 +2,7 @@
 
 #include <QImage>
 #include <QTest>
+#include "../test_main.h"
 
 // ============================
 // Config
@@ -88,5 +89,5 @@ void TstMedianCut::emptyInputGivesNoColors() {
     QVERIFY(medianCutPalette(solidImage(kRed, 4, 4), 0).isEmpty());
 }
 
-QTEST_APPLESS_MAIN(TstMedianCut)
+WPE_REGISTER_TEST(TstMedianCut)
 #include "tst_median_cut.moc"

@@ -1,20 +1,17 @@
-target("wpe-filter-qml-tests")
-    set_kind("binary")
-    add_rules("qt.console")
-    add_files("tst_filter_main.cpp", { rules = "qt.moc" })
-    add_includedirs(".", "../home")
-    add_deps("wpe_core", { public = true })
-    wpe_link_whole("wpe_features_filter", "wpe_layout", "wpe_features_wallpaper", "wpe_controls", "wpe_theme")
-    add_frameworks("QtQuick", "QtQuickTest", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-    wpe_add_tests({        runargs = { "-input", path.join(os.scriptdir(), "qml") },
-    })
+local FILTER_FEATURES = table.join(WPE_FEATURES.filter, WPE_FEATURES.layout, WPE_FEATURES.wallpaper, WPE_FEATURES.controls)
 
-target("filter_screenshot")
-    wpe_headless()
-    set_kind("binary")
-    add_rules("qt.console")
-    add_files("filter_screenshot.cpp", { rules = "qt.moc" })
-    add_includedirs(".", "../home")
-    add_deps("wpe_core", { public = true })
-    wpe_link_whole("wpe_features_filter", "wpe_layout", "wpe_features_wallpaper", "wpe_controls", "wpe_theme")
-    add_frameworks("QtQuick", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
+wpe_test({
+    name = "filter-ui",
+    files = { "tst_filter_main.cpp" },
+    qml = true,
+    features = FILTER_FEATURES,
+    includes = { "../home" },
+})
+
+wpe_test({
+    name = "filter-shot",
+    kind = "tool",
+    files = { "filter_screenshot.cpp" },
+    features = FILTER_FEATURES,
+    includes = { "../home" },
+})

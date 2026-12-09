@@ -3,6 +3,7 @@
 #include <QStringList>
 #include <QTest>
 #include <QVariantMap>
+#include "../test_main.h"
 
 // ============================
 // Config
@@ -110,5 +111,5 @@ void TstI18n::applyPreferredResolvesSavedCode() {
     QVERIFY(i18n.language() != kUnknownCode);
 }
 
-QTEST_APPLESS_MAIN(TstI18n)
+WPE_REGISTER_TEST(TstI18n)
 #include "tst_i18n.moc"

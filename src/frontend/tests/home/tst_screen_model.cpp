@@ -3,6 +3,7 @@
 
 #include <QJsonArray>
 #include <QSignalSpy>
+#include "../test_main.h"
 
 // ============================
 // Helpers
@@ -145,5 +146,5 @@ void TstScreenModel::toggleCloneSendsGlobalWallpaperOnlyWhenGiven() {
     QVERIFY(!withoutGlobal.contains(QStringLiteral("globalWallpaper")));
 }
 
-QTEST_GUILESS_MAIN(TstScreenModel)
+WPE_REGISTER_TEST(TstScreenModel)
 #include "tst_screen_model.moc"

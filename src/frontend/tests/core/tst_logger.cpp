@@ -3,6 +3,7 @@
 #include <QColor>
 #include <QRegularExpression>
 #include <QTest>
+#include "../test_main.h"
 
 // ============================
 // Config
@@ -77,5 +78,5 @@ void TstLogger::categoryColorIsPastelFromHash() {
     QVERIFY(qAbs(color.lightnessF() - kLightnessTarget) < kColorTolerance);
 }
 
-QTEST_APPLESS_MAIN(TstLogger)
+WPE_REGISTER_TEST(TstLogger)
 #include "tst_logger.moc"

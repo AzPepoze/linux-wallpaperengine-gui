@@ -9,6 +9,7 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include "../test_main.h"
 
 // ============================
 // Config
@@ -210,5 +211,5 @@ void TstWallpaperModel::thumbnailReadyUpdatesOnlyMatchingRow() {
     QCOMPARE(model.data(model.index(0), WallpaperModel::PosterRole).toString(), QStringLiteral("file:///cache/a.png"));
 }
 
-QTEST_GUILESS_MAIN(TstWallpaperModel)
+WPE_REGISTER_TEST(TstWallpaperModel)
 #include "tst_wallpaper_model.moc"

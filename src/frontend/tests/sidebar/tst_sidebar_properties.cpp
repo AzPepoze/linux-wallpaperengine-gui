@@ -4,6 +4,7 @@
 #include <QJsonArray>
 #include <QSignalSpy>
 #include <QTest>
+#include "../test_main.h"
 
 // ============================
 // Config
@@ -186,5 +187,5 @@ void TstSidebarProperties::resetCallsBackend() {
     QCOMPARE(resetAll.value(QStringLiteral("params")).toObject().value(QStringLiteral("id")).toString(), kId);
 }
 
-QTEST_GUILESS_MAIN(TstSidebarProperties)
+WPE_REGISTER_TEST(TstSidebarProperties)
 #include "tst_sidebar_properties.moc"

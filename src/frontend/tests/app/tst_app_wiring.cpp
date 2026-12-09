@@ -2,6 +2,7 @@
 #include "fake_backend.h"
 #include "home_fixture.h"
 #include "FakeSteamService.h"
+#include "../test_main.h"
 #include "wallpaper_folder_watcher.h"
 
 #include <QCoreApplication>
@@ -168,6 +169,7 @@ class tst_AppWiring : public QObject {
 
     FakeBackend m_backend;
     QTemporaryDir m_workshopDir;
+    QTemporaryDir m_settingsDir;
     std::unique_ptr<AppServices> m_services;
     std::unique_ptr<QQmlApplicationEngine> m_engine;
     QObject *m_root = nullptr;
@@ -284,6 +286,12 @@ void tst_AppWiring::checkPageTransition(const QString &from, const QString &to) 
 }
 
 void tst_AppWiring::initTestCase() {
+    QCoreApplication::setOrganizationName(QStringLiteral("wpe-app-tests"));
+    QCoreApplication::setApplicationName(QStringLiteral("wpe-app-tests"));
+    QCoreApplication::setApplicationVersion(QStringLiteral(WPE_APP_VERSION));
+    QVERIFY(m_settingsDir.isValid());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_settingsDir.path());
     gQmlWarnings.clear();
     QVERIFY(m_workshopDir.isValid());
     gWorkshopPath = m_workshopDir.path();
@@ -627,16 +635,6 @@ void tst_AppWiring::cleanupTestCase() {
     m_services.reset();
 }
 
-int main(int argc, char *argv[]) {
-    QGuiApplication app(argc, argv);
-    QCoreApplication::setOrganizationName(QStringLiteral("wpe-app-tests"));
-    QCoreApplication::setApplicationName(QStringLiteral("wpe-app-tests"));
-    QCoreApplication::setApplicationVersion(QStringLiteral(WPE_APP_VERSION));
-    QTemporaryDir settingsDir;
-    QSettings::setDefaultFormat(QSettings::IniFormat);
-    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
-    tst_AppWiring test;
-    return QTest::qExec(&test, argc, argv);
-}
+WPE_REGISTER_TEST(tst_AppWiring)
 
 #include "tst_app_wiring.moc"

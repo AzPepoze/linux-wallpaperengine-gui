@@ -1,31 +1,23 @@
-for _, name in ipairs({ "tst_markup", "tst_sidebar_theme", "tst_sidebar_properties" }) do
-    target(name)
-        set_kind("binary")
-        add_rules("qt.console")
-        add_files(name .. ".cpp", { rules = "qt.moc" })
-        add_includedirs(".", "../home")
-        add_deps("wpe_core", { public = true })
-        add_frameworks("QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-        wpe_add_tests()
-end
+local SIDEBAR_FEATURES = table.join(WPE_FEATURES.sidebar, WPE_FEATURES.wallpaper, WPE_FEATURES.controls)
 
-target("wpe-sidebar-qml-tests")
-    set_kind("binary")
-    add_rules("qt.console")
-    add_files("tst_sidebar_main.cpp", { rules = "qt.moc" })
-    add_includedirs(".", "../home")
-    add_deps("wpe_core", { public = true })
-    wpe_link_whole("wpe_features_sidebar", "wpe_features_wallpaper", "wpe_controls", "wpe_theme")
-    add_frameworks("QtQuick", "QtQuickTest", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-    wpe_add_tests({        runargs = { "-input", path.join(os.scriptdir(), "qml") },
-    })
+wpe_test({
+    name = "sidebar-unit",
+    files = { "tst_markup.cpp", "tst_sidebar_theme.cpp", "tst_sidebar_properties.cpp" },
+    includes = { "../home" },
+})
 
-target("sidebar_screenshot")
-    wpe_headless()
-    set_kind("binary")
-    add_rules("qt.console")
-    add_files("sidebar_screenshot.cpp", { rules = "qt.moc" })
-    add_includedirs(".", "../home")
-    add_deps("wpe_core", { public = true })
-    wpe_link_whole("wpe_features_sidebar", "wpe_features_wallpaper", "wpe_controls", "wpe_theme")
-    add_frameworks("QtQuick", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
+wpe_test({
+    name = "sidebar-ui",
+    files = { "tst_sidebar_main.cpp" },
+    qml = true,
+    features = SIDEBAR_FEATURES,
+    includes = { "../home" },
+})
+
+wpe_test({
+    name = "sidebar-shot",
+    kind = "tool",
+    files = { "sidebar_screenshot.cpp" },
+    features = SIDEBAR_FEATURES,
+    includes = { "../home" },
+})

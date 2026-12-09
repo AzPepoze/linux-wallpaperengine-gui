@@ -9,6 +9,7 @@
 #include <QTest>
 
 #include <memory>
+#include "../test_main.h"
 
 // ============================
 // Config
@@ -179,5 +180,5 @@ private:
     std::unique_ptr<QTemporaryDir> m_settingsDir;
 };
 
-QTEST_MAIN(TstLogModel)
+WPE_REGISTER_TEST(TstLogModel)
 #include "tst_log_model.moc"

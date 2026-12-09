@@ -1,29 +1,26 @@
-target("tst_workshop_model")
-    set_kind("binary")
-    add_rules("qt.console")
-    add_files("tst_workshop_model.cpp", { rules = "qt.moc" })
-    add_deps("wpe_workshop_model", { public = true })
-    add_frameworks("QtTest", "QtCore")
-    wpe_add_tests()
+local WORKSHOP_FEATURES = table.join(WPE_FEATURES.workshop, WPE_FEATURES.wallpaper, WPE_FEATURES.sidebar,
+    WPE_FEATURES.layout, WPE_FEATURES.controls, WPE_FEATURES.filter)
 
-target("wpe-workshop-tests")
-    set_kind("binary")
-    add_rules("qt.console")
-    add_files("tst_main.cpp", { rules = "qt.moc" })
-    add_deps("wpe_workshop_model", { public = true })
-    wpe_link_whole("wpe_workshop", "wpe_features_wallpaper", "wpe_features_sidebar", "wpe_layout", "wpe_controls", "wpe_theme", "wpe_features_filter")
-    add_frameworks("QtQuick", "QtQuickTest", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-    wpe_add_tests({        runargs = { "-input", os.scriptdir() },
-    })
+wpe_test({
+    name = "workshop-unit",
+    files = { "tst_workshop_model.cpp" },
+    deps = { "wpe_workshop_model" },
+})
 
-target("wpe-workshop-shot")
-    wpe_headless()
-    set_kind("binary")
-    add_rules("qt.console")
-    add_files("shot_main.cpp", { rules = "qt.moc" })
-    add_deps("wpe_core", "wpe_steam", "wpe_workshop_model", { public = true })
-    wpe_link_whole("wpe_workshop", "wpe_features_wallpaper", "wpe_features_sidebar", "wpe_layout", "wpe_controls", "wpe_theme", "wpe_features_filter")
-    add_frameworks("QtQuick", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-    add_defines('WPE_SHOT_QML_FILE="' .. path.join(os.scriptdir(), "Shot.qml") .. '"')
-    wpe_add_tests({        runargs = { path.join(os.projectdir(), "build", "workshop.png"), "1200", "800" },
-    })
+wpe_test({
+    name = "workshop-ui",
+    files = { "tst_main.cpp" },
+    qml = true,
+    qmldir = ".",
+    deps = { "wpe_workshop_model" },
+    features = WORKSHOP_FEATURES,
+})
+
+wpe_test({
+    name = "workshop-shot",
+    kind = "tool",
+    files = { "shot_main.cpp" },
+    deps = { "wpe_steam", "wpe_workshop_model" },
+    features = WORKSHOP_FEATURES,
+    defines = { 'WPE_SHOT_QML_FILE="' .. path.join(os.scriptdir(), "Shot.qml") .. '"' },
+})

@@ -6,6 +6,7 @@
 #include <QVariantMap>
 
 #include <memory>
+#include "../test_main.h"
 
 using namespace wpe::steam;
 
@@ -158,5 +159,5 @@ private slots:
     }
 };
 
-QTEST_MAIN(TstSteamQuery)
+WPE_REGISTER_TEST(TstSteamQuery)
 #include "tst_steam_query.moc"

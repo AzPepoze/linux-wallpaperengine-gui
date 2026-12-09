@@ -1,6 +1,7 @@
 #include "markup_convert.h"
 
 #include <QTest>
+#include "../test_main.h"
 
 // ============================
 // Config
@@ -98,5 +99,5 @@ void TstMarkup::allowsOnlyWebAndSteamLinks() {
     QVERIFY(!isSafeLinkUrl(QString()));
 }
 
-QTEST_APPLESS_MAIN(TstMarkup)
+WPE_REGISTER_TEST(TstMarkup)
 #include "tst_markup.moc"

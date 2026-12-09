@@ -6,6 +6,7 @@
 #include <QSignalSpy>
 
 #include <memory>
+#include "../test_main.h"
 
 // ============================
 // Helpers
@@ -240,5 +241,5 @@ void TstFilterModel::workshopToggleSavesWorkshopFilters() {
     QVERIFY(fixture.filters->filters().value(QStringLiteral("tags")).toMap().value(QStringLiteral("Nature")).toBool());
 }
 
-QTEST_GUILESS_MAIN(TstFilterModel)
+WPE_REGISTER_TEST(TstFilterModel)
 #include "tst_filter_model.moc"

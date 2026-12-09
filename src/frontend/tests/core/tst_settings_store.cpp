@@ -8,6 +8,7 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include "../test_main.h"
 
 // ============================
 // Config
@@ -145,5 +146,5 @@ void TstSettingsStore::loadAppliesConfigOverDefaults() {
     QVERIFY(!store.value(QStringLiteral("success")).isValid());
 }
 
-QTEST_GUILESS_MAIN(TstSettingsStore)
+WPE_REGISTER_TEST(TstSettingsStore)
 #include "tst_settings_store.moc"

@@ -1,1 +1,1 @@
-includes("core", "steam", "qml", "home", "logs", "shell", "settings", "workshop", "display", "playlist", "filter", "sidebar", "app")
+includes("core", "steam", "app", "controls", "home", "logs", "shell", "settings", "workshop", "display", "playlist", "filter", "sidebar")
