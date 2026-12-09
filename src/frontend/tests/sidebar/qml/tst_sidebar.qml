@@ -52,10 +52,48 @@ TestCase {
         }
     }
 
+    readonly property var fullWallpaper: ({
+        id: "2901582518",
+        isWorkshop: true,
+        installDate: 1700000200,
+        folderPath: "/library/workshop/content/431960/2901582518",
+        folderSize: 1572864,
+        projectData: {
+            title: "Full Scene",
+            description: "[b]Bold[/b] text",
+            file: "scene.json",
+            version: "4",
+            workshopid: "2901582518",
+            type: "scene",
+            contentrating: "everyone",
+            tags: ["Anime", "Night"],
+            approved: true
+        }
+    })
+    readonly property var bareWallpaper: ({
+        id: "bare-folder",
+        isWorkshop: false,
+        installDate: 0,
+        folderSize: 0,
+        projectData: {title: "Bare"}
+    })
+
     Item {
         id: stage
 
         anchors.fill: parent
+    }
+
+    LocalWallpaperContent {
+        id: localContent
+
+        width: 300
+        wallpaper: suite.fullWallpaper
+        tokens: suite.tokens
+        i18n: ctxI18n
+        markup: ctxMarkup
+        properties: null
+        parent: stage
     }
 
     ApplyButton {
@@ -115,6 +153,33 @@ TestCase {
     // ============================
     // Tests
     // ============================
+    function test_local_content_shows_every_field() {
+        compare(suite.findNamed(localContent, "info-size").value !== "", true)
+        compare(suite.findNamed(localContent, "info-file").value, "scene.json")
+        compare(suite.findNamed(localContent, "info-type").value, "Scene")
+        compare(suite.findNamed(localContent, "info-version").value, "4")
+        compare(suite.findNamed(localContent, "info-rating").value, "Everyone")
+        compare(suite.findNamed(localContent, "info-workshop-id").value, "2901582518")
+        verify(suite.findNamed(localContent, "info-approved").visible)
+        verify(suite.findNamed(localContent, "info-installed").visible)
+        verify(suite.findNamed(localContent, "tag-Anime") !== null)
+        verify(suite.findNamed(localContent, "tag-Night") !== null)
+        compare(localContent.descriptionMarkdown, "**Bold** text")
+        verify(localContent.height > 0)
+    }
+
+    function test_local_content_hides_missing_fields() {
+        localContent.wallpaper = suite.bareWallpaper
+        verify(!suite.findNamed(localContent, "info-size").visible)
+        verify(!suite.findNamed(localContent, "info-file").visible)
+        verify(!suite.findNamed(localContent, "info-version").visible)
+        verify(!suite.findNamed(localContent, "info-rating").visible)
+        verify(!suite.findNamed(localContent, "info-workshop-id").visible)
+        verify(!suite.findNamed(localContent, "info-approved").visible)
+        verify(!suite.findNamed(localContent, "info-installed").visible)
+        localContent.wallpaper = suite.fullWallpaper
+    }
+
     function test_markup_strips_script_and_converts_bbcode() {
         compare(ctxMarkup.toMarkdown("[b]Bold[/b]<script>alert(1)</script>"), "**Bold**")
         compare(ctxMarkup.toMarkdown("[url=javascript:x]bad[/url]"), "bad")

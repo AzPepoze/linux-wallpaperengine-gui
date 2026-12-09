@@ -13,3 +13,7 @@ function dateTime(milliseconds) {
 function timestampMs(seconds) {
     return seconds ? seconds * 1000 : 0
 }
+
+function capitalize(text) {
+    return text ? text.charAt(0).toUpperCase() + text.slice(1) : ""
+}

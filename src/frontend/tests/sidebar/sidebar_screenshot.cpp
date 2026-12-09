@@ -47,30 +47,23 @@ Window {
         function subscribe(fileId) {}
         function unsubscribe(fileId) {}
     }
-    readonly property var workshopWallpaper: ({
-        id: "3000000001",
-        installDate: 1700000300,
-        isWorkshop: true,
-        projectData: {
-            title: "Beta",
-            creator: "Maker",
-            description: "[b]Bold[/b] description with [url=https://example.com]a link[/url].",
-            tags: ["Abstract", "Nature"],
-            views: 1200,
-            subscriptions: 340,
-            favorited: 25,
-            numUpvotes: 12,
-            time_created: 1700000000,
-            time_updated: 1700100000,
-            file_size: "2048",
-            banned: false
-        }
-    })
     readonly property var localWallpaper: ({
-        id: "local-alpha",
-        installDate: 1700000100,
-        isWorkshop: false,
-        projectData: {title: "Alpha", type: "Scene", version: "1.2", contentrating: "Everyone"}
+        id: "2901582518",
+        installDate: 1700000200,
+        isWorkshop: true,
+        folderPath: "/library/workshop/content/431960/2901582518",
+        folderSize: 1572864,
+        projectData: {
+            title: "Full Scene",
+            description: "[b]Bold[/b] description with [url=https://example.com]a link[/url].",
+            file: "scene.json",
+            version: "4",
+            workshopid: "2901582518",
+            type: "scene",
+            contentrating: "everyone",
+            tags: ["Anime", "Night"],
+            approved: true
+        }
     })
 
     Rectangle {
@@ -93,37 +86,11 @@ Window {
                 tokens: shot.tokens
                 i18n: ctxI18n
                 workshop: shot.workshop
-                wallpaperId: shot.workshopWallpaper.id
-                isWorkshop: true
-                canSubscribe: true
+                wallpaperId: shot.localWallpaper.id
+                isWorkshop: shot.localWallpaper.isWorkshop
+                canSubscribe: false
                 steamRunning: true
             }
-
-            SidebarContent {
-                width: parent.width
-                wallpaper: shot.workshopWallpaper
-                tokens: shot.tokens
-                i18n: ctxI18n
-                markup: ctxMarkup
-                properties: ctxProps
-            }
-        }
-    }
-
-    Rectangle {
-        x: 400
-        y: 0
-        width: 350
-        height: shot.height
-        radius: 15
-        color: shot.tokens.background
-        clip: true
-
-        Column {
-            x: 10
-            y: 10
-            width: parent.width - 20
-            spacing: 10
 
             SidebarContent {
                 width: parent.width
@@ -133,18 +100,9 @@ Window {
                 markup: ctxMarkup
                 properties: ctxProps
             }
-
-            ApplyButton {
-                width: parent.width
-                tokens: shot.tokens
-                i18n: ctxI18n
-                screens: ctxScreens
-                wallpaperId: shot.localWallpaper.id
-                isWorkshop: false
-                workshop: shot.workshop
-            }
         }
     }
+
 }
 )";
 

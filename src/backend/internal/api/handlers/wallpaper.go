@@ -59,6 +59,20 @@ func (handler *Handler) HandleWallpaper(request models.Request) models.Response 
 				response.Result = map[string]interface{}{"success": true, "properties": properties}
 			}
 		}
+	case "get-wallpaper-size":
+		var parameters struct {
+			ID string `json:"id"`
+		}
+		if err := json.Unmarshal(request.Params, &parameters); err != nil {
+			response.Error = err.Error()
+		} else {
+			size, err := wallpaper.FolderSize(parameters.ID)
+			if err != nil {
+				response.Error = err.Error()
+			} else {
+				response.Result = map[string]interface{}{"success": true, "size": size}
+			}
+		}
 	case "get-wallpaper-base-path":
 		if err := config.EnsureInitialized(); err != nil {
 			response.Error = err.Error()
