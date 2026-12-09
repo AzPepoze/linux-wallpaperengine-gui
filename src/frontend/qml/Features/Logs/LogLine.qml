@@ -17,7 +17,7 @@ Rectangle {
     required property int index
     required property string timeOnly
     required property string dateOnly
-    required property string prefix
+    required property string category
     required property string level
     required property string message
 
@@ -45,12 +45,6 @@ Rectangle {
     readonly property color errorHoverFill: Qt.rgba(220 / 255, 53 / 255, 69 / 255, 0.1)
     readonly property color warningFill: Qt.rgba(1, 193 / 255, 7 / 255, 0.06)
     readonly property color warningHoverFill: Qt.rgba(1, 193 / 255, 7 / 255, 0.1)
-    readonly property color backendPrefixFill: Qt.rgba(40 / 255, 167 / 255, 69 / 255, 0.25)
-    readonly property color wallpaperPrefixFill: Qt.rgba(23 / 255, 162 / 255, 184 / 255, 0.2)
-    readonly property color frontendPrefixFill: Theme.playlistHighlight
-    readonly property color wallpaperPrefixText: "#33b5e5"
-    readonly property color frontendPrefixText: "#c58cff"
-    readonly property color backendPrefixText: Theme.mix(Theme.successBg, Theme.colorWhite, 0.4)
     readonly property var levelPalette: ({
         error: Theme.errorColor,
         warning: Theme.mix(Theme.warnBg, Theme.colorWhite, 0.2),
@@ -84,22 +78,12 @@ Rectangle {
         }
     }
 
-    function prefixFill() {
-        switch (root.prefix.toLowerCase()) {
-        case "backend": return root.backendPrefixFill
-        case "wallpaper": return root.wallpaperPrefixFill
-        case "frontend": return root.frontendPrefixFill
-        default: return "transparent"
-        }
+    function badgeFill() {
+        return LogText.badgeFill(root.category)
     }
 
-    function prefixText() {
-        switch (root.prefix.toLowerCase()) {
-        case "backend": return root.backendPrefixText
-        case "wallpaper": return root.wallpaperPrefixText
-        case "frontend": return root.frontendPrefixText
-        default: return Theme.textColor
-        }
+    function badgeText() {
+        return LogText.badgeTextColor(root.category)
     }
 
     // ============================
@@ -194,17 +178,20 @@ Rectangle {
             Rectangle {
                 id: prefixBadge
 
-                visible: root.prefix !== ""
+                objectName: "logBadge"
+                visible: root.category !== ""
                 width: root.prefixWidth
                 height: root.prefixFontSize * root.lineHeightRatio
                 radius: root.prefixRadius
-                color: root.prefixFill()
+                color: root.badgeFill()
 
                 Text {
+                    objectName: "logBadgeText"
+
                     x: root.prefixPaddingX
                     anchors.verticalCenter: parent.verticalCenter
-                    text: root.prefix
-                    color: root.prefixText()
+                    text: root.category
+                    color: root.badgeText()
                     font.family: Theme.fontFamilyMono
                     font.pixelSize: root.prefixFontSize
                     font.bold: true

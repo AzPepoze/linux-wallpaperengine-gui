@@ -104,7 +104,7 @@ Events have no `id`. Any connected client receives them.
 
 | Event | Params | When |
 |---|---|---|
-| `log` | `{"type": string, "message": string}` | Every backend log line. |
+| `log` | `{"type": string, "category": string, "level": string, "message": string}` | Every backend log line. `category` is the badge label (Backend, Frontend, Wallpaper, UI); `level` is `info` or `error`. |
 | `thumbnail-ready` | `{"id": string, "thumbPath": string}` | A thumbnail has been generated. |
 | `screens-changed` | none | The display layout changed. Wallpapers were re-applied. |
 | `open-settings` | none | The startup-problems dialog's "Open Settings" button was picked. Switch to the Settings view. |

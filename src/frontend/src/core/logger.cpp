@@ -28,6 +28,7 @@ constexpr char kAnsiRgbFormat[] = "\x1b[38;2;%1;%2;%3m";
 constexpr char kAnsiReset[] = "\x1b[0m";
 constexpr char kNoColorVariable[] = "NO_COLOR";
 constexpr char kDefaultCategory[] = "default";
+constexpr char kCategoryPrefix[] = "wpe.";
 
 } // namespace
 
@@ -131,9 +132,25 @@ quint32 fnv1a32(const QString &text) {
     return hash;
 }
 
-QString categoryAnsiPrefix(const QString &category) {
+QString shortCategory(const QString &category) {
+    QString name = category;
+    if (name.startsWith(QLatin1StringView(kCategoryPrefix), Qt::CaseInsensitive)) {
+        name = name.mid(static_cast<qsizetype>(sizeof(kCategoryPrefix) - 1));
+    }
+    if (name.isEmpty()) {
+        return {};
+    }
+    name[0] = name.at(0).toUpper();
+    return name;
+}
+
+QColor categoryColor(const QString &category) {
     const double hue = static_cast<double>(fnv1a32(category) % kHueDegrees) / kHueDegrees;
-    const QColor color = QColor::fromHslF(hue, kCategorySaturation, kCategoryLightness).toRgb();
+    return QColor::fromHslF(hue, kCategorySaturation, kCategoryLightness).toRgb();
+}
+
+QString categoryAnsiPrefix(const QString &category) {
+    const QColor color = categoryColor(category);
     return QString::fromLatin1(kAnsiRgbFormat).arg(color.red()).arg(color.green()).arg(color.blue());
 }
 
