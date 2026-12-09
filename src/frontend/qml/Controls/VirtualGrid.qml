@@ -20,23 +20,16 @@ Item {
     readonly property real cellHeight: root.itemHeight + root.gap
     readonly property int columns: Math.max(1, Math.floor((root.width - 2 * root.padding + root.gap) / root.cellWidth))
     readonly property int warpDuration: 300
-    readonly property int scrollIdleMs: 150
 
     // ============================
     // State
     // ============================
     property int _anchorIndex: 0
     property real _anchorOffset: 0
-    readonly property bool scrolling: grid.scrolling
 
     // ============================
     // Helpers
     // ============================
-    function _markScrolling() {
-        grid.scrolling = true;
-        scrollIdle.restart();
-    }
-
     // ============================
     // Helpers
     // ============================
@@ -93,11 +86,9 @@ Item {
         delegate: root.delegate
         boundsBehavior: Flickable.StopAtBounds
 
-        property bool scrolling: false
         readonly property bool warpActive: root.warpEnabled
 
         onContentYChanged: {
-            root._markScrolling();
             root._captureAnchor();
         }
 
@@ -122,12 +113,6 @@ Item {
         }
     }
 
-    Timer {
-        id: scrollIdle
-
-        interval: root.scrollIdleMs
-        onTriggered: grid.scrolling = false
-    }
 
     SmoothWheelScroll {
         flickable: grid

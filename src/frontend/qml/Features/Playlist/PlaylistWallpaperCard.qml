@@ -36,7 +36,6 @@ Item {
     property string preview: ""
     property bool selected: false
     property bool previewIsThumb: false
-    property bool scrolling: false
     required property string poster
     required property string strip
     required property int stripFrameWidth
@@ -101,7 +100,6 @@ Item {
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             animate: root.previewIsThumb
-            scrolling: root.scrolling
             cache: root.previewIsThumb
             sourceSize.width: root.cardSize - 2 * root.frameBorderWidth
             sourceSize.height: root.cardSize - 2 * root.frameBorderWidth

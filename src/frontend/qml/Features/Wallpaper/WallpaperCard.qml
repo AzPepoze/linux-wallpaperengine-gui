@@ -86,7 +86,6 @@ Item {
     property bool isDownloading: false
     property bool showDownload: false
     property int percent: 0
-    readonly property bool scrollPaused: root.scrollView ? root.scrollView.scrolling === true : false
 
     signal activated()
     signal doubleActivated()
@@ -266,7 +265,6 @@ Item {
                 stripLoops: root.stripLoopCount
                 asynchronous: true
                 animate: root.previewIsThumb
-                scrolling: root.scrollPaused
                 cache: root.previewIsThumb
                 fillMode: Image.PreserveAspectCrop
                 sourceSize.width: root.cardSize - 2 * root.borderWidth

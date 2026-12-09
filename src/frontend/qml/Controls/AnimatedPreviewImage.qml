@@ -9,7 +9,6 @@ Item {
     // ============================
     property url source: ""
     property bool animate: true
-    property bool scrolling: false
     property url posterSource: ""
     property url stripSource: ""
     property int stripFrameWidth: 0
@@ -67,7 +66,7 @@ Item {
         anchors.fill: parent
         source: root.useStrip ? "" : root.source
         visible: !root.useStrip
-        playing: !root.useStrip && root.animate && !root.scrolling && !Theme.performanceMode && fallbackImage.status === AnimatedImage.Ready
+        playing: !root.useStrip && root.animate && !Theme.performanceMode && fallbackImage.status === AnimatedImage.Ready
         asynchronous: root.asynchronous
         cache: root.cache
         fillMode: root.fillMode
@@ -86,6 +85,6 @@ Item {
         interpolate: false
         loops: root.spriteLoops
         visible: root.stripReady
-        running: root.stripReady && root.animate && !root.scrolling && !Theme.performanceMode
+        running: root.stripReady && root.animate && !Theme.performanceMode
     }
 }
