@@ -27,8 +27,6 @@
   </a>
 </p>
 
-![Main window](showcase/main.png)
-
 ## What it does
 
 - Browse the wallpapers you own on Steam and set one with a click.
@@ -38,21 +36,17 @@
 - Make playlists that change the wallpaper for you.
 - Runs quietly in the system tray and brings your last wallpaper back when you log in.
 
-<details>
-<summary>More screenshots</summary>
+## Screenshots
 
-| | |
+| Main window | List view |
 |:-:|:-:|
-| ![List view](showcase/main-list.png) | ![Screens](showcase/display.png) |
-| List view | Screens |
+| ![Main window](showcase/main.png) | ![List view](showcase/main-list.png) |
+| **Screens** | **Settings** |
+| ![Screens](showcase/display.png) | ![Settings](showcase/setting.png) |
+| **Workshop** | **Downloading** |
 | ![Workshop](showcase/workshop.png) | ![Downloading](showcase/workshop-download.jpg) |
-| Workshop | Downloading |
+| **Playlist** | **Playlist settings** |
 | ![Playlist](showcase/playlist.png) | ![Playlist settings](showcase/playlist-setting.png) |
-| Playlist | Playlist settings |
-| ![Settings](showcase/setting.png) | |
-| Settings | |
-
-</details>
 
 ## Install
 
