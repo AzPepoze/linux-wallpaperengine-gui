@@ -28,8 +28,7 @@ constexpr QLatin1StringView kWallpaperPrefix{"wallpaper://"};
 // Main logic
 // ============================
 
-BackendClient::BackendClient(const QString &socketPath, QObject *parent)
-    : QObject(parent), m_socketPath(socketPath) {
+BackendClient::BackendClient(const QString &socketPath, QObject *parent) : QObject(parent), m_socketPath(socketPath) {
     connect(&m_socket, &QLocalSocket::connected, this, &BackendClient::handleConnected);
     connect(&m_socket, &QLocalSocket::disconnected, this, &BackendClient::handleDisconnected);
     connect(&m_socket, &QLocalSocket::readyRead, this, &BackendClient::handleReadyRead);
@@ -66,16 +65,16 @@ void BackendClient::call(const QString &method, const QJsonObject &params, Callb
 }
 
 void BackendClient::request(const QString &method, const QJSValue &params, const QJSValue &callback) {
-    send(method, QJsonValue::fromVariant(params.toVariant()), [this, method, callback](QJsonValue result, QString error) {
-        if (!error.isEmpty()) {
-            qCWarning(lcBackend) << method << "failed:" << error;
-        }
-        if (!callback.isCallable() || !m_scriptEngine) {
-            return;
-        }
-        callback.call({m_scriptEngine->toScriptValue(result.toVariant()),
-                       m_scriptEngine->toScriptValue(error)});
-    });
+    send(method, QJsonValue::fromVariant(params.toVariant()),
+         [this, method, callback](QJsonValue result, QString error) {
+             if (!error.isEmpty()) {
+                 qCWarning(lcBackend) << method << "failed:" << error;
+             }
+             if (!callback.isCallable() || !m_scriptEngine) {
+                 return;
+             }
+             callback.call({m_scriptEngine->toScriptValue(result.toVariant()), m_scriptEngine->toScriptValue(error)});
+         });
 }
 
 void BackendClient::send(const QString &method, const QJsonValue &params, Callback callback) {
