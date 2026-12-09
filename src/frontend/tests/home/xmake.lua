@@ -3,7 +3,7 @@ local HOME_FEATURES = table.join(WPE_FEATURES.home, WPE_FEATURES.wallpaper, WPE_
 
 wpe_test({
     name = "home-unit",
-    files = { "tst_filter_model.cpp", "tst_playlist_model.cpp", "tst_screen_model.cpp", "tst_thumbnail_preview.cpp" },
+    files = { "tst_filter_model.cpp", "tst_playlist_model.cpp", "tst_screen_model.cpp", "tst_thumbnail_preview.cpp", "tst_preview_grid.cpp" },
     features = HOME_FEATURES,
 })
 

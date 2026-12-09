@@ -94,7 +94,9 @@ class PreviewItem : public QQuickItem {
     void release();
     bool wantsPlayback() const;
     bool isInViewport() const;
-    void updateViewport();
+    void syncViewport();
+    void setOnScreen(bool onScreen);
+    void leaveViewport();
     QSize targetSize() const;
     void requestFrames();
     void deliverFrames(const PreviewFramesPtr &frames);

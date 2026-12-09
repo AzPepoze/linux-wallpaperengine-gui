@@ -28,6 +28,8 @@ class PreviewPlayer : public QObject {
 
     void request(PreviewItem *item, const StripLayout &layout, const QSize &targetSize);
     void cancel(PreviewItem *item);
+    void track(PreviewItem *item);
+    void forget(PreviewItem *item);
     void attach(PreviewItem *item);
     void detach(PreviewItem *item);
 
@@ -49,12 +51,15 @@ class PreviewPlayer : public QObject {
     };
 
     void tick();
+    void startClock();
+    void stopClockIfIdle();
     void pump();
     void startDecode(const QString &key, const LoadRequest &request);
     void finishDecode(const QString &key, const PreviewFramesPtr &frames);
 
     QTimer m_clock;
     QElapsedTimer m_frameTimer;
+    QList<PreviewItem *> m_tracked;
     QList<PreviewItem *> m_playing;
     QList<LoadRequest> m_queue;
     QHash<QString, InFlight> m_inFlight;

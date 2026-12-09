@@ -72,24 +72,45 @@ void PreviewPlayer::cancel(PreviewItem *item) {
     }
 }
 
+// Tracked items are every card that could play; only the ones on screen get attached.
+void PreviewPlayer::track(PreviewItem *item) {
+    if (m_tracked.contains(item)) {
+        return;
+    }
+    m_tracked.append(item);
+    startClock();
+}
+
+void PreviewPlayer::forget(PreviewItem *item) {
+    m_tracked.removeOne(item);
+    detach(item);
+    stopClockIfIdle();
+}
+
+void PreviewPlayer::startClock() {
+    if (!m_clock.isActive()) {
+        m_frameTimer.restart();
+        m_clock.start();
+    }
+}
+
+void PreviewPlayer::stopClockIfIdle() {
+    if (m_tracked.isEmpty()) {
+        m_clock.stop();
+    }
+}
+
 void PreviewPlayer::attach(PreviewItem *item) {
     if (m_playing.contains(item)) {
         return;
     }
     m_playing.append(item);
-    if (m_playing.size() == 1) {
-        m_frameTimer.restart();
-        m_clock.start();
-    }
     emit playingCountChanged();
 }
 
 void PreviewPlayer::detach(PreviewItem *item) {
     if (!m_playing.removeOne(item)) {
         return;
-    }
-    if (m_playing.isEmpty()) {
-        m_clock.stop();
     }
     emit playingCountChanged();
 }
@@ -104,6 +125,9 @@ int PreviewPlayer::pendingCount() const {
 
 void PreviewPlayer::tick() {
     const qint64 deltaMs = std::min(m_frameTimer.restart(), kMaxFrameDeltaMs);
+    for (PreviewItem *item : QList<PreviewItem *>(m_tracked)) {
+        item->syncViewport();
+    }
     for (PreviewItem *item : QList<PreviewItem *>(m_playing)) {
         item->advancePlayback(deltaMs);
     }
