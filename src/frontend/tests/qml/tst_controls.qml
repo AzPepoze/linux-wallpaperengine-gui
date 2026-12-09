@@ -223,7 +223,8 @@ TestCase {
         verify(text !== null, "message text should exist")
         compare(text.font.pixelSize, 14)
         compare(text.font.weight, Font.Medium)
-        compare(text.lineHeight, 1.4)
+        compare(text.lineHeightMode, Text.FixedHeight)
+        compare(text.lineHeight, 20)
         toast.destroy()
     }
 
@@ -240,6 +241,7 @@ TestCase {
     }
 
     function test_toast_progress_pauses_on_hover() {
+        mouseMove(stage, 0, 0)
         const toast = suite.make("Toast { message: \"Progress\"; duration: 1000; remaining: 1000 }")
         waitForItemPolished(toast)
         toast.x = 10
@@ -266,6 +268,25 @@ TestCase {
         wait(100)
         compare(ToastManager.model.count, 1)
         tryCompare(ToastManager.model, "count", 0, 500)
+        toast.destroy()
+    }
+
+    function test_toast_two_line_message_uses_fixed_line_height() {
+        const message = "A long toast message that wraps onto a second line inside the card for the spacing check"
+        const toast = suite.make("Toast { message: \"" + message + "\" }")
+        waitForItemPolished(toast)
+        const text = findChild(toast, "messageText")
+        verify(text.lineCount >= 2, "message should wrap to two lines")
+        compare(text.lineHeight, 20)
+        toast.destroy()
+    }
+
+    function test_toast_progress_bar_stays_inside_rounded_corners() {
+        const toast = suite.make("Toast { message: \"Progress\" }")
+        waitForItemPolished(toast)
+        const bar = findChild(toast, "countdown")
+        verify(bar.x >= toast.radius, "progress bar should start after the corner radius")
+        verify(bar.x + bar.width <= toast.width - toast.radius, "progress bar should end before the right corner radius")
         toast.destroy()
     }
 
