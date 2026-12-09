@@ -1,3 +1,4 @@
+#include "settings_store.h"
 #include "AdapterSteamService.h"
 #include "FakeAdapter.h"
 #include "SteamTypes.h"
@@ -49,7 +50,8 @@ constexpr int kAngleDeltaY = 120;
 constexpr int kPixelDeltaY = 15;
 constexpr int kNotchIntervalMs = 25;
 constexpr int kWheelRecordMs = 2000;
-constexpr double kDefaultScrollSpeed = 20;
+// Fastest speed the app allows: the hardest case for smoothness.
+constexpr double kDefaultScrollSpeed = kScrollSpeedMax;
 constexpr int kDefaultNotches = 5;
 constexpr double kDistanceToleranceRatio = 0.05;
 constexpr double kMaxFrameStepRatio = 0.40;
@@ -1321,7 +1323,7 @@ int main(int argc, char *argv[]) {
         if (arg.startsWith(QLatin1StringView("--out="))) {
             outDir = arg.mid(6);
         } else if (positional == 0) {
-            scrollSpeed = arg.toDouble();
+            scrollSpeed = qBound(kScrollSpeedMin, arg.toDouble(), kScrollSpeedMax);
             ++positional;
         } else if (positional == 1) {
             notches = arg.toInt();
