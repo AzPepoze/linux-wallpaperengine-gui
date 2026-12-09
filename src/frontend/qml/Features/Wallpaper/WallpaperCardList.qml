@@ -98,6 +98,7 @@ Rectangle {
     readonly property bool animatePreview: root.previewIsThumb || root.previewIsRemote
     readonly property var scrollView: ListView.view
     property bool revealed: false
+    readonly property bool showSkeleton: root.hasPreview && !root.revealed && !root.imageFailed
     readonly property color textColor: root.selected ? Theme.colorWhite : Theme.textColor
     readonly property color mutedColor: root.selected ? Qt.rgba(1, 1, 1, 0.9) : Theme.textMuted
 
@@ -162,7 +163,10 @@ Rectangle {
 
                 anchors.fill: parent
                 radius: root.thumbRadius
-                visible: root.hasPreview && !root.revealed && !root.imageFailed
+                opacity: root.showSkeleton ? 1 : 0
+                visible: root.showSkeleton || opacity > 0
+
+                Behavior on opacity { EasedAnimation { duration: Theme.duration(root.revealDuration) } }
             }
 
             Item {

@@ -109,6 +109,7 @@ Item {
     property real _lastX: NaN
     property real _lastY: NaN
     property bool revealed: false
+    readonly property bool showSkeleton: root.preview.length > 0 && !root.revealed && !root.imageFailed
 
     // ============================
     // Main logic
@@ -228,7 +229,10 @@ Item {
             anchors.fill: parent
             anchors.margins: root.borderWidth
             radius: root.imageRadius
-            visible: root.preview.length > 0 && !root.revealed && !root.imageFailed
+            opacity: root.showSkeleton ? 1 : 0
+            visible: root.showSkeleton || opacity > 0
+
+            Behavior on opacity { EasedAnimation { duration: Theme.duration(root.revealDuration) } }
         }
 
         Item {

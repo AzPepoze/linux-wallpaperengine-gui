@@ -40,7 +40,7 @@ tray app (Go, src/backend)  ──Unix socket──▶  window (Qt 6 + QML, src/
 | `xmake lint` | Check code style (Go, C++, QML) |
 | `xmake fmt` | Fix code style (Go, C++) |
 | `xmake qmllint` | Check only the QML files |
-| `xmake probe <scenario>` | Run one offscreen UI probe scenario (`wheel`, `resume`, `workshop`, `workshoppage`, `contextmenu`) |
+| `xmake probe <scenario>` | Run one offscreen UI probe scenario (`wheel`, `resume`, `workshop`, `workshoppage`, `contextmenu`, `shimmer`) |
 
 ### Tests
 
@@ -65,6 +65,7 @@ Tests always run headless. You never need `QT_QPA_PLATFORM=offscreen`.
 | `xmake probe workshop` | Clicking the first workshop card (fake Steam service, 3 items) shows title, author, description and tags in the sidebar; the Apply enabled state is dumped. |
 | `xmake probe workshoppage` | Workshop Next page change plays the card exit animation first (old cards fade over ≥3 sampled frames), new page cards appear only after old opacity reaches 0, and the grid is never empty without the spinner. |
 | `xmake probe contextmenu` | Right-clicking a card animates the context menu (opacity or scale changes across ≥3 frames) and leaves it fully visible inside the window. |
+| `xmake probe shimmer` | Workshop cards served by a delayed local image server (2 s) show an animating shimmer (band moves) before the reply and hide it after the preview is ready. |
 
 ## Translations
 

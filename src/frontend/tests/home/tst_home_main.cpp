@@ -1,7 +1,10 @@
 #include "home_fixture.h"
+#include "../delayed_image_server.h"
 
+#include <QFile>
 #include <QQmlContext>
 #include <QQmlEngine>
+#include <QTemporaryDir>
 #include <QtQuickTest>
 
 // ============================
@@ -35,7 +38,20 @@ class HomeQmlSetup : public QObject {
             }
             m_loaded = true;
         }
+        if (!m_server.isListening()) {
+            if (!m_server.listen()) {
+                qFatal("Delayed image server failed to listen");
+            }
+            const QString localPath = m_tempDir.filePath(QStringLiteral("local-preview.png"));
+            QFile file(localPath);
+            if (!file.open(QIODevice::WriteOnly) || file.write(delayed_image_server::solidPngBytes(Qt::darkCyan)) < 0) {
+                qFatal("Local preview fixture failed to write");
+            }
+            m_localPreviewUrl = QUrl::fromLocalFile(localPath).toString();
+        }
         QQmlContext *context = engine->rootContext();
+        context->setContextProperty(QStringLiteral("ctxDelayedPreviewBaseUrl"), m_server.baseUrl());
+        context->setContextProperty(QStringLiteral("ctxLocalPreviewUrl"), m_localPreviewUrl);
         context->setContextProperty(QStringLiteral("ctxI18n"), fixture().i18n());
         context->setContextProperty(QStringLiteral("ctxSettings"), fixture().settings());
         context->setContextProperty(QStringLiteral("ctxWallpapers"), fixture().wallpapers());
@@ -51,6 +67,9 @@ class HomeQmlSetup : public QObject {
 
   private:
     bool m_loaded = false;
+    delayed_image_server::DelayedImageServer m_server{delayed_image_server::solidPngBytes(Qt::darkCyan)};
+    QTemporaryDir m_tempDir;
+    QString m_localPreviewUrl;
 };
 
 QUICK_TEST_MAIN_WITH_SETUP(wpe_home, HomeQmlSetup)
