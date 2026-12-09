@@ -3,6 +3,7 @@ import QtTest
 import Wpe.Controls
 import Wpe.Features.Workshop
 import Wpe.Models
+import Wpe.Theme
 
 TestCase {
     id: suite
@@ -449,5 +450,38 @@ TestCase {
         compare(built.view.browse.selectedItemId, "")
         verify(built.view.browse.selectedWallpaper === null)
         suite.cleanup()
+    }
+
+    // ============================
+    // Tests: toolbar row alignment
+    // ============================
+    function test_workshop_row_controls_share_vertical_center() {
+        const built = suite.build(true, null)
+        wait(20)
+        const controls = suite.findDeep(built.view, item => item.rowHeight !== undefined && item.toggleGap !== undefined)
+        verify(controls !== null, "WorkshopControls must exist")
+        const infinite = suite.findDeep(controls, item => item.trackHeight !== undefined)
+        const viewToggle = suite.findDeep(controls, item => item.activeItem !== undefined)
+        const sidebar = suite.findDeep(controls, item => item.buttonSize !== undefined)
+        verify(infinite !== null && viewToggle !== null && sidebar !== null)
+
+        const geos = {
+            infiniteSwitch: suite.vCenterGeometry(infinite, controls),
+            viewToggle: suite.vCenterGeometry(viewToggle, controls),
+            sidebarToggle: suite.vCenterGeometry(sidebar, controls),
+            pill: suite.vCenterGeometry(viewToggle.activeItem, controls)
+        }
+
+        compare(viewToggle.height, Theme.toolbarControlHeight, "ViewToggle height")
+        compare(sidebar.height, Theme.toolbarControlHeight, "SidebarToggle height")
+        verify(Math.abs(geos.viewToggle.center - geos.sidebarToggle.center) <= 1, "ViewToggle and SidebarToggle centers differ")
+        verify(Math.abs(geos.infiniteSwitch.center - geos.viewToggle.center) <= 1, "Infinite switch and ViewToggle centers differ")
+        verify(Math.abs(geos.pill.center - geos.viewToggle.center) <= 1, "selected pill not centered in capsule")
+        suite.cleanup()
+    }
+
+    function vCenterGeometry(item, container) {
+        const top = item.mapToItem(container, 0, 0).y
+        return { top: top, height: item.height, center: top + item.height / 2 }
     }
 }

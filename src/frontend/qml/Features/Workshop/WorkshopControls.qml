@@ -12,7 +12,7 @@ Rectangle {
     required property var controller
     readonly property int paddingX: 15
     readonly property int paddingY: 10
-    readonly property int rowHeight: 36
+    readonly property int rowHeight: Theme.toolbarControlHeight
     readonly property int actionGap: 12
     readonly property int groupGap: 20
     readonly property int labelGap: 8
@@ -303,7 +303,6 @@ Rectangle {
 
             ViewToggle {
                 anchors.verticalCenter: parent.verticalCenter
-                height: root.rowHeight
                 viewMode: root.controller.viewMode
                 onViewModeChanged: root.controller.viewMode = viewMode
             }

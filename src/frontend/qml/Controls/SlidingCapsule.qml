@@ -96,7 +96,7 @@ Rectangle {
         id: row
 
         x: root.capsulePadding + root.borderWidth
-        y: root.capsulePadding + root.borderWidth
+        anchors.verticalCenter: parent.verticalCenter
 
         Repeater {
             id: repeater

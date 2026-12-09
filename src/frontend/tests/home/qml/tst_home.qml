@@ -3,6 +3,7 @@ import QtTest
 import Wpe.Features.Home
 import Wpe.Features.Wallpaper
 import Wpe.Layout
+import Wpe.Theme
 
 TestCase {
     id: suite
@@ -137,5 +138,68 @@ TestCase {
             verify(view.contentY <= view.originY + view.contentHeight + view.bottomMargin - view.height, "contentY should stay at or before the end")
         }
         grid.destroy()
+    }
+
+    function findChildByProp(parentItem, prop) {
+        for (const child of parentItem.children) {
+            if (child[prop] !== undefined)
+                return child
+        }
+        return null
+    }
+
+    function vCenterGeometry(item, container) {
+        const top = item.mapToItem(container, 0, 0).y
+        return { top: top, height: item.height, center: top + item.height / 2 }
+    }
+
+
+    function test_toolbar_row_controls_share_vertical_center() {
+        const toolbar = suite.make('WallpaperToolbar { width: 1280; i18n: ctxI18n }')
+        wait(20)
+        const row = toolbar.children[0]
+        const viewToggle = suite.findChildByProp(row, "viewMode")
+        const sidebarToggle = suite.findChildByProp(row, "buttonSize")
+        const selectBox = suite.findChildByProp(row, "options")
+        verify(viewToggle !== null, "ViewToggle must be in the toolbar row")
+        verify(sidebarToggle !== null, "SidebarToggle must be in the toolbar row")
+        verify(selectBox !== null, "sort Select must be in the toolbar row")
+
+        const viewGeo = suite.vCenterGeometry(viewToggle, toolbar)
+        const sidebarGeo = suite.vCenterGeometry(sidebarToggle, toolbar)
+        const selectGeo = suite.vCenterGeometry(selectBox, toolbar)
+
+        const target = Theme.toolbarControlHeight
+        compare(viewGeo.height, target, "ViewToggle height")
+        compare(sidebarGeo.height, target, "SidebarToggle height")
+        verify(Math.abs(viewGeo.center - sidebarGeo.center) <= 1,
+            "ViewToggle and SidebarToggle centers differ: " + viewGeo.center + " vs " + sidebarGeo.center)
+        verify(Math.abs(selectGeo.center - sidebarGeo.center) <= 1,
+            "Select and SidebarToggle centers differ: " + selectGeo.center + " vs " + sidebarGeo.center)
+        toolbar.destroy()
+    }
+
+    function test_standalone_view_toggle_matches_toolbar_height() {
+        const toggle = Qt.createQmlObject('import QtQuick; import Wpe.Controls; ViewToggle { viewMode: "grid" }', suite, "gallery")
+        wait(20)
+        compare(toggle.height, Theme.toolbarControlHeight)
+        const pillGeo = suite.vCenterGeometry(toggle.activeItem, toggle)
+        verify(Math.abs(pillGeo.center - toggle.height / 2) <= 1, "standalone pill not centered")
+        toggle.destroy()
+    }
+
+    function test_view_toggle_pill_is_centered_in_capsule() {
+        const toolbar = suite.make('WallpaperToolbar { width: 1280; i18n: ctxI18n }')
+        wait(20)
+        const viewToggle = suite.findChildByProp(toolbar.children[0], "viewMode")
+        verify(viewToggle !== null)
+        const pill = viewToggle.activeItem
+        verify(pill !== null, "selected pill must exist")
+
+        const pillGeo = suite.vCenterGeometry(pill, viewToggle)
+        const capsuleCenter = viewToggle.height / 2
+        verify(Math.abs(pillGeo.center - capsuleCenter) <= 1,
+            "pill center " + pillGeo.center + " vs capsule center " + capsuleCenter)
+        toolbar.destroy()
     }
 }

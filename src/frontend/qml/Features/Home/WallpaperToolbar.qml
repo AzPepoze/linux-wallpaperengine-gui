@@ -142,11 +142,13 @@ Rectangle {
         ViewToggle {
             id: viewToggle
 
+            Layout.alignment: Qt.AlignVCenter
             viewMode: root.viewMode
             onViewModeChanged: root.viewModeRequested(viewToggle.viewMode)
         }
 
         SidebarToggle {
+            Layout.alignment: Qt.AlignVCenter
             checked: root.sidebarOpen
             onToggled: root.sidebarToggled(checked)
         }

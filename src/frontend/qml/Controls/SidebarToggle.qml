@@ -8,7 +8,7 @@ T.AbstractButton {
     // ============================
     // Config
     // ============================
-    readonly property int buttonSize: 36
+    readonly property int buttonSize: Theme.toolbarControlHeight
     readonly property int cornerRadius: 10
     readonly property int iconSize: 20
 
