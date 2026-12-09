@@ -236,6 +236,12 @@ Window {
     }
 
     Binding {
+        target: Theme
+        property: "scrollSpeed"
+        value: SettingsStore.scrollSpeed
+    }
+
+    Binding {
         target: Strings
         property: "i18n"
         value: I18n

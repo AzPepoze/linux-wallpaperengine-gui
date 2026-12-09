@@ -56,6 +56,7 @@ var keys = {
     uiTransparency: "uiTransparency",
     steamPaths: "steamPaths",
     enableScrollMask: "enableScrollMask",
+    scrollSpeed: "scrollSpeed",
     hookEnabled: "hookEnabled",
     hideTrayLabel: "hideTrayLabel",
     language: "language",
@@ -79,6 +80,7 @@ var defaults = {
     doubleClickApply: false,
     language: "en",
     uiTransparency: 80,
+    scrollSpeed: 3,
     volume: 100
 }
 

@@ -107,6 +107,7 @@ QtObject {
     // State
     // ============================
     property bool performanceMode: false
+    property real scrollSpeed: 3
     property var _warnedTokens: ({})
 
     // Base text and background

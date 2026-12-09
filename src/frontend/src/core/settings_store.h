@@ -23,6 +23,7 @@ class SettingsStore : public QObject {
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY languageChanged)
     Q_PROPERTY(
         bool doubleClickApply READ doubleClickApply WRITE setDoubleClickApply NOTIFY doubleClickApplyChanged)
+    Q_PROPERTY(double scrollSpeed READ scrollSpeed WRITE setScrollSpeed NOTIFY scrollSpeedChanged)
 
   public:
     explicit SettingsStore(BackendClient *client, QObject *parent = nullptr);
@@ -36,6 +37,7 @@ class SettingsStore : public QObject {
     bool dynamicSidebarTheme() const { return value(QStringLiteral("dynamicSidebarTheme")).toBool(); }
     QString language() const { return value(QStringLiteral("language")).toString(); }
     bool doubleClickApply() const { return value(QStringLiteral("doubleClickApply")).toBool(); }
+    double scrollSpeed() const { return value(QStringLiteral("scrollSpeed")).toDouble(); }
 
     void setEnableScrollMask(bool enabled) { setValue(QStringLiteral("enableScrollMask"), enabled); }
     void setEnableGridWarpAnimation(bool enabled) {
@@ -48,6 +50,7 @@ class SettingsStore : public QObject {
     void setDynamicSidebarTheme(bool enabled) { setValue(QStringLiteral("dynamicSidebarTheme"), enabled); }
     void setLanguage(const QString &code) { setValue(QStringLiteral("language"), code); }
     void setDoubleClickApply(bool enabled) { setValue(QStringLiteral("doubleClickApply"), enabled); }
+    void setScrollSpeed(double speed) { setValue(QStringLiteral("scrollSpeed"), speed); }
 
     Q_INVOKABLE void load();
     Q_INVOKABLE QVariant value(const QString &key) const;
@@ -66,6 +69,7 @@ class SettingsStore : public QObject {
     void dynamicSidebarThemeChanged();
     void languageChanged();
     void doubleClickApplyChanged();
+    void scrollSpeedChanged();
 
   private:
     void applyConfig(const QJsonObject &config);

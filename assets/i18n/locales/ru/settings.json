@@ -46,6 +46,8 @@
 		"disableParticlesDesc": "Отключить эффекты частиц ради экономии ресурсов.",
 		"scrollMask": "Затухание по краям при прокрутке",
 		"scrollMaskDesc": "Плавное затухание сверху и снизу области прокрутки. (На слабых системах может снижать плавность.)",
+		"scrollSpeed": "[NYT_RU] Scroll Speed",
+		"scrollSpeedDesc": "[NYT_RU] Mouse wheel scroll distance per notch in scrollable lists and grids. (1 = slowest, 6 = fastest)",
 		"hideTrayLabel": "Скрыть подпись в лотке",
 		"hideTrayLabelDesc": "Показывать в системном лотке только значок, без надписи «Linux Wallpaper Engine».",
 		"gridWarpAnimation": "[NYT_RU] Grid Warp Animation",
