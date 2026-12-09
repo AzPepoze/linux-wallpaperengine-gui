@@ -283,7 +283,8 @@ TestCase {
             mouseMove(view, view.width / 2, view.height / 2)
             mouseWheel(view, view.width / 2, view.height / 2, 0, angleY)
         } else {
-            handler.handleWheel({ angleDelta: { x: 0, y: angleY }, pixelDelta: { x: 0, y: pixelY }, phase: Qt.ScrollUpdate, device: null, accepted: false })
+            // Shape logged from a real Wayland mouse: phase none, and the seat reports the device as a touchpad.
+            handler.handleWheel({ angleDelta: { x: 0, y: angleY }, pixelDelta: { x: 0, y: pixelY }, phase: Qt.NoScrollPhase, device: { type: InputDevice.TouchPad }, accepted: false })
         }
         suite.settleWheel(handler)
         return view.contentY - start

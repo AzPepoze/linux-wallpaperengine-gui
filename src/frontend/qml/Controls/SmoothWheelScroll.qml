@@ -174,14 +174,11 @@ WheelHandler {
         return event.angleDelta.y !== 0 && event.angleDelta.y % handler._notchDelta === 0
     }
 
+    // Wayland seats can report a mouse as a touchpad, so go by the event: touchpad gestures carry a scroll phase, wheel notches never do.
     function isTouchpadEvent(event) {
-        if (event.device && event.device.type !== undefined) {
-            if ((event.device.type & InputDevice.TouchPad) !== 0)
-                return true
-            if ((event.device.type & InputDevice.Mouse) !== 0)
-                return false
-        }
-        return !handler.isNotchEvent(event) && event.phase !== Qt.NoScrollPhase && event.pixelDelta.y !== 0
+        if (handler.isNotchEvent(event) && event.phase === Qt.NoScrollPhase)
+            return false
+        return event.phase !== Qt.NoScrollPhase && event.pixelDelta.y !== 0
     }
 
     readonly property LoggingCategory wheelLog: LoggingCategory {
