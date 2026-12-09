@@ -62,8 +62,8 @@ jobs:
       - name: Package deb and rpm
         run: |
           mkdir -p dist
-          nfpm package --packager deb --config packaging/nfpm.yaml --target dist
-          nfpm package --packager rpm --config packaging/nfpm.yaml --target dist
+          nfpm package --packager deb --config packaging/debian-fedora/nfpm.yaml --target dist
+          nfpm package --packager rpm --config packaging/debian-fedora/nfpm.yaml --target dist
 
       - name: Upload packages
         uses: actions/upload-artifact@v4
@@ -106,7 +106,7 @@ jobs:
             --version "$GITHUB_REF_NAME" \
             --date "$RELEASE_DATE"
 
-          metadata='packaging/io.github.AzPepoze.linux-wallpaperengine-gui.metainfo.xml'
+          metadata='packaging/common/io.github.AzPepoze.linux-wallpaperengine-gui.metainfo.xml'
           if git diff --quiet -- "$metadata"; then
             exit 0
           fi

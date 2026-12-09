@@ -139,11 +139,11 @@ paru -S linux-wallpaperengine-gui-git
 
 ### Nix Flakes
 
-If you use [Nix](https://nixos.org/), this repository provides a `flake.nix` with a development shell containing the build requirements (`go`, `xmake`, Qt 6, `pkg-config`, `gtk3`, `libayatana-appindicator`), plus `golangci-lint`, so you don't need to install anything manually.
+If you use [Nix](https://nixos.org/), this repository provides a flake in `packaging/nix` with a development shell containing the build requirements (`go`, `xmake`, Qt 6, `pkg-config`, `gtk3`, `libayatana-appindicator`), plus `golangci-lint`, so you don't need to install anything manually.
 
 **With Nix installed:**
 ```bash
-nix develop
+nix develop ./packaging/nix
 ```
 This drops you into a shell with all the dependencies. Continue with the build steps below.
 

@@ -42,5 +42,5 @@ contents:
     dst: /usr/bin/linux-wallpaperengine-gui-qt
   - src: build/backend/linux-wallpaperengine-gui
     dst: /usr/lib/linux-wallpaperengine-gui/linux-wallpaperengine-gui
-  - src: packaging/io.github.AzPepoze.linux-wallpaperengine-gui.metainfo.xml
+  - src: packaging/common/io.github.AzPepoze.linux-wallpaperengine-gui.metainfo.xml
     dst: /usr/share/metainfo/io.github.AzPepoze.linux-wallpaperengine-gui.metainfo.xml
