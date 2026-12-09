@@ -249,7 +249,7 @@ Item {
 
             enter: Transition {
                 ParallelAnimation {
-                    NumberAnimation {
+                    EasedAnimation {
                         property: "opacity"
                         from: 0
                         to: 1
@@ -268,7 +268,7 @@ Item {
             }
 
             exit: Transition {
-                NumberAnimation {
+                EasedAnimation {
                     property: "opacity"
                     from: 1
                     to: 0

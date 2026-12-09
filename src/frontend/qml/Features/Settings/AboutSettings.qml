@@ -283,7 +283,7 @@ Column {
                                 font.weight: Font.Bold
 
                                 Behavior on color {
-                                    ColorAnimation {
+                                    EasedColorAnimation {
                                         duration: Theme.durationBase
                                     }
                                 }

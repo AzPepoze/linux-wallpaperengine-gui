@@ -40,13 +40,13 @@ Rectangle {
     ToolTip.text: root.tooltip
 
     Behavior on color {
-        ColorAnimation {
+        EasedColorAnimation {
             duration: 150
         }
     }
 
     Behavior on border.color {
-        ColorAnimation {
+        EasedColorAnimation {
             duration: 150
         }
     }
@@ -70,7 +70,7 @@ Rectangle {
         color: !hover.hovered ? Theme.textMuted : (root.danger ? Theme.errorColor : Theme.textColor)
 
         Behavior on color {
-            ColorAnimation {
+            EasedColorAnimation {
                 duration: 150
             }
         }

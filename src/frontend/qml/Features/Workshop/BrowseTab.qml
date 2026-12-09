@@ -248,14 +248,14 @@ Item {
                         duration: Theme.duration(root.resultsDelay)
                     }
                     ParallelAnimation {
-                        NumberAnimation {
+                        EasedAnimation {
                             target: results
                             property: "y"
                             from: root.resultsOffsetY
                             to: 0
                             duration: Theme.duration(root.resultsDuration)
                         }
-                        NumberAnimation {
+                        EasedAnimation {
                             target: results
                             property: "opacity"
                             from: 0

@@ -143,7 +143,7 @@ Item {
         easing.type: Easing.OutBack
     }
 
-    NumberAnimation {
+    EasedAnimation {
         id: enterFade
 
         target: root

@@ -224,7 +224,7 @@ T.ComboBox {
 
         enter: Transition {
             ParallelAnimation {
-                NumberAnimation {
+                EasedAnimation {
                     property: "opacity"
                     from: 0
                     to: 1
@@ -242,7 +242,7 @@ T.ComboBox {
         }
 
         exit: Transition {
-            NumberAnimation {
+            EasedAnimation {
                 property: "opacity"
                 from: 1
                 to: 0

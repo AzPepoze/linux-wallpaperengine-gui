@@ -83,7 +83,7 @@ Item {
         border.width: 1
         border.color: input.activeFocus ? Theme.btnPrimaryBg : (root.showSearch ? Theme.borderColor : "transparent")
 
-        Behavior on color { ColorAnimation { duration: Theme.durationBase } }
+        Behavior on color { EasedColorAnimation { duration: Theme.durationBase } }
 
         Rectangle {
             anchors.fill: parent
@@ -117,11 +117,11 @@ Item {
             transform: Translate {
                 y: root.showSearch ? -root.slideOffset : 0
 
-                Behavior on y { NumberAnimation { duration: Theme.duration(root.fadeDuration) } }
+                Behavior on y { EasedAnimation { duration: Theme.duration(root.fadeDuration) } }
             }
             visible: opacity > 0
 
-            Behavior on opacity { NumberAnimation { duration: Theme.duration(root.fadeDuration) } }
+            Behavior on opacity { EasedAnimation { duration: Theme.duration(root.fadeDuration) } }
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -168,11 +168,11 @@ Item {
             transform: Translate {
                 y: root.showSearch ? 0 : root.slideOffset
 
-                Behavior on y { NumberAnimation { duration: Theme.duration(root.fadeDuration) } }
+                Behavior on y { EasedAnimation { duration: Theme.duration(root.fadeDuration) } }
             }
             enabled: root.showSearch
 
-            Behavior on opacity { NumberAnimation { duration: Theme.duration(root.fadeDuration) } }
+            Behavior on opacity { EasedAnimation { duration: Theme.duration(root.fadeDuration) } }
 
             Icon {
                 anchors.verticalCenter: parent.verticalCenter
