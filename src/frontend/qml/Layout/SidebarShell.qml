@@ -180,32 +180,45 @@ Item {
                             height: preview.visible ? root.previewMarginTop : 0
                         }
 
-                        AnimatedPreviewImage {
-                            id: preview
-
+                        Item {
                             width: parent.width
                             height: width
-                            source: root.previewSource
-                            posterSource: root.posterSource
-                            stripSource: root.stripSource
-                            stripFrameWidth: root.stripFrameWidth
-                            stripFrameHeight: root.stripFrameHeight
-                            stripFrameCount: root.stripFrameCount
-                            stripFrameDurationMs: root.stripFrameDurationMs
-                            stripLoops: root.stripLoopCount
-                            animate: root.previewAnimated
-                            cache: root.previewAnimated
                             visible: root.previewSource !== "" || root.posterSource !== "" || root.stripSource !== ""
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            sourceSize.width: width
-                            sourceSize.height: height
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                maskEnabled: true
-                                maskSource: previewMask
-                                maskThresholdMin: 0.5
-                                maskSpreadAtMin: 1
+
+                            LoadingSkeleton {
+                                objectName: "sidebarPreviewSkeleton"
+
+                                anchors.fill: parent
+                                radius: root.previewRadius
+                                visible: preview.status !== Image.Ready && preview.status !== Image.Error
+                            }
+
+                            AnimatedPreviewImage {
+                                id: preview
+
+                                anchors.fill: parent
+                                source: root.previewSource
+                                posterSource: root.posterSource
+                                stripSource: root.stripSource
+                                stripFrameWidth: root.stripFrameWidth
+                                stripFrameHeight: root.stripFrameHeight
+                                stripFrameCount: root.stripFrameCount
+                                stripFrameDurationMs: root.stripFrameDurationMs
+                                stripLoops: root.stripLoopCount
+                                animate: root.previewAnimated
+                                cache: root.previewAnimated
+                                visible: root.previewSource !== "" || root.posterSource !== "" || root.stripSource !== ""
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                                sourceSize.width: width
+                                sourceSize.height: height
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    maskEnabled: true
+                                    maskSource: previewMask
+                                    maskThresholdMin: 0.5
+                                    maskSpreadAtMin: 1
+                                }
                             }
                         }
 

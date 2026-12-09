@@ -101,14 +101,19 @@ class WallpaperModel : public QAbstractListModel {
 
   private:
     void setItems(QList<WallpaperItem> items);
+    void insertNextBatch();
+    void scheduleNextBatch();
     void handleEvent(const QString &method, const QJsonValue &params);
     void applyThumbnail(const QString &id, const QJsonObject &payload);
+    void applyThumbnailTo(WallpaperItem &item, const QJsonObject &payload);
     void applyFolderSize(const QString &id, qint64 size);
     void setLoadState(bool loading, const QString &error);
 
     BackendClient *m_client;
     int m_thumbSize;
     QList<WallpaperItem> m_items;
+    QList<WallpaperItem> m_pendingItems;
+    int m_loadGeneration = 0;
     QString m_activeId;
     bool m_workshopPathValid = true;
     bool m_wallpaperEnginePathValid = true;

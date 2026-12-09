@@ -1,4 +1,5 @@
 import QtQuick
+import Wpe.Controls
 import Wpe.Theme
 
 Item {
@@ -51,6 +52,14 @@ Item {
         radius: Theme.radiusSm
         color: Theme.previewPlaceholderBg
         clip: true
+
+        LoadingSkeleton {
+            objectName: "screenPreviewSkeleton"
+
+            anchors.fill: parent
+            radius: Theme.radiusSm
+            visible: root.src.length > 0 && over.status !== Image.Ready && under.status !== Image.Ready && over.status !== Image.Error && under.status !== Image.Error
+        }
 
         Image {
             id: under

@@ -17,7 +17,8 @@ TestCase {
         "SettingItem", "SlidingCapsule", "ViewToggle", "SidebarToggle", "ResizeHandle",
         "EmptyState", "Refresh", "Collapse", "ContextMenu", "Toast", "ApplyToast",
         "ListEditor", "PathListEditor", "ColorPicker", "CopyableCode", "Browse",
-        "VirtualGrid", "VirtualList", "SmoothWheelScroll", "AppScrollBar", "EdgeFadeMask"
+        "VirtualGrid", "VirtualList", "SmoothWheelScroll", "AppScrollBar", "EdgeFadeMask",
+        "Spinner", "LoadingSkeleton"
     ]
 
     function init() {
@@ -37,6 +38,29 @@ TestCase {
 
     function notchPx() {
         return 120 * Theme.scrollSpeed
+    }
+
+    function test_spinner_and_skeleton_use_theme_tokens() {
+        Theme.performanceMode = false
+        const spinner = suite.make("Spinner { }")
+        verify(spinner !== null)
+        compare(spinner.spinnerSize, Theme.spinnerSize)
+        compare(spinner.thickness, Theme.spinnerThickness)
+        compare(spinner.rotationDuration, Theme.durationSpinner)
+        spinner.destroy()
+
+        const skeleton = suite.make("LoadingSkeleton { width: 120; height: 80 }")
+        verify(skeleton !== null)
+        compare(skeleton.radius, Theme.radiusMd)
+        compare(skeleton.animating, true)
+        skeleton.visible = false
+        compare(skeleton.animating, false)
+        skeleton.destroy()
+
+        compare(Theme.durationShimmer, 1400)
+        Theme.performanceMode = true
+        compare(Theme.durationShimmer, 0)
+        Theme.performanceMode = false
     }
 
     function test_defaults_instantiate() {

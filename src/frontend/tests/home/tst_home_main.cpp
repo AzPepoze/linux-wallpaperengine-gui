@@ -40,6 +40,8 @@ class HomeQmlSetup : public QObject {
         context->setContextProperty(QStringLiteral("ctxSettings"), fixture().settings());
         context->setContextProperty(QStringLiteral("ctxWallpapers"), fixture().wallpapers());
         context->setContextProperty(QStringLiteral("ctxLibrary"), fixture().library());
+        context->setContextProperty(QStringLiteral("ctxLoadingWallpapers"), fixture().loadingWallpapers());
+        context->setContextProperty(QStringLiteral("ctxLoadingLibrary"), fixture().loadingLibrary());
         context->setContextProperty(QStringLiteral("ctxScreens"), fixture().screens());
         context->setContextProperty(QStringLiteral("ctxPlaylists"), fixture().playlists());
         context->setContextProperty(QStringLiteral("ctxThemes"), fixture().themes());

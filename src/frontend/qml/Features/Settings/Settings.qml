@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Shapes
 import Wpe.Theme
 import Wpe.Controls
 import "SettingsSchema.js" as Schema
@@ -33,7 +32,6 @@ Item {
     readonly property real visibilityRatio: 0.5
     readonly property int loadingSpinnerSize: 40
     readonly property int loadingSpinnerThickness: 3
-    readonly property int loadingSpinnerDuration: 1000
     readonly property real wrapperWidth: Math.min(Schema.contentMaxWidth, scroller.width)
     readonly property var sectionKeys: ({
         general: "settings.sectionGeneral",
@@ -449,53 +447,10 @@ Item {
             spacing: 20
             visible: !settingsState.loaded
 
-            Item {
-                x: (parent.width - width) / 2
-                width: root.loadingSpinnerSize
-                height: root.loadingSpinnerSize
-
-                Shape {
-                    anchors.fill: parent
-                    preferredRendererType: Shape.CurveRenderer
-
-                    ShapePath {
-                        fillColor: "transparent"
-                        strokeColor: Theme.bgSurface
-                        strokeWidth: root.loadingSpinnerThickness
-
-                        PathAngleArc {
-                            centerX: root.loadingSpinnerSize / 2
-                            centerY: root.loadingSpinnerSize / 2
-                            radiusX: root.loadingSpinnerSize / 2 - root.loadingSpinnerThickness / 2
-                            radiusY: root.loadingSpinnerSize / 2 - root.loadingSpinnerThickness / 2
-                            startAngle: 0
-                            sweepAngle: 360
-                        }
-                    }
-
-                    ShapePath {
-                        fillColor: "transparent"
-                        strokeColor: Theme.btnPrimaryBg
-                        strokeWidth: root.loadingSpinnerThickness
-
-                        PathAngleArc {
-                            centerX: root.loadingSpinnerSize / 2
-                            centerY: root.loadingSpinnerSize / 2
-                            radiusX: root.loadingSpinnerSize / 2 - root.loadingSpinnerThickness / 2
-                            radiusY: root.loadingSpinnerSize / 2 - root.loadingSpinnerThickness / 2
-                            startAngle: -135
-                            sweepAngle: 90
-                        }
-                    }
-                }
-
-                RotationAnimation on rotation {
-                    from: 0
-                    to: 360
-                    duration: root.loadingSpinnerDuration
-                    loops: Animation.Infinite
-                    running: !settingsState.loaded
-                }
+            Spinner {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spinnerSize: root.loadingSpinnerSize
+                thickness: root.loadingSpinnerThickness
             }
 
             Text {

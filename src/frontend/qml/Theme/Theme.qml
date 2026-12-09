@@ -52,6 +52,8 @@ QtObject {
     readonly property int radiusFull: 9999
 
     readonly property int toolbarControlHeight: 36
+    readonly property int spinnerSize: 40
+    readonly property int spinnerThickness: 4
 
     readonly property QtObject shadowSm: QtObject {
         readonly property real offsetY: 2
@@ -211,6 +213,8 @@ QtObject {
 
     readonly property int durationBase: duration(200)
     readonly property int durationSlow: duration(300)
+    readonly property int durationSpinner: duration(1000)
+    readonly property int durationShimmer: duration(1400)
 
     function isColorValue(value) {
         return typeof value === "object" && value !== null && value.a !== undefined

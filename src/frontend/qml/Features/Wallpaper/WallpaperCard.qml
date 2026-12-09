@@ -220,35 +220,13 @@ Item {
             visible: root.inPlaylist
         }
 
-        Rectangle {
-            id: skeleton
+        LoadingSkeleton {
+            objectName: "cardSkeleton"
 
             anchors.fill: parent
             anchors.margins: root.borderWidth
             radius: root.imageRadius
-            color: Theme.bgSurfaceHover
-            visible: root.preview.length > 0 && !root.revealed && !root.imageFailed && !Theme.performanceMode
-            clip: true
-
-            Rectangle {
-                id: shimmer
-
-                width: parent.width
-                height: parent.height
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.07) }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-                NumberAnimation on x {
-                    from: -shimmer.width
-                    to: skeleton.width
-                    duration: 1400
-                    loops: Animation.Infinite
-                    running: skeleton.visible
-                }
-            }
+            visible: root.preview.length > 0 && !root.revealed && !root.imageFailed
         }
 
         Item {

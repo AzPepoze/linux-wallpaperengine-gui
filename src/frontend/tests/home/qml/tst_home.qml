@@ -93,7 +93,41 @@ TestCase {
         const grid = findChild(view, "wallpaperGrid")
         verify(grid !== null)
         compare(grid.active, true)
+        const skeleton = findChild(view, "homeLoadingSkeleton")
+        verify(skeleton !== null)
+        compare(skeleton.visible, false, "skeleton must hide once cards are loaded")
         view.destroy()
+    }
+
+    function test_home_skeleton_shown_while_loading() {
+        verify(ctxLoadingWallpapers.loading)
+        compare(ctxLoadingLibrary.count, 0)
+        const view = suite.make('HomeView { i18n: ctxI18n; settings: ctxSettings; wallpapers: ctxLoadingWallpapers; library: ctxLoadingLibrary; screens: ctxScreens; playlists: ctxPlaylists; themes: ctxThemes; markup: ctxMarkup; properties: ctxProps }')
+        verify(view !== null)
+        const skeleton = findChild(view, "homeLoadingSkeleton")
+        verify(skeleton !== null)
+        compare(skeleton.visible, true, "skeleton must show while loading with no cards yet")
+        const grid = findChild(view, "wallpaperGrid")
+        verify(grid !== null)
+        compare(grid.active, false)
+        view.destroy()
+    }
+
+    function test_card_skeleton_until_preview_ready() {
+        const missing = "file:///definitely/missing/preview.png"
+        const gridCard = suite.make('WallpaperCard { index: 0; folderId: "x"; title: "Alpha"; preview: "' + missing + '"; approved: false; isWorkshop: false; previewIsThumb: false; poster: ""; strip: ""; stripFrameWidth: 0; stripFrameHeight: 0; stripFrameCount: 0; stripFrameDurationMs: 0; stripLoopCount: 0 }')
+        verify(gridCard !== null)
+        const gridSkeleton = findChild(gridCard, "cardSkeleton")
+        verify(gridSkeleton !== null)
+        compare(gridSkeleton.visible, true, "grid card skeleton must show before its preview is ready")
+        gridCard.destroy()
+
+        const listCard = suite.make('WallpaperCardList { index: 0; folderId: "x"; title: "Alpha"; preview: "' + missing + '"; approved: false; isWorkshop: true; tags: []; type: ""; previewIsThumb: false; poster: ""; strip: ""; stripFrameWidth: 0; stripFrameHeight: 0; stripFrameCount: 0; stripFrameDurationMs: 0; stripLoopCount: 0 }')
+        verify(listCard !== null)
+        const listSkeleton = findChild(listCard, "cardSkeleton")
+        verify(listSkeleton !== null)
+        compare(listSkeleton.visible, true, "list card skeleton must show before its preview is ready")
+        listCard.destroy()
     }
 
     function makeVirtualGrid() {

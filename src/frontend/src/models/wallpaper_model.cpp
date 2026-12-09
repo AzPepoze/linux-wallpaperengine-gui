@@ -7,6 +7,7 @@
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QPointer>
+#include <QTimer>
 
 #include <algorithm>
 #include <utility>
@@ -20,6 +21,9 @@ namespace {
 constexpr char kLoadWallpapers[] = "load-wallpapers";
 constexpr char kThumbnailReady[] = "thumbnail-ready";
 constexpr char kGetFolderSize[] = "get-wallpaper-size";
+// One screen of cards per frame, so the first batch paints before the rest are inserted.
+constexpr int kInsertBatchSize = 24;
+constexpr int kInsertBatchIntervalMs = 16;
 
 } // namespace
 
@@ -294,7 +298,6 @@ void WallpaperModel::reload() {
         self->m_wallpaperEnginePathValid = response.value(QStringLiteral("wallpaperEnginePathValid")).toBool(true);
         emit self->pathsChanged();
         self->setItems(parseWallpapers(response.value(QStringLiteral("wallpapers")).toObject()));
-        self->setLoadState(false, QString());
     });
 }
 
@@ -319,6 +322,12 @@ void WallpaperModel::applyFolderSize(const QString &id, qint64 size) {
         emit dataChanged(modelIndex, modelIndex, {FolderSizeRole});
         return;
     }
+    for (WallpaperItem &item : m_pendingItems) {
+        if (item.id == id) {
+            item.folderSize = size;
+            return;
+        }
+    }
 }
 
 QString WallpaperModel::titleFor(const QString &id) const {
@@ -327,14 +336,54 @@ QString WallpaperModel::titleFor(const QString &id) const {
             return item.title;
         }
     }
+    for (const WallpaperItem &item : m_pendingItems) {
+        if (item.id == id) {
+            return item.title;
+        }
+    }
     return id;
 }
 
 void WallpaperModel::setItems(QList<WallpaperItem> items) {
-    beginResetModel();
-    m_items = std::move(items);
-    endResetModel();
+    ++m_loadGeneration;
+    m_pendingItems = std::move(items);
+    if (!m_items.isEmpty()) {
+        beginResetModel();
+        m_items.clear();
+        endResetModel();
+        emit countChanged();
+    }
+    insertNextBatch();
+}
+
+void WallpaperModel::insertNextBatch() {
+    if (m_pendingItems.isEmpty()) {
+        setLoadState(false, QString());
+        return;
+    }
+    const int batchSize = qMin(kInsertBatchSize, m_pendingItems.size());
+    const int firstRow = m_items.size();
+    beginInsertRows(QModelIndex(), firstRow, firstRow + batchSize - 1);
+    for (int offset = 0; offset < batchSize; ++offset) {
+        m_items.append(std::move(m_pendingItems[offset]));
+    }
+    m_pendingItems.erase(m_pendingItems.cbegin(), m_pendingItems.cbegin() + batchSize);
+    endInsertRows();
     emit countChanged();
+    if (!m_pendingItems.isEmpty()) {
+        scheduleNextBatch();
+    } else {
+        setLoadState(false, QString());
+    }
+}
+
+void WallpaperModel::scheduleNextBatch() {
+    const int generation = m_loadGeneration;
+    QTimer::singleShot(kInsertBatchIntervalMs, this, [this, generation]() {
+        if (generation == m_loadGeneration) {
+            insertNextBatch();
+        }
+    });
 }
 
 void WallpaperModel::setLoadState(bool loading, const QString &error) {
@@ -360,17 +409,28 @@ void WallpaperModel::applyThumbnail(const QString &id, const QJsonObject &payloa
         if (item.id != id) {
             continue;
         }
-        if (payload.contains(QStringLiteral("thumbPath"))) {
-            item.thumbPath = payload.value(QStringLiteral("thumbPath")).toString();
-        }
-        if (payload.contains(QStringLiteral("stripPath")) || payload.contains(QStringLiteral("posterPath"))) {
-            applyStripFields(item, payload);
-        }
+        applyThumbnailTo(item, payload);
         const QModelIndex modelIndex = index(row);
         emit dataChanged(modelIndex, modelIndex,
                          {PreviewRole, PreviewIsThumbRole, PosterRole, StripRole, StripFrameWidthRole,
                           StripFrameHeightRole, StripColsRole, StripFrameCountRole, StripFrameDurationMsRole,
                           StripLoopCountRole});
         return;
+    }
+    // Not inserted yet: mutate the pending item so its batch carries the thumbnail.
+    for (WallpaperItem &item : m_pendingItems) {
+        if (item.id == id) {
+            applyThumbnailTo(item, payload);
+            return;
+        }
+    }
+}
+
+void WallpaperModel::applyThumbnailTo(WallpaperItem &item, const QJsonObject &payload) {
+    if (payload.contains(QStringLiteral("thumbPath"))) {
+        item.thumbPath = payload.value(QStringLiteral("thumbPath")).toString();
+    }
+    if (payload.contains(QStringLiteral("stripPath")) || payload.contains(QStringLiteral("posterPath"))) {
+        applyStripFields(item, payload);
     }
 }

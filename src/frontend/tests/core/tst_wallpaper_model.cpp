@@ -1,6 +1,7 @@
 #include "backend_client.h"
 #include "wallpaper_model.h"
 
+#include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -19,6 +20,9 @@ namespace {
 
 constexpr int kWaitMs = 3000;
 constexpr int kThumbSize = 340;
+// Mirrors kInsertBatchSize in wallpaper_model.cpp.
+constexpr int kInsertBatchSize = 24;
+constexpr int kLargeWallpaperCount = 100;
 
 } // namespace
 
@@ -43,6 +47,7 @@ class TstWallpaperModel : public QObject {
 
   private slots:
     void reloadSendsThumbSizeAndUsesThumbnailForPreview();
+    void modelInsertsInBatchesFirstBatchBeforeRest();
     void thumbnailReadyUpdatesOnlyMatchingRow();
     void parsesProjectFieldsIntoRoles();
     void folderSizeReplyUpdatesFolderSizeRole();
@@ -123,6 +128,62 @@ void TstWallpaperModel::reloadSendsThumbSizeAndUsesThumbnailForPreview() {
     QCOMPARE(model.data(beta, WallpaperModel::StripFrameWidthRole).toInt(), 0);
     QCOMPARE(model.data(beta, WallpaperModel::StripFrameCountRole).toInt(), 0);
     QCOMPARE(model.data(beta, WallpaperModel::StripLoopCountRole).toInt(), 0);
+}
+
+void TstWallpaperModel::modelInsertsInBatchesFirstBatchBeforeRest() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QLocalServer server;
+    QVERIFY(server.listen(dir.filePath(QStringLiteral("backend.sock"))));
+
+    BackendClient client(server.fullServerName());
+    WallpaperModel model(&client, kThumbSize);
+    QVERIFY(QTest::qWaitFor([&] { return client.isConnected(); }, kWaitMs));
+    QVERIFY(server.waitForNewConnection(kWaitMs));
+    QLocalSocket *peer = server.nextPendingConnection();
+    QVERIFY(peer);
+
+    model.reload();
+    QVERIFY(QTest::qWaitFor([&] { return peer->canReadLine(); }, kWaitMs));
+    const QJsonObject request = QJsonDocument::fromJson(peer->readLine()).object();
+
+    QJsonObject wallpapers;
+    for (int index = 0; index < kLargeWallpaperCount; ++index) {
+        const QString folder = QStringLiteral("folder-%1").arg(index, 3, 10, QLatin1Char('0'));
+        wallpapers.insert(folder,
+                          QJsonObject{
+                              {QStringLiteral("previewPath"), QStringLiteral("wallpaper:///cache/%1.png").arg(folder)},
+                              {QStringLiteral("projectData"),
+                               QJsonObject{{QStringLiteral("title"), QStringLiteral("Item %1").arg(index, 3, 10, QLatin1Char('0'))}}},
+                          });
+    }
+
+    QSignalSpy inserted(&model, &QAbstractItemModel::rowsInserted);
+    const qint64 replyMs = QDateTime::currentDateTime().toMSecsSinceEpoch();
+    writeLine(peer, QJsonObject{
+                        {QStringLiteral("id"), request.value(QStringLiteral("id")).toInt()},
+                        {QStringLiteral("result"), QJsonObject{{QStringLiteral("wallpapers"), wallpapers}}},
+                    });
+    QVERIFY(inserted.wait(kWaitMs));
+    const qint64 firstBatchMs = QDateTime::currentDateTime().toMSecsSinceEpoch() - replyMs;
+    QVERIFY(model.count() >= kInsertBatchSize);
+    QVERIFY(firstBatchMs < kWaitMs);
+
+    // The first insertion is exactly one batch, not the whole list.
+    const int firstLast = inserted.at(0).at(2).toInt();
+    const int firstFirst = inserted.at(0).at(1).toInt();
+    QCOMPARE(firstLast - firstFirst + 1, kInsertBatchSize);
+    QCOMPARE(firstFirst, 0);
+
+    QVERIFY(QTest::qWaitFor([&] { return model.count() == kLargeWallpaperCount; }, kWaitMs));
+    QVERIFY(QTest::qWaitFor([&] { return !model.loading(); }, kWaitMs));
+    // The rest arrived in later batches, on later frames.
+    QVERIFY(inserted.count() >= 2);
+    int insertedTotal = 0;
+    for (const QList<QVariant> &signal : inserted) {
+        insertedTotal += signal.at(2).toInt() - signal.at(1).toInt() + 1;
+    }
+    QCOMPARE(insertedTotal, kLargeWallpaperCount);
 }
 
 void TstWallpaperModel::thumbnailReadyUpdatesOnlyMatchingRow() {

@@ -8,9 +8,9 @@ Item {
     // ============================
     // Config
     // ============================
-    property real spinnerSize: 40
-    property real thickness: 4
-    readonly property int rotationDuration: 1000
+    property real spinnerSize: Theme.spinnerSize
+    property real thickness: Theme.spinnerThickness
+    readonly property int rotationDuration: Theme.durationSpinner
     readonly property real arcStart: -135
     readonly property real arcSweep: 90
 
@@ -60,6 +60,6 @@ Item {
         to: 360
         duration: root.rotationDuration
         loops: Animation.Infinite
-        running: root.visible
+        running: root.visible && !Theme.performanceMode
     }
 }

@@ -87,7 +87,17 @@ Item {
             shadowOpacity: 1
         }
 
+        LoadingSkeleton {
+            objectName: "cardSkeleton"
+
+            anchors.fill: parent
+            radius: root.cardRadius
+            visible: root.preview.length > 0 && previewImage.status !== Image.Ready && previewImage.status !== Image.Error
+        }
+
         AnimatedPreviewImage {
+            id: previewImage
+
             anchors.fill: parent
             source: root.preview
             posterSource: root.poster

@@ -88,6 +88,11 @@ class HomeFixture {
         m_settings = std::make_unique<SettingsStore>(&m_backend.client());
         m_i18n = std::make_unique<I18n>();
 
+        // Stays in its initial loading state (no reload): lets QML tests see the skeleton.
+        m_loadingWallpapers = std::make_unique<WallpaperModel>(&m_backend.client(), kThumbSize);
+        m_loadingLibrary = std::make_unique<FilterModel>(&m_backend.client());
+        m_loadingLibrary->setSourceModel(m_loadingWallpapers.get());
+
         m_wallpapers->reload();
         m_backend.reply(m_backend.nextRequest(), QJsonObject{{QStringLiteral("wallpapers"), wallpapers},
                                                              {QStringLiteral("workshopPathValid"), true},
@@ -105,6 +110,8 @@ class HomeFixture {
 
     WallpaperModel *wallpapers() const { return m_wallpapers.get(); }
     FilterModel *library() const { return m_library.get(); }
+    WallpaperModel *loadingWallpapers() const { return m_loadingWallpapers.get(); }
+    FilterModel *loadingLibrary() const { return m_loadingLibrary.get(); }
     ScreenModel *screens() const { return m_screens.get(); }
     PlaylistModel *playlists() const { return m_playlists.get(); }
     SettingsStore *settings() const { return m_settings.get(); }
@@ -117,6 +124,8 @@ class HomeFixture {
     FakeBackend m_backend;
     std::unique_ptr<WallpaperModel> m_wallpapers;
     std::unique_ptr<FilterModel> m_library;
+    std::unique_ptr<WallpaperModel> m_loadingWallpapers;
+    std::unique_ptr<FilterModel> m_loadingLibrary;
     std::unique_ptr<ScreenModel> m_screens;
     std::unique_ptr<PlaylistModel> m_playlists;
     std::unique_ptr<WallpaperPropertyModel> m_properties;

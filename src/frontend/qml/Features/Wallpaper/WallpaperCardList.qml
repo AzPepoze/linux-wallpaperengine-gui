@@ -155,6 +155,14 @@ Rectangle {
             color: Qt.rgba(0, 0, 0, 0.2)
             clip: true
 
+            LoadingSkeleton {
+                objectName: "cardSkeleton"
+
+                anchors.fill: parent
+                radius: root.thumbRadius
+                visible: root.hasPreview && !root.revealed && !root.imageFailed
+            }
+
             Item {
                 id: thumbImageFrame
 

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 
 	"linux-wallpaperengine-gui/src/backend/internal/config"
 	"linux-wallpaperengine-gui/src/backend/internal/core/thumbnail"
@@ -20,6 +21,7 @@ type Service struct {
 	processManager *process.Manager
 	thumbnails     *thumbnail.Queue
 	wallpapers     map[string]WallpaperData
+	applyMu        sync.Mutex
 }
 
 func NewService(processManager *process.Manager, thumbnails *thumbnail.Queue) *Service {
@@ -38,6 +40,10 @@ func (service *Service) KillWallpaperByFolderName(folderName string) {
 }
 
 func (service *Service) ApplyWallpapers() error {
+	// Serialize applies: LoadWallpapers applies in the background while a user apply may arrive.
+	service.applyMu.Lock()
+	defer service.applyMu.Unlock()
+
 	appConfig, err := config.ReadConfig()
 	if err != nil {
 		return err
@@ -434,9 +440,12 @@ func (service *Service) LoadWallpapers(thumbSize int) (map[string]interface{}, e
 		}
 	}
 
-	if err := service.ApplyWallpapers(); err != nil {
-		logger.Printf("Failed to apply wallpapers in LoadWallpapers: %v", err)
-	}
+	// Reply with metadata first; applying probes the engine and screens and must not block the list.
+	go func() {
+		if err := service.ApplyWallpapers(); err != nil {
+			logger.Printf("Failed to apply wallpapers in LoadWallpapers: %v", err)
+		}
+	}()
 
 	return map[string]interface{}{
 		"wallpapers":               wallpapers,
