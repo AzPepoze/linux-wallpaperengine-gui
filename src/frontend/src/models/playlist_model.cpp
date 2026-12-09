@@ -30,6 +30,8 @@ constexpr char kGlobalScreen[] = "Global";
 constexpr char kWallpaperEngineAppId[] = "431960";
 constexpr char kBuiltinFolder[] = "defaultprojects";
 constexpr double kSecondsPerMinute = 60.0;
+constexpr qint64 kPermanentFailureCooldownMs = 30000;
+constexpr char kConfigNotFound[] = "Wallpaper Engine configuration not found";
 constexpr char kTypeSuccess[] = "success";
 constexpr char kTypeInfo[] = "info";
 constexpr char kTypeError[] = "error";
@@ -80,7 +82,15 @@ QString withoutTrailingSlashes(QString path) {
 // Main logic
 // ============================
 
-PlaylistModel::PlaylistModel(BackendClient *client, QObject *parent) : QAbstractListModel(parent), m_client(client) {}
+PlaylistModel::PlaylistModel(BackendClient *client, QObject *parent) : QAbstractListModel(parent), m_client(client) {
+    if (m_client) {
+        connect(m_client, &BackendClient::connectedChanged, this, [this] {
+            if (m_client->isConnected()) {
+                clearPermanentFailure();
+            }
+        });
+    }
+}
 
 int PlaylistModel::rowCount(const QModelIndex &parent) const {
     return parent.isValid() ? 0 : m_playlists.size();
@@ -139,11 +149,36 @@ QVariantList PlaylistModel::summaries() const {
 }
 
 void PlaylistModel::reload() {
+    if (m_permanentFailure && m_permanentFailureClock.isValid()
+        && m_permanentFailureClock.elapsed() < kPermanentFailureCooldownMs) {
+        return;
+    }
+    fetchPlaylists();
+}
+
+void PlaylistModel::clearPermanentFailure() {
+    m_permanentFailure = false;
+    m_permanentFailureError.clear();
+    m_permanentFailureClock.invalidate();
+}
+
+void PlaylistModel::fetchPlaylists() {
     QPointer<PlaylistModel> self(this);
     m_client->call(kGetPlaylists, {}, [self](QJsonValue result, QString error) {
         if (!self) {
             return;
         }
+        if (!error.isEmpty() && error.contains(QLatin1StringView(kConfigNotFound))) {
+            if (self->m_permanentFailureError != error) {
+                qCWarning(lcWallpaper) << kGetPlaylists << "failed:" << error;
+                self->m_permanentFailureError = error;
+            }
+            self->m_permanentFailure = true;
+            self->m_permanentFailureClock.start();
+            self->setPlaylists({});
+            return;
+        }
+        self->clearPermanentFailure();
         if (!succeeded(kGetPlaylists, error)) {
             self->setPlaylists({});
             return;
@@ -298,6 +333,6 @@ void PlaylistModel::mutateThen(const char *method, const QJsonObject &params, co
         if (!notice.isEmpty()) {
             emit self->noticed(notice, QLatin1String(kTypeSuccess));
         }
-        self->reload();
+        self->fetchPlaylists();
     });
 }
