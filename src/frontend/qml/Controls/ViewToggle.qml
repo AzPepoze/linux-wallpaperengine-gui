@@ -1,4 +1,5 @@
 import QtQuick
+import Wpe.Theme
 
 SlidingCapsule {
     id: root
@@ -6,6 +7,7 @@ SlidingCapsule {
     // ============================
     // Config
     // ============================
+    implicitHeight: Theme.toolbarControlHeight
     readonly property var viewOptions: [
         { id: "grid", label: "Grid", icon: "grid_view" },
         { id: "list", label: "List", icon: "view_list" }

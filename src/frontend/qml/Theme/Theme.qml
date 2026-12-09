@@ -49,6 +49,8 @@ QtObject {
     readonly property int radiusXl: 16
     readonly property int radiusFull: 9999
 
+    readonly property int toolbarControlHeight: 36
+
     readonly property QtObject shadowSm: QtObject {
         readonly property real offsetY: 2
         readonly property real blur: 6
