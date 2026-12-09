@@ -112,6 +112,12 @@ Rectangle {
     Behavior on color { ColorAnimation { duration: Theme.duration(root.hoverDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.cssEaseCurve } }
     Behavior on border.color { ColorAnimation { duration: Theme.duration(root.hoverDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.cssEaseCurve } }
 
+    function resetItemState() {
+        root.revealed = false
+    }
+
+    ListView.onReused: root.resetItemState()
+
     Gradient {
         id: downloadedGradient
 
