@@ -64,7 +64,12 @@ Item {
 
     property string selectedItemId: ""
     readonly property bool dynamicSidebarTheme: root.settings ? root.settings.dynamicSidebarTheme : false
-    readonly property var sidebarTokens: root.themes ? root.themes.tokensFor(root.selectedWallpaper ? root.selectedWallpaper.previewUrl : "", root.dynamicSidebarTheme) : ({})
+    readonly property var sidebarTokens: {
+        if (!root.themes)
+            return ({})
+        root.themes.revision
+        return root.themes.tokensFor(root.selectedWallpaper ? root.selectedWallpaper.previewUrl : "", root.dynamicSidebarTheme)
+    }
     readonly property var sidebarMarkup: root.markup
     readonly property bool steamRunning: root.store && root.store.steam ? root.store.steam.available : true
     readonly property var selectedWallpaper: root.wallpaperFor(root.selectedItemId)

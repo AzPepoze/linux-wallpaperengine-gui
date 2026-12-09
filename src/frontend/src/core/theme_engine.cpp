@@ -1,10 +1,8 @@
 #include "theme_engine.h"
 
 #include "log_categories.h"
-#include "median_cut.h"
 
 #include <QColor>
-#include <QImageReader>
 
 // ============================
 // Config
@@ -12,10 +10,8 @@
 
 namespace {
 
-constexpr int kSampleSide = 64;
 constexpr RgbColor kBlack{0, 0, 0};
 constexpr RgbColor kWhite{255, 255, 255};
-constexpr int kPaletteSize = 8;
 constexpr double kBackgroundBrightness = 0.4;
 constexpr double kOverlayAlpha = 0.8;
 constexpr RgbColor kResetBackground{29, 29, 29};
@@ -109,20 +105,15 @@ QVariantList paletteAsHex(const QList<RgbColor> &palette) {
     return hexColors;
 }
 
-QSize samplingSize(const QSize &original) {
-    if (original.width() <= kSampleSide && original.height() <= kSampleSide) {
-        return original;
-    }
-    return original.scaled(kSampleSide, kSampleSide, Qt::KeepAspectRatio);
-}
-
 } // namespace
 
 // ============================
 // Main logic
 // ============================
 
-ThemeEngine::ThemeEngine(QObject *parent) : QObject(parent) {}
+ThemeEngine::ThemeEngine(QObject *parent) : QObject(parent) {
+    connect(&m_palettes, &PaletteWorker::ready, this, &ThemeEngine::applyPalette);
+}
 
 double ThemeEngine::alpha() const {
     return m_alpha;
@@ -144,32 +135,19 @@ QVariantList ThemeEngine::palette() const {
 }
 
 void ThemeEngine::applyFromImage(const QUrl &url) {
-    if (!url.isLocalFile()) {
-        qCWarning(lcTheme) << "Theme source is not a local file:" << url;
-        return;
-    }
-    QImageReader reader(url.toLocalFile());
-    const QSize size = reader.size();
-    if (!size.isValid()) {
-        qCWarning(lcTheme) << "Cannot read theme image:" << url.toLocalFile() << reader.errorString();
-        return;
-    }
-    reader.setScaledSize(samplingSize(size));
-    const QImage image = reader.read();
-    if (image.isNull()) {
-        qCWarning(lcTheme) << "Cannot decode theme image:" << url.toLocalFile() << reader.errorString();
-        return;
-    }
+    m_palettes.request(url);
+}
 
-    const QList<RgbColor> palette = medianCutPalette(image, kPaletteSize);
+void ThemeEngine::applyPalette(const QList<RgbColor> &palette) {
     if (palette.isEmpty()) {
-        qCWarning(lcTheme) << "No colors found in theme image:" << url.toLocalFile();
+        qCWarning(lcTheme) << "No colors found in theme image";
         return;
     }
     publish(palette.first(), palette);
 }
 
 void ThemeEngine::reset() {
+    m_palettes.cancel();
     m_hasColors = false;
     m_palette.clear();
     emit paletteChanged();

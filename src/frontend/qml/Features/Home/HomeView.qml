@@ -43,7 +43,10 @@ Item {
     property string selectedFolder: ""
     readonly property string previewingId: root.previewState ? root.previewState.previewingId : ""
     property bool steamRunning: true
-    readonly property var sidebarTokens: root.themes.tokensFor(root.selectedWallpaper ? (root.selectedWallpaper.previewPath || "") : "", root.settings.dynamicSidebarTheme)
+    readonly property var sidebarTokens: {
+        root.themes.revision
+        return root.themes.tokensFor(root.selectedWallpaper ? (root.selectedWallpaper.previewPath || "") : "", root.settings.dynamicSidebarTheme)
+    }
     readonly property var effectiveWorkshop: root.workshop ?? root.fallbackWorkshop
     readonly property var fallbackWorkshop: ({
         stateFor: function(fileId) {

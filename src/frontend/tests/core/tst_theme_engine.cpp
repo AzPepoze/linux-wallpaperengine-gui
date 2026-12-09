@@ -1,6 +1,7 @@
 #include "theme_engine.h"
 
 #include <QColor>
+#include <QElapsedTimer>
 #include <QImage>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -16,6 +17,12 @@ namespace {
 
 const QColor kSource(255, 0, 0);
 constexpr int kImageSide = 64;
+constexpr int kLargeWidth = 3840;
+constexpr int kLargeHeight = 2160;
+constexpr int kWaitMs = 5000;
+constexpr int kSettleMs = 300;
+constexpr qint64 kMaxCallMs = 5;
+const QColor kOther(0, 0, 255);
 constexpr double kHalfAlpha = 0.5;
 constexpr double kColorTolerance = 0.005;
 const QString kBackgroundToken = QStringLiteral("--bg-app");
@@ -30,9 +37,9 @@ const QString kRawRgbToken = QStringLiteral("--primary-raw-rgb");
 
 namespace {
 
-QUrl writeSolidImage(const QString &path) {
-    QImage image(kImageSide, kImageSide, QImage::Format_RGB32);
-    image.fill(kSource);
+QUrl writeSolidImage(const QString &path, const QSize &size = QSize(kImageSide, kImageSide), const QColor &color = kSource) {
+    QImage image(size, QImage::Format_RGB32);
+    image.fill(color);
     image.save(path, "PNG");
     return QUrl::fromLocalFile(path);
 }
@@ -65,6 +72,8 @@ class TstThemeEngine : public QObject {
     void alphaChangeRepublishesBackground();
     void resetPublishesDefaultBackground();
     void remoteUrlIsIgnored();
+    void applyFromImageReturnsBeforeDecode();
+    void staleResultIgnored();
 
   private:
     QTemporaryDir m_dir;
@@ -78,6 +87,7 @@ void TstThemeEngine::applyFromImagePublishesPortedTokens() {
 
     engine.applyFromImage(url);
 
+    QVERIFY(colors.wait(kWaitMs));
     QCOMPARE(colors.count(), 1);
     const QVariantMap tokens = colors.first().first().toMap();
     compareColor(tokenColor(tokens, kBackgroundToken), QColor(102, 0, 0));
@@ -94,6 +104,7 @@ void TstThemeEngine::everyTokenIsAValidColor() {
 
     engine.applyFromImage(url);
 
+    QVERIFY(colors.wait(kWaitMs));
     QCOMPARE(colors.count(), 1);
     const QVariantMap tokens = colors.first().first().toMap();
     QCOMPARE(tokens.size(), 16);
@@ -116,6 +127,7 @@ void TstThemeEngine::colorMixMatchesHandComputedValues() {
 
     engine.applyFromImage(url);
 
+    QVERIFY(colors.wait(kWaitMs));
     QCOMPARE(colors.count(), 1);
     const QVariantMap tokens = colors.first().first().toMap();
     // color-mix(in srgb, rgb(255,0,0), black 30%) = (255*0.7, 0, 0)
@@ -129,8 +141,10 @@ void TstThemeEngine::alphaChangeRepublishesBackground() {
     QVERIFY(m_dir.isValid());
     const QUrl url = writeSolidImage(m_dir.filePath(QStringLiteral("alpha.png")));
     ThemeEngine engine;
-    engine.applyFromImage(url);
     QSignalSpy colors(&engine, &ThemeEngine::colorsChanged);
+    engine.applyFromImage(url);
+    QVERIFY(colors.wait(kWaitMs));
+    colors.clear();
 
     engine.setAlpha(kHalfAlpha);
 
@@ -155,7 +169,44 @@ void TstThemeEngine::remoteUrlIsIgnored() {
     ThemeEngine engine;
     QSignalSpy colors(&engine, &ThemeEngine::colorsChanged);
     engine.applyFromImage(QUrl(QStringLiteral("https://example.invalid/image.png")));
+    QVERIFY(!colors.wait(kSettleMs));
     QCOMPARE(colors.count(), 0);
+}
+
+void TstThemeEngine::applyFromImageReturnsBeforeDecode() {
+    QVERIFY(m_dir.isValid());
+    const QUrl url = writeSolidImage(m_dir.filePath(QStringLiteral("large.png")), QSize(kLargeWidth, kLargeHeight));
+    ThemeEngine engine;
+    QSignalSpy colors(&engine, &ThemeEngine::colorsChanged);
+
+    QElapsedTimer timer;
+    timer.start();
+    engine.applyFromImage(url);
+    const qint64 callMs = timer.elapsed();
+    QVERIFY2(callMs < kMaxCallMs, qPrintable(QStringLiteral("applyFromImage took %1 ms").arg(callMs)));
+    qInfo("applyFromImage call on %dx%d: %lld ms", kLargeWidth, kLargeHeight, static_cast<long long>(callMs));
+    QCOMPARE(colors.count(), 0);
+
+    QVERIFY(colors.wait(kWaitMs));
+    QCOMPARE(colors.count(), 1);
+    compareColor(tokenColor(colors.first().first().toMap(), kBackgroundToken), QColor(102, 0, 0));
+    QCOMPARE(engine.palette().first().toString(), QStringLiteral("#ff0000"));
+}
+
+void TstThemeEngine::staleResultIgnored() {
+    QVERIFY(m_dir.isValid());
+    const QUrl large = writeSolidImage(m_dir.filePath(QStringLiteral("stale_red.png")), QSize(kLargeWidth, kLargeHeight));
+    const QUrl small = writeSolidImage(m_dir.filePath(QStringLiteral("stale_blue.png")), QSize(kImageSide, kImageSide), kOther);
+    ThemeEngine engine;
+    QSignalSpy colors(&engine, &ThemeEngine::colorsChanged);
+
+    engine.applyFromImage(large);
+    engine.applyFromImage(small);
+    QVERIFY(colors.wait(kWaitMs));
+    QTest::qWait(kSettleMs);
+
+    QCOMPARE(colors.count(), 1);
+    QCOMPARE(engine.palette().first().toString(), QStringLiteral("#0000ff"));
 }
 
 WPE_REGISTER_TEST(TstThemeEngine)

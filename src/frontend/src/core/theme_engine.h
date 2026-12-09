@@ -1,6 +1,7 @@
 #pragma once
 
 #include "color_math.h"
+#include "palette_worker.h"
 
 #include <QObject>
 #include <QUrl>
@@ -28,9 +29,11 @@ class ThemeEngine : public QObject {
     void paletteChanged();
 
   private:
+    void applyPalette(const QList<RgbColor> &palette);
     void publish(const RgbColor &dominant, const QList<RgbColor> &palette);
     void publishReset();
 
+    PaletteWorker m_palettes;
     double m_alpha = 1.0;
     bool m_hasColors = false;
     RgbColor m_dominant;

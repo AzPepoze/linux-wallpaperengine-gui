@@ -1,10 +1,8 @@
 #include "sidebar_theme.h"
 
 #include "color_math.h"
-#include "median_cut.h"
 
 #include <QColor>
-#include <QImageReader>
 #include <QVariantList>
 
 // ============================
@@ -13,8 +11,6 @@
 
 namespace {
 
-constexpr int kSampleSide = 64;
-constexpr int kPaletteSize = 8;
 constexpr double kBackgroundBrightness = 0.3;
 constexpr double kTextOpacity = 0.87;
 constexpr double kMutedOpacity = 0.6;
@@ -80,27 +76,6 @@ QColor darken(const RgbColor &color, double factor) {
 
 QString hex(const QColor &color) {
     return color.name(QColor::HexArgb);
-}
-
-QSize samplingSize(const QSize &original) {
-    if (original.width() <= kSampleSide && original.height() <= kSampleSide) {
-        return original;
-    }
-    return original.scaled(kSampleSide, kSampleSide, Qt::KeepAspectRatio);
-}
-
-QList<RgbColor> paletteFromPreview(const QUrl &previewUrl) {
-    if (!previewUrl.isLocalFile()) {
-        return {};
-    }
-    QImageReader reader(previewUrl.toLocalFile());
-    const QSize size = reader.size();
-    if (!size.isValid()) {
-        return {};
-    }
-    reader.setScaledSize(samplingSize(size));
-    const QImage image = reader.read();
-    return medianCutPalette(image, kPaletteSize);
 }
 
 DynamicColors dynamicColorsFrom(const QList<RgbColor> &palette) {
@@ -182,11 +157,35 @@ QVariantMap staticTokens() {
 // Main logic
 // ============================
 
-SidebarThemeProvider::SidebarThemeProvider(QObject *parent) : QObject(parent) {}
+SidebarThemeProvider::SidebarThemeProvider(QObject *parent)
+    : QObject(parent), m_tokens(dynamicTokens(dynamicColorsFrom({}))) {
+    connect(&m_palettes, &PaletteWorker::ready, this, &SidebarThemeProvider::applyPalette);
+}
 
-QVariantMap SidebarThemeProvider::tokensFor(const QUrl &previewUrl, bool dynamicTheme) const {
+int SidebarThemeProvider::revision() const {
+    return m_revision;
+}
+
+QVariantMap SidebarThemeProvider::tokensFor(const QUrl &previewUrl, bool dynamicTheme) {
     if (!dynamicTheme) {
         return staticTokens();
     }
-    return dynamicTokens(dynamicColorsFrom(paletteFromPreview(previewUrl)));
+    const QString key = previewUrl.toString();
+    if (key == m_pendingKey) {
+        return m_tokens;
+    }
+    m_pendingKey = key;
+    if (key == m_tokensKey) {
+        m_palettes.cancel();
+    } else {
+        m_palettes.request(previewUrl);
+    }
+    return m_tokens;
+}
+
+void SidebarThemeProvider::applyPalette(const QList<RgbColor> &palette) {
+    m_tokens = dynamicTokens(dynamicColorsFrom(palette));
+    m_tokensKey = m_pendingKey;
+    ++m_revision;
+    emit revisionChanged();
 }

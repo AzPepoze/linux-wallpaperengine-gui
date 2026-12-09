@@ -9,7 +9,7 @@ end
 target("wpe_core")
     set_kind("static")
     add_rules("qt.static", "qt.qrc")
-    add_frameworks("QtCore", "QtGui", "QtQml", "QtNetwork")
+    add_frameworks("QtCore", "QtGui", "QtQml", "QtNetwork", "QtConcurrent")
     add_includedirs("core", "models", "platform", { public = true })
     add_headerfiles("core/*.h", "platform/*.h")
     add_files("core/*.cpp", "platform/*.cpp")
