@@ -17,6 +17,12 @@ constexpr int kLongStripFrames = 40;
 constexpr int kLongStripFrameMs = 20;
 constexpr int kGifFrameCount = 3;
 constexpr int kGifFrameSize = 16;
+constexpr int kWideFrameWidth = 256;
+constexpr int kWideFrameHeight = 144;
+constexpr int kBandFrameCount = 3;
+constexpr int kBandHueStep = 120;
+constexpr int kBandFirstHue = 0;
+constexpr int kBandOtherHue = 60;
 
 // 16x16 GIFs, solid red/green/blue frames. The looping one delays 100/300/500 ms and loops forever;
 // the once one carries loop count 1; the no-loop one has two 100/200 ms frames and no loop extension.
@@ -62,6 +68,42 @@ inline int stripColumns(int frameCount) {
 
 inline QColor frameColor(int index) {
     return QColor::fromHsv((index * 37) % 360, 255, 255);
+}
+
+inline QColor bandColor(int x, int frameWidth, int firstHue, int frameIndex) {
+    const int third = qMin(x * 3 / frameWidth, 2);
+    const int hue = (firstHue + third * kBandHueStep + frameIndex * kBandHueStep) % 360;
+    return QColor::fromHsv(hue, 255, 255);
+}
+
+inline bool writeBandImage(const QString &path, int frameWidth, int frameHeight, int firstHue) {
+    QImage image(frameWidth, frameHeight, QImage::Format_ARGB32);
+    for (int x = 0; x < frameWidth; ++x) {
+        const QColor color = bandColor(x, frameWidth, firstHue, 0);
+        for (int y = 0; y < frameHeight; ++y) {
+            image.setPixelColor(x, y, color);
+        }
+    }
+    return image.save(path, "PNG");
+}
+
+// Writes a PNG grid of band-pattern frames, laid out like the backend strip writer.
+inline bool writeBandStrip(const QString &path, int frameCount, int frameWidth, int frameHeight, int firstHue) {
+    const int columns = stripColumns(frameCount);
+    const int rows = (frameCount + columns - 1) / columns;
+    QImage strip(columns * frameWidth, rows * frameHeight, QImage::Format_ARGB32);
+    strip.fill(Qt::black);
+    for (int index = 0; index < frameCount; ++index) {
+        const int originX = (index % columns) * frameWidth;
+        const int originY = (index / columns) * frameHeight;
+        for (int x = 0; x < frameWidth; ++x) {
+            const QColor color = bandColor(x, frameWidth, firstHue, index);
+            for (int y = 0; y < frameHeight; ++y) {
+                strip.setPixelColor(originX + x, originY + y, color);
+            }
+        }
+    }
+    return strip.save(path, "PNG");
 }
 
 // Writes a PNG grid of frameCount solid-color cells, laid out like the backend strip writer.

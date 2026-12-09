@@ -40,8 +40,6 @@ class PreviewNode : public QSGNode {
     }
 
     void show(const DecodedAnimationPtr &animation, int index, const QRectF &rect, const QRectF &source) {
-        m_stillTexture.reset();
-        m_stillFrame = QImage();
         if (m_animation != animation) {
             m_animation = animation;
             m_textures.clear();
@@ -58,25 +56,10 @@ class PreviewNode : public QSGNode {
         m_image->setFiltering(QSGTexture::Linear);
     }
 
-    void showStill(const QImage &frame, const QRectF &rect, const QRectF &source) {
-        m_animation.reset();
-        m_textures.clear();
-        if (m_stillFrame != frame) {
-            m_stillFrame = frame;
-            m_stillTexture.reset(m_window->createTextureFromImage(frame, QQuickWindow::TextureHasAlphaChannel));
-        }
-        m_image->setTexture(m_stillTexture.get());
-        m_image->setRect(rect);
-        m_image->setSourceRect(source);
-        m_image->setFiltering(QSGTexture::Linear);
-    }
-
   private:
     QQuickWindow *m_window;
     QSGImageNode *m_image;
     DecodedAnimationPtr m_animation;
-    std::unique_ptr<QSGTexture> m_stillTexture;
-    QImage m_stillFrame;
     std::vector<std::unique_ptr<QSGTexture>> m_textures;
 };
 
@@ -156,6 +139,7 @@ void PreviewItem::setStripSource(const QUrl &url) {
     mutate([this, url] {
         m_stripSource = url;
         m_layout.path = url.toLocalFile();
+        resetPlayback();
     });
     emit stripSourceChanged();
 }
@@ -168,7 +152,10 @@ void PreviewItem::setStripFrameWidth(int value) {
     if (m_layout.frameWidth == value) {
         return;
     }
-    mutate([this, value] { m_layout.frameWidth = value; });
+    mutate([this, value] {
+        m_layout.frameWidth = value;
+        resetPlayback();
+    });
     emit stripFrameWidthChanged();
 }
 
@@ -180,7 +167,10 @@ void PreviewItem::setStripFrameHeight(int value) {
     if (m_layout.frameHeight == value) {
         return;
     }
-    mutate([this, value] { m_layout.frameHeight = value; });
+    mutate([this, value] {
+        m_layout.frameHeight = value;
+        resetPlayback();
+    });
     emit stripFrameHeightChanged();
 }
 
@@ -192,7 +182,10 @@ void PreviewItem::setStripFrameCount(int value) {
     if (m_layout.frameCount == value) {
         return;
     }
-    mutate([this, value] { m_layout.frameCount = value; });
+    mutate([this, value] {
+        m_layout.frameCount = value;
+        resetPlayback();
+    });
 }
 
 int PreviewItem::stripFrameDurationMs() const {
@@ -233,11 +226,7 @@ void PreviewItem::setGifSource(const QUrl &url) {
         m_gifBytes.clear();
         m_gifBytesSource = QUrl();
         m_gifFailedSource = QUrl();
-        m_requestedGifSource = QUrl();
-        m_requestedGifSize = QSize();
-        if (!m_layout.isValid()) {
-            resetPlayback();
-        }
+        resetPlayback();
     });
     emit gifSourceChanged();
 }
@@ -283,29 +272,17 @@ int PreviewItem::frameCount() const {
     if (m_animation) {
         return static_cast<int>(m_animation->frames.size());
     }
-    if (m_droppedFrameCount > 0) {
-        return m_droppedFrameCount;
-    }
     return m_layout.frameCount;
 }
 
 QSGNode *PreviewItem::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *) {
-    if (!window() || size().isEmpty()) {
-        delete oldNode;
-        return nullptr;
-    }
-    if ((!m_animation || m_animation->frames.empty()) && m_lastFrame.isNull()) {
+    if (!window() || size().isEmpty() || !m_animation || m_animation->frames.empty()) {
         delete oldNode;
         return nullptr;
     }
     auto *node = static_cast<PreviewNode *>(oldNode);
     if (!node) {
         node = new PreviewNode(window());
-    }
-    if (!m_animation || m_animation->frames.empty()) {
-        const FrameFit fit = frameFit(QSizeF(m_lastFrame.size()), size(), m_fillMode);
-        node->showStill(m_lastFrame, fit.rect, fit.source);
-        return node;
     }
     const QSizeF frameSize = m_animation->frames[0].size();
     const FrameFit fit = frameFit(frameSize, size(), m_fillMode);
@@ -384,7 +361,8 @@ void PreviewItem::setOnScreen(bool onScreen) {
     requestFrames();
 }
 
-// Culled cards drop their queued decode and their decoded frames; the playhead and last shown frame stay for resume.
+// Culled cards drop their queued decode but keep decoded frames and the playhead, so resume needs no re-decode.
+// The frames are shared with the player cache, so keeping them costs no extra copy.
 void PreviewItem::leaveViewport() {
     if (m_attached) {
         m_player->detach(this);
@@ -393,7 +371,6 @@ void PreviewItem::leaveViewport() {
     m_onScreen = false;
     m_player->cancel(this);
     abortGifLoad();
-    savePlayback();
     m_gifFailedSource = QUrl();
 }
 
@@ -525,25 +502,15 @@ void PreviewItem::abortGifLoad() {
     reply->deleteLater();
 }
 
-void PreviewItem::savePlayback() {
-    if (!m_animation || m_animation->frames.empty()) {
-        return;
-    }
-    m_savedPlayback = m_playback;
-    m_hasSavedPlayback = true;
-    m_droppedFrameCount = static_cast<int>(m_animation->frames.size());
-    const int index = clampFrameIndex(m_playback.frame, static_cast<qsizetype>(m_animation->frames.size()));
-    m_lastFrame = m_animation->frames[index];
-    m_animation.reset();
-}
-
+// Clears the shown texture and playhead now, so a reused item never paints the previous source.
 void PreviewItem::resetPlayback() {
     m_animation.reset();
     m_playback = PlaybackState{};
-    m_savedPlayback = PlaybackState{};
-    m_hasSavedPlayback = false;
-    m_droppedFrameCount = 0;
-    m_lastFrame = QImage();
+    m_requestedLayout = StripLayout{};
+    m_requestedSize = QSize();
+    m_requestedGifSource = QUrl();
+    m_requestedGifSize = QSize();
+    update();
 }
 
 void PreviewItem::deliverAnimation(const DecodedAnimationPtr &animation) {
@@ -555,13 +522,6 @@ void PreviewItem::deliverAnimation(const DecodedAnimationPtr &animation) {
         return;
     }
     m_animation = animation;
-    m_lastFrame = QImage();
-    m_droppedFrameCount = 0;
-    // A re-decoded animation resumes from the playhead saved when playback stopped, not from the first frame.
-    if (m_hasSavedPlayback) {
-        m_playback = m_savedPlayback;
-        m_hasSavedPlayback = false;
-    }
     m_playback.frame = clampFrameIndex(m_playback.frame, static_cast<qsizetype>(animation->frames.size()));
     update();
     notifyChanges(before);
