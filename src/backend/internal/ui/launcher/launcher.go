@@ -143,7 +143,7 @@ func pipeLines(reader io.Reader, log func(string)) {
 
 // Start launches the Qt UI. When Qt cannot start, nothing is launched and the
 // backend/tray keep running; the same problem is reported through the startup
-// checks (requirements.Check + tray.SetProblems in internal/app).
+// checks (requirements.Check in internal/app, which logs and notifies).
 func Start() {
 	if uiProcess != nil {
 		return

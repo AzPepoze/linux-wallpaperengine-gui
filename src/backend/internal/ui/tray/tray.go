@@ -8,8 +8,6 @@ import (
 	"linux-wallpaperengine-gui/src/backend/internal/config"
 	"linux-wallpaperengine-gui/src/backend/internal/i18n"
 	"linux-wallpaperengine-gui/src/backend/internal/logger"
-	"linux-wallpaperengine-gui/src/backend/internal/platform/notification"
-	"linux-wallpaperengine-gui/src/backend/internal/platform/requirements"
 
 	"github.com/getlantern/systray"
 )
@@ -24,10 +22,7 @@ var (
 	menuShow     *systray.MenuItem
 	menuClose    *systray.MenuItem
 	menuRestart  *systray.MenuItem
-	menuProblems *systray.MenuItem
 	menuQuit     *systray.MenuItem
-
-	problems []requirements.Problem
 )
 
 func RegisterCallbacks(show func(), close func(), restart func(), quit func()) {
@@ -88,10 +83,6 @@ func onReady() {
 	menuShow = systray.AddMenuItem("", "")
 	menuClose = systray.AddMenuItem("", "")
 	menuRestart = systray.AddMenuItem("", "")
-	menuProblems = systray.AddMenuItem("", "")
-	if len(problems) == 0 {
-		menuProblems.Hide()
-	}
 	systray.AddSeparator()
 	menuQuit = systray.AddMenuItem("", "")
 	relabel()
@@ -111,8 +102,6 @@ func onReady() {
 				if onRestartWallpaper != nil {
 					onRestartWallpaper()
 				}
-			case <-menuProblems.ClickedCh:
-				notifyProblems()
 			case <-menuQuit.ClickedCh:
 				if onQuit != nil {
 					onQuit()
@@ -145,39 +134,8 @@ func relabel() {
 	menuClose.SetTooltip(text("hideTooltip"))
 	menuRestart.SetTitle(text("restartWallpaper"))
 	menuRestart.SetTooltip(text("restartWallpaperTooltip"))
-	menuProblems.SetTitle(text("problems"))
 	menuQuit.SetTitle(text("quit"))
 	menuQuit.SetTooltip(text("quitTooltip"))
-}
-
-// SetProblems stores the startup problems, shows the "Problems found" item and sends one notification.
-func SetProblems(found []requirements.Problem) {
-	problems = found
-	if menuProblems != nil {
-		if len(found) == 0 {
-			menuProblems.Hide()
-		} else {
-			menuProblems.Show()
-		}
-	}
-	if len(found) > 0 {
-		notifyProblems()
-	}
-}
-
-func notifyProblems() {
-	title := i18n.T(problemsLanguage(), "tray.menu.problems")
-	if err := notification.SendDBus(title, requirements.Summary(problems)); err != nil {
-		logger.Printf("Failed to send problems notification: %v", err)
-	}
-}
-
-func problemsLanguage() string {
-	if menuLanguage != "" {
-		return menuLanguage
-	}
-	conf, _ := config.ReadConfig()
-	return i18n.Resolve(conf.Language)
 }
 
 // UpdateTitle sets or hides the tray label at runtime (no restart needed).

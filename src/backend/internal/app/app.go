@@ -17,6 +17,7 @@ import (
 	"linux-wallpaperengine-gui/src/backend/internal/core/settings"
 	"linux-wallpaperengine-gui/src/backend/internal/core/thumbnail"
 	"linux-wallpaperengine-gui/src/backend/internal/core/wallpaper"
+	"linux-wallpaperengine-gui/src/backend/internal/i18n"
 	"linux-wallpaperengine-gui/src/backend/internal/logger"
 	"linux-wallpaperengine-gui/src/backend/internal/platform/display"
 	"linux-wallpaperengine-gui/src/backend/internal/platform/engine"
@@ -111,7 +112,8 @@ func (application *App) Run() {
 	tray.Run()
 }
 
-// checkStartupRequirements logs each missing or wrong requirement and reports them through the tray.
+// checkStartupRequirements prints each missing or wrong requirement and sends one desktop notification,
+// so the user learns what is wrong even when the UI cannot start.
 func (application *App) checkStartupRequirements() {
 	appConfig, err := config.ReadConfig()
 	if err != nil {
@@ -126,8 +128,17 @@ func (application *App) checkStartupRequirements() {
 	application.problems = requirements.NewChecker(requirements.DefaultDeps()).Check(input)
 	for _, problem := range application.problems {
 		logger.Printf("Startup check: %s", problem.Message)
+		if problem.Hint != "" {
+			logger.Printf("Startup check hint: %s", problem.Hint)
+		}
 	}
-	tray.SetProblems(application.problems)
+	if len(application.problems) == 0 {
+		return
+	}
+	title := i18n.T(i18n.Resolve(appConfig.Language), "tray.menu.problems")
+	if err := notification.SendDBus(title, requirements.Summary(application.problems)); err != nil {
+		logger.Printf("Failed to send problems notification: %v", err)
+	}
 }
 
 func (application *App) handleSingleInstance() bool {
