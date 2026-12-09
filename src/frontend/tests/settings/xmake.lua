@@ -5,9 +5,7 @@ target("wpe-settings-tests")
     add_deps("wpe_core", { public = true })
     wpe_link_whole("wpe_features_settings", "wpe_controls", "wpe_theme")
     add_frameworks("QtQuick", "QtQuickLayouts", "QtQuickTest", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-    add_tests("default", {
-        runargs = { "-input", os.scriptdir() },
-        envs = { QT_QPA_PLATFORM = "offscreen" },
+    wpe_add_tests({        runargs = { "-input", os.scriptdir() },
     })
 
 target("wpe-settings-preview")

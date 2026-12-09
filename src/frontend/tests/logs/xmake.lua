@@ -4,7 +4,7 @@ target("tst_log_model")
     add_files("tst_log_model.cpp", { rules = "qt.moc" })
     add_deps("wpe_core", { public = true })
     add_frameworks("QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-    add_tests("default")
+    wpe_add_tests()
 
 target("tst_logs_view")
     set_kind("binary")
@@ -13,12 +13,11 @@ target("tst_logs_view")
     add_deps("wpe_core", { public = true })
     wpe_link_whole("wpe_features_logs", "wpe_controls", "wpe_theme")
     add_frameworks("QtQuick", "QtQuickTest", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-    add_tests("default", {
-        runargs = { "-input", os.scriptdir() },
-        envs = { QT_QPA_PLATFORM = "offscreen" },
+    wpe_add_tests({        runargs = { "-input", os.scriptdir() },
     })
 
 target("wpe_logs_screenshot")
+    wpe_headless()
     set_kind("binary")
     add_rules("qt.console")
     add_files("logs_screenshot.cpp", { rules = "qt.moc" })

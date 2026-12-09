@@ -6,7 +6,7 @@ for _, name in ipairs({ "tst_filter_model", "tst_playlist_model", "tst_screen_mo
         add_includedirs(".")
         add_deps("wpe_core", { public = true })
         add_frameworks("QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-        add_tests("default", { envs = { QT_QPA_PLATFORM = "offscreen" } })
+        wpe_add_tests()
 end
 
 target("wpe-home-qml-tests")
@@ -17,12 +17,12 @@ target("wpe-home-qml-tests")
     add_deps("wpe_core", { public = true })
     wpe_link_whole("wpe_features_home", "wpe_features_wallpaper", "wpe_features_sidebar", "wpe_features_display", "wpe_features_playlist", "wpe_features_filter", "wpe_layout", "wpe_controls", "wpe_theme")
     add_frameworks("QtQuick", "QtQuickTest", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-    add_tests("default", {
+    wpe_add_tests({
         runargs = { "-input", path.join(os.scriptdir(), "qml") },
-        envs = { QT_QPA_PLATFORM = "offscreen" },
     })
 
 target("home_screenshot")
+    wpe_headless()
     set_kind("binary")
     add_rules("qt.console")
     add_files("home_screenshot.cpp", { rules = "qt.moc" })
@@ -39,6 +39,4 @@ target("tst_thumbnail_preview")
     add_deps("wpe_core", { public = true })
     wpe_link_whole("wpe_features_home", "wpe_features_wallpaper", "wpe_features_sidebar", "wpe_features_display", "wpe_features_playlist", "wpe_features_filter", "wpe_layout", "wpe_controls", "wpe_theme")
     add_frameworks("QtQuick", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-    add_tests("default", {
-        envs = { QT_QPA_PLATFORM = "offscreen" },
-    })
+    wpe_add_tests()

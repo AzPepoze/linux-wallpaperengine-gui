@@ -13,5 +13,5 @@ for _, name in ipairs({
         add_files(name .. ".cpp", { rules = "qt.moc" })
         add_deps("wpe_core", { public = true })
         add_frameworks("QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-        add_tests("default")
+        wpe_add_tests()
 end

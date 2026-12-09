@@ -193,3 +193,14 @@ function wpe_link_whole(...)
     add_links(table.unpack(names))
     add_linkgroups(table.unpack(table.join(names, { { whole = true } })))
 end
+
+-- Makes a Qt test or tool target run headless (no desktop windows).
+function wpe_headless()
+    add_files(path.join(os.projectdir(), "src/frontend/tests/headless_env.cpp"))
+end
+
+-- Adds the test of a Qt test target, run headless.
+function wpe_add_tests(opts)
+    wpe_headless()
+    add_tests("default", opts or {})
+end

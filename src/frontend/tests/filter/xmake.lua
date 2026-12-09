@@ -6,12 +6,11 @@ target("wpe-filter-qml-tests")
     add_deps("wpe_core", { public = true })
     wpe_link_whole("wpe_features_filter", "wpe_layout", "wpe_features_wallpaper", "wpe_controls", "wpe_theme")
     add_frameworks("QtQuick", "QtQuickTest", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-    add_tests("default", {
-        runargs = { "-input", path.join(os.scriptdir(), "qml") },
-        envs = { QT_QPA_PLATFORM = "offscreen" },
+    wpe_add_tests({        runargs = { "-input", path.join(os.scriptdir(), "qml") },
     })
 
 target("filter_screenshot")
+    wpe_headless()
     set_kind("binary")
     add_rules("qt.console")
     add_files("filter_screenshot.cpp", { rules = "qt.moc" })

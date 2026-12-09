@@ -5,7 +5,5 @@ target("wpe-shell-tests")
     add_deps("wpe_core", { public = true })
     wpe_link_whole("wpe_layout", "wpe_controls", "wpe_theme")
     add_frameworks("QtQuick", "QtQuickControls2", "QtQuickTest", "QtTest", "QtCore", "QtGui", "QtQml", "QtNetwork")
-    add_tests("default", {
-        runargs = { "-input", os.scriptdir() },
-        envs = { QT_QPA_PLATFORM = "offscreen" },
+    wpe_add_tests({        runargs = { "-input", os.scriptdir() },
     })

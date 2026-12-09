@@ -5,5 +5,5 @@ for _, name in ipairs({ "tst_steam_query", "tst_steam_service", "tst_steam_live"
         add_files(name .. ".cpp", { rules = "qt.moc" })
         add_deps("wpe_steam", { public = true })
         add_frameworks("QtTest", "QtCore")
-        add_tests("default")
+        wpe_add_tests()
 end
