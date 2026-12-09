@@ -15,6 +15,11 @@ Item {
     property bool reuseItems: true
     property bool transitionEnabled: false
     property bool expectEnter: false
+    property bool viewSwitchEnabled: false
+    readonly property int viewSwitchOffset: Theme.viewSwitchFlyOffset
+    readonly property real viewSwitchSpinnerThreshold: 0.01
+    readonly property int viewSwitchDuration: Theme.durationViewSwitch
+    readonly property int viewSwitchEnterDelay: Theme.delayViewSwitchEnter
     readonly property real cellHeight: root.itemHeight + root.gap
     readonly property int transitionDuration: Theme.durationSlow
     readonly property int transitionStaggerSlots: 10
@@ -31,8 +36,12 @@ Item {
     readonly property bool transitioning: root._phase !== "idle"
     readonly property bool awaitingData: root._phase === "waiting"
     readonly property bool enterPending: root.transitionEnabled && (root.expectEnter || root._phase === "waiting" || root._phase === "entering")
+    property string _viewPhase: "idle"
+    readonly property bool viewSwitching: root._viewPhase !== "idle"
 
     signal exitFinished()
+    signal viewExitFinished()
+    signal viewEnterFinished()
 
     // ============================
     // Helpers
@@ -125,6 +134,65 @@ Item {
         root._phase = "idle";
         root._dataReady = false;
         root._enterItems = [];
+    }
+
+    // Electron fly: container opacity + x offset, OutCubic (Svelte cubicOut).
+    function beginViewExit() {
+        if (!root.viewSwitchEnabled) {
+            Qt.callLater(root._emitViewExitFinished);
+            return;
+        }
+        if (root._viewPhase === "exiting")
+            return;
+        root._viewPhase = "exiting";
+        _viewEnterDelayTimer.stop();
+        _viewFlyIn.stop();
+        if (root.viewSwitchDuration === 0) {
+            flyLayer.opacity = 0;
+            flyLayer.x = root.viewSwitchOffset;
+            Qt.callLater(root._finishViewExit);
+            return;
+        }
+        _viewFlyOut.start();
+    }
+
+    function _finishViewExit() {
+        if (root._viewPhase !== "exiting")
+            return;
+        root._viewPhase = "waiting";
+        root.viewExitFinished();
+    }
+
+    function _emitViewExitFinished() {
+        root.viewExitFinished();
+    }
+
+    function beginViewEnter() {
+        if (!root.viewSwitchEnabled) {
+            flyLayer.opacity = 1;
+            flyLayer.x = 0;
+            Qt.callLater(root._emitViewEnterFinished);
+            return;
+        }
+        if (root._viewPhase === "entering")
+            return;
+        root._viewPhase = "entering";
+        _viewFlyOut.stop();
+        flyLayer.opacity = 0;
+        flyLayer.x = root.viewSwitchOffset;
+        _viewEnterDelayTimer.interval = root.viewSwitchEnterDelay;
+        _viewEnterDelayTimer.restart();
+    }
+
+    function _finishViewEnter() {
+        if (root._viewPhase !== "entering")
+            return;
+        root._viewPhase = "idle";
+        root.viewEnterFinished();
+    }
+
+    function _emitViewEnterFinished() {
+        root.viewEnterFinished();
     }
 
     // ============================
@@ -247,6 +315,66 @@ Item {
         }
     }
 
+    Component.onCompleted: {
+        if (root.viewSwitchEnabled) {
+            root._viewPhase = "waiting";
+            flyLayer.opacity = 0;
+            flyLayer.x = root.viewSwitchOffset;
+        }
+    }
+
+    Timer {
+        id: _viewEnterDelayTimer
+
+        repeat: false
+        onTriggered: _viewFlyIn.start()
+    }
+
+    ParallelAnimation {
+        id: _viewFlyOut
+
+        NumberAnimation {
+            target: flyLayer
+            property: "opacity"
+            to: 0
+            duration: root.viewSwitchDuration
+            easing.type: Easing.OutCubic
+        }
+        NumberAnimation {
+            target: flyLayer
+            property: "x"
+            to: root.viewSwitchOffset
+            duration: root.viewSwitchDuration
+            easing.type: Easing.OutCubic
+        }
+        onStopped: root._finishViewExit()
+    }
+
+    ParallelAnimation {
+        id: _viewFlyIn
+
+        NumberAnimation {
+            target: flyLayer
+            property: "opacity"
+            to: 1
+            duration: root.viewSwitchDuration
+            easing.type: Easing.OutCubic
+        }
+        NumberAnimation {
+            target: flyLayer
+            property: "x"
+            to: 0
+            duration: root.viewSwitchDuration
+            easing.type: Easing.OutCubic
+        }
+        onStopped: root._finishViewEnter()
+    }
+
+    Item {
+        id: flyLayer
+
+        anchors.fill: parent
+
     ListView {
         id: list
 
@@ -276,10 +404,12 @@ Item {
         flickable: list
     }
 
+    }
+
     Spinner {
         objectName: "transitionSpinner"
 
         anchors.centerIn: parent
-        visible: root.awaitingData || (root._phase === "entering" && !root._enterHasItems)
+        visible: root.awaitingData || (root._phase === "entering" && !root._enterHasItems) || root._viewPhase === "waiting" || ((root._viewPhase === "entering" || root._viewPhase === "exiting") && flyLayer.opacity < root.viewSwitchSpinnerThreshold)
     }
 }

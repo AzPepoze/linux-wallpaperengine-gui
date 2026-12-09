@@ -18,6 +18,17 @@ Item {
     required property var delegateFactory
     property bool transitionEnabled: false
 
+    signal viewExitFinished()
+    signal viewEnterFinished()
+
+    function beginViewExit() {
+        virtual.beginViewExit()
+    }
+
+    function beginViewEnter() {
+        virtual.beginViewEnter()
+    }
+
     // ============================
     // Main logic
     // ============================
@@ -25,12 +36,18 @@ Item {
     height: parent ? parent.height : implicitHeight
 
     VirtualList {
+        id: virtual
+
         anchors.fill: parent
         model: root.model
         itemHeight: root.itemHeight
         gap: root.gap
         padding: root.padding
         transitionEnabled: root.transitionEnabled
+        viewSwitchEnabled: true
         delegate: root.delegateFactory
+
+        onViewExitFinished: root.viewExitFinished()
+        onViewEnterFinished: root.viewEnterFinished()
     }
 }

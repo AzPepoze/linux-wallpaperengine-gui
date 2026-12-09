@@ -19,6 +19,17 @@ Item {
     property bool transitionEnabled: false
     property bool performanceMode: false
 
+    signal viewExitFinished()
+    signal viewEnterFinished()
+
+    function beginViewExit() {
+        virtual.beginViewExit()
+    }
+
+    function beginViewEnter() {
+        virtual.beginViewEnter()
+    }
+
     // ============================
     // Main logic
     // ============================
@@ -26,6 +37,8 @@ Item {
     height: parent ? parent.height : implicitHeight
 
     VirtualGrid {
+        id: virtual
+
         anchors.fill: parent
         model: root.model
         itemWidth: root.itemSize
@@ -33,6 +46,10 @@ Item {
         gap: root.gap
         warpEnabled: root.warpEnabled && !root.performanceMode
         transitionEnabled: root.transitionEnabled
+        viewSwitchEnabled: true
         delegate: root.delegateFactory
+
+        onViewExitFinished: root.viewExitFinished()
+        onViewEnterFinished: root.viewEnterFinished()
     }
 }

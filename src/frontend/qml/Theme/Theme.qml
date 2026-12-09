@@ -220,6 +220,10 @@ QtObject {
 
     readonly property int durationBase: duration(200)
     readonly property int durationSlow: duration(300)
+    // Electron view switch (WallpaperItemGrid/List.svelte): fly x -/+20, in delay 200ms + duration 200ms, out duration 200ms.
+    readonly property int durationViewSwitch: duration(200)
+    readonly property int delayViewSwitchEnter: duration(200)
+    readonly property int viewSwitchFlyOffset: 20
     // Old app: html { transition: background-color 0.8s ease } (app.scss).
     readonly property int durationBackdrop: duration(800)
     readonly property int durationSpinner: duration(1000)

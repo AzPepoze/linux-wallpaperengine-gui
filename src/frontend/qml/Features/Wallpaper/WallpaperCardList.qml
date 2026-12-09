@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import Wpe.Controls
 import Wpe.Theme
 import "Format.js" as Format
@@ -108,12 +107,14 @@ Rectangle {
     width: parent ? parent.width : implicitWidth
     implicitHeight: content.implicitHeight + 2 * root.paddingY
     radius: root.cornerRadius
-    color: root.selected ? Theme.btnPrimaryBg : (hovered ? Theme.bgSurfaceHover : Qt.rgba(1, 1, 1, root.tintAlpha))
-    gradient: (root.isWorkshop && root.isDownloaded && !root.selected) ? (hovered ? downloadedHoverGradient : downloadedGradient) : null
+    // Hover is an overlay fading over a static base colour: animating the white-with-alpha
+    // background colour itself can overshoot bright on mouse-out.
+    color: root.selected ? Theme.btnPrimaryBg : Qt.rgba(1, 1, 1, root.tintAlpha)
+    gradient: (root.isWorkshop && root.isDownloaded && !root.selected) ? downloadedGradient : null
     border.width: 1
     border.color: root.selected ? Theme.btnPrimaryBg : ((root.isWorkshop && root.isDownloaded) ? (hovered ? root.downloadedBorderHover : Qt.rgba(root.downloadedColor.r, root.downloadedColor.g, root.downloadedColor.b, root.downloadedAlpha)) : (hovered ? Theme.borderColorHover : Theme.borderColor))
-    Behavior on color { ColorAnimation { duration: Theme.duration(root.hoverDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.cssEaseCurve } }
-    Behavior on border.color { ColorAnimation { duration: Theme.duration(root.hoverDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.cssEaseCurve } }
+    Behavior on color { ColorAnimation { duration: Theme.duration(root.hoverDuration); easing.type: Easing.OutCubic } }
+    Behavior on border.color { ColorAnimation { duration: Theme.duration(root.hoverDuration); easing.type: Easing.OutCubic } }
 
     function resetItemState() {
         root.revealed = false
@@ -130,13 +131,15 @@ Rectangle {
         GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0.02) }
     }
 
-    Gradient {
-        id: downloadedHoverGradient
+    Rectangle {
+        objectName: "hoverOverlay"
 
-        orientation: Gradient.Horizontal
-        GradientStop { position: 0; color: Qt.rgba(76 / 255, 175 / 255, 80 / 255, 0.18) }
-        GradientStop { position: 0.6; color: Qt.rgba(76 / 255, 175 / 255, 80 / 255, 0.06) }
-        GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0.05) }
+        anchors.fill: parent
+        radius: root.cornerRadius
+        color: Theme.bgSurfaceHover
+        opacity: root.hovered && !root.selected ? 1 : 0
+
+        Behavior on opacity { NumberAnimation { duration: Theme.duration(root.hoverDuration); easing.type: Easing.OutCubic } }
     }
 
     Row {
@@ -174,16 +177,10 @@ Rectangle {
 
                 anchors.fill: parent
                 visible: root.hasPreview
-                layer.enabled: true
-                layer.effect: MultiEffect {
-                    maskEnabled: true
-                    maskSource: thumbMask
-                    maskThresholdMin: 0.5
-                    maskSpreadAtMin: 1.0
-                }
 
                 AnimatedPreviewImage {
                     id: image
+                    objectName: "previewImage"
 
                     anchors.fill: parent
                     source: root.preview
@@ -209,15 +206,6 @@ Rectangle {
                     Behavior on scale { NumberAnimation { duration: Theme.duration(root.revealDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.previewCurve } }
                 }
 
-            }
-
-            Rectangle {
-                id: thumbMask
-
-                anchors.fill: thumbImageFrame
-                visible: false
-                radius: root.thumbRadius
-                color: "white"
             }
 
             Timer {
@@ -335,7 +323,7 @@ Rectangle {
 
             Row {
                 spacing: 6
-                visible: root.isWorkshop
+                visible: root.isWorkshop && root.author.length > 0
 
                 Icon {
                     name: "person"
@@ -345,7 +333,7 @@ Rectangle {
 
                 Text {
                     width: Math.min(implicitWidth, content.width)
-                    text: root.author.length > 0 ? root.author : "Unknown"
+                    text: root.author
                     color: root.mutedColor
                     elide: Text.ElideRight
                     font.family: Theme.fontFamily
@@ -355,9 +343,10 @@ Rectangle {
 
             Row {
                 spacing: 12
-                visible: root.isWorkshop
+                visible: root.isWorkshop && (root.views > 0 || root.subscriptions > 0 || root.fileSize > 0)
 
                 StatItem {
+                    visible: root.views > 0
                     iconName: "visibility"
                     label: Format.localeNumber(root.views)
                     textColor: root.textColor
@@ -365,6 +354,7 @@ Rectangle {
                 }
 
                 StatItem {
+                    visible: root.subscriptions > 0
                     iconName: "favorite"
                     label: Format.localeNumber(root.subscriptions)
                     textColor: root.textColor

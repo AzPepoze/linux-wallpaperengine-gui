@@ -518,4 +518,62 @@ TestCase {
             view.destroy()
         }
     }
+
+    function collectVisibleTexts(item, ancestorsVisible, out) {
+        const visible = ancestorsVisible && item.visible
+        if (visible && item.text !== undefined && item.text !== "")
+            out.push(item.text)
+        for (const child of item.children)
+            suite.collectVisibleTexts(child, visible, out)
+        return out
+    }
+
+    function effectiveColorLuminance(color) {
+        return (0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b) * color.a
+    }
+
+    function test_view_switch_tokens_match_electron() {
+        Theme.performanceMode = false
+        compare(Theme.durationViewSwitch, 200)
+        compare(Theme.delayViewSwitchEnter, 200)
+        compare(Theme.viewSwitchFlyOffset, 20)
+    }
+
+    function test_local_list_card_hides_author_stats_and_shows_preview() {
+        const card = suite.make('WallpaperCardList { index: 0; folderId: "12345"; title: "Local One"; preview: "' + ctxLocalPreviewUrl + '"; approved: false; isWorkshop: true; tags: []; type: "scene"; previewIsThumb: false; poster: ""; strip: ""; stripFrameWidth: 0; stripFrameHeight: 0; stripFrameCount: 0; stripFrameDurationMs: 0; stripLoopCount: 0 }')
+        verify(card !== null)
+        const preview = findChild(card, "previewImage")
+        verify(preview !== null, "list card preview item must exist")
+        tryVerify(() => preview.status === Image.Ready && preview.opacity > 0.99, 8000, "local list preview must become ready and revealed")
+        const texts = suite.collectVisibleTexts(card, true, [])
+        verify(!texts.includes("Unknown"), "local row must not show Unknown author: " + texts.join(","))
+        verify(!texts.includes("0"), "local row must not show 0 stats: " + texts.join(","))
+        card.destroy()
+    }
+
+    function test_list_card_hover_out_has_no_brightness_overshoot() {
+        const card = suite.make('WallpaperCardList { index: 0; folderId: "x"; title: "Alpha"; preview: ""; approved: false; isWorkshop: false; tags: []; type: "scene"; previewIsThumb: false; poster: ""; strip: ""; stripFrameWidth: 0; stripFrameHeight: 0; stripFrameCount: 0; stripFrameDurationMs: 0; stripLoopCount: 0 }')
+        verify(card !== null)
+        waitForRendering(card)
+        const overlay = findChild(card, "hoverOverlay")
+        verify(overlay !== null, "hover overlay must exist")
+        mouseMove(card, card.width / 2, card.height / 2)
+        tryVerify(() => overlay.opacity > 0.99, 2000, "hover overlay must fade in")
+        const hoveredLum = suite.effectiveColorLuminance(card.color)
+        const hoveredOverlay = overlay.opacity
+        mouseMove(suite, 10, 500)
+        let maxLum = hoveredLum
+        let maxOverlay = hoveredOverlay
+        for (let i = 0; i < 20; i++) {
+            wait(16)
+            maxLum = Math.max(maxLum, suite.effectiveColorLuminance(card.color))
+            maxOverlay = Math.max(maxOverlay, overlay.opacity)
+        }
+        wait(400)
+        const normalLum = suite.effectiveColorLuminance(card.color)
+        verify(maxOverlay <= hoveredOverlay + 0.01, "hover overlay overshot on leave: max=" + maxOverlay)
+        verify(maxLum <= Math.max(hoveredLum, normalLum) * 1.01 + 0.01,
+            "row colour overshot on leave: max=" + maxLum + " hovered=" + hoveredLum + " normal=" + normalLum)
+        card.destroy()
+    }
 }

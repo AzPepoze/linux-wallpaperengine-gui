@@ -248,6 +248,7 @@ Item {
 
             AnimatedPreviewImage {
                 id: image
+                objectName: "previewImage"
 
                 anchors.fill: parent
                 source: root.preview
