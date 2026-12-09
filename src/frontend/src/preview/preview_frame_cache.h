@@ -10,13 +10,13 @@
 // Types
 // ============================
 
-// LRU cache of decoded strips, evicted by total frame bytes.
+// LRU cache of decoded animations, evicted by total frame bytes.
 class PreviewFrameCache {
   public:
     explicit PreviewFrameCache(qint64 budgetBytes);
 
-    PreviewFramesPtr find(const QString &key);
-    void insert(const QString &key, PreviewFramesPtr frames);
+    DecodedAnimationPtr find(const QString &key);
+    void insert(const QString &key, DecodedAnimationPtr animation);
 
     qint64 bytes() const;
     int count() const;
@@ -24,7 +24,7 @@ class PreviewFrameCache {
   private:
     struct Entry {
         QString key;
-        PreviewFramesPtr frames;
+        DecodedAnimationPtr animation;
         qint64 bytes = 0;
     };
 

@@ -6,17 +6,17 @@
 
 PreviewFrameCache::PreviewFrameCache(qint64 budgetBytes) : m_budgetBytes(budgetBytes) {}
 
-PreviewFramesPtr PreviewFrameCache::find(const QString &key) {
+DecodedAnimationPtr PreviewFrameCache::find(const QString &key) {
     const auto found = m_index.find(key);
     if (found == m_index.end()) {
         return nullptr;
     }
     m_order.splice(m_order.begin(), m_order, found.value());
-    return found.value()->frames;
+    return found.value()->animation;
 }
 
-void PreviewFrameCache::insert(const QString &key, PreviewFramesPtr frames) {
-    if (!frames || frames->empty()) {
+void PreviewFrameCache::insert(const QString &key, DecodedAnimationPtr animation) {
+    if (!animation || animation->frames.empty()) {
         return;
     }
     const auto found = m_index.find(key);
@@ -25,8 +25,8 @@ void PreviewFrameCache::insert(const QString &key, PreviewFramesPtr frames) {
         m_order.erase(found.value());
         m_index.erase(found);
     }
-    const qint64 bytes = framesBytes(*frames);
-    m_order.push_front(Entry{key, std::move(frames), bytes});
+    const qint64 bytes = framesBytes(*animation);
+    m_order.push_front(Entry{key, std::move(animation), bytes});
     m_index.insert(key, m_order.begin());
     m_bytes += bytes;
     evictToBudget();

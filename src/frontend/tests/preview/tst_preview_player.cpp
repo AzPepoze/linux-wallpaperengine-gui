@@ -39,13 +39,14 @@ StripLayout stripLayout(const QString &path) {
     return layout;
 }
 
-PreviewFramesPtr framesOfBytes(int count, qsizetype bytesPerFrame) {
-    auto frames = std::make_shared<PreviewFrames>();
+DecodedAnimationPtr animationOfBytes(int count, qsizetype bytesPerFrame) {
+    DecodedAnimation animation;
     const int side = static_cast<int>(bytesPerFrame / 4);
     for (int i = 0; i < count; ++i) {
-        frames->emplace_back(side, 1, QImage::Format_ARGB32);
+        animation.frames.emplace_back(side, 1, QImage::Format_ARGB32);
+        animation.frameDelaysMs.push_back(kStripFrameMs);
     }
-    return frames;
+    return std::make_shared<const DecodedAnimation>(animation);
 }
 
 } // namespace
@@ -63,6 +64,7 @@ class TstPreviewPlayer : public QObject {
     void cancelDropsQueuedWork();
     void decodedStripIsDeliveredAndCached();
     void cacheHitDeliversWithoutDecoding();
+    void decodedGifIsDeliveredAndCached();
 
   private:
     QTemporaryDir m_dir;
@@ -80,7 +82,7 @@ void TstPreviewPlayer::cacheEvictsLeastRecentlyUsedAtBudget() {
     PreviewFrameCache cache(clipBytes * kCacheSlots);
 
     for (int i = 0; i < kCacheSlots + 1; ++i) {
-        cache.insert(QStringLiteral("strip-%1").arg(i), framesOfBytes(kCacheFrameCount, frameBytes));
+        cache.insert(QStringLiteral("strip-%1").arg(i), animationOfBytes(kCacheFrameCount, frameBytes));
     }
     QCOMPARE(cache.count(), kCacheSlots);
     QVERIFY(cache.bytes() <= clipBytes * kCacheSlots);
@@ -93,11 +95,11 @@ void TstPreviewPlayer::cacheFindRefreshesRecency() {
     const qsizetype clipBytes = frameBytes * kCacheFrameCount;
     PreviewFrameCache cache(clipBytes * kCacheSlots);
 
-    cache.insert(QStringLiteral("old"), framesOfBytes(kCacheFrameCount, frameBytes));
-    cache.insert(QStringLiteral("mid"), framesOfBytes(kCacheFrameCount, frameBytes));
-    cache.insert(QStringLiteral("new"), framesOfBytes(kCacheFrameCount, frameBytes));
+    cache.insert(QStringLiteral("old"), animationOfBytes(kCacheFrameCount, frameBytes));
+    cache.insert(QStringLiteral("mid"), animationOfBytes(kCacheFrameCount, frameBytes));
+    cache.insert(QStringLiteral("new"), animationOfBytes(kCacheFrameCount, frameBytes));
     QVERIFY(cache.find(QStringLiteral("old")));
-    cache.insert(QStringLiteral("extra"), framesOfBytes(kCacheFrameCount, frameBytes));
+    cache.insert(QStringLiteral("extra"), animationOfBytes(kCacheFrameCount, frameBytes));
 
     QVERIFY(cache.find(QStringLiteral("old")));
     QVERIFY(!cache.find(QStringLiteral("mid")));
@@ -154,6 +156,24 @@ void TstPreviewPlayer::cacheHitDeliversWithoutDecoding() {
 
     player.request(&second, stripLayout(path), size);
     QVERIFY(second.ready());
+}
+
+void TstPreviewPlayer::decodedGifIsDeliveredAndCached() {
+    PreviewPlayer player(kCacheFrameCount * kCacheSlots * 1024, kOneDecodeThread);
+    PreviewItem first;
+    PreviewItem second;
+    const QString path = m_dir.filePath(QStringLiteral("animated.gif"));
+    QVERIFY(preview_test::writeAnimatedGif(path));
+    const QSize size(preview_test::kGifFrameSize, preview_test::kGifFrameSize);
+    const QUrl source = QUrl::fromLocalFile(path);
+
+    player.requestGif(&first, source, preview_test::animatedGifBytes(), size);
+    QTRY_VERIFY_WITH_TIMEOUT(first.ready(), kWaitMs);
+    QCOMPARE(first.frameCount(), preview_test::kGifFrameCount);
+
+    player.requestGif(&second, source, preview_test::animatedGifBytes(), size);
+    QVERIFY(second.ready());
+    QCOMPARE(second.frameCount(), preview_test::kGifFrameCount);
 }
 
 WPE_REGISTER_TEST(TstPreviewPlayer)

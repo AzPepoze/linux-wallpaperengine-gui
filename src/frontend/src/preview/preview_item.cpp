@@ -2,6 +2,11 @@
 
 #include "preview_player.h"
 
+#include <QFile>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QQmlEngine>
 #include <QQuickWindow>
 #include <QSGImageNode>
 #include <QSGTexture>
@@ -17,6 +22,7 @@
 namespace {
 
 constexpr qreal kUnitScale = 1.0;
+constexpr char kQrcScheme[] = "qrc";
 
 } // namespace
 
@@ -33,15 +39,16 @@ class PreviewNode : public QSGNode {
         appendChildNode(m_image);
     }
 
-    void show(const PreviewFramesPtr &frames, int index, const QRectF &rect, const QRectF &source) {
-        if (m_frames != frames) {
-            m_frames = frames;
+    void show(const DecodedAnimationPtr &animation, int index, const QRectF &rect, const QRectF &source) {
+        if (m_animation != animation) {
+            m_animation = animation;
             m_textures.clear();
-            m_textures.resize(frames->size());
+            m_textures.resize(animation->frames.size());
         }
         std::unique_ptr<QSGTexture> &texture = m_textures[index];
         if (!texture) {
-            texture.reset(m_window->createTextureFromImage((*frames)[index], QQuickWindow::TextureHasAlphaChannel));
+            texture.reset(
+                m_window->createTextureFromImage(animation->frames[index], QQuickWindow::TextureHasAlphaChannel));
         }
         m_image->setTexture(texture.get());
         m_image->setRect(rect);
@@ -52,7 +59,7 @@ class PreviewNode : public QSGNode {
   private:
     QQuickWindow *m_window;
     QSGImageNode *m_image;
-    PreviewFramesPtr m_frames;
+    DecodedAnimationPtr m_animation;
     std::vector<std::unique_ptr<QSGTexture>> m_textures;
 };
 
@@ -93,6 +100,16 @@ FrameFit frameFit(const QSizeF &frame, const QSizeF &item, int fillMode) {
 
 int clampFrameIndex(int index, qsizetype count) {
     return std::clamp(index, 0, static_cast<int>(count) - 1);
+}
+
+QString localPathFor(const QUrl &url) {
+    if (url.isLocalFile()) {
+        return url.toLocalFile();
+    }
+    if (url.scheme() == QLatin1StringView(kQrcScheme)) {
+        return url.path();
+    }
+    return {};
 }
 
 } // namespace
@@ -185,6 +202,30 @@ void PreviewItem::setStripLoops(int value) {
     emit stripLoopsChanged();
 }
 
+QUrl PreviewItem::gifSource() const {
+    return m_gifSource;
+}
+
+void PreviewItem::setGifSource(const QUrl &url) {
+    if (m_gifSource == url) {
+        return;
+    }
+    mutate([this, url] {
+        m_gifSource = url;
+        abortGifLoad();
+        m_gifBytes.clear();
+        m_gifBytesSource = QUrl();
+        m_gifFailedSource = QUrl();
+        m_requestedGifSource = QUrl();
+        m_requestedGifSize = QSize();
+        if (!m_layout.isValid()) {
+            m_animation.reset();
+            m_playback = PlaybackState{};
+        }
+    });
+    emit gifSourceChanged();
+}
+
 int PreviewItem::fillMode() const {
     return m_fillMode;
 }
@@ -211,11 +252,11 @@ void PreviewItem::setActive(bool value) {
 }
 
 bool PreviewItem::ready() const {
-    return m_frames != nullptr;
+    return m_animation != nullptr;
 }
 
 bool PreviewItem::playing() const {
-    return m_attached && m_onScreen && m_frames && !m_playback.finished;
+    return m_attached && m_onScreen && m_animation && m_animation->frames.size() > 1 && !m_playback.finished;
 }
 
 int PreviewItem::currentFrame() const {
@@ -223,11 +264,14 @@ int PreviewItem::currentFrame() const {
 }
 
 int PreviewItem::frameCount() const {
+    if (m_animation) {
+        return static_cast<int>(m_animation->frames.size());
+    }
     return m_layout.frameCount;
 }
 
 QSGNode *PreviewItem::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *) {
-    if (!m_frames || m_frames->empty() || !window() || size().isEmpty()) {
+    if (!m_animation || m_animation->frames.empty() || !window() || size().isEmpty()) {
         delete oldNode;
         return nullptr;
     }
@@ -235,10 +279,10 @@ QSGNode *PreviewItem::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *) {
     if (!node) {
         node = new PreviewNode(window());
     }
-    const QSizeF frameSize = (*m_frames)[0].size();
+    const QSizeF frameSize = m_animation->frames[0].size();
     const FrameFit fit = frameFit(frameSize, size(), m_fillMode);
-    const int index = clampFrameIndex(m_playback.frame, m_frames->size());
-    node->show(m_frames, index, fit.rect, fit.source);
+    const int index = clampFrameIndex(m_playback.frame, static_cast<qsizetype>(m_animation->frames.size()));
+    node->show(m_animation, index, fit.rect, fit.source);
     return node;
 }
 
@@ -282,7 +326,7 @@ void PreviewItem::reconcile() {
     notifyChanges(before);
 }
 
-// Plays only while active, visible, in a window and with a valid strip.
+// Plays only while active, visible, in a window and with a valid strip or GIF.
 void PreviewItem::refresh() {
     if (wantsPlayback()) {
         m_player->track(this);
@@ -320,8 +364,12 @@ void PreviewItem::leaveViewport() {
     }
     m_onScreen = false;
     m_player->cancel(this);
-    if (!m_frames) {
+    abortGifLoad();
+    if (!m_animation) {
         m_requestedSize = QSize();
+        m_requestedGifSource = QUrl();
+        m_requestedGifSize = QSize();
+        m_gifFailedSource = QUrl();
     }
 }
 
@@ -330,10 +378,12 @@ void PreviewItem::release() {
     m_player->forget(this);
     m_requestedLayout = StripLayout{};
     m_requestedSize = QSize();
+    m_requestedGifSource = QUrl();
+    m_requestedGifSize = QSize();
 }
 
 bool PreviewItem::wantsPlayback() const {
-    return m_active && isVisible() && window() && !size().isEmpty() && m_layout.isValid();
+    return m_active && isVisible() && window() && !size().isEmpty() && (m_layout.isValid() || !m_gifSource.isEmpty());
 }
 
 // Checks the window and every clipping ancestor, so a card inside a clipped face inside a GridView is culled too.
@@ -364,21 +414,102 @@ void PreviewItem::requestFrames() {
         return;
     }
     const QSize target = targetSize();
-    if (m_layout == m_requestedLayout && target == m_requestedSize) {
+    if (m_layout.isValid()) {
+        if (m_layout == m_requestedLayout && target == m_requestedSize) {
+            return;
+        }
+        if (!(m_layout == m_requestedLayout)) {
+            m_animation.reset();
+            m_playback = PlaybackState{};
+        }
+        m_requestedLayout = m_layout;
+        m_requestedSize = target;
+        m_player->request(this, m_layout, target);
         return;
     }
-    if (!(m_layout == m_requestedLayout)) {
-        m_frames.reset();
-        m_playback = PlaybackState{};
+    if (m_gifSource.isEmpty()) {
+        return;
     }
-    m_requestedLayout = m_layout;
-    m_requestedSize = target;
-    m_player->request(this, m_layout, target);
+    if (!m_gifBytes.isEmpty() && m_gifBytesSource == m_gifSource) {
+        if (m_gifSource == m_requestedGifSource && target == m_requestedGifSize) {
+            return;
+        }
+        if (m_gifSource != m_requestedGifSource) {
+            m_animation.reset();
+            m_playback = PlaybackState{};
+        }
+        m_requestedGifSource = m_gifSource;
+        m_requestedGifSize = target;
+        m_player->requestGif(this, m_gifSource, m_gifBytes, target);
+        return;
+    }
+    if (m_gifReply || m_gifFailedSource == m_gifSource) {
+        return;
+    }
+    startGifLoad();
 }
 
-void PreviewItem::deliverFrames(const PreviewFramesPtr &frames) {
+void PreviewItem::startGifLoad() {
+    const QUrl source = m_gifSource;
+    const QString localPath = localPathFor(source);
+    if (!localPath.isEmpty()) {
+        QFile file(localPath);
+        if (file.open(QIODevice::ReadOnly)) {
+            m_gifBytes = file.readAll();
+        }
+        if (m_gifBytes.isEmpty()) {
+            m_gifFailedSource = source;
+            return;
+        }
+        m_gifBytesSource = source;
+        requestFrames();
+        return;
+    }
+    QQmlEngine *engine = qmlEngine(this);
+    QNetworkAccessManager *manager = engine ? engine->networkAccessManager() : nullptr;
+    if (!manager) {
+        m_gifFailedSource = source;
+        return;
+    }
+    QNetworkReply *reply = manager->get(QNetworkRequest(source));
+    m_gifReply = reply;
+    connect(reply, &QNetworkReply::finished, this, [this, reply, source] {
+        if (m_gifReply != reply) {
+            return;
+        }
+        m_gifReply = nullptr;
+        const QByteArray bytes = reply->readAll();
+        const bool loaded = reply->error() == QNetworkReply::NoError && !bytes.isEmpty();
+        reply->deleteLater();
+        if (source != m_gifSource) {
+            return;
+        }
+        if (!loaded) {
+            m_gifFailedSource = source;
+            return;
+        }
+        m_gifBytes = bytes;
+        m_gifBytesSource = source;
+        if (m_onScreen) {
+            requestFrames();
+        }
+    });
+}
+
+void PreviewItem::abortGifLoad() {
+    QNetworkReply *reply = m_gifReply;
+    m_gifReply = nullptr;
+    if (!reply) {
+        return;
+    }
+    disconnect(reply, &QNetworkReply::finished, this, nullptr);
+    reply->abort();
+    reply->deleteLater();
+}
+
+void PreviewItem::deliverAnimation(const DecodedAnimationPtr &animation) {
     const Snapshot before = snapshot();
-    m_frames = (frames && !frames->empty()) ? frames : nullptr;
+    m_animation = (animation && animation->isValid()) ? animation : nullptr;
     m_playback = PlaybackState{};
     update();
     notifyChanges(before);
@@ -386,7 +517,7 @@ void PreviewItem::deliverFrames(const PreviewFramesPtr &frames) {
 
 void PreviewItem::advancePlayback(qint64 deltaMs) {
     const Snapshot before = snapshot();
-    if (m_frames && m_onScreen && stepPlayback(m_playback, deltaMs, m_layout)) {
+    if (m_animation && m_onScreen && stepPlayback(m_playback, deltaMs, *m_animation)) {
         update();
     }
     notifyChanges(before);
