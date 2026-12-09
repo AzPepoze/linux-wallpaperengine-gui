@@ -22,6 +22,7 @@ type Service struct {
 	thumbnails     *thumbnail.Queue
 	wallpapers     map[string]WallpaperData
 	applyMu        sync.Mutex
+	applyWait      sync.WaitGroup
 }
 
 func NewService(processManager *process.Manager, thumbnails *thumbnail.Queue) *Service {
@@ -442,7 +443,9 @@ func (service *Service) LoadWallpapers(thumbSize int) (map[string]interface{}, e
 	}
 
 	// Reply with metadata first; applying probes the engine and screens and must not block the list.
+	service.applyWait.Add(1)
 	go func() {
+		defer service.applyWait.Done()
 		if err := service.ApplyWallpapers(); err != nil {
 			logger.Printf("Failed to apply wallpapers in LoadWallpapers: %v", err)
 		}
@@ -454,6 +457,13 @@ func (service *Service) LoadWallpapers(thumbSize int) (map[string]interface{}, e
 		"workshopPathValid":        workshopPathValid,
 		"wallpaperEnginePathValid": wallpaperEnginePathValid,
 	}, nil
+}
+
+// WaitForApplies blocks until background applies from LoadWallpapers finish.
+// Callers that swap config paths (tests) must wait before restoring them,
+// or a late apply writes its snapshot to the restored path.
+func (service *Service) WaitForApplies() {
+	service.applyWait.Wait()
 }
 
 func (service *Service) StartPreview(wallpaperID string, geometry string) error {

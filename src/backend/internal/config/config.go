@@ -37,6 +37,13 @@ func ResolvedPaths() (workshopPath string, wallpaperEnginePath string) {
 }
 
 func init() {
+	InitPaths()
+}
+
+// InitPaths recomputes the home-based paths from the current environment.
+// Tests call it after pointing HOME at a temp dir (see internal/testutil),
+// because package init runs before TestMain can change the environment.
+func InitPaths() {
 	var err error
 	HomePath, err = os.UserHomeDir()
 	if err != nil {
@@ -45,6 +52,8 @@ func init() {
 
 	ConfigPath = filepath.Join(HomePath, ".config/linux-wallpaperengine-gui/config.json")
 	AutostartPath = filepath.Join(HomePath, ".config/autostart/linux-wallpaperengine-gui.desktop")
+	WorkshopPath = ""
+	WallpaperEnginePath = ""
 }
 
 // NewDefaultConfig returns a fresh default config. Each call gets its own maps and pointers,

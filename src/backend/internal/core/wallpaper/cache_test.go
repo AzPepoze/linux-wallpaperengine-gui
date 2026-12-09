@@ -13,7 +13,12 @@ import (
 	"linux-wallpaperengine-gui/src/backend/internal/config"
 	"linux-wallpaperengine-gui/src/backend/internal/core/thumbnail"
 	"linux-wallpaperengine-gui/src/backend/internal/platform/process"
+	"linux-wallpaperengine-gui/src/backend/internal/testutil"
 )
+
+func TestMain(m *testing.M) {
+	os.Exit(testutil.RunMain(m, config.InitPaths))
+}
 
 // ============================
 // Helpers
@@ -86,6 +91,7 @@ func loadWallpapersJSON(t *testing.T, service *Service) []byte {
 	if err != nil {
 		t.Fatalf("LoadWallpapers: %v", err)
 	}
+	service.WaitForApplies()
 	data, err := json.Marshal(result)
 	if err != nil {
 		t.Fatalf("marshal load result: %v", err)
