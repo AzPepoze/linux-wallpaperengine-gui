@@ -59,7 +59,7 @@ Item {
         y: hover.hovered ? -root.hoverLift : 0
 
         Behavior on y {
-            NumberAnimation {
+            EasedAnimation {
                 duration: Theme.duration(root.animMs)
             }
         }
@@ -125,13 +125,13 @@ Item {
             border.color: Theme.playlistHighlightBorder
 
             Behavior on anchors.bottomMargin {
-                NumberAnimation {
+                EasedAnimation {
                     duration: Theme.duration(root.animMs)
                 }
             }
 
             Behavior on opacity {
-                NumberAnimation {
+                EasedAnimation {
                     duration: Theme.duration(root.animMs)
                 }
             }
@@ -167,7 +167,7 @@ Item {
         scale: removeArea.containsMouse ? root.removeHoverScale : 1
 
         Behavior on opacity {
-            NumberAnimation {
+            EasedAnimation {
                 duration: Theme.duration(root.animMs)
             }
         }

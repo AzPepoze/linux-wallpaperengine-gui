@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Effects
+import Wpe.Controls
 import Wpe.Theme
 import "../Wallpaper/Strings.js" as Strings
 
@@ -147,13 +148,13 @@ Item {
 
                     add: Transition {
                         ParallelAnimation {
-                            NumberAnimation {
+                            EasedAnimation {
                                 property: "scale"
                                 from: root.enterScale
                                 to: 1
                                 duration: Theme.durationSlow
                             }
-                            NumberAnimation {
+                            EasedAnimation {
                                 property: "opacity"
                                 from: 0
                                 to: 1
@@ -182,7 +183,7 @@ Item {
                             opacity: card.selected || hover.hovered ? 1 : root.restingOpacity
 
                             Behavior on opacity {
-                                NumberAnimation {
+                                EasedAnimation {
                                     duration: Theme.durationBase
                                 }
                             }

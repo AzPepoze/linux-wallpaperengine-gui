@@ -254,13 +254,13 @@ Item {
                 ToolTip.text: "Clear all logs"
 
                 Behavior on color {
-                    ColorAnimation {
+                    EasedColorAnimation {
                         duration: Theme.durationBase
                     }
                 }
 
                 Behavior on border.color {
-                    ColorAnimation {
+                    EasedColorAnimation {
                         duration: Theme.durationBase
                     }
                 }
@@ -279,7 +279,7 @@ Item {
                         color: clearHover.hovered ? Theme.textColor : Theme.errorColor
 
                         Behavior on color {
-                            ColorAnimation {
+                            EasedColorAnimation {
                                 duration: Theme.durationBase
                             }
                         }
@@ -294,7 +294,7 @@ Item {
                         font.weight: Font.DemiBold
 
                         Behavior on color {
-                            ColorAnimation {
+                            EasedColorAnimation {
                                 duration: Theme.durationBase
                             }
                         }
@@ -620,7 +620,7 @@ Item {
             }
 
             Behavior on opacity {
-                NumberAnimation {
+                EasedAnimation {
                     duration: root.scrollButtonFadeMs
                 }
             }

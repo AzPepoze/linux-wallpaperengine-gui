@@ -219,14 +219,13 @@ Item {
                     visible: height > 0
 
                     Behavior on height {
-                        NumberAnimation {
+                        EasedAnimation {
                             duration: Theme.duration(root.slideMs)
-                            easing.type: Easing.OutQuad
                         }
                     }
 
                     Behavior on opacity {
-                        NumberAnimation {
+                        EasedAnimation {
                             duration: Theme.duration(root.slideFadeMs)
                         }
                     }
@@ -266,14 +265,13 @@ Item {
                     visible: height > 0
 
                     Behavior on height {
-                        NumberAnimation {
+                        EasedAnimation {
                             duration: Theme.duration(root.slideMs)
-                            easing.type: Easing.OutQuad
                         }
                     }
 
                     Behavior on opacity {
-                        NumberAnimation {
+                        EasedAnimation {
                             duration: Theme.duration(root.slideFadeMs)
                         }
                     }

@@ -369,7 +369,7 @@ Item {
                 height: parent.height * root.percent / 100
 
                 Behavior on height {
-                    NumberAnimation {
+                    EasedAnimation {
                         duration: Theme.duration(root.fillDuration)
                     }
                 }

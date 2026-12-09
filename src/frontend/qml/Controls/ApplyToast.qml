@@ -113,7 +113,7 @@ Item {
             }
         }
         Behavior on opacity {
-            NumberAnimation {
+            EasedAnimation {
                 duration: Theme.duration(root.hideDuration)
             }
         }
@@ -150,7 +150,7 @@ Item {
             opacity: root.expanded ? 1 : 0
 
             Behavior on opacity {
-                NumberAnimation {
+                EasedAnimation {
                     duration: Theme.duration(root.widthDuration)
                 }
             }

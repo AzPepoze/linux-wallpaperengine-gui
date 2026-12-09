@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import Wpe.Controls
 import Wpe.Theme
 import "LogText.js" as LogText
 
@@ -110,7 +111,7 @@ Rectangle {
     color: root.levelFill(hover.hovered)
 
     Behavior on color {
-        ColorAnimation {
+        EasedColorAnimation {
             duration: 100
         }
     }
@@ -125,7 +126,7 @@ Rectangle {
         color: root.levelBorder()
 
         Behavior on color {
-            ColorAnimation {
+            EasedColorAnimation {
                 duration: 100
             }
         }
