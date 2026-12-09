@@ -9,6 +9,7 @@ local QML_TEST_FRAMEWORKS = { "QtQuickTest" }
 local HEADLESS_SOURCE = "src/frontend/tests/headless_env.cpp"
 local UNIT_MAIN_SOURCE = "src/frontend/tests/test_main.cpp"
 local DEFAULT_QML_DIR = "qml"
+local MOC_DEPFILE_MARKER = "wpe-qt-moc-depfile-1"
 
 -- Libraries each feature brings to a test target; domain tests combine them.
 WPE_FEATURES = {
@@ -102,9 +103,172 @@ local function qrc_text(prefix, base, files)
     return table.concat(lines, "\n") .. "\n"
 end
 
+local function sorted_unique(values)
+    local seen = {}
+    local result = {}
+    for _, value in ipairs(values) do
+        local item = tostring(value)
+        if not seen[item] then
+            seen[item] = true
+            table.insert(result, item)
+        end
+    end
+    table.sort(result)
+    return result
+end
+
 -- ============================
 -- Rules
 -- ============================
+
+-- Replaces built-in qt.moc: upstream compiles moc_*.cpp via batchcmds:compile (no depfile)
+-- and only add_depfiles(sourcefile), so a header a moc'd header includes never retriggers
+-- its moc object (stale class size, heap corruption). This copy also feeds the previous
+-- build's moc (--output-dep-file) and compiler (-MMD) depfiles into add_depfiles, so
+-- transitive includes retrigger moc + compile. Drop when upstream records depfiles.
+rule("qt.moc")
+    add_deps("qt.env")
+    add_orders("qt.ui", "qt.moc")
+    set_extensions(".h", ".hpp")
+
+    on_config(function (target)
+        import("lib.detect.find_file")
+        import("utils", { rootdir = path.join(os.programdir(), "rules/qt/moc"), alias = "qt_moc_utils" })
+
+        local qt = assert(target:data("qt"), "Qt not found!")
+        local search_dirs = {}
+        if qt.bindir_host then table.insert(search_dirs, qt.bindir_host) end
+        if qt.bindir then table.insert(search_dirs, qt.bindir) end
+        if qt.libexecdir_host then table.insert(search_dirs, qt.libexecdir_host) end
+        if qt.libexecdir then table.insert(search_dirs, qt.libexecdir) end
+        local moc = find_file(is_host("windows") and "moc.exe" or "moc", search_dirs)
+        assert(moc and os.isexec(moc), "moc not found!")
+        target:data_set("qt.moc", moc)
+
+        if target:policy("build.qt.automoc") then
+            local moc_headers = qt_moc_utils.detect_moc_headers(target)
+            if #moc_headers > 0 then
+                target:add("files", moc_headers)
+            end
+        end
+    end)
+
+    before_buildcmd_file(function (target, batchcmds, sourcefile, opt)
+        import("core.tool.compiler")
+        import("utils", { rootdir = path.join(os.programdir(), "rules/qt/moc"), alias = "qt_moc_utils" })
+
+        local moc = target:data("qt.moc")
+        if not qt_moc_utils.need_moc(target, sourcefile) then
+            return
+        end
+
+        -- Dependencies from a Makefile-style depfile of the previous build, sorted so the
+        -- saved depend list is stable (xmake compares the list exactly on the next build).
+        -- Defined here because io is only available inside rule callbacks.
+        local function depfile_deps(depfile)
+            if not depfile or not os.isfile(depfile) then
+                return {}
+            end
+            local text = io.readfile(depfile, { continuation = "\\" })
+            if not text or text == "" then
+                return {}
+            end
+            import("core.tools.gcc.parse_deps", { alias = "gcc_parse_deps" })
+            local deps = gcc_parse_deps.main(text)
+            table.sort(deps)
+            return deps
+        end
+
+        local basename = path.basename(sourcefile)
+        local filename_moc = "moc_" .. basename .. ".cpp"
+        if sourcefile:endswith(".cpp") then
+            filename_moc = basename .. ".moc"
+        end
+        local sourcefile_moc = target:autogenfile(path.join(path.directory(sourcefile), filename_moc))
+        local objectfile = target:objectfile(sourcefile_moc)
+        table.insert(target:objectfiles(), objectfile)
+        batchcmds:show_progress(opt.progress, "${color.build.object}compiling.qt.moc %s", sourcefile)
+
+        local function values_from_target(name)
+            local values = {}
+            for _, value in ipairs((target:get_from(name, "*"))) do
+                table.join2(values, value)
+            end
+            return table.unique(values)
+        end
+
+        local define_flags = compiler.map_flags("cxx", "define", values_from_target("defines")) or {}
+        local flags = {}
+        table.join2(flags, define_flags)
+        local pathmaps = {
+            { "includedirs", "includedir" },
+            { "sysincludedirs", "includedir" },
+            { "frameworkdirs", "frameworkdir" }
+        }
+        for _, pathmap in ipairs(pathmaps) do
+            for _, item in ipairs(values_from_target(pathmap[1])) do
+                local pathitem = path(item, function (p)
+                    local mapped = table.unwrap(compiler.map_flags("cxx", pathmap[2], p))
+                    if mapped then
+                        mapped = mapped:gsub("\\", "/")
+                    end
+                    return mapped
+                end)
+                if not pathitem:empty() then
+                    table.insert(flags, pathitem)
+                end
+            end
+        end
+        local user_flags = target:get("qt.moc.flags") or {}
+
+        local moc_depfile = sourcefile_moc .. ".d"
+        batchcmds:mkdir(path.directory(sourcefile_moc))
+        batchcmds:vrunv(moc, table.join(user_flags, flags,
+            { "--output-dep-file", "--dep-file-path", moc_depfile },
+            path(sourcefile), "-o", path(sourcefile_moc)))
+
+        local gcc_depfile
+        if qt_moc_utils.has_q_private_slot(sourcefile) or sourcefile_moc:endswith(".moc") then
+            target:add("includedirs", path.directory(sourcefile_moc))
+            local objectfiles = target:objectfiles()
+            for idx, item in ipairs(objectfiles) do
+                if item == target:objectfile(sourcefile_moc) then
+                    table.remove(objectfiles, idx)
+                    break
+                end
+            end
+            batchcmds:set_depmtime(os.mtime(sourcefile_moc))
+            batchcmds:set_depcache(target:dependfile(sourcefile_moc))
+        else
+            gcc_depfile = objectfile .. ".d"
+            local compinst = compiler.load("cxx", { target = target })
+            local toolname = (compinst and compinst:name()) or ""
+            if toolname == "gcc" or toolname == "gxx" or toolname:startswith("clang") then
+                local compflags = compinst:compflags({ target = target, sourcefile = sourcefile_moc })
+                batchcmds:compile(sourcefile_moc, objectfile,
+                    { compflags = table.join(compflags, { "-MMD", "-MF", gcc_depfile }) })
+            else
+                batchcmds:compile(sourcefile_moc, objectfile)
+            end
+            batchcmds:set_depmtime(os.mtime(objectfile))
+            batchcmds:set_depcache(target:dependfile(objectfile))
+        end
+
+        local depfiles = { sourcefile }
+        table.join2(depfiles, depfile_deps(moc_depfile))
+        if gcc_depfile then
+            table.join2(depfiles, depfile_deps(gcc_depfile))
+        end
+        batchcmds:add_depfiles(table.unpack(sorted_unique(depfiles)))
+
+        -- Include dirs are excluded: the .moc branch adds one during generation, so it
+        -- would differ between the first and second pass in the same process.
+        local depvalues = { MOC_DEPFILE_MARKER, tostring(moc) }
+        for _, flag in ipairs(table.join(user_flags, define_flags)) do
+            table.insert(depvalues, tostring(flag))
+        end
+        batchcmds:add_depvalues(table.unpack(depvalues))
+    end)
 
 -- Writes the qmldir of a QML module into the target dir when the target is configured.
 -- The qmldir is packed into the module qrc, so it is added as a file of the target.
