@@ -98,6 +98,10 @@ constexpr int kShimmerBandMinMovePx = 10;
 constexpr double kFirstFrameOpacityMax = 0.05;
 constexpr int kMinWaitingSpinnerFrames = 3;
 constexpr int kResumeCardIndex = 0;
+constexpr int kViewSwitchSampleMs = 16;
+constexpr int kHoverLeaveSampleMs = 300;
+constexpr int kHoverSettleMs = 500;
+constexpr double kHoverLuminanceSlack = 0.01;
 
 } // namespace
 
@@ -509,6 +513,10 @@ class Probe {
             result = runShimmer();
         } else if (m_scenario == QLatin1StringView("sidebar-fade")) {
             result = runSidebarFade();
+        } else if (m_scenario == QLatin1StringView("viewswitch")) {
+            result = runViewSwitch();
+        } else if (m_scenario == QLatin1StringView("hoverflash")) {
+            result = runHoverFlash();
         }
         return result;
     }
@@ -611,6 +619,25 @@ class Probe {
             },
             kWaitTimeoutMs);
         if (!loaded) {
+            bool present = false;
+            const double opacity = maxCardEffectiveOpacity(findHomeView(false), present);
+            QQuickItem *homeGrid = findHomeView(false);
+            QQuickItem *flyLayer = homeGrid != nullptr ? homeGrid->parentItem() : nullptr;
+            QString viewPhase;
+            for (QQuickItem *current = homeGrid; current != nullptr; current = current->parentItem()) {
+                if (current->property("_viewPhase").isValid()) {
+                    viewPhase = current->property("_viewPhase").toString();
+                    break;
+                }
+            }
+            std::printf("probe %s: home-not-ready count=%d grid=%p present=%d maxCardOpacity=%.3f flyOpacity=%.3f viewPhase=%s\n",
+                        qPrintable(m_scenario),
+                        wallpapers != nullptr ? wallpapers->property("count").toInt() : -1,
+                        static_cast<void *>(findCardGrid(m_window->contentItem())),
+                        present ? 1 : 0,
+                        opacity,
+                        flyLayer != nullptr ? flyLayer->opacity() : -1.0,
+                        qPrintable(viewPhase));
             return false;
         }
         QObject *theme =
@@ -2123,6 +2150,361 @@ class Probe {
         return finish("sidebar-fade", pass, numbers, report);
     }
 
+    QQuickItem *findHomeView(bool listMode) {
+        QList<QQuickItem *> views;
+        const QLatin1String wanted =
+            listMode ? QLatin1StringView("QQuickListView") : QLatin1StringView("QQuickGridView");
+        collectItems(
+            m_window->contentItem(),
+            [wanted](QQuickItem *item) {
+                return QString::fromLatin1(item->metaObject()->className()).startsWith(wanted) && chainVisible(item)
+                       && item->width() > 0;
+            },
+            views);
+        QQuickItem *best = nullptr;
+        int bestCount = -1;
+        for (QQuickItem *view : views) {
+            const int count = cardsIn(view).size();
+            if (count > bestCount) {
+                best = view;
+                bestCount = count;
+            }
+        }
+        return best;
+    }
+
+    double maxCardEffectiveOpacity(QQuickItem *view, bool &present) {
+        present = false;
+        double best = 0.0;
+        if (view == nullptr) {
+            return 0.0;
+        }
+        for (QQuickItem *card : cardsIn(view)) {
+            present = true;
+            best = qMax(best, effectiveOpacity(card));
+        }
+        return best;
+    }
+
+    QQuickItem *findIconByName(const QString &name) {
+        QList<QQuickItem *> found;
+        collectItems(
+            m_window->contentItem(),
+            [&name](QQuickItem *item) {
+                return item->property("name").toString() == name && effectivelyVisible(item);
+            },
+            found);
+        return found.isEmpty() ? nullptr : found.constFirst();
+    }
+
+    struct ViewSwitchStats {
+        int outFrames = 0;
+        int inFrames = 0;
+        int bothFullyVisible = 0;
+        int emptyWithoutSpinner = 0;
+        bool sawNew = false;
+        double finalOpacity = 0.0;
+        bool pass = false;
+        QJsonArray samples;
+    };
+
+    ViewSwitchStats sampleViewSwitch(bool targetList) {
+        ViewSwitchStats stats;
+        QElapsedTimer sampleTimer;
+        sampleTimer.start();
+        while (sampleTimer.elapsed() < kWaitTimeoutMs) {
+            pumpBackend(kViewSwitchSampleMs);
+            bool oldPresent = false;
+            bool newPresent = false;
+            const double oldMax = maxCardEffectiveOpacity(findHomeView(!targetList), oldPresent);
+            const double newMax = maxCardEffectiveOpacity(findHomeView(targetList), newPresent);
+            const bool spinner = transitionSpinnerVisible(m_window->contentItem());
+            if (newPresent) {
+                stats.sawNew = true;
+            }
+            if (!stats.sawNew) {
+                if (oldPresent && oldMax > kOpacityEps && oldMax < 1.0 - kOpacityEps) {
+                    ++stats.outFrames;
+                }
+            } else if (newPresent && newMax > kOpacityEps && newMax < 1.0 - kOpacityEps) {
+                ++stats.inFrames;
+            }
+            stats.finalOpacity = newMax;
+            if (oldPresent && newPresent && oldMax > 1.0 - kOpacityEps && newMax > 1.0 - kOpacityEps) {
+                ++stats.bothFullyVisible;
+            }
+            if ((!oldPresent || oldMax <= kOpacityEps) && (!newPresent || newMax <= kOpacityEps) && !spinner) {
+                ++stats.emptyWithoutSpinner;
+            }
+            stats.samples.append(QJsonObject{{QStringLiteral("t_ms"), static_cast<double>(sampleTimer.elapsed())},
+                                             {QStringLiteral("old"), oldMax},
+                                             {QStringLiteral("new"), newMax},
+                                             {QStringLiteral("spinner"), spinner}});
+            if (stats.sawNew && newMax > 1.0 - kOpacityEps && stats.inFrames >= 3) {
+                break;
+            }
+        }
+        stats.pass = stats.outFrames >= 3 && stats.inFrames >= 3 && stats.bothFullyVisible == 0
+                     && stats.emptyWithoutSpinner == 0 && stats.sawNew
+                     && stats.finalOpacity > 1.0 - kOpacityEps;
+        return stats;
+    }
+
+    static QString viewSwitchNumbers(const QString &prefix, const ViewSwitchStats &stats) {
+        return QStringLiteral("%1 outFrames=%2 inFrames=%3 bothFully=%4 emptyNoSpinner=%5 sawNew=%6 finalOpacity=%7 pass=%8")
+            .arg(prefix)
+            .arg(stats.outFrames)
+            .arg(stats.inFrames)
+            .arg(stats.bothFullyVisible)
+            .arg(stats.emptyWithoutSpinner)
+            .arg(stats.sawNew)
+            .arg(stats.finalOpacity, 0, 'f', 3)
+            .arg(stats.pass);
+    }
+
+    bool samplePixel(QQuickItem *item, const QPointF &itemPoint, double &luminance, int &maxChannel) {
+        luminance = 0.0;
+        maxChannel = 0;
+        if (item == nullptr || m_grabbing) {
+            return false;
+        }
+        const QPoint point = item->mapToScene(itemPoint).toPoint();
+        m_grabbing = true;
+        const QImage frame = m_window->grabWindow();
+        m_grabbing = false;
+        if (!frame.rect().contains(point)) {
+            return false;
+        }
+        const QColor color = frame.pixelColor(point);
+        luminance = (0.2126 * color.red() + 0.7152 * color.green() + 0.0722 * color.blue()) / 255.0;
+        maxChannel = qMax(qMax(color.red(), color.green()), color.blue());
+        return true;
+    }
+
+    bool checkLocalListRow(double &previewOpacity, int &previewStatus, int &previewMaxChannel, bool &badText) {
+        previewOpacity = 0.0;
+        previewStatus = -1;
+        previewMaxChannel = 0;
+        badText = false;
+        QQuickItem *view = findHomeView(true);
+        if (view == nullptr) {
+            return false;
+        }
+        const QList<QQuickItem *> cards = visibleCards(view);
+        if (cards.isEmpty()) {
+            return false;
+        }
+        QQuickItem *card = cards.constFirst();
+        QQuickItem *preview = findPreview(card);
+        if (preview == nullptr) {
+            return false;
+        }
+        previewStatus = preview->property("status").toInt();
+        previewOpacity = effectiveOpacity(preview);
+        double luminance = 0.0;
+        samplePixel(preview, QPointF(preview->width() / 2.0, preview->height() / 2.0), luminance, previewMaxChannel);
+        QList<QQuickItem *> texts;
+        collectItems(
+            card,
+            [](QQuickItem *item) {
+                return isTextItem(item) && effectivelyVisible(item)
+                       && !item->property("text").toString().trimmed().isEmpty();
+            },
+            texts);
+        for (QQuickItem *text : texts) {
+            const QString value = text->property("text").toString().trimmed();
+            if (value == QLatin1StringView("Unknown") || value == QLatin1StringView("0")) {
+                badText = true;
+            }
+        }
+        return previewStatus == 1 && previewOpacity > 0.99 && previewMaxChannel > 90 && !badText;
+    }
+
+    int runViewSwitch() {
+        if (!waitForHome()) {
+            return finish("viewswitch", false, QStringLiteral("setup=home-not-ready"), {});
+        }
+        QQuickItem *listIcon = findIconByName(QStringLiteral("view_list"));
+        if (listIcon == nullptr) {
+            return finish("viewswitch", false, QStringLiteral("setup=list-toggle-not-found"), {});
+        }
+        clickItemCentre(listIcon);
+        const ViewSwitchStats toList = sampleViewSwitch(true);
+        pumpBackend(1500);
+        double previewOpacity = 0.0;
+        int previewStatus = -1;
+        int previewMaxChannel = 0;
+        bool badText = false;
+        const bool localOk = checkLocalListRow(previewOpacity, previewStatus, previewMaxChannel, badText);
+        QQuickItem *gridIcon = findIconByName(QStringLiteral("grid_view"));
+        if (gridIcon == nullptr) {
+            return finish("viewswitch", false,
+                          QStringLiteral("setup=grid-toggle-not-found %1 localOk=%2")
+                              .arg(viewSwitchNumbers(QStringLiteral("toList"), toList))
+                              .arg(localOk),
+                          {});
+        }
+        clickItemCentre(gridIcon);
+        const ViewSwitchStats toGrid = sampleViewSwitch(false);
+        saveGrab(QStringLiteral("frame_final.png"));
+        const bool pass = toList.pass && toGrid.pass && localOk;
+        const QString numbers =
+            QStringLiteral("%1 | %2 | local previewOpacity=%3 status=%4 maxChannel=%5 badText=%6 localOk=%7")
+                .arg(viewSwitchNumbers(QStringLiteral("toList"), toList))
+                .arg(viewSwitchNumbers(QStringLiteral("toGrid"), toGrid))
+                .arg(previewOpacity, 0, 'f', 3)
+                .arg(previewStatus)
+                .arg(previewMaxChannel)
+                .arg(badText)
+                .arg(localOk);
+        QJsonObject report;
+        report.insert(QStringLiteral("scenario"), QStringLiteral("viewswitch"));
+        report.insert(QStringLiteral("toList"), QJsonObject{{QStringLiteral("samples"), toList.samples},
+                                                           {QStringLiteral("pass"), toList.pass}});
+        report.insert(QStringLiteral("toGrid"), QJsonObject{{QStringLiteral("samples"), toGrid.samples},
+                                                           {QStringLiteral("pass"), toGrid.pass}});
+        report.insert(QStringLiteral("previewOpacity"), previewOpacity);
+        report.insert(QStringLiteral("previewStatus"), previewStatus);
+        report.insert(QStringLiteral("previewMaxChannel"), previewMaxChannel);
+        report.insert(QStringLiteral("badText"), badText);
+        report.insert(QStringLiteral("localOk"), localOk);
+        report.insert(QStringLiteral("pass"), pass);
+        return finish("viewswitch", pass, numbers, report);
+    }
+
+    static double colorEffectiveLuminance(QQuickItem *item, bool &valid) {
+        valid = false;
+        if (item == nullptr) {
+            return 0.0;
+        }
+        const QVariant value = item->property("color");
+        if (!value.isValid() || value.canConvert<QColor>() == false) {
+            return 0.0;
+        }
+        const QColor color = value.value<QColor>();
+        if (!color.isValid()) {
+            return 0.0;
+        }
+        valid = true;
+        const double lum = 0.2126 * color.redF() + 0.7152 * color.greenF() + 0.0722 * color.blueF();
+        return lum * color.alphaF();
+    }
+
+    struct HoverStats {
+        bool pass = false;
+        bool hasColor = false;
+        double hoveredPixel = 0.0;
+        double normalPixel = 0.0;
+        double maxPixel = 0.0;
+        double hoveredColor = 0.0;
+        double normalColor = 0.0;
+        double maxColor = 0.0;
+        int samples = 0;
+    };
+
+    HoverStats sampleHoverLeave(QQuickItem *card, double bgPointY) {
+        HoverStats stats;
+        const QPointF centre = card->mapToScene(QPointF(card->width() / 2.0, card->height() / 2.0));
+        QTest::mouseMove(m_window, centre.toPoint());
+        pumpBackend(kHoverSettleMs);
+        double luminance = 0.0;
+        int maxChannel = 0;
+        const QPointF bgPoint(card->width() / 2.0, bgPointY);
+        samplePixel(card, bgPoint, luminance, maxChannel);
+        stats.hoveredPixel = luminance;
+        stats.maxPixel = luminance;
+        stats.hoveredColor = colorEffectiveLuminance(card, stats.hasColor);
+        stats.maxColor = stats.hoveredColor;
+        QTest::mouseMove(m_window, QPoint(20, 20));
+        QElapsedTimer sampleTimer;
+        sampleTimer.start();
+        while (sampleTimer.elapsed() < kHoverLeaveSampleMs) {
+            pumpBackend(kViewSwitchSampleMs);
+            samplePixel(card, bgPoint, luminance, maxChannel);
+            stats.maxPixel = qMax(stats.maxPixel, luminance);
+            bool colorValid = false;
+            const double colorLum = colorEffectiveLuminance(card, colorValid);
+            if (colorValid) {
+                stats.hasColor = true;
+                stats.maxColor = qMax(stats.maxColor, colorLum);
+            }
+            ++stats.samples;
+        }
+        pumpBackend(600);
+        samplePixel(card, bgPoint, luminance, maxChannel);
+        stats.normalPixel = luminance;
+        stats.normalColor = colorEffectiveLuminance(card, stats.hasColor);
+        const double pixelLimit = qMax(stats.hoveredPixel, stats.normalPixel) * 1.01 + kHoverLuminanceSlack;
+        bool pixelOk = stats.maxPixel <= pixelLimit;
+        bool colorOk = true;
+        if (stats.hasColor) {
+            const double colorLimit = qMax(stats.hoveredColor, stats.normalColor) * 1.01 + kHoverLuminanceSlack;
+            colorOk = stats.maxColor <= colorLimit;
+        }
+        stats.pass = pixelOk && colorOk && stats.samples >= 10;
+        return stats;
+    }
+
+    int runHoverFlash() {
+        if (!waitForHome()) {
+            return finish("hoverflash", false, QStringLiteral("setup=home-not-ready"), {});
+        }
+        pumpBackend(kSettleMs);
+        const QList<QQuickItem *> gridCards = visibleCards(m_grid);
+        if (gridCards.isEmpty()) {
+            return finish("hoverflash", false, QStringLiteral("setup=no-grid-card"), {});
+        }
+        // Grid face background is only visible in the 3px border strip above the preview image.
+        const HoverStats gridStats = sampleHoverLeave(gridCards.constFirst(), 1);
+        QQuickItem *listIcon = findIconByName(QStringLiteral("view_list"));
+        if (listIcon == nullptr) {
+            return finish("hoverflash", false, QStringLiteral("setup=list-toggle-not-found"), {});
+        }
+        clickItemCentre(listIcon);
+        pumpBackend(1500);
+        QQuickItem *listView = findHomeView(true);
+        if (listView == nullptr) {
+            return finish("hoverflash", false, QStringLiteral("setup=no-list-view"), {});
+        }
+        const QList<QQuickItem *> listCards = visibleCards(listView);
+        if (listCards.isEmpty()) {
+            return finish("hoverflash", false, QStringLiteral("setup=no-list-card"), {});
+        }
+        const HoverStats listStats = sampleHoverLeave(listCards.constFirst(), 6);
+        saveGrab(QStringLiteral("frame_final.png"));
+        const bool pass = gridStats.pass && listStats.pass;
+        const QString numbers =
+            QStringLiteral("grid pixel hovered=%1 normal=%2 max=%3 pass=%4 samples=%5 | list pixel hovered=%6 normal=%7 max=%8 color hovered=%9 normal=%10 max=%11 pass=%12 samples=%13")
+                .arg(gridStats.hoveredPixel, 0, 'f', 3)
+                .arg(gridStats.normalPixel, 0, 'f', 3)
+                .arg(gridStats.maxPixel, 0, 'f', 3)
+                .arg(gridStats.pass)
+                .arg(gridStats.samples)
+                .arg(listStats.hoveredPixel, 0, 'f', 3)
+                .arg(listStats.normalPixel, 0, 'f', 3)
+                .arg(listStats.maxPixel, 0, 'f', 3)
+                .arg(listStats.hoveredColor, 0, 'f', 3)
+                .arg(listStats.normalColor, 0, 'f', 3)
+                .arg(listStats.maxColor, 0, 'f', 3)
+                .arg(listStats.pass)
+                .arg(listStats.samples);
+        QJsonObject report;
+        report.insert(QStringLiteral("scenario"), QStringLiteral("hoverflash"));
+        report.insert(QStringLiteral("gridPass"), gridStats.pass);
+        report.insert(QStringLiteral("listPass"), listStats.pass);
+        report.insert(QStringLiteral("gridHoveredPixel"), gridStats.hoveredPixel);
+        report.insert(QStringLiteral("gridNormalPixel"), gridStats.normalPixel);
+        report.insert(QStringLiteral("gridMaxPixel"), gridStats.maxPixel);
+        report.insert(QStringLiteral("listHoveredPixel"), listStats.hoveredPixel);
+        report.insert(QStringLiteral("listNormalPixel"), listStats.normalPixel);
+        report.insert(QStringLiteral("listMaxPixel"), listStats.maxPixel);
+        report.insert(QStringLiteral("listHoveredColor"), listStats.hoveredColor);
+        report.insert(QStringLiteral("listNormalColor"), listStats.normalColor);
+        report.insert(QStringLiteral("listMaxColor"), listStats.maxColor);
+        report.insert(QStringLiteral("pass"), pass);
+        return finish("hoverflash", pass, numbers, report);
+    }
+
     QObject *findContextMenu() {
         // Popups are not visual children until opened, so walk QObject children as well as items.
         QList<QObject *> stack{m_window};
@@ -2341,7 +2723,7 @@ int main(int argc, char *argv[]) {
     qputenv("QSG_RHI_BACKEND", "opengl");
     QGuiApplication app(argc, argv);
     if (argc < 2) {
-        std::printf("usage: app-probe <wheel|resume|workshop|workshopgif|workshoppage|workshoppage-slow|workshopfirst|contextmenu|shimmer|sidebar-fade> [scrollSpeed] [notches] [--out=dir]\n");
+        std::printf("usage: app-probe <wheel|resume|workshop|workshopgif|workshoppage|workshoppage-slow|workshopfirst|contextmenu|shimmer|sidebar-fade|viewswitch|hoverflash> [scrollSpeed] [notches] [--out=dir]\n");
         return 2;
     }
     const QString scenario = QString::fromLocal8Bit(argv[1]);

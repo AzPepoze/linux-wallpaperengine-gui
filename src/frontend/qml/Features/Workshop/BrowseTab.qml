@@ -54,8 +54,12 @@ Item {
     readonly property bool showPagination: !root.infiniteScroll && (root.model.count > 0 || root.browseLoading || root.totalItems > 0 || root.currentPage > 0)
     readonly property bool showEmpty: !root.browseLoading && root.model.count === 0
     readonly property bool showError: root.errorMessage !== ""
-    readonly property var activeFlick: root.viewMode === "grid" ? gridView.grid : listView.list
-    readonly property var activeTransition: root.viewMode === "grid" ? gridView : listView
+    property string displayedMode: ""
+    property string pendingMode: ""
+    property bool viewSwitching: false
+    readonly property string effectiveMode: root.displayedMode !== "" ? root.displayedMode : root.viewMode
+    readonly property var activeFlick: root.effectiveMode === "grid" ? gridView.grid : listView.list
+    readonly property var activeTransition: root.effectiveMode === "grid" ? gridView : listView
 
     // ============================
     // State
@@ -65,6 +69,7 @@ Item {
 
     property string selectedItemId: ""
     property int _pendingPage: -1
+    property int _queuedPage: -1
     readonly property bool dynamicSidebarTheme: root.settings ? root.settings.dynamicSidebarTheme : false
     readonly property var sidebarTokens: {
         if (!root.themes)
@@ -77,6 +82,11 @@ Item {
     readonly property var selectedWallpaper: root.wallpaperFor(root.selectedItemId)
 
     onSelectedItemIdChanged: root.revealOnPick(root.selectedItemId)
+
+    Component.onCompleted: {
+        root.displayedMode = root.viewMode
+        Qt.callLater(() => root.activeTransition.beginViewEnter())
+    }
 
     // ============================
     // Helpers
@@ -94,6 +104,45 @@ Item {
 
     function closeSidebar() {
         root.selectedItemId = ""
+    }
+
+    function requestViewMode(mode) {
+        if (mode === root.effectiveMode && !root.viewSwitching)
+            return
+        root.pendingMode = mode
+        if (!root.viewSwitching)
+            root.startViewExit()
+    }
+
+    function startViewExit() {
+        root.viewSwitching = true
+        root.activeTransition.beginViewExit()
+    }
+
+    function handleViewExitFinished(mode) {
+        if (mode !== root.effectiveMode)
+            return
+        const target = root.pendingMode !== "" ? root.pendingMode : root.viewMode
+        root.pendingMode = ""
+        root.displayedMode = target
+        const next = root.activeTransition
+        Qt.callLater(() => next.beginViewEnter())
+    }
+
+    function handleViewEnterFinished(mode) {
+        if (mode !== root.effectiveMode)
+            return
+        root.viewSwitching = false
+        if (root.pendingMode !== "" && root.pendingMode !== root.effectiveMode) {
+            root.startViewExit()
+            return
+        }
+        root.pendingMode = ""
+        if (root._queuedPage >= 0) {
+            const pageNumber = root._queuedPage
+            root._queuedPage = -1
+            root.requestPage(pageNumber)
+        }
     }
 
     function wallpaperFor(fileId) {
@@ -130,6 +179,10 @@ Item {
     }
 
     function requestPage(pageNumber) {
+        if (root.viewSwitching) {
+            root._queuedPage = pageNumber
+            return
+        }
         if (root.infiniteScroll || root.model.count === 0 || !root.activeTransition.transitionEnabled || root.browseLoading) {
             root.pageRequested(pageNumber)
             return
@@ -165,6 +218,38 @@ Item {
             root.closeSidebar()
             if (!root.infiniteScroll && root.currentPage === 0)
                 root.activeFlick.positionViewAtBeginning()
+        }
+    }
+
+    Connections {
+        target: root
+
+        function onViewModeChanged() {
+            root.requestViewMode(root.viewMode)
+        }
+    }
+
+    Connections {
+        target: gridView
+
+        function onViewExitFinished() {
+            root.handleViewExitFinished("grid")
+        }
+
+        function onViewEnterFinished() {
+            root.handleViewEnterFinished("grid")
+        }
+    }
+
+    Connections {
+        target: listView
+
+        function onViewExitFinished() {
+            root.handleViewExitFinished("list")
+        }
+
+        function onViewEnterFinished() {
+            root.handleViewEnterFinished("list")
         }
     }
 
@@ -317,7 +402,7 @@ Item {
                 id: gridView
 
                 anchors.fill: parent
-                visible: root.viewMode === "grid"
+                visible: root.effectiveMode === "grid"
                 model: root.model
                 itemWidth: root.gridItemSize
                 itemHeight: root.gridItemSize
@@ -325,6 +410,7 @@ Item {
                 padding: root.scrollPadding
                 warpEnabled: root.settings !== null && root.settings.enableGridWarpAnimation === true && !Theme.performanceMode
                 transitionEnabled: true
+                viewSwitchEnabled: true
                 expectEnter: root.browseLoading && root.currentPage === 0
                 delegate: Item {
                     id: gridDelegate
@@ -371,12 +457,13 @@ Item {
                 id: listView
 
                 anchors.fill: parent
-                visible: root.viewMode !== "grid"
+                visible: root.effectiveMode !== "grid"
                 model: root.model
                 itemHeight: root.listItemHeight
                 gap: root.listGap
                 padding: root.scrollPadding
                 transitionEnabled: true
+                viewSwitchEnabled: true
                 expectEnter: root.browseLoading && root.currentPage === 0
                 delegate: Item {
                     id: listDelegate
@@ -389,6 +476,8 @@ Item {
                     required property var tags
                     required property int subscriptions
                     required property int views
+                    required property string author
+                    required property var fileSize
 
                     opacity: listView.enterPending ? 0 : 1
                     scale: listView.enterPending ? listView.transitionExitScale : 1
@@ -414,8 +503,10 @@ Item {
                         stripLoopCount: 0
                         tags: listDelegate.tags
                         type: ""
+                        author: listDelegate.author
                         views: listDelegate.views
                         subscriptions: listDelegate.subscriptions
+                        fileSize: listDelegate.fileSize
                         selected: root.selectedItemId === listDelegate.fileId
                         isSubscribed: root.store.stateFor(listDelegate.fileId).isSubscribed
                         isDownloaded: root.store.stateFor(listDelegate.fileId).isDownloaded
@@ -495,7 +586,7 @@ Item {
 
         EdgeFadeMask {
             anchors.fill: parent
-            source: root.viewMode === "grid" ? gridView.grid : listView.list
+            source: root.effectiveMode === "grid" ? gridView.grid : listView.list
             maskEnabled: root.settings !== null && root.settings.value("enableScrollMask") === true
             fadeTopPx: 20
             fadeBottomRatio: 0.03

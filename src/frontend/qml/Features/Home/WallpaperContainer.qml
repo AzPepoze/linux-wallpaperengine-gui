@@ -47,6 +47,10 @@ Item {
     readonly property bool hasQuery: library.searchText.trim().length > 0
     readonly property bool showEmpty: !wallpapers.loading && !wallpapers.error && library.count === 0
     readonly property var activePlaylist: PlaylistState.findActive(root.playlists, String(root.settings.value(PlaylistState.keyPlaylist) || ""), root.playlistRevision)
+    property string displayedMode: ""
+    property string pendingMode: ""
+    property bool viewSwitching: false
+    readonly property string effectiveMode: root.displayedMode !== "" ? root.displayedMode : root.viewMode
 
     // ============================
     // Helpers
@@ -119,6 +123,46 @@ Item {
 
     function openCardMenu(card, x, y) {
         Overlays.showContextMenu(x, y, root.cardMenuItems(card.folderId, card.folderPath, card.isWorkshop), card.title);
+    }
+
+    function requestViewMode(mode) {
+        if (mode === root.effectiveMode && !root.viewSwitching)
+            return;
+        root.pendingMode = mode;
+        if (!root.viewSwitching)
+            root.startViewExit();
+    }
+
+    function startViewExit() {
+        const item = wallpaperGrid.item;
+        if (item === null || typeof item.beginViewExit !== "function") {
+            root.swapView();
+            return;
+        }
+        root.viewSwitching = true;
+        item.beginViewExit();
+    }
+
+    function swapView() {
+        const target = root.pendingMode !== "" ? root.pendingMode : root.viewMode;
+        const current = root.effectiveMode;
+        root.pendingMode = "";
+        root.displayedMode = target;
+        if (target === current) {
+            const item = wallpaperGrid.item;
+            if (item !== null && typeof item.beginViewEnter === "function")
+                Qt.callLater(() => item.beginViewEnter());
+            else
+                root.viewSwitching = false;
+        }
+    }
+
+    function handleViewEnterFinished() {
+        root.viewSwitching = false;
+        if (root.pendingMode !== "" && root.pendingMode !== root.effectiveMode)
+            root.startViewExit();
+        else
+            root.pendingMode = "";
     }
 
     // ============================
@@ -280,7 +324,34 @@ Item {
 
                     anchors.fill: parent
                     active: root.wallpapers.workshopPathValid && root.library.count > 0
-                    sourceComponent: root.viewMode === "grid" ? gridView : listView
+                    sourceComponent: root.effectiveMode === "grid" ? gridView : listView
+                    onLoaded: {
+                        if (root.displayedMode === "")
+                            root.displayedMode = root.viewMode;
+                        const loadedItem = wallpaperGrid.item;
+                        if (loadedItem !== null && typeof loadedItem.beginViewEnter === "function")
+                            Qt.callLater(() => loadedItem.beginViewEnter());
+                    }
+                }
+
+                Connections {
+                    target: wallpaperGrid.item
+
+                    function onViewExitFinished() {
+                        root.swapView();
+                    }
+
+                    function onViewEnterFinished() {
+                        root.handleViewEnterFinished();
+                    }
+                }
+
+                Connections {
+                    target: root
+
+                    function onViewModeChanged() {
+                        root.requestViewMode(root.viewMode);
+                    }
                 }
 
                 EdgeFadeMask {
