@@ -44,11 +44,77 @@ func TestQueueGeneratesAndReports(t *testing.T) {
 		if r.ID != "wp" || r.ThumbPath != ProtocolPath(job.DstPath) {
 			t.Fatalf("ready = %+v", r)
 		}
+		stripPath, posterPath, _ := StripPaths(job.DstPath)
+		if r.StripPath != ProtocolPath(stripPath) || r.PosterPath != ProtocolPath(posterPath) {
+			t.Fatalf("ready strip/poster = %q %q, want %q %q", r.StripPath, r.PosterPath, ProtocolPath(stripPath), ProtocolPath(posterPath))
+		}
+		if r.StripFrameWidth != 170 || r.StripFrameHeight != 170 || r.StripFrameCount != 2 || r.StripFrameDurationMs != 100 {
+			t.Fatalf("ready strip meta = %+v, want 170x170 count 2 duration 100", r)
+		}
+		// solidGIF loops forever (LoopCount 0): omitted from JSON, and missing/0 means infinite.
+		if r.StripLoopCount != 0 {
+			t.Fatalf("StripLoopCount = %d, want 0 (infinite)", r.StripLoopCount)
+		}
+		data, err := json.Marshal(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(data), "stripLoopCount") {
+			t.Fatalf("Ready JSON must omit infinite stripLoopCount: %s", data)
+		}
+		if !strings.Contains(string(data), `"stripFrameCount":2`) {
+			t.Fatalf("Ready JSON missing strip fields: %s", data)
+		}
 	case <-time.After(queueWaitTimeout):
 		t.Fatal("thumbnail-ready not reported")
 	}
 	if !Exists(job) {
 		t.Fatal("thumbnail file missing after ready")
+	}
+}
+
+func TestQueueReportsFiniteLoopCount(t *testing.T) {
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	srcPath := filepath.Join(t.TempDir(), "preview.gif")
+	src := solidGIF(t, 64, 2, 10)
+	src.LoopCount = -1
+	writeGIF(t, srcPath, src)
+
+	ready := make(chan Ready, 1)
+	queue := NewQueue(1, func(r Ready) { ready <- r })
+	job, err := NewJob("wp", srcPath, 32)
+	if err != nil {
+		t.Fatalf("NewJob: %v", err)
+	}
+	if !queue.Enqueue(job) {
+		t.Fatal("Enqueue returned false")
+	}
+
+	select {
+	case r := <-ready:
+		if r.StripLoopCount != -1 {
+			t.Fatalf("StripLoopCount = %d, want -1 (play once)", r.StripLoopCount)
+		}
+		data, err := json.Marshal(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(data), `"stripLoopCount":-1`) {
+			t.Fatalf("Ready JSON must carry finite stripLoopCount: %s", data)
+		}
+	case <-time.After(queueWaitTimeout):
+		t.Fatal("thumbnail-ready not reported")
+	}
+}
+
+func TestReadyForJobWithoutStripFiles(t *testing.T) {
+	job := Job{ID: "wp", DstPath: filepath.Join(t.TempDir(), "wp-1-170-v4.gif")}
+	ready := readyForJob(job)
+	if ready.ID != "wp" || ready.ThumbPath != ProtocolPath(job.DstPath) {
+		t.Fatalf("ready = %+v", ready)
+	}
+	if ready.StripPath != "" || ready.PosterPath != "" || ready.StripFrameCount != 0 {
+		t.Fatalf("ready strip fields = %+v, want empty without strip files", ready)
 	}
 }
 

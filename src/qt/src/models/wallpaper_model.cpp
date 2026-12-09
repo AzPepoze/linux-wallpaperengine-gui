@@ -44,6 +44,23 @@ QStringList stringList(const QJsonValue &value) {
     return list;
 }
 
+int positiveInt(const QJsonObject &entry, const QString &key) {
+    const int value = entry.value(key).toInt();
+    return value > 0 ? value : 0;
+}
+
+void applyStripFields(WallpaperItem &item, const QJsonObject &entry) {
+    item.stripPath = entry.value(QStringLiteral("stripPath")).toString();
+    item.posterPath = entry.value(QStringLiteral("posterPath")).toString();
+    item.stripFrameWidth = positiveInt(entry, QStringLiteral("stripFrameWidth"));
+    item.stripFrameHeight = positiveInt(entry, QStringLiteral("stripFrameHeight"));
+    item.stripCols = positiveInt(entry, QStringLiteral("stripCols"));
+    item.stripFrameCount = positiveInt(entry, QStringLiteral("stripFrameCount"));
+    item.stripFrameDurationMs = positiveInt(entry, QStringLiteral("stripFrameDurationMs"));
+    // Loop count is not positive-only: -1 (play once) is meaningful, and a missing key / 0 means infinite.
+    item.stripLoopCount = entry.value(QStringLiteral("stripLoopCount")).toInt();
+}
+
 bool isWorkshopEntry(const QString &folderName, const QJsonObject &project) {
     if (!project.value(QStringLiteral("workshopid")).toString().isEmpty()) {
         return true;
@@ -62,6 +79,7 @@ WallpaperItem parseItem(const QString &folderName, const QJsonObject &entry) {
     item.title = title.isEmpty() ? folderName : title;
     item.previewPath = entry.value(QStringLiteral("previewPath")).toString();
     item.thumbPath = entry.value(QStringLiteral("thumbPath")).toString();
+    applyStripFields(item, entry);
     item.folderPath = entry.value(QStringLiteral("folderPath")).toString();
     item.installDate = static_cast<qint64>(entry.value(QStringLiteral("installDate")).toDouble());
     item.type = project.value(QStringLiteral("type")).toString().toLower();
@@ -133,6 +151,23 @@ QVariant WallpaperModel::data(const QModelIndex &index, int role) const {
         return item.folderPath;
     case PreviewIsThumbRole:
         return !item.thumbPath.isEmpty();
+    case PosterRole:
+        return BackendClient::previewUrl(!item.posterPath.isEmpty() ? item.posterPath
+                                                                     : (item.thumbPath.isEmpty() ? item.previewPath : item.thumbPath));
+    case StripRole:
+        return BackendClient::previewUrl(item.stripPath);
+    case StripFrameWidthRole:
+        return item.stripFrameWidth;
+    case StripFrameHeightRole:
+        return item.stripFrameHeight;
+    case StripColsRole:
+        return item.stripCols;
+    case StripFrameCountRole:
+        return item.stripFrameCount;
+    case StripFrameDurationMsRole:
+        return item.stripFrameDurationMs;
+    case StripLoopCountRole:
+        return item.stripLoopCount;
     }
     return {};
 }
@@ -151,6 +186,14 @@ QHash<int, QByteArray> WallpaperModel::roleNames() const {
         {InstallDateRole, "installDate"},
         {FolderPathRole, "folderPath"},
         {PreviewIsThumbRole, "previewIsThumb"},
+        {PosterRole, "poster"},
+        {StripRole, "strip"},
+        {StripFrameWidthRole, "stripFrameWidth"},
+        {StripFrameHeightRole, "stripFrameHeight"},
+        {StripColsRole, "stripCols"},
+        {StripFrameCountRole, "stripFrameCount"},
+        {StripFrameDurationMsRole, "stripFrameDurationMs"},
+        {StripLoopCountRole, "stripLoopCount"},
     };
 }
 
@@ -249,19 +292,24 @@ void WallpaperModel::handleEvent(const QString &method, const QJsonValue &params
         return;
     }
     const QJsonObject payload = params.toObject();
-    applyThumbnail(payload.value(QStringLiteral("id")).toString(),
-                   payload.value(QStringLiteral("thumbPath")).toString());
+    applyThumbnail(payload.value(QStringLiteral("id")).toString(), payload);
 }
 
-void WallpaperModel::applyThumbnail(const QString &id, const QString &thumbPath) {
+void WallpaperModel::applyThumbnail(const QString &id, const QJsonObject &payload) {
     for (int row = 0; row < m_items.size(); ++row) {
         WallpaperItem &item = m_items[row];
         if (item.id != id) {
             continue;
         }
-        item.thumbPath = thumbPath;
+        if (payload.contains(QStringLiteral("thumbPath"))) {
+            item.thumbPath = payload.value(QStringLiteral("thumbPath")).toString();
+        }
+        if (payload.contains(QStringLiteral("stripPath")) || payload.contains(QStringLiteral("posterPath"))) {
+            applyStripFields(item, payload);
+        }
         const QModelIndex modelIndex = index(row);
-        emit dataChanged(modelIndex, modelIndex, {PreviewRole, PreviewIsThumbRole});
+        emit dataChanged(modelIndex, modelIndex,
+                         {PreviewRole, PreviewIsThumbRole, PosterRole, StripRole, StripFrameWidthRole, StripFrameHeightRole, StripColsRole, StripFrameCountRole, StripFrameDurationMsRole, StripLoopCountRole});
         return;
     }
 }
