@@ -54,17 +54,15 @@ AppServices::AppServices(const QString &socketPath, int thumbSize, std::unique_p
     QObject::connect(&m_folderWatcher, &WallpaperFolderWatcher::changed, &m_wallpapers,
                      [this] { m_wallpapers.reload(); });
     if (m_steam) {
-        QObject::connect(m_steam.get(), &wpe::steam::SteamService::killWallpaperRequested, &m_client,
-                         [this](const QString &fileId) {
-                             const QJsonObject params{{QStringLiteral("folderName"), fileId}};
-                             m_client.call(QStringLiteral("kill-wallpaper"), params,
-                                           [fileId](QJsonValue, QString error) {
-                                               if (!error.isEmpty()) {
-                                                   qCWarning(lcBackend) << "Cannot kill wallpaper" << fileId << ":"
-                                                                        << error;
-                                               }
-                                           });
-                         });
+        QObject::connect(
+            m_steam.get(), &wpe::steam::SteamService::killWallpaperRequested, &m_client, [this](const QString &fileId) {
+                const QJsonObject params{{QStringLiteral("folderName"), fileId}};
+                m_client.call(QStringLiteral("kill-wallpaper"), params, [fileId](QJsonValue, QString error) {
+                    if (!error.isEmpty()) {
+                        qCWarning(lcBackend) << "Cannot kill wallpaper" << fileId << ":" << error;
+                    }
+                });
+            });
     }
     applyLanguage();
     handleConnectedChanged();
