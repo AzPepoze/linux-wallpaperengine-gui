@@ -131,7 +131,6 @@ Item {
 
     SmoothWheelScroll {
         flickable: grid
-        wheelScale: Theme.scrollSpeed
     }
 
     AppScrollBar {

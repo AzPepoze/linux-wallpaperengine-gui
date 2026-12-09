@@ -277,9 +277,9 @@ TestCase {
         toast.destroy()
     }
 
-    function test_smooth_wheel_scroll_default_wheel_scale_is_one() {
+    function test_smooth_wheel_scroll_default_wheel_scale_follows_scroll_speed() {
         const handler = suite.make("SmoothWheelScroll {}")
-        compare(handler.wheelScale, 1)
+        compare(handler.wheelScale, Theme.scrollSpeed)
         handler.destroy()
     }
 

@@ -42,7 +42,6 @@ Item {
 
     SmoothWheelScroll {
         flickable: list
-        wheelScale: Theme.scrollSpeed
     }
 
     AppScrollBar {
