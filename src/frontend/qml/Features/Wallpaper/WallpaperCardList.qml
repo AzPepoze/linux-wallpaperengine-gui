@@ -44,7 +44,6 @@ Rectangle {
     readonly property int metaSize: 14
     readonly property int typeBadgeSize: 12
     readonly property int iconSize: 22
-    readonly property int scrollPauseMs: 150
 
     // ============================
     // Inputs
@@ -77,7 +76,6 @@ Rectangle {
     property real views: 0
     property real subscriptions: 0
     property real fileSize: 0
-    property bool scrollPaused: false
 
     signal activated()
     signal doubleActivated()
@@ -178,7 +176,6 @@ Rectangle {
                     stripLoops: root.stripLoopCount
                     asynchronous: true
                     animate: root.previewIsThumb
-                    scrolling: root.scrollPaused
                     cache: root.previewIsThumb
                     fillMode: Image.PreserveAspectCrop
                     sourceSize.width: root.thumbSize
@@ -475,22 +472,6 @@ Rectangle {
                 }
             }
         }
-    }
-
-    Connections {
-        target: root.scrollView
-
-        function onContentYChanged() {
-            root.scrollPaused = true
-            scrollPauseTimer.restart()
-        }
-    }
-
-    Timer {
-        id: scrollPauseTimer
-
-        interval: root.scrollPauseMs
-        onTriggered: root.scrollPaused = false
     }
 
     MouseArea {

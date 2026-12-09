@@ -202,7 +202,6 @@ Item {
                             stripFrameCount: root.stripFrameCountOf(card.modelData)
                             stripFrameDurationMs: root.stripFrameDurationMsOf(card.modelData)
                             stripLoopCount: root.stripLoopCountOf(card.modelData)
-                            scrolling: strip.moving
                             selected: root.isSelected(card.modelData)
                             onActivated: root.itemActivated(card.modelData)
                             onRemoveRequested: root.removeRequested(card.index)
