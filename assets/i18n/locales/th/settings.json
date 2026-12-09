@@ -47,7 +47,7 @@
 		"scrollMask": "เอฟเฟกต์มาสก์การเลื่อน",
 		"scrollMaskDesc": "เปิดเอฟเฟกต์เฟดที่ด้านบนและล่างของพื้นที่เลื่อน (หมายเหตุ: อาจกระทบประสิทธิภาพในบางระบบ)",
 		"scrollSpeed": "[NYT_TH] Scroll Speed",
-		"scrollSpeedDesc": "[NYT_TH] Mouse wheel scroll distance per notch in scrollable lists and grids. (1 = slowest, 6 = fastest)",
+		"scrollSpeedDesc": "[NYT_TH] Mouse wheel scroll distance per notch in scrollable lists and grids.",
 		"hideTrayLabel": "ซ่อนข้อความในถาดระบบ",
 		"hideTrayLabelDesc": "แสดงเฉพาะไอคอนในถาดระบบ และซ่อนข้อความ “Linux Wallpaper Engine”",
 		"gridWarpAnimation": "อนิเมชั่นการจัดเรียง wallpaper",
