@@ -293,6 +293,7 @@ Item {
         id: previewMask
 
         visible: false
+        layer.enabled: true
         width: preview.width
         height: preview.height
         radius: root.previewRadius

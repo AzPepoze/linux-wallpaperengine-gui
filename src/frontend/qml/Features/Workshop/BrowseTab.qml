@@ -295,6 +295,7 @@ Item {
                         preview: gridDelegate.previewUrl
                         approved: gridDelegate.approved
                         isWorkshop: true
+                        showDownload: true
                         previewIsThumb: false
                         poster: ""
                         strip: ""
@@ -346,6 +347,7 @@ Item {
                         preview: listDelegate.previewUrl
                         approved: listDelegate.approved
                         isWorkshop: true
+                        showDownload: true
                         previewIsThumb: false
                         poster: ""
                         strip: ""

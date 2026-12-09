@@ -94,6 +94,7 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
 
         property bool scrolling: false
+        readonly property bool warpActive: root.warpEnabled
 
         onContentYChanged: {
             root._markScrolling();

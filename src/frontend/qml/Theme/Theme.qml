@@ -183,7 +183,7 @@ QtObject {
     readonly property color collapseAccentLight: "#b4e8ff"
 
     // Derived (follow their sources)
-    readonly property color rangeFill: mix(btnPrimaryBg, "#ffffff", 0.3)
+    readonly property color rangeFill: mix(btnPrimaryBg, colorWhite, 0.3)
     readonly property color rangeTrack: Qt.alpha(textColor, 0.18 * textColor.a)
 
     // ============================
@@ -195,10 +195,11 @@ QtObject {
 
     function mix(base, other, otherWeight) {
         const w = otherWeight
+        const o = Qt.color(other)
         return Qt.rgba(
-            base.r * (1 - w) + other.r * w,
-            base.g * (1 - w) + other.g * w,
-            base.b * (1 - w) + other.b * w,
+            base.r * (1 - w) + o.r * w,
+            base.g * (1 - w) + o.g * w,
+            base.b * (1 - w) + o.b * w,
             base.a
         )
     }

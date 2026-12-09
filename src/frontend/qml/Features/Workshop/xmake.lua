@@ -10,6 +10,6 @@ target("wpe_workshop")
     wpe_qrc_add({
         name = "wpe_workshop_assets",
         prefix = "/workshop",
-        base = path.join(os.projectdir(), "assets", "icons"),
-        files = { "steam.png" },
+        base = path.join(os.scriptdir(), "..", "..", "Layout", "icons"),
+        files = { "steam.svg" },
     })

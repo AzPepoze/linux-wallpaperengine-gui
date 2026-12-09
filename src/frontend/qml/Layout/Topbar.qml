@@ -69,26 +69,16 @@ Item {
             anchors.centerIn: parent
             spacing: root.steamGap
 
-            Image {
+            TintedImage {
                 id: steamIcon
 
                 width: root.steamIconSize
                 height: root.steamIconSize
                 anchors.verticalCenter: parent.verticalCenter
-                source: "icons/steam.png"
+                source: Qt.resolvedUrl("icons/steam.svg")
                 sourceSize.width: root.steamIconSize * 2
                 sourceSize.height: root.steamIconSize * 2
-                smooth: true
-                layer.enabled: true
-                layer.effect: MultiEffect {
-                    colorization: 1
-                    colorizationColor: Theme.colorWhite
-                    shadowEnabled: true
-                    shadowColor: root.steamRunning ? Theme.successBg : Theme.errorBg
-                    shadowBlur: 0.5
-                    shadowHorizontalOffset: 0
-                    shadowVerticalOffset: 0
-                }
+                glowColor: root.steamRunning ? Theme.successBg : Theme.errorBg
             }
 
             Text {

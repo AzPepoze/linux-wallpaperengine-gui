@@ -19,6 +19,7 @@ Item {
     readonly property int imageRadius: 12
     readonly property int hoverLift: 5
     readonly property int hoverDuration: 200
+    readonly property int warpDuration: 300
     readonly property int revealDuration: 350
     readonly property int staggerSlots: 10
     readonly property int staggerStep: 20
@@ -55,7 +56,6 @@ Item {
     readonly property real subscribeHoverScale: 1.1
     readonly property real subscribePressScale: 0.95
     readonly property int queuedIconSize: 32
-    readonly property int scrollPauseMs: 150
     readonly property var hoverCurve: Theme.easeOutCurve
     readonly property var previewCurve: [0.22, 1, 0.36, 1, 1, 1]
     readonly property var cssEaseCurve: [0.25, 0.1, 0.25, 1, 1, 1]
@@ -84,8 +84,9 @@ Item {
     property bool isSubscribed: false
     property bool isDownloaded: false
     property bool isDownloading: false
+    property bool showDownload: false
     property int percent: 0
-    property bool scrollPaused: false
+    readonly property bool scrollPaused: root.scrollView ? root.scrollView.scrolling === true : false
 
     signal activated()
     signal doubleActivated()
@@ -98,11 +99,14 @@ Item {
     readonly property bool hovered: hover.containsMouse
     readonly property bool showDownloaded: root.isWorkshop && root.isDownloaded && root.isSubscribed
     readonly property bool showProgress: root.isWorkshop && root.isDownloading && !root.isDownloaded
-    readonly property bool showDownloadButton: root.isWorkshop && !root.isSubscribed && !root.isDownloading
+    readonly property bool showDownloadButton: root.showDownload && !root.isSubscribed && !root.isDownloading
     readonly property int staggerDelay: Theme.performanceMode ? 0 : (root.index % root.staggerSlots) * root.staggerStep
     readonly property bool imageReady: image.status === Image.Ready
     readonly property bool imageFailed: image.status === Image.Error
     readonly property var scrollView: GridView.view
+    readonly property bool warpOn: root.scrollView ? root.scrollView.warpActive === true : false
+    property real _lastX: NaN
+    property real _lastY: NaN
     property bool revealed: false
 
     // ============================
@@ -110,15 +114,57 @@ Item {
     // ============================
     width: root.cardSize
     height: root.cardSize
-    transform: Translate {
-        y: root.hovered ? -root.hoverLift : 0
+    transform: [
+        Translate {
+            id: warpShift
+        },
+        Translate {
+            y: root.hovered ? -root.hoverLift : 0
 
-        Behavior on y {
-            NumberAnimation {
-                duration: Theme.duration(root.hoverDuration)
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.hoverCurve
+            Behavior on y {
+                NumberAnimation {
+                    duration: Theme.duration(root.hoverDuration)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: root.hoverCurve
+                }
             }
+        }
+    ]
+
+    function warpFlip() {
+        const dx = isNaN(root._lastX) ? 0 : root._lastX - root.x
+        const dy = isNaN(root._lastY) ? 0 : root._lastY - root.y
+        root._lastX = root.x
+        root._lastY = root.y
+        const viewport = root.scrollView ? root.scrollView.height : 0
+        if (!root.warpOn || Theme.performanceMode || Math.abs(dx) + Math.abs(dy) === 0 || Math.abs(dx) > viewport || Math.abs(dy) > viewport)
+            return
+        warpShift.x += dx
+        warpShift.y += dy
+        warpAnimation.restart()
+    }
+
+    onXChanged: root.warpFlip()
+    onYChanged: root.warpFlip()
+
+    ParallelAnimation {
+        id: warpAnimation
+
+        NumberAnimation {
+            target: warpShift
+            property: "x"
+            to: 0
+            duration: Theme.duration(root.warpDuration)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.bezierCurve
+        }
+        NumberAnimation {
+            target: warpShift
+            property: "y"
+            to: 0
+            duration: Theme.duration(root.warpDuration)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.bezierCurve
         }
     }
 
@@ -285,14 +331,10 @@ Item {
             color: Theme.textMuted
         }
 
-        Icon {
-
+        ApprovedBadge {
             x: root.badgeInset
             y: root.badgeInset
             visible: root.approved
-            name: "emoji_events"
-            size: root.badgeIconSize
-            color: Theme.textColor
         }
 
         DownloadedBadge {
@@ -459,22 +501,6 @@ Item {
                 elide: Text.ElideRight
             }
         }
-    }
-
-    Connections {
-        target: root.scrollView
-
-        function onContentYChanged() {
-            root.scrollPaused = true
-            scrollPauseTimer.restart()
-        }
-    }
-
-    Timer {
-        id: scrollPauseTimer
-
-        interval: root.scrollPauseMs
-        onTriggered: root.scrollPaused = false
     }
 
     MouseArea {

@@ -9,7 +9,7 @@ Rectangle {
     // Config
     // ============================
     property string searchError: ""
-    readonly property string steamIcon: "qrc:/workshop/steam.png"
+    readonly property string steamIcon: "qrc:/workshop/steam.svg"
     readonly property string title: "Steam is not running"
     readonly property string description: "The Workshop browser requires Steam to be running in the background to fetch wallpapers."
     readonly property int padding: 40
@@ -28,7 +28,6 @@ Rectangle {
     readonly property int actionsTopMargin: 6
     readonly property int titleSize: 22
     readonly property int descriptionSize: 16
-    readonly property int cornerRadius: 20
     readonly property string noticeMessage: root.searchError
 
     // ============================
@@ -37,15 +36,14 @@ Rectangle {
     signal launchRequested()
     signal retryRequested()
 
-    color: Theme.bgSurface
-    radius: root.cornerRadius
+    color: "transparent"
 
     Column {
         anchors.centerIn: parent
         width: Math.min(root.maxContentWidth, root.width - root.padding * 2)
         spacing: root.bodySpacing
 
-        Image {
+        TintedImage {
             anchors.horizontalCenter: parent.horizontalCenter
             width: root.imageSize
             height: root.imageSize
@@ -106,37 +104,32 @@ Rectangle {
             }
         }
 
-        Flow {
+        Row {
+            id: actions
+
             anchors.horizontalCenter: parent.horizontalCenter
-            width: Math.min(implicitWidth, parent.width)
             spacing: root.actionsGap
             topPadding: root.actionsTopMargin
 
             Button {
-                variant: "primary"
-                onClicked: root.launchRequested()
+                id: launchButton
 
-                Text {
-                    text: "Launch Steam"
-                    color: Theme.btnPrimaryText
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 14
-                    font.weight: Font.DemiBold
-                }
+                variant: "primary"
+                text: "Launch Steam"
+                width: actions.buttonWidth
+                onClicked: root.launchRequested()
             }
 
             Button {
-                variant: "secondary"
-                onClicked: root.retryRequested()
+                id: retryButton
 
-                Text {
-                    text: "Retry Connection"
-                    color: Theme.btnPrimaryText
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 14
-                    font.weight: Font.DemiBold
-                }
+                variant: "secondary"
+                text: "Retry Connection"
+                width: actions.buttonWidth
+                onClicked: root.retryRequested()
             }
+
+            readonly property real buttonWidth: Math.max(launchButton.implicitWidth, retryButton.implicitWidth)
         }
     }
 }

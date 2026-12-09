@@ -181,6 +181,7 @@ linux-wallpaperengine-gui [options]
 - [Go](https://go.dev/) 1.25+
 - [xmake](https://xmake.io/)
 - Qt 6.5 or newer development packages (`qt6-base-dev` and `qt6-declarative-dev` on Debian/Ubuntu)
+- Qt SVG image plugin, needed for the Steam icon (`qt6-svg` on Arch; the Debian/Ubuntu package name is unverified)
 - A C++20 compiler
 - GTK3 and libayatana-appindicator development headers, required to compile the systray integration:
   - Debian/Ubuntu: `sudo apt install libgtk-3-dev libayatana-appindicator3-dev pkg-config`

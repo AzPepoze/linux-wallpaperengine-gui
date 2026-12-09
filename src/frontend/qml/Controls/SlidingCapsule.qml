@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Templates as T
 import Wpe.Theme
 
@@ -31,12 +32,19 @@ Rectangle {
         return -1
     }
 
+    function refreshActiveItem() {
+        root.activeItem = repeater.itemAt(root.selectedIndex)
+    }
+
     // ============================
     // State
     // ============================
     property var options: []
     property string selectedId: ""
     readonly property int selectedIndex: root.indexOfSelected()
+    property Item activeItem: null
+
+    onSelectedIndexChanged: Qt.callLater(root.refreshActiveItem)
 
     signal changed(string id)
 
@@ -53,15 +61,20 @@ Rectangle {
     Rectangle {
         id: indicator
 
-        readonly property Item target: repeater.itemAt(root.selectedIndex)
-
-        x: target ? row.x + target.x : 0
-        y: target ? row.y + target.y : 0
-        width: target ? target.width : 0
-        height: target ? target.height : 0
+        x: root.activeItem ? row.x + root.activeItem.x : 0
+        y: root.activeItem ? row.y + root.activeItem.y : 0
+        width: root.activeItem ? root.activeItem.width : 0
+        height: root.activeItem ? root.activeItem.height : 0
         radius: Theme.radiusFull
         color: Theme.btnPrimaryBg
-        opacity: target ? 1 : 0
+        opacity: root.activeItem ? 1 : 0
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: Theme.shadowSm.color
+            shadowVerticalOffset: Theme.shadowSm.offsetY
+            shadowBlur: 0.5
+        }
 
         Behavior on x {
             NumberAnimation {
@@ -89,6 +102,8 @@ Rectangle {
             id: repeater
 
             model: root.options
+            onItemAdded: Qt.callLater(root.refreshActiveItem)
+            onItemRemoved: Qt.callLater(root.refreshActiveItem)
 
             T.AbstractButton {
                 id: item

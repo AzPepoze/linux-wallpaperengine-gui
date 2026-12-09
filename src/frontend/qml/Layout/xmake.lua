@@ -3,7 +3,7 @@ wpe_qml_module({
     uri = "Wpe.Layout",
     dir = os.scriptdir(),
     singletons = { "Navigation.qml", "Overlays.qml", "Strings.qml" },
-    resources = { "icons/steam.png" },
+    resources = { "icons/steam.svg" },
     deps = { "wpe_controls", "wpe_theme" },
     frameworks = { "QtQuickControls2" },
 })

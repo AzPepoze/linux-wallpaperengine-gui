@@ -71,6 +71,7 @@ Rectangle {
     property bool isSubscribed: false
     property bool isDownloaded: false
     property bool isDownloading: false
+    property bool showDownload: false
     property int percent: 0
     property string author: ""
     property real views: 0
@@ -90,7 +91,7 @@ Rectangle {
     readonly property bool showDownloaded: root.isWorkshop && root.isDownloaded
     readonly property bool showProgress: root.isWorkshop && root.isDownloading && !root.isDownloaded
     readonly property bool showSubscribed: root.isWorkshop && root.isSubscribed && !root.isDownloaded && !root.isDownloading
-    readonly property bool showSubscribeButton: root.isWorkshop && !root.isSubscribed && !root.isDownloading
+    readonly property bool showSubscribeButton: root.showDownload && !root.isSubscribed && !root.isDownloading
     readonly property bool showActive: !root.isWorkshop && root.selected
     readonly property bool hasPreview: root.preview.length > 0
     readonly property int staggerDelay: Theme.performanceMode ? 0 : (root.index % root.staggerSlots) * root.staggerStep
@@ -231,13 +232,10 @@ Rectangle {
                 size: 14
             }
 
-            Icon {
+            ApprovedBadge {
                 x: 5
                 y: 5
                 visible: root.approved
-                name: "emoji_events"
-                size: 22
-                color: root.textColor
             }
         }
 

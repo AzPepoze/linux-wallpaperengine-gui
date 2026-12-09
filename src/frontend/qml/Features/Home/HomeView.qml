@@ -135,14 +135,14 @@ Item {
                 required property bool isWorkshop
                 required property var installDate
                 required property string folderPath
-                property bool previewIsThumb: false
-                property string poster: ""
-                property string strip: ""
-                property int stripFrameWidth: 0
-                property int stripFrameHeight: 0
-                property int stripFrameCount: 0
-                property int stripFrameDurationMs: 0
-                property int stripLoopCount: 0
+                required property bool previewIsThumb
+                required property string poster
+                required property string strip
+                required property int stripFrameWidth
+                required property int stripFrameHeight
+                required property int stripFrameCount
+                required property int stripFrameDurationMs
+                required property int stripLoopCount
             }
         }
     }
@@ -324,7 +324,7 @@ Item {
                 screens: root.screens
                 i18n: root.i18n
                 wallpaperId: root.selectedFolder
-                isWorkshop: root.selectedWallpaper !== null && root.selectedWallpaper.isWorkshop
+                isWorkshop: false
                 workshop: root.effectiveWorkshop
             }]
         }
