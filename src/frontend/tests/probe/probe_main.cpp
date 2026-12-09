@@ -1,0 +1,1189 @@
+#include "AdapterSteamService.h"
+#include "FakeAdapter.h"
+#include "SteamTypes.h"
+#include "app_services.h"
+#include "fake_backend.h"
+
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QGuiApplication>
+#include <QImage>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QPointingDevice>
+#include <QQmlApplicationEngine>
+#include <QSet>
+#include <QQuickItem>
+#include <QQuickWindow>
+#include <QSettings>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QWheelEvent>
+
+#include <algorithm>
+#include <cstdio>
+#include <functional>
+#include <memory>
+
+// ============================
+// Config
+// ============================
+
+namespace {
+
+constexpr char kModuleUri[] = "Wpe.App";
+constexpr char kRootComponent[] = "Main";
+constexpr char kThemeUri[] = "Wpe.Theme";
+constexpr char kThemeType[] = "Theme";
+constexpr char kWorkshopModelType[] = "WorkshopModel";
+constexpr int kThumbSize = 340;
+constexpr int kPumpSliceMs = 10;
+constexpr int kStartupPumpMs = 1000;
+constexpr int kSettleMs = 900;
+constexpr int kWaitTimeoutMs = 8000;
+// Real Wayland mouse shape replayed by the wheel scenarios; the seat mislabels it as a touchpad.
+constexpr int kAngleDeltaY = 120;
+constexpr int kPixelDeltaY = 15;
+constexpr int kNotchIntervalMs = 25;
+constexpr int kWheelRecordMs = 2000;
+constexpr double kDefaultScrollSpeed = 20;
+constexpr int kDefaultNotches = 5;
+constexpr double kDistanceToleranceRatio = 0.05;
+constexpr double kMaxFrameStepRatio = 0.40;
+constexpr int kMinSmoothFrames = 6;
+constexpr double kEpsilonPx = 0.01;
+
+constexpr int kWallpaperCount = 60;
+constexpr int kFixtureFrameSize = 64;
+constexpr int kStripFrames = 3;
+constexpr int kStripFrameMs = 100;
+constexpr int kResumeFrameMs = 1000;
+constexpr int kMaxScrollNotches = 400;
+constexpr int kAwaySettleMs = 600;
+constexpr int kCardInsetPx = 6;
+constexpr int kPixelTolerance = 24;
+constexpr int kOffsetSearchPx = 6;
+constexpr int kFrameSaveIntervalMs = 100;
+
+constexpr char kSteamTitle1[] = "Probe Wallpaper One";
+constexpr char kSteamTitle2[] = "Probe Wallpaper Two";
+constexpr char kSteamTitle3[] = "Probe Wallpaper Three";
+constexpr char kSteamAuthor[] = "100000001";
+constexpr char kSteamDescription[] = "Probe workshop description one.";
+constexpr int kContextMenuSampleMs = 1200;
+
+} // namespace
+
+// ============================
+// Helpers
+// ============================
+
+namespace {
+
+wpe::steam::SteamItem steamItem(quint64 id, const char *title, const char *description, const QStringList &tags,
+                                quint64 owner, const QString &previewUrl) {
+    wpe::steam::SteamItem item;
+    item.publishedFileId = id;
+    item.title = QString::fromLatin1(title);
+    item.description = QString::fromLatin1(description);
+    item.previewUrl = previewUrl;
+    item.ownerSteamId = owner;
+    item.tags = tags;
+    item.timeCreated = 1700000000;
+    item.timeUpdated = 1700100000;
+    item.numSubscriptions = 1200;
+    item.numFavorites = 30;
+    item.numUniqueWebsiteViews = 5000;
+    item.fileSize = 2048;
+    item.numUpvotes = 42;
+    return item;
+}
+
+std::unique_ptr<wpe::steam::SteamService> makeSteam(const QString &previewUrl) {
+    auto adapter = std::make_unique<wpe::steam::FakeAdapter>(
+        QByteArray(R"({"subscriptions":[{"fileId":"4000000001","state":1}]})"));
+    adapter->setQueryHandler([previewUrl](const wpe::steam::SteamQuery &) {
+        wpe::steam::SteamPage page;
+        page.totalResults = 3;
+        page.items = {
+            steamItem(4000000001ULL, kSteamTitle1, kSteamDescription,
+                      {QStringLiteral("Nature"), QStringLiteral("Scenery")}, 100000001ULL, previewUrl),
+            steamItem(4000000002ULL, kSteamTitle2, "Probe workshop description two.", {QStringLiteral("Anime")},
+                      100000002ULL, previewUrl),
+            steamItem(4000000003ULL, kSteamTitle3, "Probe workshop description three.", {QStringLiteral("Abstract")},
+                      100000003ULL, previewUrl),
+        };
+        return wpe::steam::okResult(page);
+    });
+    return std::make_unique<wpe::steam::AdapterSteamService>(std::move(adapter));
+}
+
+QJsonObject probeWallpapers(const QString &fixtureDir, int stripFrameMs) {
+    const QString preview = QStringLiteral("wallpaper://") + fixtureDir + QStringLiteral("/preview.png");
+    const QString poster = QStringLiteral("wallpaper://") + fixtureDir + QStringLiteral("/poster.png");
+    const QString strip = QStringLiteral("wallpaper://") + fixtureDir + QStringLiteral("/strip.png");
+    QJsonObject wallpapers;
+    for (int i = 0; i < kWallpaperCount; ++i) {
+        const QString title = QStringLiteral("Title %1").arg(i, 3, 10, QLatin1Char('0'));
+        QJsonObject entry{
+            {QStringLiteral("previewPath"), preview},
+            {QStringLiteral("thumbPath"), poster},
+            {QStringLiteral("posterPath"), poster},
+            {QStringLiteral("stripPath"), strip},
+            {QStringLiteral("stripFrameWidth"), kFixtureFrameSize},
+            {QStringLiteral("stripFrameHeight"), kFixtureFrameSize},
+            {QStringLiteral("stripCols"), kStripFrames},
+            {QStringLiteral("stripFrameCount"), kStripFrames},
+            {QStringLiteral("stripFrameDurationMs"), stripFrameMs},
+            {QStringLiteral("stripLoopCount"), 0},
+            {QStringLiteral("folderPath"), QStringLiteral("/probe/%1").arg(i)},
+            {QStringLiteral("installDate"), 1700000000 + i},
+            {QStringLiteral("projectData"),
+             QJsonObject{
+                 {QStringLiteral("title"), title},
+                 {QStringLiteral("type"), QStringLiteral("Scene")},
+                 {QStringLiteral("tags"), QJsonArray{QStringLiteral("Nature")}},
+                 {QStringLiteral("contentrating"), QStringLiteral("everyone")},
+                 {QStringLiteral("approved"), false},
+                 {QStringLiteral("workshopid"), QString()},
+             }},
+        };
+        wallpapers.insert(QStringLiteral("id%1").arg(i), entry);
+    }
+    return wallpapers;
+}
+
+bool isTextItem(const QQuickItem *item) {
+    for (const QMetaObject *meta = item->metaObject(); meta != nullptr; meta = meta->superClass()) {
+        if (QLatin1StringView(meta->className()) == QLatin1StringView("QQuickText")) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool effectivelyVisible(const QQuickItem *item) {
+    for (const QQuickItem *current = item; current != nullptr; current = current->parentItem()) {
+        if (!current->isVisible() || current->opacity() <= 0.0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void collectItems(QQuickItem *item, const std::function<bool(QQuickItem *)> &predicate, QList<QQuickItem *> &out) {
+    if (predicate(item)) {
+        out.append(item);
+    }
+    for (QQuickItem *child : item->childItems()) {
+        collectItems(child, predicate, out);
+    }
+}
+
+bool isCard(QQuickItem *item) {
+    return item->property("folderId").isValid() && item->property("imageReady").isValid()
+           && item->metaObject()->indexOfProperty("folderId") >= 0;
+}
+
+QList<QQuickItem *> cardsIn(QQuickItem *root) {
+    QList<QQuickItem *> cards;
+    collectItems(root, isCard, cards);
+    return cards;
+}
+
+QQuickItem *findCardGrid(QQuickItem *root) {
+    QList<QQuickItem *> grids;
+    collectItems(
+        root,
+        [](QQuickItem *item) {
+            return QString::fromLatin1(item->metaObject()->className()).startsWith(QLatin1StringView("QQuickGridView"))
+                   && effectivelyVisible(item) && item->width() > 0;
+        },
+        grids);
+    QQuickItem *best = nullptr;
+    int bestCount = -1;
+    for (QQuickItem *grid : grids) {
+        const int count = cardsIn(grid).size();
+        if (count > bestCount) {
+            best = grid;
+            bestCount = count;
+        }
+    }
+    return best;
+}
+
+bool cardIntersectsGrid(QQuickItem *card, QQuickItem *grid) {
+    const QRectF rect = card->mapRectToItem(grid, card->boundingRect()).normalized();
+    return QRectF(QPointF(0, 0), grid->size()).intersects(rect);
+}
+
+QList<QQuickItem *> visibleCards(QQuickItem *grid) {
+    QList<QQuickItem *> visible;
+    for (QQuickItem *card : cardsIn(grid)) {
+        if (effectivelyVisible(card) && cardIntersectsGrid(card, grid)) {
+            visible.append(card);
+        }
+    }
+    std::sort(visible.begin(), visible.end(), [](QQuickItem *a, QQuickItem *b) {
+        const QPointF pa = a->mapToScene(QPointF(0, 0));
+        const QPointF pb = b->mapToScene(QPointF(0, 0));
+        if (qAbs(pa.y() - pb.y()) > 1.0) {
+            return pa.y() < pb.y();
+        }
+        return pa.x() < pb.x();
+    });
+    return visible;
+}
+
+QQuickItem *findPreview(QQuickItem *card) {
+    QList<QQuickItem *> found;
+    collectItems(
+        card,
+        [](QQuickItem *item) {
+            return item->property("stripSource").isValid() && item->property("currentFrame").isValid()
+                   && item->property("useStrip").isValid();
+        },
+        found);
+    return found.isEmpty() ? nullptr : found.constFirst();
+}
+
+double meanAbsDiff(const QImage &a, const QImage &b, int dx, int dy) {
+    const QRect overlap = a.rect().intersected(b.rect().translated(-dx, -dy));
+    if (overlap.isEmpty()) {
+        return 1e9;
+    }
+    long long total = 0;
+    long long count = 0;
+    for (int y = overlap.top(); y <= overlap.bottom(); ++y) {
+        for (int x = overlap.left(); x <= overlap.right(); ++x) {
+            const QRgb pa = a.pixel(x, y);
+            const QRgb pb = b.pixel(x + dx, y + dy);
+            total += qAbs(qRed(pa) - qRed(pb)) + qAbs(qGreen(pa) - qGreen(pb)) + qAbs(qBlue(pa) - qBlue(pb));
+            ++count;
+        }
+    }
+    return count > 0 ? static_cast<double>(total) / static_cast<double>(count * 3) : 1e9;
+}
+
+} // namespace
+
+// ============================
+// Main logic
+// ============================
+
+class Probe {
+  public:
+    Probe(QString scenario, QString outDir, QString fixtureDir, double scrollSpeed, int notches, int stripFrameMs)
+        : m_scenario(std::move(scenario)),
+          m_outDir(std::move(outDir)),
+          m_fixtureDir(std::move(fixtureDir)),
+          m_scrollSpeed(scrollSpeed),
+          m_notches(notches),
+          m_stripFrameMs(stripFrameMs),
+          m_wallpaperPayload(probeWallpapers(m_fixtureDir, stripFrameMs)) {}
+
+    bool start() {
+        if (m_settingsDir.isValid()) {
+            QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_settingsDir.path());
+        }
+        QDir().mkpath(m_outDir);
+        if (!m_backend.listen()) {
+            std::printf("probe %s: ERROR backend listen failed\n", qPrintable(m_scenario));
+            return false;
+        }
+        const QString previewUrl = QUrl::fromLocalFile(m_fixtureDir + QStringLiteral("/preview.png")).toString();
+        m_services = std::make_unique<AppServices>(m_backend.socketPath(), kThumbSize, makeSteam(previewUrl));
+        if (!m_backend.acceptPeer()) {
+            std::printf("probe %s: ERROR backend peer failed\n", qPrintable(m_scenario));
+            return false;
+        }
+        m_engine = std::make_unique<QQmlApplicationEngine>();
+        m_services->registerSingletons(m_engine.get());
+        m_engine->loadFromModule(QString::fromLatin1(kModuleUri), QString::fromLatin1(kRootComponent));
+        if (m_engine->rootObjects().isEmpty()) {
+            std::printf("probe %s: ERROR root load failed\n", qPrintable(m_scenario));
+            return false;
+        }
+        m_window = qobject_cast<QQuickWindow *>(m_engine->rootObjects().constFirst());
+        if (m_window == nullptr) {
+            std::printf("probe %s: ERROR root is not a window\n", qPrintable(m_scenario));
+            return false;
+        }
+        m_wheelDevice = std::make_unique<QPointingDevice>(
+            QStringLiteral("probe-wheel"), 1, QInputDevice::DeviceType::TouchPad, QPointingDevice::PointerType::Generic,
+            QInputDevice::Capability::Position, 1, 0);
+        QObject::connect(m_window, &QQuickWindow::frameSwapped, [this] { onFrameSwapped(); });
+        pumpBackend(kStartupPumpMs);
+        return true;
+    }
+
+    int run() {
+        m_clock.start();
+        if (!start()) {
+            return 2;
+        }
+        int result = 2;
+        if (m_scenario == QLatin1StringView("wheel")) {
+            result = runWheel();
+        } else if (m_scenario == QLatin1StringView("resume")) {
+            result = runResume();
+        } else if (m_scenario == QLatin1StringView("workshop")) {
+            result = runWorkshop();
+        } else if (m_scenario == QLatin1StringView("contextmenu")) {
+            result = runContextMenu();
+        }
+        return result;
+    }
+
+  private:
+    void pumpBackend(int ms) {
+        QElapsedTimer timer;
+        timer.start();
+        while (timer.elapsed() < ms) {
+            if (m_backend.hasRequest(kPumpSliceMs)) {
+                const QJsonObject request = m_backend.nextRequest();
+                m_backend.reply(request, resultFor(request.value(QStringLiteral("method")).toString()));
+            }
+            if (m_frameDirty) {
+                m_frameDirty = false;
+                serviceFrameGrabs();
+            }
+        }
+    }
+
+    // Grabs run here, not in frameSwapped: grabWindow inside the swap signal deadlocks the render loop.
+    void serviceFrameGrabs() {
+        if (m_grabbing) {
+            return;
+        }
+        if ((m_wheelRecording || m_menuRecording)
+            && m_recordTimer.elapsed() - m_lastFrameSaveMs >= kFrameSaveIntervalMs) {
+            m_lastFrameSaveMs = m_recordTimer.elapsed();
+            saveGrab(QStringLiteral("frame_%1.png").arg(m_frameSaveCount++, 4, 10, QLatin1Char('0')));
+        }
+        if (m_resumeRecording) {
+            recordResumeGrab();
+        }
+    }
+
+    bool waitFor(const std::function<bool()> &predicate, int timeoutMs) {
+        QElapsedTimer timer;
+        timer.start();
+        while (timer.elapsed() < timeoutMs) {
+            if (predicate()) {
+                return true;
+            }
+            pumpBackend(kPumpSliceMs);
+        }
+        return predicate();
+    }
+
+    QJsonValue resultFor(const QString &method) {
+        if (method == QLatin1StringView("get-config")) {
+            return QJsonObject{{QStringLiteral("scrollSpeed"), m_scrollSpeed},
+                               {QStringLiteral("performanceMode"), false},
+                               {QStringLiteral("uiTransparency"), 90},
+                               {QStringLiteral("volume"), 100}};
+        }
+        if (method == QLatin1StringView("load-wallpapers")) {
+            return QJsonObject{{QStringLiteral("wallpapers"), m_wallpaperPayload},
+                               {QStringLiteral("workshopPathValid"), true},
+                               {QStringLiteral("wallpaperEnginePathValid"), true}};
+        }
+        if (method == QLatin1StringView("get-startup-problems")) {
+            return QJsonArray{};
+        }
+        if (method == QLatin1StringView("get-wallpaper-base-path")
+            || method == QLatin1StringView("get-assets-base-path")) {
+            return m_fixtureDir;
+        }
+        if (method == QLatin1StringView("get-screens")) {
+            return QJsonObject{{QStringLiteral("success"), true}, {QStringLiteral("screens"), QJsonArray{}}};
+        }
+        if (method == QLatin1StringView("get-installed-filters")
+            || method == QLatin1StringView("get-workshop-filters")) {
+            return QJsonObject{{QStringLiteral("success"), true}, {QStringLiteral("filters"), QJsonObject{}}};
+        }
+        if (method == QLatin1StringView("get-playlists")) {
+            return QJsonObject{{QStringLiteral("success"), true}, {QStringLiteral("playlists"), QJsonArray{}}};
+        }
+        if (method == QLatin1StringView("get-playlist-status")) {
+            return QJsonObject{{QStringLiteral("success"), true}, {QStringLiteral("status"), QJsonObject{}}};
+        }
+        if (method == QLatin1StringView("is-preview-running")) {
+            return QJsonObject{{QStringLiteral("running"), false}};
+        }
+        if (method == QLatin1StringView("get-wallpaper-size")) {
+            return QJsonObject{{QStringLiteral("size"), 1024}};
+        }
+        return QJsonObject{{QStringLiteral("success"), true}};
+    }
+
+    bool waitForHome() {
+        QObject *wallpapers =
+            m_engine->singletonInstance<QObject *>(QString::fromLatin1(kModuleUri), QStringLiteral("Wallpapers"));
+        const bool loaded = waitFor(
+            [this, wallpapers] {
+                return wallpapers != nullptr && wallpapers->property("count").toInt() == kWallpaperCount
+                       && findCardGrid(m_window->contentItem()) != nullptr
+                       && !visibleCards(findCardGrid(m_window->contentItem())).isEmpty();
+            },
+            kWaitTimeoutMs);
+        if (!loaded) {
+            return false;
+        }
+        QObject *theme =
+            m_engine->singletonInstance<QObject *>(QString::fromLatin1(kThemeUri), QString::fromLatin1(kThemeType));
+        if (theme != nullptr) {
+            waitFor([theme, this] { return qAbs(theme->property("scrollSpeed").toDouble() - m_scrollSpeed) < 0.01; },
+                    kWaitTimeoutMs);
+        }
+        pumpBackend(kSettleMs);
+        m_grid = findCardGrid(m_window->contentItem());
+        return m_grid != nullptr;
+    }
+
+    void sendWheel(const QPointF &windowPos, int angleDeltaY, int pixelDeltaY) {
+        const QPoint global = m_window->mapToGlobal(windowPos.toPoint());
+        QWheelEvent event(windowPos, QPointF(global), QPoint(0, pixelDeltaY), QPoint(0, angleDeltaY), Qt::NoButton,
+                          Qt::NoModifier, Qt::NoScrollPhase, false, Qt::MouseEventNotSynthesized, m_wheelDevice.get());
+        QGuiApplication::sendEvent(m_window, &event);
+    }
+
+    QPointF gridCentre() const { return m_grid->mapToScene(QPointF(m_grid->width() / 2.0, m_grid->height() / 2.0)); }
+
+    double gridContentY() const { return m_grid->property("contentY").toDouble(); }
+
+    bool saveGrab(const QString &name) {
+        if (m_grabbing) {
+            return false;
+        }
+        m_grabbing = true;
+        const bool saved = m_window->grabWindow().save(QDir(m_outDir).filePath(name));
+        m_grabbing = false;
+        return saved;
+    }
+
+    QImage grabCardCrop(QQuickItem *card) {
+        if (m_grabbing || card == nullptr) {
+            return {};
+        }
+        const QRectF sceneRect = card->mapRectToScene(card->boundingRect())
+                                     .adjusted(kCardInsetPx, kCardInsetPx, -kCardInsetPx, -kCardInsetPx);
+        m_grabbing = true;
+        const QImage frame = m_window->grabWindow();
+        m_grabbing = false;
+        const QRect rect = sceneRect.toRect().intersected(frame.rect());
+        return rect.isValid() && !rect.isEmpty() ? frame.copy(rect) : QImage();
+    }
+
+    void onFrameSwapped() {
+        if (m_wheelRecording && m_grid != nullptr) {
+            QJsonObject entry{{QStringLiteral("t_ms"), static_cast<double>(m_recordTimer.elapsed())},
+                              {QStringLiteral("contentY"), gridContentY()}};
+            m_timeline.append(entry);
+        }
+        if (m_menuRecording) {
+            QJsonObject entry{{QStringLiteral("t_ms"), static_cast<double>(m_recordTimer.elapsed())}};
+            if (m_contextMenu != nullptr) {
+                entry.insert(QStringLiteral("opened"), m_contextMenu->property("opened").toBool());
+                entry.insert(QStringLiteral("opacity"), m_contextMenu->property("opacity").toDouble());
+                entry.insert(QStringLiteral("scale"), m_contextMenu->property("scale").toDouble());
+                entry.insert(QStringLiteral("visible"), m_contextMenu->property("visible").toBool());
+            }
+            m_timeline.append(entry);
+        }
+        if (m_resumeRecording) {
+            m_timeline.append(QJsonObject{{QStringLiteral("t_ms"), static_cast<double>(m_recordTimer.elapsed())},
+                                          {QStringLiteral("phase"), m_resumePhase},
+                                          {QStringLiteral("contentY"), gridContentY()}});
+        }
+        if (m_wheelRecording || m_menuRecording || m_resumeRecording) {
+            m_frameDirty = true;
+        }
+    }
+
+    void writeReport(const QJsonObject &report) {
+        const QString path = QDir(m_outDir).filePath(QStringLiteral("timeline.json"));
+        QFile file(path);
+        if (file.open(QIODevice::WriteOnly)) {
+            file.write(QJsonDocument(report).toJson(QJsonDocument::Indented));
+        }
+    }
+
+    int finish(const char *scenario, bool pass, const QString &numbers, const QJsonObject &report) {
+        std::printf("%s: %s %s wallMs=%lld\n", scenario, pass ? "PASS" : "FAIL", qPrintable(numbers),
+                    static_cast<long long>(m_clock.elapsed()));
+        std::fflush(stdout);
+        writeReport(report);
+        return pass ? 0 : 1;
+    }
+
+    int runWheel() {
+        if (!waitForHome()) {
+            return finish("wheel", false, QStringLiteral("setup=grid-not-ready"), {});
+        }
+        const double startY = gridContentY();
+        const double originY = m_grid->property("originY").toDouble();
+        const double topMargin = m_grid->property("topMargin").toDouble();
+        const double bottomMargin = m_grid->property("bottomMargin").toDouble();
+        const double contentHeight = m_grid->property("contentHeight").toDouble();
+        const double height = m_grid->property("height").toDouble();
+        const double minY = originY - topMargin;
+        const double maxY = qMax(minY, originY + contentHeight + bottomMargin - height);
+        const double expectedTravel =
+            qMin(static_cast<double>(m_notches) * kAngleDeltaY * m_scrollSpeed, maxY - startY);
+
+        m_timeline = QJsonArray{};
+        m_wheelRecording = true;
+        m_frameSaveCount = 0;
+        m_lastFrameSaveMs = -kFrameSaveIntervalMs;
+        m_recordTimer.start();
+        const QPointF centre = gridCentre();
+        for (int i = 0; i < m_notches; ++i) {
+            sendWheel(centre, -kAngleDeltaY, -kPixelDeltaY);
+            pumpBackend(kNotchIntervalMs);
+        }
+        while (m_recordTimer.elapsed() < kWheelRecordMs) {
+            pumpBackend(20);
+        }
+        m_wheelRecording = false;
+        const double finalY = gridContentY();
+        saveGrab(QStringLiteral("frame_final.png"));
+
+        QJsonArray samples = m_timeline;
+        samples.append(QJsonObject{{QStringLiteral("t_ms"), static_cast<double>(m_recordTimer.elapsed())},
+                                   {QStringLiteral("contentY"), finalY}});
+        const double total = finalY - startY;
+        int movingFrames = 0;
+        double maxStep = 0;
+        bool monotonic = true;
+        double previous = startY;
+        for (const QJsonValue &value : samples) {
+            const double y = value.toObject().value(QStringLiteral("contentY")).toDouble();
+            const double delta = y - previous;
+            if (qAbs(delta) > kEpsilonPx) {
+                ++movingFrames;
+                maxStep = qMax(maxStep, qAbs(delta));
+            }
+            if (total >= 0 && delta < -kEpsilonPx) {
+                monotonic = false;
+            }
+            if (total < 0 && delta > kEpsilonPx) {
+                monotonic = false;
+            }
+            previous = y;
+        }
+        const double maxStepRatio = qAbs(total) > kEpsilonPx ? maxStep / qAbs(total) : 0.0;
+        const bool distanceOk = expectedTravel > kEpsilonPx
+                                && qAbs(qAbs(total) - expectedTravel) <= kDistanceToleranceRatio * expectedTravel;
+        const bool smoothOk = movingFrames >= kMinSmoothFrames && maxStepRatio <= kMaxFrameStepRatio;
+        const bool pass = distanceOk && smoothOk && monotonic;
+
+        const QString numbers =
+            QStringLiteral("scrollSpeed=%1 notches=%2 angleDeltaY=%3 pixelDeltaY=%4 startY=%5 finalY=%6 total=%7 "
+                           "expected=%8 maxY=%9 frames=%10 movingFrames=%11 maxStep=%12 maxStepRatio=%13 monotonic=%14 "
+                           "distanceOk=%15 smoothOk=%16")
+                .arg(m_scrollSpeed)
+                .arg(m_notches)
+                .arg(-kAngleDeltaY)
+                .arg(-kPixelDeltaY)
+                .arg(startY, 0, 'f', 1)
+                .arg(finalY, 0, 'f', 1)
+                .arg(total, 0, 'f', 1)
+                .arg(expectedTravel, 0, 'f', 1)
+                .arg(maxY, 0, 'f', 1)
+                .arg(samples.size())
+                .arg(movingFrames)
+                .arg(maxStep, 0, 'f', 1)
+                .arg(maxStepRatio, 0, 'f', 3)
+                .arg(monotonic)
+                .arg(distanceOk)
+                .arg(smoothOk);
+        QJsonObject report;
+        report.insert(QStringLiteral("scenario"), QStringLiteral("wheel"));
+        report.insert(QStringLiteral("scrollSpeed"), m_scrollSpeed);
+        report.insert(QStringLiteral("notches"), m_notches);
+        report.insert(QStringLiteral("angleDeltaY"), -kAngleDeltaY);
+        report.insert(QStringLiteral("pixelDeltaY"), -kPixelDeltaY);
+        report.insert(QStringLiteral("startY"), startY);
+        report.insert(QStringLiteral("finalY"), finalY);
+        report.insert(QStringLiteral("total"), total);
+        report.insert(QStringLiteral("expected"), expectedTravel);
+        report.insert(QStringLiteral("maxY"), maxY);
+        report.insert(QStringLiteral("movingFrames"), movingFrames);
+        report.insert(QStringLiteral("maxStep"), maxStep);
+        report.insert(QStringLiteral("maxStepRatio"), maxStepRatio);
+        report.insert(QStringLiteral("monotonic"), monotonic);
+        report.insert(QStringLiteral("distanceOk"), distanceOk);
+        report.insert(QStringLiteral("smoothOk"), smoothOk);
+        report.insert(QStringLiteral("pass"), pass);
+        report.insert(QStringLiteral("samples"), samples);
+        return finish("wheel", pass, numbers, report);
+    }
+
+    QQuickItem *findCardByFolder(const QString &folderId) {
+        if (m_grid == nullptr) {
+            return nullptr;
+        }
+        for (QQuickItem *card : cardsIn(m_grid)) {
+            if (card->property("folderId").toString() == folderId) {
+                return card;
+            }
+        }
+        return nullptr;
+    }
+
+    // Runs from the pump loop, throttled: walking the item tree inside frameSwapped crashes delegate incubation.
+    void recordResumeGrab() {
+        if (m_recordTimer.elapsed() - m_lastResumeGrabMs < kFrameSaveIntervalMs) {
+            return;
+        }
+        m_lastResumeGrabMs = m_recordTimer.elapsed();
+        QQuickItem *card = findCardByFolder(m_resumeFolderId);
+        QQuickItem *preview = card != nullptr ? findPreview(card) : nullptr;
+        const bool visibleNow = card != nullptr && effectivelyVisible(card) && cardIntersectsGrid(card, m_grid);
+        const int frame = preview != nullptr ? preview->property("currentFrame").toInt() : -1;
+        const bool playing = preview != nullptr && preview->property("playing").toBool();
+        m_timeline.append(QJsonObject{{QStringLiteral("t_ms"), static_cast<double>(m_recordTimer.elapsed())},
+                                      {QStringLiteral("phase"), m_resumePhase},
+                                      {QStringLiteral("contentY"), gridContentY()},
+                                      {QStringLiteral("visible"), visibleNow},
+                                      {QStringLiteral("playing"), playing},
+                                      {QStringLiteral("frame"), frame}});
+        if (!visibleNow || card == nullptr) {
+            return;
+        }
+        const QImage crop = grabCardCrop(card);
+        if (crop.isNull()) {
+            return;
+        }
+        if (m_resumePhase == QLatin1StringView("pre") && playing) {
+            m_preCullGrab = crop;
+            m_preCullFrame = frame;
+        }
+        if (m_resumePhase == QLatin1StringView("returning") && m_resumeSettled && playing && m_resumeGrab.isNull()) {
+            m_resumeGrab = crop;
+            m_resumeFrame = frame;
+        }
+        if (m_recordTimer.elapsed() - m_lastFrameSaveMs >= kFrameSaveIntervalMs) {
+            m_lastFrameSaveMs = m_recordTimer.elapsed();
+            const QString name =
+                QStringLiteral("%1_%2.png").arg(m_resumePhase).arg(m_frameSaveCount++, 4, 10, QLatin1Char('0'));
+            crop.save(QDir(m_outDir).filePath(name));
+        }
+    }
+
+    bool scrollResumeUntil(const std::function<bool()> &done) {
+        const QPointF centre = gridCentre();
+        const int angle = m_resumePhase == QLatin1StringView("out") ? -kAngleDeltaY : kAngleDeltaY;
+        const int pixel = m_resumePhase == QLatin1StringView("out") ? -kPixelDeltaY : kPixelDeltaY;
+        for (int i = 0; i < kMaxScrollNotches; ++i) {
+            if (done()) {
+                return true;
+            }
+            sendWheel(centre, angle, pixel);
+            pumpBackend(kNotchIntervalMs);
+        }
+        return done();
+    }
+
+    int runResume() {
+        if (!waitForHome()) {
+            return finish("resume", false, QStringLiteral("setup=grid-not-ready"), {});
+        }
+        const QList<QQuickItem *> first = visibleCards(m_grid);
+        if (first.isEmpty()) {
+            return finish("resume", false, QStringLiteral("setup=no-visible-card"), {});
+        }
+        m_resumeFolderId = first.constFirst()->property("folderId").toString();
+        m_resumePhase = QStringLiteral("pre");
+        m_timeline = QJsonArray{};
+        m_resumeRecording = true;
+        m_recordTimer.start();
+        m_lastFrameSaveMs = -kFrameSaveIntervalMs;
+
+        const bool playing = waitFor(
+            [this] {
+                QQuickItem *card = findCardByFolder(m_resumeFolderId);
+                QQuickItem *preview = card != nullptr ? findPreview(card) : nullptr;
+                return preview != nullptr && preview->property("playing").toBool()
+                       && preview->property("frameCount").toInt() == kStripFrames;
+            },
+            kWaitTimeoutMs);
+        if (!playing) {
+            m_resumeRecording = false;
+            return finish("resume", false, QStringLiteral("setup=preview-not-playing folder=%1").arg(m_resumeFolderId),
+                          QJsonObject{{QStringLiteral("scenario"), QStringLiteral("resume")},
+                                      {QStringLiteral("folderId"), m_resumeFolderId},
+                                      {QStringLiteral("samples"), m_timeline}});
+        }
+        const bool advanced = waitFor(
+            [this] {
+                QQuickItem *card = findCardByFolder(m_resumeFolderId);
+                QQuickItem *preview = card != nullptr ? findPreview(card) : nullptr;
+                if (preview == nullptr || !preview->property("playing").toBool()) {
+                    return false;
+                }
+                const int frame = preview->property("currentFrame").toInt();
+                if (m_resumeSeenFrame < 0) {
+                    m_resumeSeenFrame = frame;
+                    return false;
+                }
+                return frame != m_resumeSeenFrame;
+            },
+            kWaitTimeoutMs);
+        const double startY = gridContentY();
+
+        m_resumePhase = QStringLiteral("out");
+        const bool outDone = scrollResumeUntil([this] {
+            QQuickItem *card = findCardByFolder(m_resumeFolderId);
+            return card == nullptr || !cardIntersectsGrid(card, m_grid);
+        });
+        m_resumePhase = QStringLiteral("away");
+        pumpBackend(kAwaySettleMs);
+        m_resumeGrab = QImage();
+        m_resumePhase = QStringLiteral("returning");
+        const bool backDone = scrollResumeUntil([this, startY] {
+            QQuickItem *card = findCardByFolder(m_resumeFolderId);
+            return card != nullptr && cardIntersectsGrid(card, m_grid) && gridContentY() <= startY + kPixelDeltaY;
+        });
+        pumpBackend(400);
+        m_resumeSettled = true;
+        const bool resumed = backDone
+                             && waitFor(
+                                 [this] {
+                                     QQuickItem *card = findCardByFolder(m_resumeFolderId);
+                                     QQuickItem *preview = card != nullptr ? findPreview(card) : nullptr;
+                                     return preview != nullptr && preview->property("playing").toBool();
+                                 },
+                                 kWaitTimeoutMs);
+        pumpBackend(300);
+        m_resumeRecording = false;
+        saveGrab(QStringLiteral("frame_final.png"));
+
+        double bestDiff = 1e9;
+        double diffAtZero = 1e9;
+        int bestDx = 0;
+        int bestDy = 0;
+        if (!m_preCullGrab.isNull() && !m_resumeGrab.isNull()) {
+            for (int dy = -kOffsetSearchPx; dy <= kOffsetSearchPx; ++dy) {
+                for (int dx = -kOffsetSearchPx; dx <= kOffsetSearchPx; ++dx) {
+                    const double diff = meanAbsDiff(m_preCullGrab, m_resumeGrab, dx, dy);
+                    if (dx == 0 && dy == 0) {
+                        diffAtZero = diff;
+                    }
+                    if (diff < bestDiff) {
+                        bestDiff = diff;
+                        bestDx = dx;
+                        bestDy = dy;
+                    }
+                }
+            }
+            m_preCullGrab.save(QDir(m_outDir).filePath(QStringLiteral("pre_cull_card.png")));
+            m_resumeGrab.save(QDir(m_outDir).filePath(QStringLiteral("resumed_card.png")));
+        }
+        const bool frameContinues = m_preCullFrame >= 0 && m_resumeFrame == m_preCullFrame;
+        const bool pixelsOk = bestDx == 0 && bestDy == 0 && diffAtZero <= kPixelTolerance;
+        const bool pass = outDone && backDone && resumed && advanced && frameContinues && pixelsOk;
+        const QString numbers =
+            QStringLiteral(
+                "folder=%1 startY=%2 finalY=%3 preFrame=%4 resumeFrame=%5 frameContinues=%6 bestOffset=(%7,%8) "
+                "diffAtZero=%9 bestDiff=%10 playingBefore=%11 advanced=%12 out=%13 back=%14 resumed=%15")
+                .arg(m_resumeFolderId)
+                .arg(startY, 0, 'f', 1)
+                .arg(gridContentY(), 0, 'f', 1)
+                .arg(m_preCullFrame)
+                .arg(m_resumeFrame)
+                .arg(frameContinues)
+                .arg(bestDx)
+                .arg(bestDy)
+                .arg(diffAtZero, 0, 'f', 2)
+                .arg(bestDiff, 0, 'f', 2)
+                .arg(playing)
+                .arg(advanced)
+                .arg(outDone)
+                .arg(backDone)
+                .arg(resumed);
+        QJsonObject report;
+        report.insert(QStringLiteral("scenario"), QStringLiteral("resume"));
+        report.insert(QStringLiteral("folderId"), m_resumeFolderId);
+        report.insert(QStringLiteral("stripFrameMs"), m_stripFrameMs);
+        report.insert(QStringLiteral("startY"), startY);
+        report.insert(QStringLiteral("finalY"), gridContentY());
+        report.insert(QStringLiteral("preFrame"), m_preCullFrame);
+        report.insert(QStringLiteral("resumeFrame"), m_resumeFrame);
+        report.insert(QStringLiteral("frameContinues"), frameContinues);
+        report.insert(QStringLiteral("bestDx"), bestDx);
+        report.insert(QStringLiteral("bestDy"), bestDy);
+        report.insert(QStringLiteral("diffAtZero"), diffAtZero);
+        report.insert(QStringLiteral("bestDiff"), bestDiff);
+        report.insert(QStringLiteral("advanced"), advanced);
+        report.insert(QStringLiteral("out"), outDone);
+        report.insert(QStringLiteral("back"), backDone);
+        report.insert(QStringLiteral("resumed"), resumed);
+        report.insert(QStringLiteral("pass"), pass);
+        report.insert(QStringLiteral("samples"), m_timeline);
+        return finish("resume", pass, numbers, report);
+    }
+
+    void clickItemCentre(QQuickItem *item) {
+        const QPointF centre = item->mapToScene(QPointF(item->width() / 2.0, item->height() / 2.0));
+        QTest::mouseClick(m_window, Qt::LeftButton, Qt::NoModifier, centre.toPoint());
+    }
+
+    QStringList visibleTexts() {
+        QStringList texts;
+        QList<QQuickItem *> items;
+        collectItems(
+            m_window->contentItem(),
+            [](QQuickItem *item) {
+                return isTextItem(item) && effectivelyVisible(item) && item->width() > 0
+                       && !item->property("text").toString().trimmed().isEmpty();
+            },
+            items);
+        for (QQuickItem *item : items) {
+            const QString text = item->property("text").toString();
+            if (text.size() == 1 && text.at(0).unicode() >= 0xE000) {
+                continue;
+            }
+            texts.append(text);
+        }
+        return texts;
+    }
+
+    int runWorkshop() {
+        if (!waitForHome()) {
+            return finish("workshop", false, QStringLiteral("setup=home-not-ready"), {});
+        }
+        QList<QQuickItem *> icons;
+        collectItems(
+            m_window->contentItem(),
+            [](QQuickItem *item) {
+                return item->property("name").toString() == QLatin1StringView("storefront") && effectivelyVisible(item);
+            },
+            icons);
+        if (icons.isEmpty()) {
+            return finish("workshop", false, QStringLiteral("setup=workshop-nav-not-found"), {});
+        }
+        clickItemCentre(icons.constFirst());
+        QObject *model = m_engine->singletonInstance<QObject *>(QString::fromLatin1(kModuleUri),
+                                                                QString::fromLatin1(kWorkshopModelType));
+        const bool loaded =
+            model != nullptr && waitFor([model] { return model->property("count").toInt() >= 3; }, kWaitTimeoutMs);
+        pumpBackend(kSettleMs);
+        m_grid = findCardGrid(m_window->contentItem());
+        if (!loaded || m_grid == nullptr) {
+            return finish("workshop", false,
+                          QStringLiteral("setup=workshop-items-not-loaded count=%1")
+                              .arg(model != nullptr ? model->property("count").toInt() : -1),
+                          {});
+        }
+        QList<QQuickItem *> workshopCards;
+        for (QQuickItem *card : visibleCards(m_grid)) {
+            if (card->property("isWorkshop").toBool()) {
+                workshopCards.append(card);
+            }
+        }
+        if (workshopCards.isEmpty()) {
+            return finish("workshop", false, QStringLiteral("setup=no-workshop-card"), {});
+        }
+        clickItemCentre(workshopCards.constFirst());
+        waitFor([this] { return visibleTexts().contains(QString::fromLatin1(kSteamTitle1)); }, kWaitTimeoutMs);
+        pumpBackend(400);
+
+        saveGrab(QStringLiteral("frame_final.png"));
+        const QStringList texts = visibleTexts();
+        const QString joined = texts.join(QLatin1Char('\n'));
+        const bool titleOk = texts.contains(QString::fromLatin1(kSteamTitle1));
+        const bool authorOk = joined.contains(QString::fromLatin1(kSteamAuthor));
+        const bool descriptionOk = joined.contains(QString::fromLatin1(kSteamDescription));
+        const bool tagsOk = texts.contains(QStringLiteral("Nature")) && texts.contains(QStringLiteral("Scenery"));
+
+        QList<QQuickItem *> markdownItems;
+        collectItems(
+            m_window->contentItem(),
+            [](QQuickItem *item) { return item->metaObject()->indexOfProperty("markdown") >= 0; }, markdownItems);
+        QJsonArray markdownDump;
+        for (QQuickItem *item : markdownItems) {
+            markdownDump.append(
+                QJsonObject{{QStringLiteral("markdown"), item->property("markdown").toString()},
+                            {QStringLiteral("text"), item->property("text").toString()},
+                            {QStringLiteral("className"), QString::fromLatin1(item->metaObject()->className())},
+                            {QStringLiteral("width"), item->width()},
+                            {QStringLiteral("height"), item->height()},
+                            {QStringLiteral("visible"), effectivelyVisible(item)}});
+        }
+
+        QList<QQuickItem *> applyButtons;
+        collectItems(
+            m_window->contentItem(),
+            [](QQuickItem *item) {
+                return item->metaObject()->indexOfProperty("installed") >= 0
+                       && item->metaObject()->indexOfProperty("wallpaperId") >= 0 && effectivelyVisible(item);
+            },
+            applyButtons);
+        const bool applyFound = !applyButtons.isEmpty();
+        const bool applyEnabled = applyFound && applyButtons.constFirst()->property("enabled").toBool();
+        const bool applyInstalled = applyFound && applyButtons.constFirst()->property("installed").toBool();
+        const bool pass = titleOk && authorOk && descriptionOk && tagsOk;
+
+        const QString numbers =
+            QStringLiteral("count=%1 title=%2 author=%3 description=%4 tags=%5 texts=%6 applyFound=%7 applyEnabled=%8 "
+                           "applyInstalled=%9")
+                .arg(model->property("count").toInt())
+                .arg(titleOk)
+                .arg(authorOk)
+                .arg(descriptionOk)
+                .arg(tagsOk)
+                .arg(texts.size())
+                .arg(applyFound)
+                .arg(applyEnabled)
+                .arg(applyInstalled);
+        QJsonArray textArray;
+        for (const QString &text : texts) {
+            textArray.append(text);
+        }
+        QJsonObject report;
+        report.insert(QStringLiteral("scenario"), QStringLiteral("workshop"));
+        report.insert(QStringLiteral("count"), model->property("count").toInt());
+        report.insert(QStringLiteral("titleOk"), titleOk);
+        report.insert(QStringLiteral("authorOk"), authorOk);
+        report.insert(QStringLiteral("descriptionOk"), descriptionOk);
+        report.insert(QStringLiteral("tagsOk"), tagsOk);
+        report.insert(QStringLiteral("applyFound"), applyFound);
+        report.insert(QStringLiteral("applyEnabled"), applyEnabled);
+        report.insert(QStringLiteral("applyInstalled"), applyInstalled);
+        report.insert(QStringLiteral("pass"), pass);
+        report.insert(QStringLiteral("texts"), textArray);
+        report.insert(QStringLiteral("markdownItems"), markdownDump);
+        return finish("workshop", pass, numbers, report);
+    }
+
+    QObject *findContextMenu() {
+        // Popups are not visual children until opened, so walk QObject children as well as items.
+        QList<QObject *> stack{m_window};
+        QSet<QObject *> visited;
+        while (!stack.isEmpty()) {
+            QObject *object = stack.takeLast();
+            if (object == nullptr || visited.contains(object)) {
+                continue;
+            }
+            visited.insert(object);
+            if (object->metaObject()->indexOfProperty("activeSubmenu") >= 0) {
+                return object;
+            }
+            for (QObject *child : object->children()) {
+                stack.append(child);
+            }
+            if (auto *item = qobject_cast<QQuickItem *>(object)) {
+                for (QQuickItem *child : item->childItems()) {
+                    stack.append(child);
+                }
+            }
+        }
+        return nullptr;
+    }
+
+    int runContextMenu() {
+        if (!waitForHome()) {
+            return finish("contextmenu", false, QStringLiteral("setup=home-not-ready"), {});
+        }
+        const QList<QQuickItem *> cards = visibleCards(m_grid);
+        if (cards.isEmpty()) {
+            return finish("contextmenu", false, QStringLiteral("setup=no-visible-card"), {});
+        }
+        m_contextMenu = findContextMenu();
+        const QPointF centre = cards.constFirst()->mapToScene(
+            QPointF(cards.constFirst()->width() / 2.0, cards.constFirst()->height() / 2.0));
+        m_timeline = QJsonArray{};
+        m_menuRecording = true;
+        m_frameSaveCount = 0;
+        m_lastFrameSaveMs = -kFrameSaveIntervalMs;
+        m_recordTimer.start();
+        QTest::mouseClick(m_window, Qt::RightButton, Qt::NoModifier, centre.toPoint());
+        while (m_recordTimer.elapsed() < kContextMenuSampleMs) {
+            pumpBackend(20);
+        }
+        m_menuRecording = false;
+        saveGrab(QStringLiteral("frame_final.png"));
+        if (m_contextMenu == nullptr) {
+            m_contextMenu = findContextMenu();
+        }
+
+        int openedFrames = 0;
+        int changingFrames = 0;
+        double lastOpacity = -1;
+        double lastScale = -1;
+        for (const QJsonValue &value : m_timeline) {
+            const QJsonObject entry = value.toObject();
+            if (!entry.value(QStringLiteral("opened")).toBool()) {
+                continue;
+            }
+            ++openedFrames;
+            const double opacity = entry.value(QStringLiteral("opacity")).toDouble();
+            const double scale = entry.value(QStringLiteral("scale")).toDouble();
+            if (qAbs(opacity - lastOpacity) > boundEps() || qAbs(scale - lastScale) > boundEps()) {
+                ++changingFrames;
+                lastOpacity = opacity;
+                lastScale = scale;
+            }
+        }
+        bool finalOk = false;
+        double finalOpacity = 0;
+        double finalScale = 0;
+        QRectF menuRect;
+        if (m_contextMenu != nullptr) {
+            finalOpacity = m_contextMenu->property("opacity").toDouble();
+            finalScale = m_contextMenu->property("scale").toDouble();
+            double menuWidth = m_contextMenu->property("width").toDouble();
+            double menuHeight = m_contextMenu->property("height").toDouble();
+            menuWidth = qMax(menuWidth, m_contextMenu->property("contentWidth").toDouble());
+            menuHeight = qMax(menuHeight, m_contextMenu->property("contentHeight").toDouble());
+            if (auto *content = qvariant_cast<QQuickItem *>(m_contextMenu->property("contentItem"))) {
+                menuWidth = qMax(menuWidth, content->width());
+                menuHeight = qMax(menuHeight, content->height());
+            }
+            menuRect = QRectF(m_contextMenu->property("x").toDouble(), m_contextMenu->property("y").toDouble(),
+                              menuWidth, menuHeight);
+            if (menuRect.width() <= 0 || menuRect.height() <= 0) {
+                QList<QQuickItem *> candidates;
+                collectItems(
+                    m_window->contentItem(),
+                    [this](QQuickItem *item) {
+                        return effectivelyVisible(item) && item->width() > 100 && item->height() > 50;
+                    },
+                    candidates);
+                for (QQuickItem *candidate : candidates) {
+                    const QRectF rect = candidate->mapRectToScene(candidate->boundingRect()).normalized();
+                    if (qAbs(rect.left() - menuRect.left()) <= 1.0 && qAbs(rect.top() - menuRect.top()) <= 1.0
+                        && rect.width() > menuRect.width()) {
+                        menuRect = rect;
+                    }
+                }
+            }
+            const QRectF windowRect(QPointF(0, 0), QSizeF(m_window->width(), m_window->height()));
+            finalOk = m_contextMenu->property("opened").toBool() && m_contextMenu->property("visible").toBool()
+                      && finalOpacity >= 0.99 && finalScale >= 0.99 && windowRect.contains(menuRect);
+        }
+        const bool pass = changingFrames >= 3 && finalOk;
+        const QString numbers =
+            QStringLiteral("centre=(%1,%2) frames=%3 openedFrames=%4 changingFrames=%5 finalOpacity=%6 finalScale=%7 "
+                           "menuRect=(%8,%9,%10,%11) window=%12x%13 finalOk=%14")
+                .arg(centre.x(), 0, 'f', 1)
+                .arg(centre.y(), 0, 'f', 1)
+                .arg(m_timeline.size())
+                .arg(openedFrames)
+                .arg(changingFrames)
+                .arg(finalOpacity, 0, 'f', 3)
+                .arg(finalScale, 0, 'f', 3)
+                .arg(menuRect.x(), 0, 'f', 1)
+                .arg(menuRect.y(), 0, 'f', 1)
+                .arg(menuRect.width(), 0, 'f', 1)
+                .arg(menuRect.height(), 0, 'f', 1)
+                .arg(m_window->width())
+                .arg(m_window->height())
+                .arg(finalOk);
+        QJsonObject report;
+        report.insert(QStringLiteral("scenario"), QStringLiteral("contextmenu"));
+        report.insert(QStringLiteral("centreX"), centre.x());
+        report.insert(QStringLiteral("centreY"), centre.y());
+        report.insert(QStringLiteral("openedFrames"), openedFrames);
+        report.insert(QStringLiteral("changingFrames"), changingFrames);
+        report.insert(QStringLiteral("finalOpacity"), finalOpacity);
+        report.insert(QStringLiteral("finalScale"), finalScale);
+        report.insert(QStringLiteral("menuX"), menuRect.x());
+        report.insert(QStringLiteral("menuY"), menuRect.y());
+        report.insert(QStringLiteral("menuWidth"), menuRect.width());
+        report.insert(QStringLiteral("menuHeight"), menuRect.height());
+        report.insert(QStringLiteral("finalOk"), finalOk);
+        report.insert(QStringLiteral("pass"), pass);
+        report.insert(QStringLiteral("samples"), m_timeline);
+        return finish("contextmenu", pass, numbers, report);
+    }
+
+    static double boundEps() { return 0.001; }
+
+    QString m_scenario;
+    QString m_outDir;
+    QString m_fixtureDir;
+    double m_scrollSpeed;
+    int m_notches;
+    int m_stripFrameMs;
+    QJsonObject m_wallpaperPayload;
+    FakeBackend m_backend;
+    QTemporaryDir m_settingsDir;
+    std::unique_ptr<AppServices> m_services;
+    std::unique_ptr<QQmlApplicationEngine> m_engine;
+    QQuickWindow *m_window = nullptr;
+    std::unique_ptr<QPointingDevice> m_wheelDevice;
+    QElapsedTimer m_clock;
+    QElapsedTimer m_recordTimer;
+    QJsonArray m_timeline;
+    QQuickItem *m_grid = nullptr;
+    bool m_wheelRecording = false;
+    bool m_menuRecording = false;
+    bool m_resumeRecording = false;
+    bool m_grabbing = false;
+    bool m_frameDirty = false;
+    int m_frameSaveCount = 0;
+    qint64 m_lastFrameSaveMs = 0;
+    QObject *m_contextMenu = nullptr;
+    QString m_resumeFolderId;
+    QString m_resumePhase = QStringLiteral("pre");
+    bool m_resumeSettled = false;
+    qint64 m_lastResumeGrabMs = -kFrameSaveIntervalMs;
+    int m_resumeSeenFrame = -1;
+    int m_preCullFrame = -1;
+    int m_resumeFrame = -1;
+    QImage m_preCullGrab;
+    QImage m_resumeGrab;
+};
+
+// ============================
+// Entry point
+// ============================
+
+int main(int argc, char *argv[]) {
+    qputenv("QT_QUICK_BACKEND", "rhi");
+    qputenv("QSG_RHI_BACKEND", "opengl");
+    QGuiApplication app(argc, argv);
+    if (argc < 2) {
+        std::printf("usage: app-probe <wheel|resume|workshop|contextmenu> [scrollSpeed] [notches] [--out=dir]\n");
+        return 2;
+    }
+    const QString scenario = QString::fromLocal8Bit(argv[1]);
+    double scrollSpeed = kDefaultScrollSpeed;
+    int notches = kDefaultNotches;
+    QString outDir = QStringLiteral("build/probe/%1").arg(scenario);
+    int positional = 0;
+    for (int i = 2; i < argc; ++i) {
+        const QString arg = QString::fromLocal8Bit(argv[i]);
+        if (arg.startsWith(QLatin1StringView("--out="))) {
+            outDir = arg.mid(6);
+        } else if (positional == 0) {
+            scrollSpeed = arg.toDouble();
+            ++positional;
+        } else if (positional == 1) {
+            notches = arg.toInt();
+            ++positional;
+        }
+    }
+    QString fixtureDir = qEnvironmentVariable("WPE_PROBE_FIXTURES");
+#ifdef WPE_PROBE_FIXTURE_DIR
+    if (fixtureDir.isEmpty()) {
+        fixtureDir = QString::fromLatin1(WPE_PROBE_FIXTURE_DIR);
+    }
+#endif
+    if (fixtureDir.isEmpty()) {
+        fixtureDir = QStringLiteral("src/frontend/tests/probe/fixtures");
+    }
+    QCoreApplication::setOrganizationName(QStringLiteral("wpe-probe-tests"));
+    QCoreApplication::setApplicationName(QStringLiteral("wpe-probe-tests"));
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    const int stripFrameMs = scenario == QLatin1StringView("resume") ? kResumeFrameMs : kStripFrameMs;
+    Probe probe(scenario, outDir, fixtureDir, scrollSpeed, notches, stripFrameMs);
+    return probe.run();
+}

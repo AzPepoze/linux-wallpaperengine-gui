@@ -40,6 +40,7 @@ tray app (Go, src/backend)  ──Unix socket──▶  window (Qt 6 + QML, src/
 | `xmake lint` | Check code style (Go, C++, QML) |
 | `xmake fmt` | Fix code style (Go, C++) |
 | `xmake qmllint` | Check only the QML files |
+| `xmake probe <scenario>` | Run one offscreen UI probe scenario (`wheel`, `resume`, `workshop`, `contextmenu`) |
 
 ### Tests
 
@@ -52,6 +53,17 @@ Each folder in `src/frontend/tests/` is one area and builds up to three targets:
 | `<area>-shot` | A tool that saves screenshots (not a test) |
 
 Tests always run headless. You never need `QT_QPA_PLATFORM=offscreen`.
+
+### UI probe
+
+`app-probe` (`src/frontend/tests/probe/`) drives the real `Main.qml` with the real `AppServices` offscreen against a replayed backend (generated fixtures in `tests/probe/fixtures/`, no real paths). It sends real input events to the window — wheel events with the captured Wayland mouse shape (`angleDelta.y = ±120`, `pixelDelta.y = ±15`, touchpad device type) and real mouse clicks — never calls QML functions directly, and records frames plus `timeline.json` under `build/probe/<scenario>/`. Each run prints `PASS`/`FAIL` with numbers and the wall time.
+
+| Command | What it checks |
+|---|---|
+| `xmake probe wheel [scrollSpeed] [notches]` | Home grid scroll distance equals `notches × 120 × scrollSpeed` clamped to the content end (±5%), spread over ≥6 frames with no frame over 40% of the total, and monotonic. `contentY` is sampled on every `frameSwapped` for 2 s. |
+| `xmake probe resume` | An animated-strip preview card scrolled out of view and back resumes on the same frame with no pixel shift against the pre-cull grab. |
+| `xmake probe workshop` | Clicking the first workshop card (fake Steam service, 3 items) shows title, author, description and tags in the sidebar; the Apply enabled state is dumped. |
+| `xmake probe contextmenu` | Right-clicking a card animates the context menu (opacity or scale changes across ≥3 frames) and leaves it fully visible inside the window. |
 
 ## Translations
 

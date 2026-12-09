@@ -14,5 +14,5 @@ end
 add_moduledirs("xmake/modules")
 
 includes("xmake/qt.lua")
-includes("xmake/tasks/checks.lua", "xmake/tasks/lint.lua", "xmake/tasks/fmt.lua", "xmake/tasks/qmllint.lua", "xmake/tasks/dev.lua")
+includes("xmake/tasks/checks.lua", "xmake/tasks/lint.lua", "xmake/tasks/fmt.lua", "xmake/tasks/qmllint.lua", "xmake/tasks/dev.lua", "xmake/tasks/probe.lua")
 includes("src/frontend")
