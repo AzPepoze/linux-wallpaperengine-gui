@@ -25,5 +25,11 @@
 		"title": "Свойства",
 		"loading": "Загрузка свойств…",
 		"noConfigurable": "У этих обоев нет настраиваемых свойств."
+	},
+	"apply": {
+		"applied": "[NYT_RU] Applied \"{title}\" to {target}",
+		"applyFailed": "[NYT_RU] Could not apply \"{title}\": {error}",
+		"noDisplay": "[NYT_RU] Could not apply \"{title}\": no display found",
+		"wallpapersFailed": "[NYT_RU] Error applying wallpapers: {message}"
 	}
 }

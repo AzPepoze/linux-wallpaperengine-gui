@@ -253,7 +253,7 @@ Rectangle {
 
             Button {
                 variant: "ghost"
-                onClicked: applyNotice.show("Settings applied", "success")
+                onClicked: ApplyToastManager.show("Settings applied", "success")
                 Text { text: "Show apply notice"; color: Theme.btnPrimaryText }
             }
 
@@ -297,8 +297,8 @@ Rectangle {
         }
     }
 
-    ApplyNotice {
-        id: applyNotice
+    ApplyToast {
+        id: applyToast
 
         parent: root
     }

@@ -41,6 +41,8 @@ class TstScreenModel : public QObject {
     void screensChangedEventRefreshes();
     void applyToSelectedScreenSendsSetWallpaper();
     void applyInCloneModeSetsEveryScreen();
+    void appliedWaitsForBackendReply();
+    void applyFailedCarriesBackendError();
     void spanNeedsTwoScreens();
     void toggleCloneSendsGlobalWallpaperOnlyWhenGiven();
 };
@@ -108,10 +110,49 @@ void TstScreenModel::applyInCloneModeSetsEveryScreen() {
         const QJsonObject params = request.value(QStringLiteral("params")).toObject();
         QCOMPARE(params.value(QStringLiteral("id")).toString(), QStringLiteral("222"));
         screens.append(params.value(QStringLiteral("screen")).toString());
+        backend.reply(request, QJsonObject{{QStringLiteral("success"), true}});
     }
     QCOMPARE(screens, (QStringList{QStringLiteral("DP-1"), QStringLiteral("HDMI-1")}));
-    QCOMPARE(applied.count(), 1);
+    QVERIFY(QTest::qWaitFor([&] { return applied.count() == 1; }, fake_backend::kWaitMs));
     QCOMPARE(applied.at(0).at(1).toString(), QStringLiteral("all displays"));
+}
+
+void TstScreenModel::appliedWaitsForBackendReply() {
+    FakeBackend backend;
+    QVERIFY(backend.start());
+    ScreenModel model(&backend.client());
+    loadTwoScreens(backend, model);
+    QVERIFY(QTest::qWaitFor([&] { return model.count() == 2; }, fake_backend::kWaitMs));
+
+    QSignalSpy applied(&model, &ScreenModel::applied);
+    QSignalSpy applyFailed(&model, &ScreenModel::applyFailed);
+    model.apply(QStringLiteral("444"));
+    const QJsonObject request = backend.nextRequest();
+    QCOMPARE(applied.count(), 0);
+    QCOMPARE(applyFailed.count(), 0);
+    backend.reply(request, QJsonObject{{QStringLiteral("success"), true}});
+    QVERIFY(QTest::qWaitFor([&] { return applied.count() == 1; }, fake_backend::kWaitMs));
+    QCOMPARE(applied.at(0).at(0).toString(), QStringLiteral("444"));
+    QCOMPARE(applied.at(0).at(1).toString(), QStringLiteral("DP-1"));
+    QCOMPARE(applyFailed.count(), 0);
+}
+
+void TstScreenModel::applyFailedCarriesBackendError() {
+    FakeBackend backend;
+    QVERIFY(backend.start());
+    ScreenModel model(&backend.client());
+    loadTwoScreens(backend, model);
+    QVERIFY(QTest::qWaitFor([&] { return model.count() == 2; }, fake_backend::kWaitMs));
+
+    QSignalSpy applied(&model, &ScreenModel::applied);
+    QSignalSpy applyFailed(&model, &ScreenModel::applyFailed);
+    model.apply(QStringLiteral("555"));
+    backend.replyError(backend.nextRequest(), QStringLiteral("boom"));
+    QVERIFY(QTest::qWaitFor([&] { return applyFailed.count() == 1; }, fake_backend::kWaitMs));
+    QCOMPARE(applyFailed.at(0).at(0).toString(), QStringLiteral("555"));
+    QCOMPARE(applyFailed.at(0).at(1).toString(), QStringLiteral("DP-1"));
+    QCOMPARE(applyFailed.at(0).at(2).toString(), QStringLiteral("boom"));
+    QCOMPARE(applied.count(), 0);
 }
 
 void TstScreenModel::spanNeedsTwoScreens() {

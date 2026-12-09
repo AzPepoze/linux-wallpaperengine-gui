@@ -283,7 +283,7 @@ Window {
             root.refreshDetectedPaths()
             Backend.request("apply-wallpapers", null, (result, error) => {
                 if (error !== "")
-                    ToastManager.show("Error applying wallpapers: " + error, "error")
+                    ApplyToastManager.show(Strings.t("wallpaper.apply.wallpapersFailed", { message: error }), "error")
             })
         }
     }
@@ -425,8 +425,8 @@ Window {
             }
         }
 
-        ApplyNotice {
-            id: applyNotice
+        ApplyToast {
+            id: applyToast
         }
 
         ContextMenu {
@@ -442,7 +442,6 @@ Window {
 
     Component.onCompleted: {
         Overlays.contextMenu = contextMenu
-        Overlays.applyNotice = applyNotice
         root.syncSteamStatus()
         if (Backend.connected)
             root.loadBackendInfo()

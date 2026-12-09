@@ -25,5 +25,11 @@
 		"title": "属性",
 		"loading": "正在加载属性...",
 		"noConfigurable": "没有可配置的属性。"
+	},
+	"apply": {
+		"applied": "[NYT_ZH] Applied \"{title}\" to {target}",
+		"applyFailed": "[NYT_ZH] Could not apply \"{title}\": {error}",
+		"noDisplay": "[NYT_ZH] Could not apply \"{title}\": no display found",
+		"wallpapersFailed": "[NYT_ZH] Error applying wallpapers: {message}"
 	}
 }

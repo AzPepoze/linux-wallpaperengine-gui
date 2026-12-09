@@ -15,7 +15,7 @@ TestCase {
     readonly property var controlNames: [
         "Icon", "Button", "Toggle", "ToggleButton", "Select", "Input", "Range",
         "SettingItem", "SlidingCapsule", "ViewToggle", "SidebarToggle", "ResizeHandle",
-        "EmptyState", "Refresh", "Collapse", "ContextMenu", "Toast", "ApplyNotice",
+        "EmptyState", "Refresh", "Collapse", "ContextMenu", "Toast", "ApplyToast",
         "ListEditor", "PathListEditor", "ColorPicker", "CopyableCode", "Browse",
         "VirtualGrid", "VirtualList", "SmoothWheelScroll", "AppScrollBar", "EdgeFadeMask"
     ]
@@ -266,6 +266,43 @@ TestCase {
         wait(100)
         compare(ToastManager.model.count, 1)
         tryCompare(ToastManager.model, "count", 0, 500)
+        toast.destroy()
+    }
+
+    function test_apply_toast_collapsed_expands_then_hides() {
+        const toast = suite.make("ApplyToast {}")
+        toast.show("Applied \"Wallpaper\" to DP-1", "success")
+        compare(toast.shown, true)
+        compare(toast.width, toast.collapsedWidth)
+        const start = Date.now()
+        tryCompare(toast, "expanded", true, 500)
+        tryVerify(() => toast.width === toast.expandedWidth, 1000)
+        verify(toast.expandedWidth <= 560, "expanded width should cap at 560")
+        verify(toast.expandedWidth > toast.collapsedWidth, "expanded width should grow past the icon")
+        tryCompare(toast, "expanded", false, 3000)
+        tryCompare(toast, "shown", false, 3000)
+        verify(Date.now() - start >= 2350, "toast should stay until about 2400 ms")
+        toast.destroy()
+    }
+
+    function test_apply_toast_second_show_replaces_and_restarts() {
+        const toast = suite.make("ApplyToast {}")
+        toast.show("first", "success")
+        wait(1500)
+        toast.show("second", "error")
+        wait(1200)
+        verify(toast.shown, "second show should restart the hide timer")
+        compare(toast.message, "second")
+        compare(toast.type, "error")
+        tryCompare(toast, "shown", false, 3000)
+        toast.destroy()
+    }
+
+    function test_apply_toast_manager_routes_to_host() {
+        const toast = suite.make("ApplyToast {}")
+        ApplyToastManager.show("routed", "error")
+        compare(toast.message, "routed")
+        compare(toast.type, "error")
         toast.destroy()
     }
 

@@ -9,7 +9,7 @@ Item {
     // ============================
     readonly property int pillHeight: 44
     readonly property int collapsedWidth: 44
-    readonly property int expandedWidth: 560
+    readonly property int maxWidth: 560
     readonly property int bottomOffset: 28
     readonly property int expandDelayMs: 60
     readonly property int collapseAtMs: 2000
@@ -22,7 +22,9 @@ Item {
     readonly property int paddingX: 12
     readonly property int labelGap: 10
     readonly property int borderWidth: 1
-    readonly property int labelSize: 14
+    readonly property int baseFontSize: 16
+    readonly property real labelScale: 0.9
+    readonly property int labelSize: Math.round(root.baseFontSize * root.labelScale)
     readonly property string successIcon: "check_circle"
     readonly property string errorIcon: "error"
 
@@ -33,6 +35,7 @@ Item {
     property string type: "success"
     property bool shown: false
     property bool expanded: false
+    readonly property int expandedWidth: Math.min(root.maxWidth, Math.ceil(root.paddingX * 2 + root.iconSize + root.labelGap + labelText.implicitWidth))
 
     // ============================
     // Helpers
@@ -60,6 +63,14 @@ Item {
     width: pill.width
     height: pill.height
     enabled: false
+
+    Connections {
+        target: ApplyToastManager
+
+        function onShowRequested(text, kind) {
+            root.show(text, kind)
+        }
+    }
 
     Timer {
         id: expandTimer
@@ -127,6 +138,8 @@ Item {
         }
 
         Text {
+            id: labelText
+
             x: statusIcon.x + statusIcon.width + root.labelGap
             width: pill.width - x - root.paddingX
             anchors.verticalCenter: parent.verticalCenter
