@@ -293,7 +293,7 @@ TestCase {
     function test_scroll_speed_setting_scales_home_wheel_distance() {
         const grid = suite.makeScrollGrid()
         const slowSpeed = Schema.defaults.scrollSpeed
-        const fastSpeed = 10
+        const fastSpeed = 2
         const notch = 120
         const pixelPerNotch = 40
 

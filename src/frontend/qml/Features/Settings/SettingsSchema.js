@@ -7,6 +7,8 @@
 var executableName = "linux-wallpaperengine"
 var commonOptionsUrl = "https://github.com/Almamu/linux-wallpaperengine?tab=readme-ov-file#-common-options"
 var saveDelayMs = 1000
+// Keep in step with kScrollSpeedMin/Max in src/core/settings_store.h.
+var scrollSpeedRange = { min: 0.5, max: 2 }
 var contentMaxWidth = 850
 var contentPaddingX = 60
 var contentPaddingTop = 80
@@ -80,7 +82,7 @@ var defaults = {
     doubleClickApply: false,
     language: "en",
     uiTransparency: 80,
-    scrollSpeed: 3,
+    scrollSpeed: 1,
     volume: 100
 }
 

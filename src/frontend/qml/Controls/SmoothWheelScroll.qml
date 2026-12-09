@@ -12,7 +12,7 @@ WheelHandler {
 
     property Flickable flickable: null
     property int orientation: Qt.Vertical
-    property real wheelScale: Theme.scrollSpeed
+    property real wheelScale: Theme.wheelScale
 
     readonly property bool _horizontal: handler.orientation === Qt.Horizontal
     readonly property real _epsilon: 0.01

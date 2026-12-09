@@ -7,6 +7,10 @@
 
 class BackendClient;
 
+// Keep in step with scrollSpeedRange in qml/Features/Settings/SettingsSchema.js.
+inline constexpr double kScrollSpeedMin = 0.5;
+inline constexpr double kScrollSpeedMax = 2.0;
+
 class SettingsStore : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool enableScrollMask READ enableScrollMask WRITE setEnableScrollMask NOTIFY enableScrollMaskChanged)
@@ -34,7 +38,7 @@ class SettingsStore : public QObject {
     bool dynamicSidebarTheme() const { return value(QStringLiteral("dynamicSidebarTheme")).toBool(); }
     QString language() const { return value(QStringLiteral("language")).toString(); }
     bool doubleClickApply() const { return value(QStringLiteral("doubleClickApply")).toBool(); }
-    double scrollSpeed() const { return value(QStringLiteral("scrollSpeed")).toDouble(); }
+    double scrollSpeed() const { return qBound(kScrollSpeedMin, value(QStringLiteral("scrollSpeed")).toDouble(), kScrollSpeedMax); }
 
     void setEnableScrollMask(bool enabled) { setValue(QStringLiteral("enableScrollMask"), enabled); }
     void setEnableGridWarpAnimation(bool enabled) { setValue(QStringLiteral("enableGridWarpAnimation"), enabled); }

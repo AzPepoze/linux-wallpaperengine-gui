@@ -30,7 +30,7 @@ const QString kDoubleClickApply = QStringLiteral("doubleClickApply");
 const QString kScrollSpeed = QStringLiteral("scrollSpeed");
 
 constexpr int kDefaultUiTransparency = 90;
-constexpr double kDefaultScrollSpeed = 3.0;
+constexpr double kDefaultScrollSpeed = 1.0;
 constexpr char kDefaultLanguage[] = "en";
 
 } // namespace

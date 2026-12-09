@@ -22,7 +22,7 @@ TestCase {
     ]
 
     function init() {
-        Theme.scrollSpeed = 3
+        Theme.scrollSpeed = 1
     }
 
     Item {
@@ -37,7 +37,7 @@ TestCase {
     }
 
     function notchPx() {
-        return 120 * Theme.scrollSpeed
+        return Theme.wheelNotchPx * Theme.scrollSpeed
     }
 
     function test_spinner_and_skeleton_use_theme_tokens() {
@@ -416,7 +416,7 @@ TestCase {
 
     function test_smooth_wheel_scroll_default_wheel_scale_follows_scroll_speed() {
         const handler = suite.make("SmoothWheelScroll {}")
-        compare(handler.wheelScale, Theme.scrollSpeed)
+        compare(handler.wheelScale, Theme.wheelScale)
         handler.destroy()
     }
 

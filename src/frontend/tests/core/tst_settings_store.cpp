@@ -19,7 +19,7 @@ namespace {
 constexpr int kWaitMs = 3000;
 constexpr int kDefaultUiTransparency = 90;
 constexpr int kLoadedTransparency = 55;
-constexpr double kDefaultScrollSpeed = 3.0;
+constexpr double kDefaultScrollSpeed = 1.0;
 constexpr double kLoadedScrollSpeed = 1.5;
 
 } // namespace

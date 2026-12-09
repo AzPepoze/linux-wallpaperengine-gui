@@ -58,7 +58,7 @@ func NewDefaultConfig() AppConfig {
 		TransparentUi:          true,
 		UiTransparency:         90,
 		EnableScrollMask:       true,
-		ScrollSpeed:            3,
+		ScrollSpeed:            1,
 		DoubleClickApply:       false,
 		HookEnabled:            false,
 		HideTrayLabel:          false,

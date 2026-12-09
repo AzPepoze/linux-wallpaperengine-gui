@@ -113,7 +113,11 @@ QtObject {
     // State
     // ============================
     property bool performanceMode: false
-    property real scrollSpeed: 3
+    property real scrollSpeed: 1
+    // Distance of one mouse-wheel notch at scroll speed 1; Qt reports a notch as 120 angle units.
+    readonly property real wheelNotchPx: 720
+    readonly property real wheelNotchAngle: 120
+    readonly property real wheelScale: scrollSpeed * wheelNotchPx / wheelNotchAngle
     property var _warnedTokens: ({})
 
     // Base text and background
