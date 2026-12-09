@@ -1014,15 +1014,20 @@ class Probe {
         }
 
         int openedFrames = 0;
+        int visibleFrames = 0;
         int changingFrames = 0;
         double lastOpacity = -1;
         double lastScale = -1;
         for (const QJsonValue &value : m_timeline) {
             const QJsonObject entry = value.toObject();
-            if (!entry.value(QStringLiteral("opened")).toBool()) {
+            if (entry.value(QStringLiteral("opened")).toBool()) {
+                ++openedFrames;
+            }
+            // Popup.opened stays false until the enter transition finishes, so the changing entering frames are visible-but-not-yet-opened.
+            if (!entry.value(QStringLiteral("visible")).toBool()) {
                 continue;
             }
-            ++openedFrames;
+            ++visibleFrames;
             const double opacity = entry.value(QStringLiteral("opacity")).toDouble();
             const double scale = entry.value(QStringLiteral("scale")).toDouble();
             if (qAbs(opacity - lastOpacity) > boundEps() || qAbs(scale - lastScale) > boundEps()) {
@@ -1070,12 +1075,13 @@ class Probe {
         }
         const bool pass = changingFrames >= 3 && finalOk;
         const QString numbers =
-            QStringLiteral("centre=(%1,%2) frames=%3 openedFrames=%4 changingFrames=%5 finalOpacity=%6 finalScale=%7 "
-                           "menuRect=(%8,%9,%10,%11) window=%12x%13 finalOk=%14")
+            QStringLiteral("centre=(%1,%2) frames=%3 openedFrames=%4 visibleFrames=%5 changingFrames=%6 "
+                           "finalOpacity=%7 finalScale=%8 menuRect=(%9,%10,%11,%12) window=%13x%14 finalOk=%15")
                 .arg(centre.x(), 0, 'f', 1)
                 .arg(centre.y(), 0, 'f', 1)
                 .arg(m_timeline.size())
                 .arg(openedFrames)
+                .arg(visibleFrames)
                 .arg(changingFrames)
                 .arg(finalOpacity, 0, 'f', 3)
                 .arg(finalScale, 0, 'f', 3)
@@ -1091,6 +1097,7 @@ class Probe {
         report.insert(QStringLiteral("centreX"), centre.x());
         report.insert(QStringLiteral("centreY"), centre.y());
         report.insert(QStringLiteral("openedFrames"), openedFrames);
+        report.insert(QStringLiteral("visibleFrames"), visibleFrames);
         report.insert(QStringLiteral("changingFrames"), changingFrames);
         report.insert(QStringLiteral("finalOpacity"), finalOpacity);
         report.insert(QStringLiteral("finalScale"), finalScale);

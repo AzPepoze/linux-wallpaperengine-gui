@@ -30,9 +30,9 @@ T.Popup {
     readonly property real headerSpacing: 0.5
     readonly property real dividerAlpha: 0.1
     readonly property int slideOffset: 5
-    readonly property real openScale: 0.96
-    readonly property int openDuration: 150
-    readonly property int closeDuration: 100
+    readonly property real openScale: 0.95
+    readonly property int openDuration: Theme.durationSlow
+    readonly property int closeDuration: Theme.durationBase
     readonly property int hoverDuration: 100
 
     // ============================
@@ -97,11 +97,20 @@ T.Popup {
     }
 
     exit: Transition {
-        EasedAnimation {
-            property: "opacity"
-            from: 1
-            to: 0
-            duration: Theme.duration(root.closeDuration)
+        ParallelAnimation {
+            EasedAnimation {
+                property: "opacity"
+                from: 1
+                to: 0
+                duration: Theme.duration(root.closeDuration)
+            }
+
+            EasedAnimation {
+                property: "scale"
+                from: 1
+                to: root.openScale
+                duration: Theme.duration(root.closeDuration)
+            }
         }
     }
 
