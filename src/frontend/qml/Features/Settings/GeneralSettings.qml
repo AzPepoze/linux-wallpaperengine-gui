@@ -16,7 +16,7 @@ Column {
     readonly property int uiTransparencyMax: 100
     readonly property int uiTransparencyStep: 5
     readonly property real scrollSpeedMin: 1
-    readonly property real scrollSpeedMax: 6
+    readonly property real scrollSpeedMax: 20
     readonly property real scrollSpeedStep: 0.5
 
     // ============================
