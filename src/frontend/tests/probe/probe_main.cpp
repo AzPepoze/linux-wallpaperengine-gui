@@ -81,6 +81,8 @@ constexpr char kSteamTitle3[] = "Probe Wallpaper Three";
 constexpr char kSteamAuthor[] = "100000001";
 constexpr char kSteamDescription[] = "Probe workshop description one.";
 constexpr int kContextMenuSampleMs = 1200;
+constexpr int kSidebarFadeSampleMs = 4000;
+constexpr int kSidebarRapidClickGapMs = 70;
 constexpr int kSteamTotalResults = 150;
 constexpr char kSteamPageTwoFirstId[] = "4000000004";
 constexpr int kWorkshopPageSampleMs = 16;
@@ -435,6 +437,8 @@ class Probe {
             result = runContextMenu();
         } else if (m_scenario == QLatin1StringView("shimmer")) {
             result = runShimmer();
+        } else if (m_scenario == QLatin1StringView("sidebar-fade")) {
+            result = runSidebarFade();
         }
         return result;
     }
@@ -601,6 +605,18 @@ class Probe {
             m_timeline.append(QJsonObject{{QStringLiteral("t_ms"), static_cast<double>(m_recordTimer.elapsed())},
                                           {QStringLiteral("phase"), m_resumePhase},
                                           {QStringLiteral("contentY"), gridContentY()}});
+        }
+        if (m_sidebarRecording) {
+            QJsonObject entry{{QStringLiteral("t_ms"), static_cast<double>(m_recordTimer.elapsed())},
+                              {QStringLiteral("title"), sidebarTitleText()}};
+            if (m_sidebarSwap != nullptr) {
+                entry.insert(QStringLiteral("opacity"), m_sidebarSwap->opacity());
+            }
+            if (m_sidebarShell != nullptr) {
+                entry.insert(QStringLiteral("phase"), m_sidebarShell->property("swapPhase").toString());
+                entry.insert(QStringLiteral("displayed"), m_sidebarShell->property("displayedContentKey").toString());
+            }
+            m_timeline.append(entry);
         }
         if (m_wheelRecording || m_menuRecording || m_resumeRecording) {
             m_frameDirty = true;
@@ -1499,6 +1515,215 @@ class Probe {
         return finish("workshoppage", pass, numbers, report);
     }
 
+    QQuickItem *findItemByObjectName(QQuickItem *root, const char *name) {
+        QList<QQuickItem *> found;
+        collectItems(
+            root,
+            [name](QQuickItem *item) { return item->property("objectName").toString() == QLatin1StringView(name); },
+            found);
+        return found.isEmpty() ? nullptr : found.constFirst();
+    }
+
+    bool ensureSidebarItems() {
+        if (m_sidebarShell == nullptr) {
+            m_sidebarShell = findItemByObjectName(m_window->contentItem(), "sidebarShell");
+        }
+        if (m_sidebarBody == nullptr) {
+            m_sidebarBody = findItemByObjectName(m_window->contentItem(), "sidebarBody");
+        }
+        if (m_sidebarSwap == nullptr) {
+            m_sidebarSwap = findItemByObjectName(m_window->contentItem(), "sidebarSwapItem");
+        }
+        return m_sidebarShell != nullptr && m_sidebarBody != nullptr && m_sidebarSwap != nullptr;
+    }
+
+    QString sidebarTitleText() {
+        if (m_sidebarBody == nullptr) {
+            return QString();
+        }
+        QList<QQuickItem *> found;
+        collectItems(
+            m_sidebarBody,
+            [this](QQuickItem *item) {
+                return isTextItem(item)
+                       && m_sidebarTitles.contains(item->property("text").toString());
+            },
+            found);
+        return found.isEmpty() ? QString() : found.constFirst()->property("text").toString();
+    }
+
+    bool sidebarSettled(const QString &title) {
+        return ensureSidebarItems() && sidebarTitleText() == title && m_sidebarSwap->opacity() >= 0.999
+               && m_sidebarShell->property("swapPhase").toString() == QLatin1StringView("idle");
+    }
+
+    // Warp-transition delegates can overlap the clicked card, so a synthetic click may select a
+    // neighbouring wallpaper; callers read back the title that actually settled instead.
+    bool sidebarSettledToNewTitle(const QString &previousTitle) {
+        if (!ensureSidebarItems()) {
+            return false;
+        }
+        const QString title = sidebarTitleText();
+        return !title.isEmpty() && title != previousTitle && m_sidebarSwap->opacity() >= 0.999
+               && m_sidebarShell->property("swapPhase").toString() == QLatin1StringView("idle");
+    }
+
+    QQuickItem *visibleCardByFolderId(const QString &folderId) {
+        m_grid = findCardGrid(m_window->contentItem());
+        if (m_grid == nullptr) {
+            return nullptr;
+        }
+        for (QQuickItem *card : visibleCards(m_grid)) {
+            if (card->property("folderId").toString() == folderId) {
+                return card;
+            }
+        }
+        return nullptr;
+    }
+
+    bool clickCardByFolderId(const QString &folderId, QString &titleOut) {
+        QQuickItem *card = visibleCardByFolderId(folderId);
+        if (card == nullptr) {
+            return false;
+        }
+        titleOut = card->property("title").toString();
+        if (!titleOut.isEmpty() && !m_sidebarTitles.contains(titleOut)) {
+            m_sidebarTitles.append(titleOut);
+        }
+        const QPointF centre = card->mapToScene(QPointF(card->width() / 2.0, card->height() / 2.0));
+        QTest::mouseClick(m_window, Qt::LeftButton, Qt::NoModifier, centre.toPoint());
+        return true;
+    }
+
+    int runSidebarFade() {
+        if (!waitForHome()) {
+            return finish("sidebar-fade", false, QStringLiteral("setup=home-not-ready"), {});
+        }
+        const QList<QQuickItem *> firstCards = visibleCards(m_grid);
+        if (firstCards.size() < 5) {
+            return finish("sidebar-fade", false, QStringLiteral("setup=too-few-cards n=%1").arg(firstCards.size()), {});
+        }
+        QStringList folderIds;
+        for (QQuickItem *card : firstCards) {
+            folderIds.append(card->property("folderId").toString());
+            const QString cardTitle = card->property("title").toString();
+            if (!cardTitle.isEmpty() && !m_sidebarTitles.contains(cardTitle)) {
+                m_sidebarTitles.append(cardTitle);
+            }
+        }
+        QString clickedTitle;
+        if (!clickCardByFolderId(folderIds.at(0), clickedTitle)) {
+            return finish("sidebar-fade", false, QStringLiteral("setup=no-first-card"), {});
+        }
+        if (!waitFor([this] { return sidebarSettledToNewTitle(QString()); }, kWaitTimeoutMs)) {
+            return finish("sidebar-fade", false, QStringLiteral("setup=sidebar-not-ready"), {});
+        }
+        const QString titleA = sidebarTitleText();
+        pumpBackend(kSettleMs);
+
+        m_timeline = QJsonArray{};
+        m_sidebarRecording = true;
+        m_recordTimer.start();
+        QString clickedTitleB;
+        if (!clickCardByFolderId(folderIds.at(1), clickedTitleB)) {
+            m_sidebarRecording = false;
+            return finish("sidebar-fade", false, QStringLiteral("setup=no-second-card"), {});
+        }
+        int clickAttempt = 1;
+        while (m_recordTimer.elapsed() < kSidebarFadeSampleMs) {
+            pumpBackend(20);
+            if (sidebarSettledToNewTitle(titleA)) {
+                break;
+            }
+            if (clickAttempt < 5 && m_recordTimer.elapsed() > clickAttempt * 400) {
+                clickCardByFolderId(folderIds.at(clickAttempt + 1), clickedTitleB);
+                ++clickAttempt;
+            }
+        }
+        m_sidebarRecording = false;
+        saveGrab(QStringLiteral("frame_after_b.png"));
+        const QJsonArray firstSamples = m_timeline;
+        const QString titleB = sidebarTitleText();
+        const bool firstOk = !titleB.isEmpty() && titleB != titleA && sidebarSettled(titleB);
+
+        QString titleC;
+        QString titleD;
+        QString clickedTitleE;
+        m_timeline = QJsonArray{};
+        m_sidebarRecording = true;
+        m_recordTimer.start();
+        const bool rapidClicked = clickCardByFolderId(folderIds.at(2), titleC);
+        pumpBackend(kSidebarRapidClickGapMs);
+        const bool rapidClickedD = rapidClicked && clickCardByFolderId(folderIds.at(3), titleD);
+        pumpBackend(kSidebarRapidClickGapMs);
+        const bool rapidClickedE = rapidClickedD
+                                   && clickCardByFolderId(folderIds.at(qMin(4, folderIds.size() - 1)), clickedTitleE);
+        const bool rapidSettled = rapidClickedE
+                                  && waitFor([this, titleB] { return sidebarSettledToNewTitle(titleB); }, kWaitTimeoutMs);
+        m_sidebarRecording = false;
+        saveGrab(QStringLiteral("frame_rapid_final.png"));
+        const QJsonArray rapidSamples = m_timeline;
+        const QString titleE = sidebarTitleText();
+
+        int outMidFrames = 0;
+        int bWhileOutFrames = 0;
+        int inMidFrames = 0;
+        for (const QJsonValue &value : firstSamples) {
+            const QJsonObject entry = value.toObject();
+            const QString title = entry.value(QStringLiteral("title")).toString();
+            const double opacity = entry.value(QStringLiteral("opacity")).toDouble();
+            const QString phase = entry.value(QStringLiteral("phase")).toString();
+            if (title == titleA && opacity > kOpacityEps && opacity < 1.0 - kOpacityEps
+                && phase == QLatin1StringView("out")) {
+                ++outMidFrames;
+            }
+            if (title == titleB && phase == QLatin1StringView("out")) {
+                ++bWhileOutFrames;
+            }
+            if (title == titleB && opacity > kOpacityEps && opacity < 1.0 - kOpacityEps
+                && phase == QLatin1StringView("in")) {
+                ++inMidFrames;
+            }
+        }
+        int staleFrames = 0;
+        for (const QJsonValue &value : rapidSamples) {
+            const QString title = value.toObject().value(QStringLiteral("title")).toString();
+            if (!title.isEmpty() && title != titleB && title != titleE) {
+                ++staleFrames;
+            }
+        }
+        const bool pass = outMidFrames >= 3 && bWhileOutFrames == 0 && inMidFrames >= 3 && firstOk && rapidSettled
+                          && staleFrames == 0 && titleE != titleB;
+        const QString numbers = QStringLiteral("titleA=%1 titleB=%2 frames=%3 outMid=%4 bWhileOut=%5 inMid=%6 "
+                                                 "rapidFrames=%7 stale=%8 rapidSettled=%9 finalOk=%10")
+                                    .arg(titleA, titleB)
+                                    .arg(firstSamples.size())
+                                    .arg(outMidFrames)
+                                    .arg(bWhileOutFrames)
+                                    .arg(inMidFrames)
+                                    .arg(rapidSamples.size())
+                                    .arg(staleFrames)
+                                    .arg(rapidSettled)
+                                    .arg(firstOk);
+        QJsonObject report;
+        report.insert(QStringLiteral("scenario"), QStringLiteral("sidebar-fade"));
+        report.insert(QStringLiteral("titleA"), titleA);
+        report.insert(QStringLiteral("titleB"), titleB);
+        report.insert(QStringLiteral("titleC"), titleC);
+        report.insert(QStringLiteral("titleD"), titleD);
+        report.insert(QStringLiteral("titleE"), titleE);
+        report.insert(QStringLiteral("outMidFrames"), outMidFrames);
+        report.insert(QStringLiteral("bWhileOutFrames"), bWhileOutFrames);
+        report.insert(QStringLiteral("inMidFrames"), inMidFrames);
+        report.insert(QStringLiteral("staleFrames"), staleFrames);
+        report.insert(QStringLiteral("rapidSettled"), rapidSettled);
+        report.insert(QStringLiteral("finalOk"), firstOk);
+        report.insert(QStringLiteral("samples"), firstSamples);
+        report.insert(QStringLiteral("rapidSamples"), rapidSamples);
+        report.insert(QStringLiteral("pass"), pass);
+        return finish("sidebar-fade", pass, numbers, report);
+    }
+
     QObject *findContextMenu() {
         // Popups are not visual children until opened, so walk QObject children as well as items.
         QList<QObject *> stack{m_window};
@@ -1671,6 +1896,11 @@ class Probe {
     bool m_wheelRecording = false;
     bool m_menuRecording = false;
     bool m_resumeRecording = false;
+    bool m_sidebarRecording = false;
+    QQuickItem *m_sidebarShell = nullptr;
+    QQuickItem *m_sidebarBody = nullptr;
+    QQuickItem *m_sidebarSwap = nullptr;
+    QStringList m_sidebarTitles;
     bool m_grabbing = false;
     bool m_frameDirty = false;
     int m_frameSaveCount = 0;
@@ -1698,8 +1928,7 @@ int main(int argc, char *argv[]) {
     qputenv("QSG_RHI_BACKEND", "opengl");
     QGuiApplication app(argc, argv);
     if (argc < 2) {
-        std::printf("usage: app-probe <wheel|resume|workshop|workshopgif|workshoppage|contextmenu|shimmer> "
-                    "[scrollSpeed] [notches] [--out=dir]\n");
+        std::printf("usage: app-probe <wheel|resume|workshop|workshopgif|workshoppage|contextmenu|shimmer|sidebar-fade> [scrollSpeed] [notches] [--out=dir]\n");
         return 2;
     }
     const QString scenario = QString::fromLocal8Bit(argv[1]);

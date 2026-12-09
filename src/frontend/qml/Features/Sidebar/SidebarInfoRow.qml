@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import Wpe.Theme
 
 Rectangle {
@@ -12,6 +13,7 @@ Rectangle {
     readonly property int accentWidth: 3
     readonly property int textSize: 14
     readonly property int radiusSize: 6
+    readonly property int labelGap: 12
 
     // ============================
     // Inputs
@@ -38,6 +40,8 @@ Rectangle {
     Text {
         id: labelText
 
+        objectName: "info-label"
+
         anchors.left: parent.left
         anchors.leftMargin: root.accentWidth + root.paddingX
         anchors.verticalCenter: parent.verticalCenter
@@ -46,11 +50,17 @@ Rectangle {
         font.pixelSize: root.textSize
         font.weight: Font.DemiBold
         color: root.tokens.text
+        elide: Text.ElideNone
+        maximumLineCount: 1
     }
 
     Text {
         id: valueText
 
+        objectName: "info-value"
+
+        anchors.left: labelText.right
+        anchors.leftMargin: root.labelGap
         anchors.right: parent.right
         anchors.rightMargin: root.paddingX
         anchors.verticalCenter: parent.verticalCenter
@@ -59,5 +69,16 @@ Rectangle {
         font.pixelSize: root.textSize
         font.weight: Font.Medium
         color: root.valueColor
+        horizontalAlignment: Text.AlignRight
+        elide: Text.ElideMiddle
+        maximumLineCount: 1
+        wrapMode: Text.NoWrap
+
+        HoverHandler {
+            id: valueHover
+        }
+
+        ToolTip.visible: valueHover.hovered && valueText.truncated
+        ToolTip.text: root.value
     }
 }

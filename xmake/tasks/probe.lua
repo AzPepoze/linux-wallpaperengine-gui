@@ -25,7 +25,7 @@ end
 task("probe")
     set_menu({
         usage = "xmake probe <scenario> [args...]",
-        description = "Build and run an offscreen UI probe scenario (wheel, resume, workshop, workshopgif, workshoppage, contextmenu, shimmer) against the real app",
+        description = "Build and run an offscreen UI probe scenario (wheel, resume, workshop, workshopgif, workshoppage, contextmenu, shimmer, sidebar-fade) against the real app",
         options = {
             { nil, "args", "vs", nil, "Scenario first, then binary args (wheel: scrollSpeed notches)." },
         },
@@ -35,7 +35,7 @@ task("probe")
         local steps = import("wpe.steps")
 
         local args = option.get("args") or {}
-        assert(#args >= 1, "usage: xmake probe <scenario> [args...]  (scenarios: wheel, resume, workshop, workshopgif, workshoppage, contextmenu, shimmer)")
+        assert(#args >= 1, "usage: xmake probe <scenario> [args...]  (scenarios: wheel, resume, workshop, workshopgif, workshoppage, contextmenu, shimmer, sidebar-fade)")
         local scenario = args[1]
 
         local rootfile = path.join(os.projectdir(), "xmake.lua")

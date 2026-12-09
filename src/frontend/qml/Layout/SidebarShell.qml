@@ -7,6 +7,8 @@ import Wpe.Theme
 Item {
     id: root
 
+    objectName: "sidebarShell"
+
     // ============================
     // Config
     // ============================
@@ -30,6 +32,7 @@ Item {
     readonly property int closeInset: 12
     readonly property int closeIconSize: 18
     readonly property int swapMs: 300
+    readonly property int swapMovePx: 8
     readonly property int resizeHandleOffset: 40
     readonly property int hideBelowWidth: 900
 
@@ -49,11 +52,15 @@ Item {
     property string contentKey: ""
     property var tokens: null
     property bool resizing: false
+    property string displayedContentKey: ""
+    property string swapPhase: "idle"
     readonly property bool open: !Navigation.sidebarHidden
     readonly property bool windowNarrow: Window.width <= root.hideBelowWidth
     readonly property bool shown: root.open && !root.windowNarrow
 
-    onContentKeyChanged: swapIn.restart()
+    onContentKeyChanged: root.requestContentSwap()
+
+    Component.onCompleted: root.displayedContentKey = root.contentKey
 
     // ============================
     // Helpers
@@ -73,6 +80,41 @@ Item {
             return root.panelOverlay;
         const background = Qt.color(root.tokens.background);
         return Qt.rgba(background.r * 0.8, background.g * 0.8, background.b * 0.8, 1);
+    }
+
+    function requestContentSwap() {
+        if (root.contentKey === root.displayedContentKey && root.swapPhase === "idle")
+            return;
+        if (swapSequence === undefined) {
+            root.displayedContentKey = root.contentKey;
+            return;
+        }
+        const needsOut = root.shown && root.hasContent && root.displayedContentKey !== "";
+        if (!needsOut) {
+            swapSequence.stop();
+            root.swapPhase = "idle";
+            root.displayedContentKey = root.contentKey;
+            swapItem.y = 0;
+            if (root.hasContent) {
+                swapItem.opacity = 0;
+                swapIn.start();
+            } else {
+                swapItem.opacity = 1;
+            }
+            return;
+        }
+        if (swapSequence.running && root.swapPhase === "out")
+            return;
+        swapIn.stop();
+        swapSequence.stop();
+        root.swapPhase = "out";
+        swapSequence.start();
+    }
+
+    function applySwapKey() {
+        root.displayedContentKey = root.contentKey;
+        swapItem.y = 0;
+        root.swapPhase = "in";
     }
 
     // ============================
@@ -154,11 +196,12 @@ Item {
                 Item {
                     id: swapItem
 
+                    objectName: "sidebarSwapItem"
                     width: scroller.width
                     height: column.height
                     opacity: 1
 
-                    NumberAnimation {
+                    EasedAnimation {
                         id: swapIn
 
                         target: swapItem
@@ -166,8 +209,41 @@ Item {
                         from: 0
                         to: 1
                         duration: Theme.duration(root.swapMs)
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Theme.easeOutCurve
+                    }
+
+                    SequentialAnimation {
+                        id: swapSequence
+
+                        ParallelAnimation {
+                            EasedAnimation {
+                                target: swapItem
+                                property: "opacity"
+                                to: 0
+                                duration: Theme.duration(root.swapMs)
+                            }
+                            EasedAnimation {
+                                target: swapItem
+                                property: "y"
+                                to: root.swapMovePx
+                                duration: Theme.duration(root.swapMs)
+                            }
+                        }
+
+                        ScriptAction {
+                            script: root.applySwapKey()
+                        }
+
+                        EasedAnimation {
+                            target: swapItem
+                            property: "opacity"
+                            from: 0
+                            to: 1
+                            duration: Theme.duration(root.swapMs)
+                        }
+
+                        ScriptAction {
+                            script: root.swapPhase = "idle"
+                        }
                     }
 
                     Column {
