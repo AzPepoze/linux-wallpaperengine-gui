@@ -4,6 +4,7 @@
 #include "SteamTypes.h"
 #include "app_services.h"
 #include "fake_backend.h"
+#include "../delayed_image_server.h"
 #include "../preview/test_strip_fixture.h"
 
 #include <QDir>
@@ -85,6 +86,9 @@ constexpr char kSteamPageTwoFirstId[] = "4000000004";
 constexpr int kWorkshopPageSampleMs = 16;
 constexpr double kOpacityEps = 0.001;
 constexpr double kEnterStaggerEps = 0.01;
+constexpr int kShimmerReplyMs = 2000;
+constexpr int kShimmerSampleMs = 50;
+constexpr int kShimmerBandMinMovePx = 10;
 
 } // namespace
 
@@ -299,6 +303,17 @@ QList<QQuickItem *> visibleCards(QQuickItem *grid) {
     return visible;
 }
 
+QQuickItem *findByObjectName(QQuickItem *rootItem, const char *objectName) {
+    QList<QQuickItem *> found;
+    collectItems(
+        rootItem,
+        [objectName](QQuickItem *item) {
+            return item->property("objectName").toString() == QLatin1StringView(objectName);
+        },
+        found);
+    return found.isEmpty() ? nullptr : found.constFirst();
+}
+
 QQuickItem *findPreview(QQuickItem *card) {
     QList<QQuickItem *> found;
     collectItems(
@@ -363,6 +378,13 @@ class Probe {
             return false;
         }
         QString previewUrl = QUrl::fromLocalFile(m_fixtureDir + QStringLiteral("/preview.png")).toString();
+        if (m_scenario == QLatin1StringView("shimmer")) {
+            if (!m_shimmerServer.listen()) {
+                std::printf("probe %s: ERROR shimmer server listen failed\n", qPrintable(m_scenario));
+                return false;
+            }
+            previewUrl = m_shimmerServer.baseUrl() + QStringLiteral("shimmer-preview.png");
+        }
         if (m_scenario == QLatin1StringView("workshopgif")) {
             const QString gifPath = QDir(m_outDir).filePath(QStringLiteral("animated.gif"));
             preview_test::writeAnimatedGif(gifPath);
@@ -411,6 +433,8 @@ class Probe {
             result = runWorkshopPage();
         } else if (m_scenario == QLatin1StringView("contextmenu")) {
             result = runContextMenu();
+        } else if (m_scenario == QLatin1StringView("shimmer")) {
+            result = runShimmer();
         }
         return result;
     }
@@ -1125,8 +1149,8 @@ class Probe {
                                 },
                                 kWaitTimeoutMs);
         if (!playing) {
-            return finish("workshopgif", false, QStringLiteral("setup=gif-not-playing folder=%1")
-                                                     .arg(card->property("folderId").toString()),
+            return finish("workshopgif", false,
+                          QStringLiteral("setup=gif-not-playing folder=%1").arg(card->property("folderId").toString()),
                           QJsonObject{{QStringLiteral("scenario"), QStringLiteral("workshopgif")},
                                       {QStringLiteral("folderId"), card->property("folderId").toString()},
                                       {QStringLiteral("frameCount"),
@@ -1156,6 +1180,117 @@ class Probe {
         report.insert(QStringLiteral("distinctFrames"), seen.size());
         report.insert(QStringLiteral("pass"), pass);
         return finish("workshopgif", pass, numbers, report);
+    }
+
+    int runShimmer() {
+        if (!waitForHome()) {
+            return finish("shimmer", false, QStringLiteral("setup=home-not-ready"), {});
+        }
+        QList<QQuickItem *> icons;
+        collectItems(
+            m_window->contentItem(),
+            [](QQuickItem *item) {
+                return item->property("name").toString() == QLatin1StringView("storefront") && effectivelyVisible(item);
+            },
+            icons);
+        if (icons.isEmpty()) {
+            return finish("shimmer", false, QStringLiteral("setup=workshop-nav-not-found"), {});
+        }
+        clickItemCentre(icons.constFirst());
+        QObject *model = m_engine->singletonInstance<QObject *>(QString::fromLatin1(kModuleUri),
+                                                                QString::fromLatin1(kWorkshopModelType));
+        const bool loaded =
+            model != nullptr && waitFor([model] { return model->property("count").toInt() >= 3; }, kWaitTimeoutMs);
+        pumpBackend(kSettleMs);
+        m_grid = findCardGrid(m_window->contentItem());
+        if (!loaded || m_grid == nullptr) {
+            return finish("shimmer", false,
+                          QStringLiteral("setup=workshop-items-not-loaded count=%1")
+                              .arg(model != nullptr ? model->property("count").toInt() : -1),
+                          {});
+        }
+        QString folderId;
+        const bool cardVisible = waitFor(
+            [this, &folderId] {
+                for (QQuickItem *card : visibleCards(m_grid)) {
+                    if (card->property("isWorkshop").toBool()) {
+                        folderId = card->property("folderId").toString();
+                        return true;
+                    }
+                }
+                return false;
+            },
+            kWaitTimeoutMs);
+        if (!cardVisible) {
+            return finish("shimmer", false, QStringLiteral("setup=no-visible-workshop-card"), {});
+        }
+
+        m_timeline = QJsonArray{};
+        bool sawLoading = false;
+        bool sawHidden = false;
+        double bandMinX = 0;
+        double bandMaxX = 0;
+        bool bandSampled = false;
+        QElapsedTimer sampleTimer;
+        sampleTimer.start();
+        while (sampleTimer.elapsed() < kWaitTimeoutMs) {
+            pumpBackend(kShimmerSampleMs);
+            QQuickItem *card = nullptr;
+            for (QQuickItem *candidate : visibleCards(m_grid)) {
+                if (candidate->property("folderId").toString() == folderId) {
+                    card = candidate;
+                    break;
+                }
+            }
+            if (card == nullptr) {
+                continue;
+            }
+            QQuickItem *skeleton = findByObjectName(card, "cardSkeleton");
+            QQuickItem *band = skeleton != nullptr ? findByObjectName(skeleton, "cardSkeletonShimmer") : nullptr;
+            const bool ready = card->property("imageReady").toBool();
+            const bool skeletonVisible = skeleton != nullptr && skeleton->isVisible();
+            const bool animating = skeleton != nullptr && skeleton->property("animating").toBool();
+            m_timeline.append(QJsonObject{{QStringLiteral("t_ms"), static_cast<double>(sampleTimer.elapsed())},
+                                          {QStringLiteral("imageReady"), ready},
+                                          {QStringLiteral("skeletonVisible"), skeletonVisible},
+                                          {QStringLiteral("animating"), animating},
+                                          {QStringLiteral("bandX"), band != nullptr ? band->x() : 0}});
+            if (!ready && skeletonVisible && animating) {
+                sawLoading = true;
+                if (band != nullptr) {
+                    if (!bandSampled) {
+                        bandMinX = bandMaxX = band->x();
+                        bandSampled = true;
+                    } else {
+                        bandMinX = qMin(bandMinX, band->x());
+                        bandMaxX = qMax(bandMaxX, band->x());
+                    }
+                }
+            }
+            if (ready && !skeletonVisible) {
+                sawHidden = true;
+                break;
+            }
+        }
+        saveGrab(QStringLiteral("frame_final.png"));
+        const double bandMove = bandSampled ? bandMaxX - bandMinX : 0;
+        const bool pass = sawLoading && bandMove >= kShimmerBandMinMovePx && sawHidden;
+        const QString numbers = QStringLiteral("folder=%1 samples=%2 sawLoading=%3 bandMove=%4 sawHidden=%5")
+                                    .arg(folderId)
+                                    .arg(m_timeline.size())
+                                    .arg(sawLoading)
+                                    .arg(bandMove, 0, 'f', 1)
+                                    .arg(sawHidden);
+        QJsonObject report;
+        report.insert(QStringLiteral("scenario"), QStringLiteral("shimmer"));
+        report.insert(QStringLiteral("folderId"), folderId);
+        report.insert(QStringLiteral("samples"), m_timeline.size());
+        report.insert(QStringLiteral("sawLoading"), sawLoading);
+        report.insert(QStringLiteral("bandMove"), bandMove);
+        report.insert(QStringLiteral("sawHidden"), sawHidden);
+        report.insert(QStringLiteral("pass"), pass);
+        report.insert(QStringLiteral("timeline"), m_timeline);
+        return finish("shimmer", pass, numbers, report);
     }
 
     int runWorkshopPage() {
@@ -1541,6 +1676,8 @@ class Probe {
     int m_frameSaveCount = 0;
     qint64 m_lastFrameSaveMs = 0;
     QObject *m_contextMenu = nullptr;
+    delayed_image_server::DelayedImageServer m_shimmerServer{delayed_image_server::solidPngBytes(Qt::darkCyan),
+                                                             kShimmerReplyMs};
     QString m_resumeFolderId;
     QString m_resumePhase = QStringLiteral("pre");
     bool m_resumeSettled = false;
@@ -1561,7 +1698,8 @@ int main(int argc, char *argv[]) {
     qputenv("QSG_RHI_BACKEND", "opengl");
     QGuiApplication app(argc, argv);
     if (argc < 2) {
-        std::printf("usage: app-probe <wheel|resume|workshop|workshopgif|workshoppage|contextmenu> [scrollSpeed] [notches] [--out=dir]\n");
+        std::printf("usage: app-probe <wheel|resume|workshop|workshopgif|workshoppage|contextmenu|shimmer> "
+                    "[scrollSpeed] [notches] [--out=dir]\n");
         return 2;
     }
     const QString scenario = QString::fromLocal8Bit(argv[1]);

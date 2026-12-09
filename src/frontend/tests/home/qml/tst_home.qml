@@ -130,6 +130,79 @@ TestCase {
         listCard.destroy()
     }
 
+    function cardSkeleton(card) {
+        return card !== null ? findChild(card, "cardSkeleton") : null
+    }
+
+    function test_card_shimmer_shows_while_remote_preview_loads() {
+        const card = suite.make('WallpaperCard { index: 0; folderId: "x"; title: "Alpha"; preview: "' + ctxDelayedPreviewBaseUrl + 'remote-shimmer.png"; approved: false; isWorkshop: true; previewIsThumb: true; poster: ""; strip: ""; stripFrameWidth: 0; stripFrameHeight: 0; stripFrameCount: 0; stripFrameDurationMs: 0; stripLoopCount: 0 }')
+        verify(card !== null)
+        const skeleton = suite.cardSkeleton(card)
+        verify(skeleton !== null)
+        compare(skeleton.visible, true, "shimmer must show while the remote preview is loading")
+        compare(skeleton.animating, true, "shimmer must animate while the remote preview is loading")
+        const band = findChild(skeleton, "cardSkeletonShimmer")
+        verify(band !== null, "shimmer band must exist")
+        const firstX = band.x
+        wait(300)
+        const secondX = band.x
+        verify(secondX > firstX, "shimmer band must move while loading: firstX=" + firstX + " secondX=" + secondX)
+        wait(300)
+        verify(band.x > secondX, "shimmer band must keep moving while loading: secondX=" + secondX + " thirdX=" + band.x)
+        compare(skeleton.visible, true, "shimmer must still show before the delayed reply arrives")
+        tryCompare(card, "imageReady", true, 8000)
+        tryCompare(skeleton, "visible", false, 5000)
+        compare(skeleton.animating, false, "shimmer must stop once the preview is ready")
+        card.destroy()
+    }
+
+    function test_card_shimmer_shows_while_local_preview_loads() {
+        const card = suite.make('WallpaperCard { index: 0; folderId: "x"; title: "Alpha"; preview: "' + ctxLocalPreviewUrl + '"; approved: false; isWorkshop: false; previewIsThumb: false; poster: ""; strip: ""; stripFrameWidth: 0; stripFrameHeight: 0; stripFrameCount: 0; stripFrameDurationMs: 0; stripLoopCount: 0 }')
+        verify(card !== null)
+        const skeleton = suite.cardSkeleton(card)
+        verify(skeleton !== null)
+        compare(skeleton.visible, true, "shimmer must show at local load")
+        compare(skeleton.animating, true, "shimmer must animate at local load")
+        tryCompare(card, "imageReady", true, 8000)
+        tryCompare(skeleton, "visible", false, 5000)
+        compare(skeleton.animating, false, "shimmer must stop once the local preview is ready")
+        card.destroy()
+    }
+
+    function test_card_shimmer_stops_offscreen() {
+        const grid = Qt.createQmlObject(
+            'import QtQuick; import Wpe.Features.Wallpaper; GridView { width: 400; height: 200; cellWidth: 180; cellHeight: 180; cacheBuffer: 1000; clip: true; model: 12; delegate: Item { required property int index; width: 180; height: 180; WallpaperCard { index: parent.index; folderId: "x" + parent.index; title: "Alpha"; preview: "' + ctxDelayedPreviewBaseUrl + 'offscreen-" + parent.index + ".png"; approved: false; isWorkshop: true; previewIsThumb: true; poster: ""; strip: ""; stripFrameWidth: 0; stripFrameHeight: 0; stripFrameCount: 0; stripFrameDurationMs: 0; stripLoopCount: 0 } } }',
+            stage, "shimmerGrid")
+        verify(grid !== null)
+
+        const skeletonAt = (predicate) => {
+            for (let i = 0; i < grid.count; i++) {
+                const delegate = grid.itemAtIndex(i)
+                if (delegate === null)
+                    continue
+                const card = delegate.children[0]
+                if (card && predicate(delegate))
+                    return suite.cardSkeleton(card)
+            }
+            return null
+        }
+
+        const onScreenSkeleton = () => {
+            return skeletonAt(d => d.y < grid.height && d.y + d.height > 0)
+        }
+        const offScreenSkeleton = () => {
+            return skeletonAt(d => d.y >= grid.height)
+        }
+        tryVerify(() => {
+            const onScreen = onScreenSkeleton()
+            const offScreen = offScreenSkeleton()
+            return onScreen !== null && offScreen !== null && onScreen.visible && onScreen.animating
+                && offScreen.visible && !offScreen.animating
+        }, 900, "on-screen shimmer must animate while the off-screen shimmer is stopped")
+
+        grid.destroy()
+    }
+
     function makeVirtualGrid() {
         return Qt.createQmlObject('import QtQuick; import Wpe.Controls; VirtualGrid { width: 1200; height: 600; itemWidth: 170; itemHeight: 170; gap: 5; padding: 10; model: 200; delegate: Rectangle { width: 170; height: 170 } }', stage, "gridResize")
     }
