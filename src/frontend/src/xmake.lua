@@ -1,4 +1,4 @@
-includes("models", "steam", "app")
+includes("models", "steam", "app", "preview")
 
 local locales = path.join(os.projectdir(), "assets", "i18n", "locales")
 local localeFiles = {}

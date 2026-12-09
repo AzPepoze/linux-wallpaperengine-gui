@@ -1,0 +1,65 @@
+#pragma once
+
+#include "preview_frame_cache.h"
+#include "preview_strip.h"
+
+#include <QElapsedTimer>
+#include <QHash>
+#include <QList>
+#include <QThreadPool>
+#include <QTimer>
+
+class PreviewItem;
+
+// ============================
+// Types
+// ============================
+
+// One clock, one decode queue and one frame cache shared by every PreviewItem.
+class PreviewPlayer : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(int playingCount READ playingCount NOTIFY playingCountChanged)
+
+  public:
+    static PreviewPlayer *instance();
+
+    PreviewPlayer(qint64 cacheBytes, int decodeThreads, QObject *parent = nullptr);
+    ~PreviewPlayer() override;
+
+    void request(PreviewItem *item, const StripLayout &layout, const QSize &targetSize);
+    void cancel(PreviewItem *item);
+    void attach(PreviewItem *item);
+    void detach(PreviewItem *item);
+
+    int playingCount() const;
+    int pendingCount() const;
+
+  signals:
+    void playingCountChanged();
+
+  private:
+    struct LoadRequest {
+        PreviewItem *item = nullptr;
+        StripLayout layout;
+        QSize targetSize;
+    };
+
+    struct InFlight {
+        QList<PreviewItem *> waiters;
+    };
+
+    void tick();
+    void pump();
+    void startDecode(const QString &key, const LoadRequest &request);
+    void finishDecode(const QString &key, const PreviewFramesPtr &frames);
+
+    QTimer m_clock;
+    QElapsedTimer m_frameTimer;
+    QList<PreviewItem *> m_playing;
+    QList<LoadRequest> m_queue;
+    QHash<QString, InFlight> m_inFlight;
+    PreviewFrameCache m_cache;
+    QThreadPool m_pool;
+    int m_decodeLimit = 0;
+    int m_activeDecodes = 0;
+};
