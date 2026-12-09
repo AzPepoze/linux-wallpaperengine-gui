@@ -503,19 +503,19 @@ Item {
             onCloseRequested: root.closeSidebar()
             actions: [Loader {
                 width: parent.width
-                height: item ? item.height : 0
+                height: item ? item.implicitHeight : 0
                 active: root.selectedWallpaper !== null && root.i18n !== null
                 sourceComponent: workshopActionsComponent
             }]
             content: [Loader {
                 width: parent.width
-                height: item ? item.height : 0
+                height: item ? item.implicitHeight : 0
                 active: root.selectedWallpaper !== null && root.i18n !== null
                 sourceComponent: workshopContentComponent
             }]
             footer: [Loader {
                 width: parent.width
-                height: item ? item.height : 0
+                height: item ? item.implicitHeight : 0
                 active: root.screens !== null && root.selectedWallpaper !== null && root.i18n !== null
                 sourceComponent: applyComponent
             }]
