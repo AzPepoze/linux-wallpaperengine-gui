@@ -3,6 +3,7 @@ package wallpaper
 import (
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -62,6 +63,33 @@ func ResolveWallpaperDir(folderName string) string {
 	}
 
 	return workshopDir
+}
+
+// FolderSize returns the total size in bytes of every file in a wallpaper folder.
+func FolderSize(folderName string) (int64, error) {
+	if err := config.EnsureInitialized(); err != nil {
+		return 0, err
+	}
+	return folderSizeOf(ResolveWallpaperDir(folderName))
+}
+
+func folderSizeOf(dir string) (int64, error) {
+	var total int64
+	err := filepath.WalkDir(dir, func(_ string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if entry.IsDir() {
+			return nil
+		}
+		info, err := entry.Info()
+		if err != nil {
+			return err
+		}
+		total += info.Size()
+		return nil
+	})
+	return total, err
 }
 
 func isWallpaperDir(dir string) bool {
