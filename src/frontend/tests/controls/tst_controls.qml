@@ -95,6 +95,34 @@ TestCase {
         select.destroy()
     }
 
+    function test_context_menu_opacity_animates_on_open_and_close() {
+        Theme.performanceMode = false
+        const menu = suite.make("ContextMenu { }")
+        verify(menu !== null)
+        verify(menu.openDuration > 0 && menu.closeDuration > 0, "menu enter/exit durations must not be 0")
+        menu.show(10, 10, [{ label: "Apply" }], "Card")
+        verify(menu.visible, "menu should become visible")
+        let sawEnter = false
+        for (let i = 0; i < 50 && menu.opacity < 1; i++) {
+            wait(10)
+            if (menu.opacity > 0 && menu.opacity < 1)
+                sawEnter = true
+        }
+        verify(sawEnter, "menu opacity should pass through intermediate values on open, got " + menu.opacity)
+        tryCompare(menu, "opacity", 1, 1000)
+        tryVerify(() => menu.opened, 1000, "menu should finish opening")
+        menu.close()
+        let sawExit = false
+        for (let i = 0; i < 50 && menu.opacity > 0 && menu.visible; i++) {
+            wait(10)
+            if (menu.opacity > 0 && menu.opacity < 1)
+                sawExit = true
+        }
+        verify(sawExit, "menu opacity should pass through intermediate values on close, got " + menu.opacity)
+        tryCompare(menu, "visible", false, 1000)
+        menu.destroy()
+    }
+
     readonly property var sortLabels: ["Trend", "Recent", "Popular", "Subscriptions", "Voted Up", "Last Updated"]
 
     function openSelect(labels, selectedIndex) {
