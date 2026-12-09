@@ -193,6 +193,16 @@ TestCase {
         return opacity
     }
 
+    function effectiveScale(item) {
+        let scale = 1
+        let current = item
+        while (current) {
+            scale *= current.scale
+            current = current.parent
+        }
+        return scale
+    }
+
     function transitionGrid(rootItem) {
         return suite.findDeep(rootItem, item => item.visible === true && item.transitionEnabled !== undefined && item.awaitingData !== undefined)
     }
@@ -410,6 +420,9 @@ TestCase {
         mouseClick(next)
 
         let intermediateFrames = 0
+        let enterIntermediateFrames = 0
+        let enterStaggeredFrames = 0
+        let enterScaleFrames = 0
         let replacementsBeforeExitEnd = 0
         let emptyWithoutSpinner = 0
         let sawNewCard = false
@@ -431,6 +444,27 @@ TestCase {
                 emptyWithoutSpinner += 1
             if (grid && grid.awaitingData && !spinVis)
                 emptyWithoutSpinner += 1
+            const newOpacities = []
+            let anyEnterIntermediate = false
+            let anyEnterScale = false
+            for (const newId of ["51", "52", "53"]) {
+                const enterCard = suite.cardFor(built.view, newId)
+                if (enterCard === null)
+                    continue
+                const enterOpacity = suite.effectiveOpacity(enterCard)
+                newOpacities.push(enterOpacity)
+                if (enterOpacity > 0 && enterOpacity < 1)
+                    anyEnterIntermediate = true
+                const enterScale = suite.effectiveScale(enterCard)
+                if (enterScale > 0 && enterScale < 1)
+                    anyEnterScale = true
+            }
+            if (anyEnterIntermediate)
+                enterIntermediateFrames += 1
+            if (anyEnterScale)
+                enterScaleFrames += 1
+            if (newOpacities.length >= 2 && Math.max(...newOpacities) - Math.min(...newOpacities) > 0.01)
+                enterStaggeredFrames += 1
             if (sawNewCard && newCard && suite.effectiveOpacity(newCard) > 0.99)
                 break
             wait(16)
@@ -438,8 +472,11 @@ TestCase {
                 built.steam.flush()
         }
 
-        console.log("PageExit intermediate=" + intermediateFrames + " earlyReplace=" + replacementsBeforeExitEnd + " emptyNoSpinner=" + emptyWithoutSpinner)
+        console.log("PageExit intermediate=" + intermediateFrames + " enterIntermediate=" + enterIntermediateFrames + " enterStaggered=" + enterStaggeredFrames + " enterScale=" + enterScaleFrames + " earlyReplace=" + replacementsBeforeExitEnd + " emptyNoSpinner=" + emptyWithoutSpinner)
         verify(intermediateFrames >= 3, "old cards need >= 3 intermediate-opacity frames, got " + intermediateFrames)
+        verify(enterIntermediateFrames >= 3, "new cards need >= 3 intermediate-opacity frames, got " + enterIntermediateFrames)
+        verify(enterStaggeredFrames >= 1, "new cards need a staggered enter frame, got " + enterStaggeredFrames)
+        verify(enterScaleFrames >= 3, "new cards need >= 3 intermediate-scale frames, got " + enterScaleFrames)
         compare(replacementsBeforeExitEnd, 0, "new cards appeared before old opacity reached 0")
         compare(emptyWithoutSpinner, 0, "grid was empty without the spinner on some frame")
         verify(sawNewCard, "new page card never appeared")

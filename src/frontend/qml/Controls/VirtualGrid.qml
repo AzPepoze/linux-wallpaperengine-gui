@@ -33,6 +33,7 @@ Item {
     property real _anchorOffset: 0
     property string _phase: "idle"
     property bool _dataReady: false
+    property var _enterItems: []
     readonly property bool transitioning: root._phase !== "idle"
     readonly property bool awaitingData: root._phase === "waiting"
 
@@ -122,14 +123,39 @@ Item {
             root._beginEnter();
     }
 
+    function _startEnterItem(item, position) {
+        if (root._enterItems.indexOf(item) >= 0)
+            return;
+        root._enterItems.push(item);
+        item.opacity = 0;
+        item.scale = root.transitionExitScale;
+        if (root.transitionDuration === 0) {
+            item.opacity = 1;
+            item.scale = 1;
+            return;
+        }
+        const anim = enterAnimationComponent.createObject(root, {delegateItem: item, delayMs: root._staggerDelay(item, position), durationMs: root.transitionDuration, startScale: root.transitionExitScale});
+        if (anim !== null)
+            anim.start();
+    }
+
+    function _enterLiveDelegates() {
+        const items = root._liveDelegates();
+        for (let i = 0; i < items.length; i++)
+            root._startEnterItem(items[i], i);
+    }
+
     function _beginEnter() {
         root._phase = "entering";
+        root._enterItems = [];
+        root._enterLiveDelegates();
         _enterTimer.restart();
     }
 
     function _finishEnter() {
         root._phase = "idle";
         root._dataReady = false;
+        root._enterItems = [];
         for (const item of root._liveDelegates()) {
             item.opacity = 1;
             item.scale = 1;
@@ -169,6 +195,12 @@ Item {
         onTriggered: root._finishEnter()
     }
 
+    // The add transition does not run for delegates recycled by a model reset, so catch delegates created or recycled after the enter phase starts.
+    FrameAnimation {
+        running: root._phase === "entering"
+        onTriggered: root._enterLiveDelegates()
+    }
+
     Component {
         id: exitAnimationComponent
 
@@ -206,6 +238,45 @@ Item {
         }
     }
 
+    Component {
+        id: enterAnimationComponent
+
+        ParallelAnimation {
+            id: enterAnimation
+
+            property var delegateItem: null
+            property int delayMs: 0
+            property int durationMs: 0
+            property real startScale: 1
+
+            SequentialAnimation {
+                PauseAnimation {
+                    duration: enterAnimation.delayMs
+                }
+                EasedAnimation {
+                    target: enterAnimation.delegateItem
+                    property: "opacity"
+                    from: 0
+                    to: 1
+                    duration: enterAnimation.durationMs
+                }
+            }
+            SequentialAnimation {
+                PauseAnimation {
+                    duration: enterAnimation.delayMs
+                }
+                EasedAnimation {
+                    target: enterAnimation.delegateItem
+                    property: "scale"
+                    from: enterAnimation.startScale
+                    to: 1
+                    duration: enterAnimation.durationMs
+                }
+            }
+            onStopped: enterAnimation.destroy()
+        }
+    }
+
     implicitWidth: root.cellWidth
     implicitHeight: root.cellHeight
 
@@ -230,25 +301,6 @@ Item {
 
         onContentYChanged: {
             root._captureAnchor();
-        }
-
-        add: Transition {
-            enabled: root.transitionEnabled && (root._phase === "waiting" || root._phase === "entering")
-
-            ParallelAnimation {
-                EasedAnimation {
-                    property: "opacity"
-                    from: 0
-                    to: 1
-                    duration: root.transitionDuration
-                }
-                EasedAnimation {
-                    property: "scale"
-                    from: root.transitionExitScale
-                    to: 1
-                    duration: root.transitionDuration
-                }
-            }
         }
 
         move: Transition {

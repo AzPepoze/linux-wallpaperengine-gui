@@ -63,7 +63,7 @@ Tests always run headless. You never need `QT_QPA_PLATFORM=offscreen`.
 | `xmake probe wheel [scrollSpeed] [notches]` | Home grid scroll distance equals `notches × 120 × scrollSpeed` clamped to the content end (±5%), spread over ≥6 frames with no frame over 40% of the total, and monotonic. `contentY` is sampled on every `frameSwapped` for 2 s. |
 | `xmake probe resume` | An animated-strip preview card scrolled out of view and back resumes on the same frame with no pixel shift against the pre-cull grab. |
 | `xmake probe workshop` | Clicking the first workshop card (fake Steam service, 3 items) shows title, author, description and tags in the sidebar; the Apply enabled state is dumped. |
-| `xmake probe workshoppage` | Workshop Next page change plays the card exit animation first (old cards fade over ≥3 sampled frames), new page cards appear only after old opacity reaches 0, and the grid is never empty without the spinner. |
+| `xmake probe workshoppage` | Workshop Next page change plays the card exit animation first (old cards fade over ≥3 sampled frames), new page cards appear only after old opacity reaches 0 and ramp in staggered over ≥3 sampled frames, and the grid is never empty without the spinner. |
 | `xmake probe contextmenu` | Right-clicking a card animates the context menu (opacity or scale changes across ≥3 frames) and leaves it fully visible inside the window. |
 
 ## Translations
