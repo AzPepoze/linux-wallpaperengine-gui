@@ -3,6 +3,7 @@
 #include "SteamAdapter.h"
 
 #include <QByteArray>
+#include <QElapsedTimer>
 #include <QStringList>
 
 #include <functional>
@@ -24,6 +25,7 @@ public:
 
     void setInitFailure(const QString& reason);
     void setDeferred(bool deferred);
+    void setQueryDelayMs(int delayMs);
     void setQueryHandler(std::function<SteamResult<SteamPage>(const SteamQuery&)> handler);
     void flush();
     const QStringList& callLog() const;
@@ -49,11 +51,19 @@ private:
     const FakeSubscription* findSubscription(quint64 id) const;
     SteamResult<SteamPage> cannedPage(int page) const;
 
+    struct DelayedStep {
+        qint64 dueMs = 0;
+        std::function<void()> step;
+    };
+
     QList<SteamItem> m_items;
     QList<FakeSubscription> m_subscriptions;
     QString m_initFailure;
     bool m_deferred = false;
+    int m_queryDelayMs = 0;
+    QElapsedTimer m_clock;
     std::vector<std::function<void()>> m_queued;
+    std::vector<DelayedStep> m_delayed;
     std::function<SteamResult<SteamPage>(const SteamQuery&)> m_queryHandler;
     QStringList m_callLog;
 };

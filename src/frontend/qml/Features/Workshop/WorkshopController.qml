@@ -142,9 +142,9 @@ QtObject {
         const seq = root.requestSeq
         root.pendingPage = page
         root.pendingIsSearch = isNewSearch
+        root.model.setPage(page)
         root.browseLoading = true
         root.searchError = ""
-        root.model.setPage(page)
         const params = Query.queryParams({
             searchText: root.searchText,
             requiredTags: root.tagsSource ? (root.tagsSource.requiredTags || []) : root.requiredTags,
