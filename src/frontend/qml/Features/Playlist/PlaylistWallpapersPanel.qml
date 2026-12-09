@@ -12,8 +12,10 @@ Item {
     // Config
     // ============================
     readonly property string headerTitle: "Wallpapers"
+    readonly property string noPlaylistTitle: "No playlist selected"
     readonly property string noPlaylistText: "Select or create a playlist to manage wallpapers."
-    readonly property string emptyPlaylistText: "No wallpapers in this playlist. Click on wallpapers below to add them."
+    readonly property string emptyPlaylistTitle: "No wallpapers in this playlist"
+    readonly property string emptyPlaylistText: "Click on wallpapers below to add them."
     readonly property int headerPaddingBottom: 8
     readonly property int headerMarginBottom: 4
     readonly property int headerSize: 18
@@ -21,7 +23,6 @@ Item {
     readonly property int stripPadding: 10
     readonly property int cardSpacing: 15
     readonly property int cardSize: 140
-    readonly property real emptyLabelSize: 14
     readonly property int panelSpacing: 12
 
     // ============================
@@ -153,17 +154,13 @@ Item {
             width: parent.width
             height: root.cardSize + 2 * root.stripPadding
 
-            Text {
+            StatusState {
                 anchors.centerIn: parent
-                width: parent.width
                 visible: !root.hasActive || root.items.length === 0
-                text: root.hasActive ? root.emptyPlaylistText : root.noPlaylistText
-                color: Theme.textMuted
-                font.family: Theme.fontFamily
-                font.pixelSize: root.emptyLabelSize
-                font.italic: true
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
+                severity: "info"
+                icon: "queue_music"
+                title: root.hasActive ? root.emptyPlaylistTitle : root.noPlaylistTitle
+                message: root.hasActive ? root.emptyPlaylistText : root.noPlaylistText
             }
 
             Flickable {

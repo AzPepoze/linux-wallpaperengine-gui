@@ -22,7 +22,8 @@ func GetWallpapers() (map[string]WallpaperData, error) {
 	changed := false
 	wallpapers := make(map[string]WallpaperData)
 
-	if err := scanWallpaperDir(config.WorkshopPath, wallpapers, cache, entries, &changed); err != nil {
+	workshopPath, _ := config.ResolvedPaths()
+	if err := scanWallpaperDir(workshopPath, wallpapers, cache, entries, &changed); err != nil {
 		return nil, err
 	}
 
@@ -42,15 +43,17 @@ func GetWallpapers() (map[string]WallpaperData, error) {
 
 // BuiltInWallpaperDir returns the folder holding the wallpapers bundled with Wallpaper Engine.
 func BuiltInWallpaperDir() string {
-	if config.WallpaperEnginePath == "" {
+	_, wallpaperEnginePath := config.ResolvedPaths()
+	if wallpaperEnginePath == "" {
 		return ""
 	}
-	return filepath.Join(config.WallpaperEnginePath, "projects", "defaultprojects")
+	return filepath.Join(wallpaperEnginePath, "projects", "defaultprojects")
 }
 
 // ResolveWallpaperDir returns the folder of a wallpaper, checking Workshop first, then built-in.
 func ResolveWallpaperDir(folderName string) string {
-	workshopDir := filepath.Join(config.WorkshopPath, folderName)
+	workshopPath, _ := config.ResolvedPaths()
+	workshopDir := filepath.Join(workshopPath, folderName)
 	if isWallpaperDir(workshopDir) {
 		return workshopDir
 	}
@@ -271,7 +274,7 @@ func GetWEConfigPath() (string, error) {
 		return "", err
 	}
 
-	workshopPath := config.WorkshopPath
+	workshopPath, _ := config.ResolvedPaths()
 	if workshopPath == "" {
 		return "", fmt.Errorf("wallpaper path not initialized")
 	}

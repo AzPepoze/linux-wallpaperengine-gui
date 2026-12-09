@@ -51,12 +51,6 @@ Item {
     readonly property int listMarginY: 12
     readonly property int autoScrollThreshold: 50
     readonly property int copyFeedbackMs: 2000
-    readonly property int emptyWidth: 320
-    readonly property int emptyIconSize: 48
-    readonly property int emptyTitleSize: 18
-    readonly property int emptyDescriptionSize: 14
-    readonly property real emptyGap: 12
-    readonly property real emptyOpacity: 0.5
     readonly property int scrollButtonSize: 32
     readonly property int scrollButtonRightInset: 6
     readonly property int scrollButtonBottomInset: 12
@@ -532,41 +526,15 @@ Item {
             flickable: list
         }
 
-        Column {
+        StatusState {
             id: emptyState
 
             anchors.centerIn: list
-            spacing: root.emptyGap
-            width: root.emptyWidth
-            opacity: root.emptyOpacity
             visible: root.logs.count === 0
-
-            Icon {
-                anchors.horizontalCenter: parent.horizontalCenter
-                name: "view_week"
-                size: root.emptyIconSize
-                color: Theme.textMuted
-            }
-
-            Text {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: root.allSourcesHidden ? root.tr("logs.viewer.allHidden") : "No logs match filters."
-                color: Theme.textColor
-                font.family: Theme.fontFamily
-                font.pixelSize: root.emptyTitleSize
-                font.weight: Font.DemiBold
-            }
-
-            Text {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-                text: root.allSourcesHidden ? root.tr("logs.viewer.allHiddenDesc") : "Try adjusting source pills, level or search."
-                color: Theme.textMuted
-                font.family: Theme.fontFamily
-                font.pixelSize: root.emptyDescriptionSize
-            }
+            severity: "info"
+            icon: "view_week"
+            title: root.allSourcesHidden ? root.tr("logs.viewer.allHidden") : "No logs match filters."
+            message: root.allSourcesHidden ? root.tr("logs.viewer.allHiddenDesc") : "Try adjusting source pills, level or search."
         }
 
         Rectangle {

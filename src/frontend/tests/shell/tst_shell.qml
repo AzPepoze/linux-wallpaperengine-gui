@@ -77,7 +77,7 @@ TestCase {
         logs.destroy()
     }
 
-    function test_failedViewShowsEmptyState() {
+    function test_failedViewShowsStatusState() {
         Navigation.setView("workshop")
         const slot = Qt.createQmlObject(
             'import Wpe.Layout; ViewSlot { width: 100; height: 100; view: "workshop" }', suite, "workshopSlot")

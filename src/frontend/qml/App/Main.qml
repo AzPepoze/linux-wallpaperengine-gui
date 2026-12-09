@@ -71,6 +71,7 @@ Window {
         restart: "restart-ui",
         openConfig: "open-config-editor"
     })
+    readonly property var pathSettingKeys: ["steamPaths", "workshopDir", "wallpaperEngineDir"]
 
     readonly property var filterCategories: ["tags", "typetags", "ratingtags", "resolutiontags", "categorytags",
                                              "sourcetags", "utilitytags"]
@@ -267,7 +268,10 @@ Window {
     Connections {
         target: SettingsStore
 
-        function onValueChanged() {
+        function onValueChanged(key, value) {
+            void value;
+            if (root.pathSettingKeys.indexOf(key) !== -1)
+                Wallpapers.reload();
             applyTimer.restart()
         }
     }

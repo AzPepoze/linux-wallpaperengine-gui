@@ -24,6 +24,8 @@ Item {
     readonly property int dividerMargin: 8
     readonly property int dividerHeight: 1
     readonly property int fallbackStep: 150
+    readonly property string noScreensTitle: "No displays found"
+    readonly property string noScreensMessage: "Connect a display to apply wallpapers."
 
     // ============================
     // Inputs
@@ -85,7 +87,7 @@ Item {
     // ============================
     // Main logic
     // ============================
-    implicitHeight: column.implicitHeight
+    implicitHeight: root.screens.count > 0 ? column.implicitHeight : noScreensState.implicitHeight
 
     WallpaperIndex {
         id: wallpaperLookup
@@ -269,5 +271,15 @@ Item {
                 color: Theme.borderColor
             }
         }
+    }
+
+    StatusState {
+        id: noScreensState
+
+        anchors.centerIn: parent
+        visible: root.screens.count === 0
+        severity: "warn"
+        title: root.noScreensTitle
+        message: root.noScreensMessage
     }
 }

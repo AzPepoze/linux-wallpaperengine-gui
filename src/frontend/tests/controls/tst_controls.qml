@@ -15,7 +15,7 @@ TestCase {
     readonly property var controlNames: [
         "Icon", "Button", "Toggle", "ToggleButton", "Select", "Input", "Range",
         "SettingItem", "SlidingCapsule", "ViewToggle", "SidebarToggle", "ResizeHandle",
-        "EmptyState", "Refresh", "Collapse", "ContextMenu", "Toast", "ApplyToast",
+        "StatusState", "Refresh", "Collapse", "ContextMenu", "Toast", "ApplyToast",
         "ListEditor", "PathListEditor", "ColorPicker", "CopyableCode", "Browse",
         "VirtualGrid", "VirtualList", "SmoothWheelScroll", "AppScrollBar", "EdgeFadeMask",
         "Spinner", "LoadingSkeleton"
@@ -69,6 +69,121 @@ TestCase {
             verify(item !== null, name + " should instantiate with defaults")
             item.destroy()
         }
+    }
+
+    function test_status_state_is_centered_without_background() {
+        Theme.performanceMode = true
+        const host = Qt.createQmlObject(
+            'import QtQuick; import Wpe.Controls; import Wpe.Theme; Item { width: 800; height: 600; '
+            + 'StatusState { objectName: "status"; anchors.centerIn: parent; severity: "warn"; title: "Careful"; message: "Something needs attention here." } }',
+            stage, "statusHost")
+        verify(host !== null)
+        waitForItemPolished(host)
+        const status = findChild(host, "status")
+        verify(status !== null, "StatusState must exist")
+        const center = status.mapToItem(host, status.width / 2, status.height / 2)
+        verify(Math.abs(center.x - host.width / 2) <= 1, "StatusState center x " + center.x + " vs " + host.width / 2)
+        verify(Math.abs(center.y - host.height / 2) <= 1, "StatusState center y " + center.y + " vs " + host.height / 2)
+        compare(status.color, undefined, "StatusState root must not be a filled background")
+        const badge = findChild(status, "statusBadge")
+        verify(badge !== null)
+        compare(badge.width, status.badgeSize)
+        compare(badge.height, status.badgeSize)
+        verify(badge.width < host.width && badge.height < host.height, "badge must be only the icon circle, not a container")
+        host.destroy()
+        Theme.performanceMode = false
+    }
+
+    function test_status_state_severity_colours_and_icons() {
+        Theme.performanceMode = true
+        const cases = [
+            { severity: "info", color: Theme.btnPrimaryBg, icon: "info" },
+            { severity: "warn", color: Theme.warnBg, icon: "warning" },
+            { severity: "error", color: Theme.errorBg, icon: "error" }
+        ]
+        for (const testCase of cases) {
+            const state = suite.make('StatusState { severity: "' + testCase.severity + '"; title: "T" }')
+            verify(state !== null)
+            compare(state.severityColor, testCase.color, testCase.severity + " severity colour")
+            compare(state.icon, testCase.icon, testCase.severity + " default icon")
+            const badge = findChild(state, "statusBadge")
+            compare(badge.color, Qt.alpha(testCase.color, state.badgeAlpha), testCase.severity + " badge fill")
+            const icon = findChild(state, "statusIcon")
+            compare(icon.color, testCase.color, testCase.severity + " icon colour")
+            compare(icon.width, state.iconSize)
+            const spinner = findChild(state, "statusSpinner")
+            compare(spinner.visible, false, testCase.severity + " spinner hidden when not busy")
+            compare(icon.visible, true)
+            state.busy = true
+            compare(spinner.visible, true, testCase.severity + " spinner replaces icon when busy")
+            compare(icon.visible, false)
+            state.destroy()
+        }
+        Theme.performanceMode = false
+    }
+
+    function test_status_state_button_only_with_action_text() {
+        Theme.performanceMode = true
+        const noAction = suite.make('StatusState { title: "T" }')
+        const hiddenButton = findChild(noAction, "statusActionButton")
+        verify(hiddenButton !== null)
+        compare(hiddenButton.visible, false, "no button without actionText")
+
+        const errorState = suite.make('StatusState { severity: "error"; title: "Boom"; actionText: "Retry" }')
+        const errorButton = findChild(errorState, "statusActionButton")
+        verify(errorButton !== null)
+        compare(errorButton.visible, true)
+        compare(errorButton.variant, "danger", "error surfaces use the danger button")
+        const spy = Qt.createQmlObject('import QtTest; SignalSpy { }', stage, "statusSpy")
+        spy.target = errorState
+        spy.signalName = "actionTriggered"
+        mouseClick(errorButton, errorButton.width / 2, errorButton.height / 2)
+        compare(spy.count, 1, "button must emit actionTriggered")
+        spy.destroy()
+
+        const infoState = suite.make('StatusState { severity: "info"; title: "T"; actionText: "Open" }')
+        compare(findChild(infoState, "statusActionButton").variant, "primary", "info surfaces use the primary button")
+
+        noAction.destroy()
+        errorState.destroy()
+        infoState.destroy()
+        Theme.performanceMode = false
+    }
+
+    function test_status_state_grabs_each_replaced_state() {
+        Theme.performanceMode = true
+        const cases = [
+            { name: "home-workshop-error", qml: 'severity: "error"; icon: "warning"; title: "Steam Workshop path not found"; message: "The application couldn\'t find your Wallpaper Engine workshop content. Please check your Steam Search Paths in Settings."; actionText: "Configure Search Paths"' },
+            { name: "home-assets-warn", qml: 'severity: "warn"; title: "Wallpaper Engine Assets not found"; message: "Optional assets for some wallpapers couldn\'t be auto-detected."; actionText: "Fix Assets Path"' },
+            { name: "home-empty", qml: 'severity: "info"; icon: "wallpaper"; title: "No wallpapers found matching filters."' },
+            { name: "home-load-error", qml: 'severity: "error"; title: "Socket client not connected"; actionText: "Retry"' },
+            { name: "steam-fallback", qml: 'severity: "warn"; title: "Steam is not running"; message: "The Workshop browser requires Steam to be running in the background to fetch wallpapers."; actionText: "Launch Steam"' },
+            { name: "browse-no-items", qml: 'severity: "info"; icon: "search_off"; title: "No items found"' },
+            { name: "busy", qml: 'severity: "info"; busy: true; title: "Loading wallpapers..."' }
+        ]
+        const hosts = []
+        let pending = cases.length
+        for (const testCase of cases) {
+            const host = Qt.createQmlObject(
+                'import QtQuick; import Wpe.Controls; import Wpe.Theme; Item { width: 800; height: 480; '
+                + 'Rectangle { anchors.fill: parent; color: Theme.bgApp } '
+                + 'StatusState { anchors.centerIn: parent; ' + testCase.qml + ' } }',
+                stage, "grabHost")
+            verify(host !== null)
+            hosts.push(host)
+            waitForItemPolished(host)
+        }
+        wait(200)
+        for (let i = 0; i < cases.length; i++) {
+            const fileName = cases[i].name
+            hosts[i].grabToImage(function (result) {
+                result.saveToFile("build/probe/status-states/" + fileName + ".png")
+                pending -= 1
+            })
+        }
+        tryVerify(() => pending === 0, 5000, "all status state grabs must finish")
+        hosts.forEach(host => host.destroy())
+        Theme.performanceMode = false
     }
 
     function test_toggle_toggles_on_click() {

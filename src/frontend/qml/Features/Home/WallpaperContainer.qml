@@ -16,11 +16,6 @@ Item {
     // ============================
     // Config
     // ============================
-    readonly property int contentPadding: 40
-    readonly property int messageSize: 18
-    readonly property int warningGap: 20
-    readonly property int warningMargin: 40
-    readonly property int emptyPadding: 40
     readonly property string defaultWallpaperFile: "scene.pkg"
     readonly property string workshopPageUrl: "https://steamcommunity.com/sharedfiles/filedetails/?id="
 
@@ -242,19 +237,25 @@ Item {
                 width: parent.width - filterPanel.width
                 height: parent.height
 
-                PathWarning {
-                    visible: !root.wallpapers.workshopPathValid
-                    type: "workshop"
-                    i18n: root.i18n
-                    onActionRequested: root.openSettings()
+                StatusState {
+                    anchors.centerIn: parent
+                    visible: !root.wallpapers.loading && !root.wallpapers.workshopPathValid
+                    severity: "error"
+                    icon: "warning"
+                    title: Strings.tr(root.i18n, "warnings.path.workshopTitle")
+                    message: Strings.tr(root.i18n, "warnings.path.workshopDesc")
+                    actionText: Strings.tr(root.i18n, "warnings.path.workshopAction")
+                    onActionTriggered: root.openSettings()
                 }
 
-                PathWarning {
-                    visible: root.wallpapers.workshopPathValid && !root.wallpapers.wallpaperEnginePathValid
-                    type: "assets"
-                    delay: 100
-                    i18n: root.i18n
-                    onActionRequested: root.openSettings()
+                StatusState {
+                    anchors.centerIn: parent
+                    visible: !root.wallpapers.loading && root.wallpapers.workshopPathValid && !root.wallpapers.wallpaperEnginePathValid && root.wallpapers.error.length === 0 && root.library.count === 0
+                    severity: "warn"
+                    title: Strings.tr(root.i18n, "warnings.path.assetsTitle")
+                    message: Strings.tr(root.i18n, "warnings.path.assetsDesc")
+                    actionText: Strings.tr(root.i18n, "warnings.path.assetsAction")
+                    onActionTriggered: root.openSettings()
                 }
 
                 Spinner {
@@ -263,13 +264,13 @@ Item {
                     visible: root.wallpapers.loading && root.library.count === 0
                 }
 
-                Text {
+                StatusState {
                     anchors.centerIn: parent
-                    visible: !root.wallpapers.loading && root.wallpapers.error.length > 0
-                    text: root.wallpapers.error
-                    color: Theme.errorColor
-                    font.family: Theme.fontFamily
-                    font.pixelSize: root.messageSize
+                    visible: !root.wallpapers.loading && root.wallpapers.workshopPathValid && root.wallpapers.error.length > 0
+                    severity: "error"
+                    title: root.wallpapers.error
+                    actionText: "Retry"
+                    onActionTriggered: root.wallpapers.reload()
                 }
 
                 Loader {
@@ -310,12 +311,13 @@ Item {
                     }
                 }
 
-                EmptyState {
+                StatusState {
                     anchors.centerIn: parent
-                    visible: root.wallpapers.workshopPathValid && !root.wallpapers.loading && !root.wallpapers.error.length && root.library.count === 0
+                    visible: root.wallpapers.workshopPathValid && root.wallpapers.wallpaperEnginePathValid && !root.wallpapers.loading && !root.wallpapers.error.length && root.library.count === 0
+                    severity: "info"
                     icon: root.hasQuery ? "search_off" : "wallpaper"
                     title: root.hasQuery ? Strings.tr(root.i18n, "wallpaper.search.noResults") : "No wallpapers found matching filters."
-                    description: root.hasQuery ? Strings.tr(root.i18n, "wallpaper.search.noResultsHint") : ""
+                    message: root.hasQuery ? Strings.tr(root.i18n, "wallpaper.search.noResultsHint") : ""
                 }
             }
         }

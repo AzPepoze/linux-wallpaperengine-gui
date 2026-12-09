@@ -51,6 +51,7 @@ class TstWallpaperModel : public QObject {
     void thumbnailReadyUpdatesOnlyMatchingRow();
     void parsesProjectFieldsIntoRoles();
     void folderSizeReplyUpdatesFolderSizeRole();
+    void staleReloadReplyDoesNotOverwritePathValidity();
 };
 
 void TstWallpaperModel::reloadSendsThumbSizeAndUsesThumbnailForPreview() {
@@ -410,6 +411,70 @@ void TstWallpaperModel::folderSizeReplyUpdatesFolderSizeRole() {
     QVERIFY(QTest::qWaitFor([&] { return changed.count() == 1; }, kWaitMs));
     QCOMPARE(model.data(model.index(0), WallpaperModel::FolderSizeRole).toLongLong(), 1572864LL);
     QCOMPARE(changed.at(0).at(2).value<QList<int>>(), QList<int>{WallpaperModel::FolderSizeRole});
+}
+
+void TstWallpaperModel::staleReloadReplyDoesNotOverwritePathValidity() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QLocalServer server;
+    QVERIFY(server.listen(dir.filePath(QStringLiteral("backend.sock"))));
+
+    BackendClient client(server.fullServerName());
+    WallpaperModel model(&client, kThumbSize);
+    QVERIFY(QTest::qWaitFor([&] { return client.isConnected(); }, kWaitMs));
+    QVERIFY(server.waitForNewConnection(kWaitMs));
+    QLocalSocket *peer = server.nextPendingConnection();
+    QVERIFY(peer);
+
+    const auto nextRequestId = [&]() {
+        if (!QTest::qWaitFor([&] { return peer->canReadLine(); }, kWaitMs)) {
+            return -1;
+        }
+        return QJsonDocument::fromJson(peer->readLine()).object().value(QStringLiteral("id")).toInt();
+    };
+    const auto reply = [&](int id, bool workshopPathValid) {
+        const QJsonObject wallpapers{
+            {QStringLiteral("a-folder"),
+             QJsonObject{
+                 {QStringLiteral("previewPath"), QStringLiteral("wallpaper:///cache/a.png")},
+                 {QStringLiteral("projectData"), QJsonObject{{QStringLiteral("title"), QStringLiteral("Alpha")}}},
+             }},
+        };
+        writeLine(peer, QJsonObject{
+                            {QStringLiteral("id"), id},
+                            {QStringLiteral("result"),
+                             QJsonObject{
+                                 {QStringLiteral("wallpapers"), wallpapers},
+                                 {QStringLiteral("workshopPathValid"), workshopPathValid},
+                                 {QStringLiteral("wallpaperEnginePathValid"), workshopPathValid},
+                             }},
+                        });
+    };
+
+    model.reload();
+    const int firstId = nextRequestId();
+    model.reload();
+    const int secondId = nextRequestId();
+
+    // The newest reply lands first and marks the workshop path valid.
+    reply(secondId, true);
+    QVERIFY(QTest::qWaitFor([&] { return model.count() == 1 && model.workshopPathValid(); }, kWaitMs));
+
+    // The stale earlier reply must not overwrite the refreshed flags.
+    reply(firstId, false);
+    QTest::qWait(200);
+    QCOMPARE(model.workshopPathValid(), true);
+    QCOMPARE(model.wallpaperEnginePathValid(), true);
+    QCOMPARE(model.count(), 1);
+
+    // A later reload still refreshes the flags in both directions.
+    model.reload();
+    reply(nextRequestId(), false);
+    QVERIFY(QTest::qWaitFor([&] { return !model.workshopPathValid(); }, kWaitMs));
+    model.reload();
+    reply(nextRequestId(), true);
+    QVERIFY(QTest::qWaitFor([&] { return model.workshopPathValid(); }, kWaitMs));
+    QCOMPARE(model.wallpaperEnginePathValid(), true);
 }
 
 WPE_REGISTER_TEST(TstWallpaperModel)

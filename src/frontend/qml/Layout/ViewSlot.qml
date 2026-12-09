@@ -108,9 +108,10 @@ Item {
     onActiveChanged: root.active ? root.loadView() : root.unloadView()
     Component.onCompleted: root.loadView()
 
-    EmptyState {
+    StatusState {
         anchors.centerIn: parent
         visible: root.failed
+        severity: "error"
         icon: root.errorIcon
         title: Strings.t(Navigation.titleKey(root.view))
     }
