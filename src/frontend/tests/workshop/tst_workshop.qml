@@ -183,6 +183,25 @@ TestCase {
         return suite.findDeep(rootItem, item => item.folderId === folderId)
     }
 
+    function effectiveOpacity(item) {
+        let opacity = 1
+        let current = item
+        while (current) {
+            opacity *= current.opacity
+            current = current.parent
+        }
+        return opacity
+    }
+
+    function transitionGrid(rootItem) {
+        return suite.findDeep(rootItem, item => item.visible === true && item.transitionEnabled !== undefined && item.awaitingData !== undefined)
+    }
+
+    function transitionSpinnerVisible(rootItem) {
+        const spinner = suite.findDeep(rootItem, item => item.objectName === "transitionSpinner" && item.visible === true)
+        return spinner !== null && suite.effectiveOpacity(spinner) > 0
+    }
+
     function fullWorkshopItem() {
         return {
             publishedfileid: "1",
@@ -374,6 +393,58 @@ TestCase {
         built.steam.flush()
         compare(built.controller.browseLoading, false)
         compare(built.model.count, suite.pageItems)
+        suite.cleanup()
+    }
+
+    function test_page_change_plays_exit_before_replacing_cards() {
+        const built = suite.build(false)
+        built.steam.flush()
+        built.steam.flush()
+        compare(built.model.page, 1)
+        tryVerify(() => suite.cardFor(built.view, "1") !== null)
+        waitForRendering(built.view)
+        tryVerify(() => suite.effectiveOpacity(suite.cardFor(built.view, "1")) > 0.99, 5000)
+
+        const next = suite.buttonWithText(built.view, "Next")
+        verify(next !== null, "Next button exists")
+        mouseClick(next)
+
+        let intermediateFrames = 0
+        let replacementsBeforeExitEnd = 0
+        let emptyWithoutSpinner = 0
+        let sawNewCard = false
+        const start = Date.now()
+        while (Date.now() - start < 8000) {
+            const oldCard = suite.cardFor(built.view, "1")
+            const newCard = suite.cardFor(built.view, "51")
+            const oldOpacity = oldCard ? suite.effectiveOpacity(oldCard) : 0
+            if (newCard !== null)
+                sawNewCard = true
+            if (oldCard && oldOpacity > 0 && oldOpacity < 1)
+                intermediateFrames += 1
+            if (newCard !== null && oldCard && oldOpacity > 0)
+                replacementsBeforeExitEnd += 1
+            const anyCard = oldCard !== null || newCard !== null
+            const spinVis = suite.transitionSpinnerVisible(built.view)
+            const grid = suite.transitionGrid(built.view)
+            if (!anyCard && !spinVis)
+                emptyWithoutSpinner += 1
+            if (grid && grid.awaitingData && !spinVis)
+                emptyWithoutSpinner += 1
+            if (sawNewCard && newCard && suite.effectiveOpacity(newCard) > 0.99)
+                break
+            wait(16)
+            if (grid && grid.awaitingData)
+                built.steam.flush()
+        }
+
+        console.log("PageExit intermediate=" + intermediateFrames + " earlyReplace=" + replacementsBeforeExitEnd + " emptyNoSpinner=" + emptyWithoutSpinner)
+        verify(intermediateFrames >= 3, "old cards need >= 3 intermediate-opacity frames, got " + intermediateFrames)
+        compare(replacementsBeforeExitEnd, 0, "new cards appeared before old opacity reached 0")
+        compare(emptyWithoutSpinner, 0, "grid was empty without the spinner on some frame")
+        verify(sawNewCard, "new page card never appeared")
+        tryVerify(() => suite.effectiveOpacity(suite.cardFor(built.view, "51")) > 0.99, 5000)
+        compare(built.model.page, 2)
         suite.cleanup()
     }
 

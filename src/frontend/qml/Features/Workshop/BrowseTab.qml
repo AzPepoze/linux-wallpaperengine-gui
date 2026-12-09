@@ -49,12 +49,13 @@ Item {
     readonly property int resultsDelay: 100
     readonly property int resultsDuration: 400
     readonly property bool showResults: root.model.count > 0 && !(root.browseLoading && root.currentPage === 0)
-    readonly property bool showLoading: root.browseLoading && (!root.infiniteScroll || root.currentPage === 0)
+    readonly property bool showLoading: root.browseLoading && (!root.infiniteScroll || root.currentPage === 0) && !(root.activeTransition.awaitingData && root.showResults)
     readonly property bool showMoreLoader: root.infiniteScroll && root.browseLoading && root.currentPage > 0
     readonly property bool showPagination: !root.infiniteScroll && (root.model.count > 0 || root.browseLoading || root.totalItems > 0 || root.currentPage > 0)
     readonly property bool showEmpty: !root.browseLoading && root.model.count === 0
     readonly property bool showError: root.errorMessage !== ""
     readonly property var activeFlick: root.viewMode === "grid" ? gridView.grid : listView.list
+    readonly property var activeTransition: root.viewMode === "grid" ? gridView : listView
 
     // ============================
     // State
@@ -63,6 +64,7 @@ Item {
     signal retryRequested()
 
     property string selectedItemId: ""
+    property int _pendingPage: -1
     readonly property bool dynamicSidebarTheme: root.settings ? root.settings.dynamicSidebarTheme : false
     readonly property var sidebarTokens: {
         if (!root.themes)
@@ -127,6 +129,15 @@ Item {
         return null
     }
 
+    function requestPage(pageNumber) {
+        if (root.infiniteScroll || root.model.count === 0 || !root.activeTransition.transitionEnabled || root.browseLoading) {
+            root.pageRequested(pageNumber)
+            return
+        }
+        root._pendingPage = pageNumber
+        root.activeTransition.beginExit()
+    }
+
     function loadMoreIfNearEnd() {
         const flick = root.activeFlick
         if (!root.infiniteScroll || root.browseLoading || !root.hasMore)
@@ -154,6 +165,18 @@ Item {
             root.closeSidebar()
             if (!root.infiniteScroll && root.currentPage === 0)
                 root.activeFlick.positionViewAtBeginning()
+        }
+    }
+
+    Connections {
+        target: root.activeTransition
+
+        function onExitFinished() {
+            if (root._pendingPage < 0)
+                return
+            const pageNumber = root._pendingPage
+            root._pendingPage = -1
+            root.pageRequested(pageNumber)
         }
     }
 
@@ -301,6 +324,7 @@ Item {
                 gap: root.gridGap
                 padding: root.scrollPadding
                 warpEnabled: root.settings !== null && root.settings.enableGridWarpAnimation === true && !Theme.performanceMode
+                transitionEnabled: true
                 delegate: Item {
                     id: gridDelegate
 
@@ -349,6 +373,7 @@ Item {
                 itemHeight: root.listItemHeight
                 gap: root.listGap
                 padding: root.scrollPadding
+                transitionEnabled: true
                 delegate: Item {
                     id: listDelegate
 
@@ -486,7 +511,7 @@ Item {
         itemsPerPage: root.itemsPerPage
         hasMore: root.hasMore
         isLoading: root.browseLoading
-        onPageRequested: (pageNumber) => root.pageRequested(pageNumber)
+        onPageRequested: (pageNumber) => root.requestPage(pageNumber)
     }
 
         }

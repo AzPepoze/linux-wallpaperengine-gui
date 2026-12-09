@@ -16,6 +16,7 @@ Item {
     // ============================
     required property var model
     required property var delegateFactory
+    property bool transitionEnabled: false
 
     // ============================
     // Main logic
@@ -29,6 +30,7 @@ Item {
         itemHeight: root.itemHeight
         gap: root.gap
         padding: root.padding
+        transitionEnabled: root.transitionEnabled
         delegate: root.delegateFactory
     }
 }
