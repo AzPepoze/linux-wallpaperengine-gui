@@ -30,6 +30,12 @@ TestCase {
         }
     })
 
+    readonly property int rowSidebarWidth: 360
+    readonly property var rowPalette: [
+        [114, 147, 192], [200, 60, 60], [60, 180, 90], [230, 200, 70],
+        [150, 90, 200], [40, 40, 40], [240, 240, 240], [90, 160, 220]
+    ]
+
     // ============================
     // State
     // ============================
@@ -139,6 +145,18 @@ TestCase {
     // ============================
     // Helpers
     // ============================
+    Component {
+        id: rowComponent
+
+        WallpaperPropertyRow {}
+    }
+
+    Column {
+        id: rowHost
+
+        width: suite.rowSidebarWidth
+    }
+
     function findNamed(item, name) {
         if (item.objectName === name)
             return item
@@ -176,6 +194,48 @@ TestCase {
         const left = label.mapToItem(chip, 0, 0).x
         const right = chip.width - left - label.width
         verify(Math.abs(left - right) <= 1, "chip text insets should match: left " + left + " right " + right)
+    }
+
+    function test_property_rows_do_not_overlap_at_sidebar_width() {
+        const specs = [
+            {name: "theme", type: "color", label: "Theme Color", value: "0.447 0.576 0.753"},
+            {name: "audio", type: "color", label: "Audio bar color", value: "1 1 1"},
+            {name: "scene", type: "combolist", label: "Snow", value: "a", options: [{label: "A", value: "a"}]},
+            {name: "pulse", type: "boolean", label: "Moon / pulse", value: "1"}
+        ]
+        const colorTokens = Object.assign({}, suite.tokens, {palette: suite.rowPalette})
+        const rows = specs.map((spec, index) => rowComponent.createObject(rowHost, {
+            name: spec.name,
+            type: spec.type,
+            header: "",
+            label: spec.label,
+            note: "",
+            showRow: true,
+            stacked: false,
+            value: spec.value,
+            hasSaved: false,
+            min: 0,
+            max: 1,
+            step: 0.1,
+            options: spec.options ?? [],
+            last: index === specs.length - 1,
+            wallpaperId: suite.folderId,
+            tokens: colorTokens,
+            properties: ctxProps
+        }))
+        wait(0)
+
+        for (let i = 0; i < rows.length - 1; i++)
+            verify(rows[i].y + rows[i].height <= rows[i + 1].y, "row " + specs[i].name + " overlaps " + specs[i + 1].name)
+
+        for (let i = 0; i < rows.length; i++) {
+            if (specs[i].type !== "color")
+                continue
+            const picker = suite.findNamed(rows[i], "color-" + specs[i].name)
+            verify(picker !== null)
+            const pickerBottom = picker.mapToItem(rows[i], 0, picker.height).y
+            verify(pickerBottom <= rows[i].height, "swatches of " + specs[i].name + " leave their row")
+        }
     }
 
     function test_local_content_hides_missing_fields() {
