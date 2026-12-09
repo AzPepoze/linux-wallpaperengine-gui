@@ -34,19 +34,19 @@
         {
             "@/*": 
             [
-                "./src/frontend/svelte/*"
+                "./svelte/*"
             ],
             "@shared/*": 
             [
-                "./src/frontend/shared/*"
+                "./shared/*"
             ]
         }
     },
     "include": 
     [
-        "src/**/*.ts",
-        "utils/**/*.ts",
-        "src/**/*.svelte",
+        "main/**/*.ts", "shared/**/*.ts", "svelte/**/*.ts",
+        
+        "svelte/**/*.svelte",
         "vite.config.ts",
         "tsconfig.json"
     ],

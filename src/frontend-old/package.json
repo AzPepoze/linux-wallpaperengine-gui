@@ -7,20 +7,15 @@
 		"name": "AzPepoze",
 		"email": "azpepoze@gmail.com"
 	},
-	"main": "build/frontend/electron/main.js",
+	"main": "build/electron/main.js",
 	"scripts": {
-		"dev": "bun run build:backend && ./build/backend/linux-wallpaperengine-gui",
+		"dev": "bun run build:backend && ../../build/backend/linux-wallpaperengine-gui",
 		"dev:frontend": "vite",
 		"start": "bun run build && ./dist/linux-unpacked/linux-wallpaperengine-gui --debug-mode",
 		"build": "bun run build:backend && vite build && electron-builder --linux --dir",
 		"build:all": "bun run build:backend && vite build && electron-builder --linux AppImage deb rpm --publish never",
-		"build:backend": "mkdir -p build/backend && cd src/backend && go build -o ../../build/backend/linux-wallpaperengine-gui main.go",
-		"preview": "vite preview",
-		"check": "bun utils/check.ts",
-		"check:frontend": "bun utils/check.ts --frontend",
-		"check:backend": "bun utils/check.ts --backend",
-		"i18n:check": "bun utils/i18n-check.ts",
-		"i18n:generate": "bun utils/i18n-generate.ts"
+		"build:backend": "mkdir -p ../../build/backend && cd ../backend && go build -o ../../build/backend/linux-wallpaperengine-gui main.go",
+		"preview": "vite preview"
 	},
 	"trustedDependencies": [
 		"electron"
@@ -48,22 +43,22 @@
 		"steamworks.js": "^0.4.0"
 	},
 	"build": {
-		"icon": "src/public/icon.png",
+		"icon": "public/icon.png",
 		"directories": {
 			"output": "dist"
 		},
 		"extraResources": [
 			{
-				"from": "build/backend/linux-wallpaperengine-gui",
+				"from": "../../build/backend/linux-wallpaperengine-gui",
 				"to": "linux-wallpaperengine-gui"
 			},
 			{
-				"from": "build/frontend/icon.png",
+				"from": "build/icon.png",
 				"to": "icon.png"
 			}
 		],
 		"files": [
-			"build/frontend/**/*"
+			"build/**/*"
 		],
 		"linux": {
 			"artifactName": "${productName}.${ext}",

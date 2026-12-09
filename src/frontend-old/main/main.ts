@@ -36,7 +36,7 @@ protocol.registerSchemesAsPrivileged([
 
 process.env.DIST = path.join(__dirname, "../");
 process.env.VITE_PUBLIC = process.env.VITE_DEV_SERVER_URL
-	? path.join(process.cwd(), "src/public")
+	? path.join(process.cwd(), "public")
 	: process.env.DIST;
 
 let win: BrowserWindow | null = null;
@@ -124,7 +124,7 @@ app.whenReady().then(async () => {
 		} else {
 			backendPath = path.join(
 				__dirname,
-				"../../../build/backend/linux-wallpaperengine-gui",
+				"../../../../build/backend/linux-wallpaperengine-gui",
 			);
 		}
 

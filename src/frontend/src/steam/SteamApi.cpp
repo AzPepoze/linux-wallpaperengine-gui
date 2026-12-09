@@ -15,7 +15,7 @@ namespace wpe::steam {
 namespace {
 
     const char* const kLibraryPathEnv = "LWEG_STEAM_API_PATH";
-    const char* const kNotFoundReason = "libsteam_api.so not found next to the app, in LWEG_STEAM_API_PATH or in node_modules/steamworks.js";
+    const char* const kNotFoundReason = "libsteam_api.so not found next to the app, in LWEG_STEAM_API_PATH or in build/third_party/steamworks";
 
     // ============================
     // Helpers

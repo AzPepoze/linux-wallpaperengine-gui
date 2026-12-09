@@ -2,7 +2,7 @@ pragma Singleton
 
 import QtQuick
 
-// Source of every value: src/frontend/svelte/app.scss (:root).
+// Source of every value: src/frontend-old/svelte/app.scss (:root).
 // Dynamic tokens (set by core/theme.ts at runtime) can be replaced with applyOverrides().
 //
 // CSS custom property        Theme property            Overridable

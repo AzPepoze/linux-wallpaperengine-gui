@@ -7,7 +7,7 @@ import { normalizePath } from "../utils/pathHelper";
 export function registerFileService() {
 	ipcMain.handle("get-app-icon", async () => {
 		const iconPath = path.join(
-			process.env.VITE_PUBLIC || path.join(process.cwd(), "src/public"),
+			process.env.VITE_PUBLIC || path.join(process.cwd(), "public"),
 			"icon.png",
 		);
 

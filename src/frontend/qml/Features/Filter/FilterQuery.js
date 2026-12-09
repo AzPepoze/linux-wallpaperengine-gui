@@ -4,7 +4,7 @@
 // Config
 // ============================
 
-// Same order as getSearchParameters() in src/frontend/svelte/features/workshop/scripts/workshopSearch.ts.
+// Same order as getSearchParameters() in src/frontend-old/svelte/features/workshop/scripts/workshopSearch.ts.
 var SEARCH_KEYS = ["tags", "typetags", "ratingtags", "resolutiontags", "categorytags", "sourcetags", "utilitytags"]
 var EXCLUDED_KEYS = ["ratingtags", "typetags"]
 

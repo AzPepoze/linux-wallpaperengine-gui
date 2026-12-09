@@ -17,7 +17,7 @@ set_policy("build.qt.automoc", true)
 add_rules("plugin.compile_commands.autoupdate", {outputdir = "build"})
 
 includes("xmake/qt.lua")
-includes("src/qt", "prototype/qml")
+includes("src/frontend")
 
 -- ============================
 -- Tasks
@@ -145,7 +145,7 @@ local function make_on_run(kind)
 
         local function cpp_files()
             local files = {}
-            for _, root in ipairs({ "src/qt", "prototype/qml" }) do
+            for _, root in ipairs({ "src/frontend" }) do
                 for _, pattern in ipairs({ "**.cpp", "**.h", "**.hpp" }) do
                     for _, file in ipairs(os.files(path.join(os.projectdir(), root, pattern))) do
                         table.insert(files, file)
@@ -159,7 +159,7 @@ local function make_on_run(kind)
         local function run_qmllint()
             import("detect.sdks.find_qt")
 
-            local qmlRoot = path.join(os.projectdir(), "src", "qt", "qml")
+            local qmlRoot = path.join(os.projectdir(), "src", "frontend", "qml")
             local importRoot = path.join(os.projectdir(), "build", "qml-import")
             for _, qmldir in ipairs(os.files(path.join(qmlRoot, "**", "qmldir"))) do
                 local uri = io.readfile(qmldir):match("module%s+(%S+)")

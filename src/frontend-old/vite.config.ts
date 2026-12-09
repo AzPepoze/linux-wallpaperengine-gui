@@ -5,18 +5,18 @@ import path from "path";
 
 export default defineConfig({
 	root: ".",
-	publicDir: "src/public",
+	publicDir: "public",
 	build: {
-		outDir: "build/frontend",
+		outDir: "build",
 	},
 	plugins: [
 		svelte(),
 		electron({
 			main: {
-				entry: "src/frontend/main/main.ts",
+				entry: "main/main.ts",
 				vite: {
 					build: {
-						outDir: "build/frontend/electron",
+						outDir: "build/electron",
 						rollupOptions: {
 							external: ["steamworks.js"],
 						},
@@ -24,10 +24,10 @@ export default defineConfig({
 				},
 			},
 			preload: {
-				input: "src/frontend/main/preload.ts",
+				input: "main/preload.ts",
 				vite: {
 					build: {
-						outDir: "build/frontend/electron",
+						outDir: "build/electron",
 						rollupOptions: {
 							external: ["steamworks.js"],
 						},
@@ -39,8 +39,8 @@ export default defineConfig({
 	],
 	resolve: {
 		alias: {
-			"@": path.resolve(__dirname, "./src/frontend/svelte"),
-			"@shared": path.resolve(__dirname, "./src/frontend/shared"),
+			"@": path.resolve(__dirname, "./svelte"),
+			"@shared": path.resolve(__dirname, "./shared"),
 		},
 	},
 });

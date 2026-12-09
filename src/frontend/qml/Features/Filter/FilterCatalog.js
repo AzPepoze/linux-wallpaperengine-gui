@@ -6,7 +6,7 @@
 // Config
 // ============================
 
-// Values from src/frontend/shared/filterConstants.ts (FILTER_CATEGORIES).
+// Values from src/frontend-old/shared/filterConstants.ts (FILTER_CATEGORIES).
 var CATEGORIES = [
     { name: "Type", internalKey: "typetags", items: ["Application", "Scene", "Video", "Web"] },
     {

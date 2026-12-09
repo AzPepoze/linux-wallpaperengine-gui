@@ -13,7 +13,7 @@ namespace wpe::steam {
 namespace {
 
     const char* const kLibraryName = "libsteam_api.so";
-    const char* const kDevLibraryRelativePath = "node_modules/steamworks.js/dist/linux64/libsteam_api.so";
+    const char* const kDevLibraryRelativePath = "build/third_party/steamworks/linux64/libsteam_api.so";
     const int kMaxParentLevels = 8;
 
     // ============================

@@ -16,13 +16,13 @@ The C++ Steam module provides the Steam Workshop integration in the Qt app.
 
 ## Steamworks headers (build time)
 
-The headers are not in git. `utils/fetch-steamworks-headers.sh` downloads the `steamworks-sys` crate, checks its sha256, and extracts `steam/*.h` to `build/third_party/steamworks/steam/` (gitignored).
+The headers are not in git. `utils/fetch-steamworks.sh` downloads the `steamworks-sys` crate, checks its sha256, and extracts `steam/*.h` to `build/third_party/steamworks/steam/` and `libsteam_api.so` to `build/third_party/steamworks/linux64/` (gitignored).
 
 - Pinned crate: `steamworks-sys` 0.12.2 (SDK headers with `STEAMUGC_INTERFACE_VERSION021`).
 - Why this version: the shipped `libsteam_api.so` (from steamworks.js 0.4.0) exports `SteamAPI_SteamUGC_v020`. No crate has exactly v020. 0.12.x has every `SteamAPI_ISteamUGC_*` flat function the `.so` exports, plus 2 newer ones. 0.11.0 lacks 4 of them.
 - Only the tail of `SteamUGCDetails_t` changed in v021 (`m_ulTotalFilesSize`). The fields read by the adapter come before it.
 - The adapter calls the `.so`'s own `SteamAPI_SteamUGC_v020` accessor. Headers give types and IDs only; nothing is linked.
-- xmake runs the script with `before_build` before building `wpe_steam`, and adds `build/third_party/steamworks` as a private include dir (`src/qt/src/steam/xmake.lua`). The script is idempotent.
+- xmake runs the script with `before_build` before building `wpe_steam`, and adds `build/third_party/steamworks` as a private include dir (`src/frontend/src/steam/xmake.lua`). The script is idempotent.
 
 ## Runtime library
 
@@ -30,7 +30,7 @@ The headers are not in git. `utils/fetch-steamworks-headers.sh` downloads the `s
 
 1. Next to the app binary.
 2. `LWEG_STEAM_API_PATH` (a file, or a directory that contains `libsteam_api.so`).
-3. `node_modules/steamworks.js/dist/linux64/libsteam_api.so` in the current directory or any parent (dev), then the same walk from the app binary directory.
+3. `build/third_party/steamworks/linux64/libsteam_api.so` in the current directory or any parent (dev), then the same walk from the app binary directory.
 
 The search is in `findSteamLibrary` (`SteamLibraryLookup.h/.cpp`), a pure function that `SteamApi` calls.
 
@@ -54,24 +54,24 @@ If none is found, or a symbol is missing, the service reports `available = false
 
 | File | Purpose |
 |---|---|
-| `utils/fetch-steamworks-headers.sh` | Fetches and verifies the Steamworks headers at build time |
-| `src/qt/src/steam/xmake.lua` | Runs the fetch and builds static lib `wpe_steam` |
-| `src/qt/src/steam/SteamConstants.h` | App id, page sizes, query and item fallbacks, state bits |
-| `src/qt/src/steam/SteamTypes.h` | Plain item, query, page and result types |
-| `src/qt/src/steam/SteamAdapter.h` | Low-level adapter interface |
-| `src/qt/src/steam/SteamService.h/.cpp` | Public abstract interface |
-| `src/qt/src/steam/AdapterSteamService.h/.cpp` | Service logic on an adapter |
-| `src/qt/src/steam/SteamQueryOptions.h/.cpp` | Parses the UI query map |
-| `src/qt/src/steam/SteamQueryRunner.h/.cpp` | Query fallback and page merge |
-| `src/qt/src/steam/SteamItemMapper.h/.cpp` | Maps to the UI field names |
-| `src/qt/src/steam/SteamApi.h/.cpp` | Runtime loader for `libsteam_api.so` (Steam headers, private) |
-| `src/qt/src/steam/FakeAdapter.h/.cpp` | Test and UI-dev adapter |
-| `src/qt/src/steam/FakeSteamService.h/.cpp` | Fake service |
-| `src/qt/src/steam/SteamworksAdapter.h/.cpp` | Real adapter (flat API, manual dispatch) |
-| `src/qt/src/steam/SteamworksService.h/.cpp` | Real service wrapper |
-| `src/qt/tests/steam/tst_steam_query.cpp` | Fallback order, page merge, error skip |
-| `src/qt/tests/steam/tst_steam_service.cpp` | Kill order, pump idle stop, missing library |
-| `src/qt/tests/steam/tst_steam_live.cpp` | Live check against the Steam client (skipped unless `STEAM_LIVE=1`) |
+| `utils/fetch-steamworks.sh` | Fetches and verifies the Steamworks headers and library at build time |
+| `src/frontend/src/steam/xmake.lua` | Runs the fetch and builds static lib `wpe_steam` |
+| `src/frontend/src/steam/SteamConstants.h` | App id, page sizes, query and item fallbacks, state bits |
+| `src/frontend/src/steam/SteamTypes.h` | Plain item, query, page and result types |
+| `src/frontend/src/steam/SteamAdapter.h` | Low-level adapter interface |
+| `src/frontend/src/steam/SteamService.h/.cpp` | Public abstract interface |
+| `src/frontend/src/steam/AdapterSteamService.h/.cpp` | Service logic on an adapter |
+| `src/frontend/src/steam/SteamQueryOptions.h/.cpp` | Parses the UI query map |
+| `src/frontend/src/steam/SteamQueryRunner.h/.cpp` | Query fallback and page merge |
+| `src/frontend/src/steam/SteamItemMapper.h/.cpp` | Maps to the UI field names |
+| `src/frontend/src/steam/SteamApi.h/.cpp` | Runtime loader for `libsteam_api.so` (Steam headers, private) |
+| `src/frontend/src/steam/FakeAdapter.h/.cpp` | Test and UI-dev adapter |
+| `src/frontend/src/steam/FakeSteamService.h/.cpp` | Fake service |
+| `src/frontend/src/steam/SteamworksAdapter.h/.cpp` | Real adapter (flat API, manual dispatch) |
+| `src/frontend/src/steam/SteamworksService.h/.cpp` | Real service wrapper |
+| `src/frontend/tests/steam/tst_steam_query.cpp` | Fallback order, page merge, error skip |
+| `src/frontend/tests/steam/tst_steam_service.cpp` | Kill order, pump idle stop, missing library |
+| `src/frontend/tests/steam/tst_steam_live.cpp` | Live check against the Steam client (skipped unless `STEAM_LIVE=1`) |
 
 ## Result data
 

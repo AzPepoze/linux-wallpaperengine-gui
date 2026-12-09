@@ -10,7 +10,7 @@ using namespace wpe::steam;
 
 namespace {
 
-    const char* const kLibraryRelative = "node_modules/steamworks.js/dist/linux64/libsteam_api.so";
+    const char* const kLibraryRelative = "build/third_party/steamworks/linux64/libsteam_api.so";
     const char* const kLibraryName = "libsteam_api.so";
 
     void makeDirs(const QString& path)
