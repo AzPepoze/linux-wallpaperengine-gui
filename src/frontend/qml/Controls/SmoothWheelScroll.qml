@@ -17,10 +17,6 @@ WheelHandler {
     readonly property bool _horizontal: handler.orientation === Qt.Horizontal
     readonly property real _epsilon: 0.01
     readonly property real _notchDelta: 120
-    // Glide length per wheel step: long enough to ease out instead of stopping hard; larger jumps glide a bit faster.
-    property real glideMinMs: 250
-    property real glideMaxMs: 400
-    property real glideShrinkMsPerPx: 0.28
 
     property real _target: 0
     property real _from: 0
@@ -118,8 +114,7 @@ WheelHandler {
     }
 
     function inverseDeltaDurationMs(dist) {
-        const ms = handler.glideMaxMs - Math.abs(dist) * handler.glideShrinkMsPerPx
-        return Math.min(handler.glideMaxMs, Math.max(handler.glideMinMs, ms))
+        return Math.min(12, Math.max(6, 14 - Math.abs(dist) / 60)) * 1000 / 60
     }
 
     function startSegment(from, target, durationMs, y1, now) {
