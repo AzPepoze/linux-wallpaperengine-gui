@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import Wpe.Controls
 import Wpe.Features.Settings
+import Wpe.Theme
 import "../../qml/Features/Settings/SettingsSchema.js" as Schema
 
 TestCase {
@@ -84,6 +85,12 @@ TestCase {
         id: settingsState
 
         store: fakeStore
+    }
+
+    Binding {
+        target: Theme
+        property: "scrollSpeed"
+        value: settingsState.value(Schema.keys.scrollSpeed)
     }
 
     function tr(key) {
@@ -239,5 +246,77 @@ TestCase {
         compare(calls.length, 1)
         compare(calls[0].value, 0.3)
         setting.destroy()
+    }
+
+    function wheelHandler(item) {
+        if (item.wheelScale !== undefined && item.flickable !== undefined)
+            return item
+        const objects = item.data ? item.data : item.children
+        if (!objects)
+            return null
+        for (const child of objects) {
+            const found = suite.wheelHandler(child)
+            if (found)
+                return found
+        }
+        return null
+    }
+
+    function makeScrollGrid() {
+        const grid = Qt.createQmlObject(
+            'import QtQuick; import Wpe.Controls; VirtualGrid { x: 10; y: 10; width: 500; height: 300; itemWidth: 100; itemHeight: 80; gap: 10; padding: 10; model: 200; delegate: Rectangle { width: 100; height: 80 } }',
+            suite, "scrollGrid")
+        waitForRendering(grid)
+        return grid
+    }
+
+    function settleWheel(handler) {
+        for (let i = 0; i < 80 && handler._glide.running; i++)
+            wait(25)
+    }
+
+    function wheelMovePx(grid, angleY, pixelY) {
+        const handler = suite.wheelHandler(grid)
+        const view = grid.grid
+        const start = view.contentY
+        if (pixelY === 0) {
+            mouseMove(grid, 15, 15)
+            mouseWheel(grid, 15, 15, 0, angleY)
+        } else {
+            handler.handleWheel({ angleDelta: { x: 0, y: angleY }, pixelDelta: { x: 0, y: pixelY }, phase: Qt.ScrollUpdate, device: null, accepted: false })
+        }
+        suite.settleWheel(handler)
+        return view.contentY - start
+    }
+
+    function test_scroll_speed_setting_scales_home_wheel_distance() {
+        const grid = suite.makeScrollGrid()
+        const slowSpeed = Schema.defaults.scrollSpeed
+        const fastSpeed = 10
+        const notch = 120
+        const pixelPerNotch = 40
+
+        compare(Theme.scrollSpeed, slowSpeed)
+        const slowAngle = suite.wheelMovePx(grid, -notch, 0)
+        const slowPixel = suite.wheelMovePx(grid, -notch, -pixelPerNotch)
+
+        settingsState.set(Schema.keys.scrollSpeed, fastSpeed)
+        compare(Theme.scrollSpeed, fastSpeed)
+        wait(Schema.saveDelayMs + 200)
+        const calls = fakeStore.setCalls.filter(call => call.key === Schema.keys.scrollSpeed)
+        compare(calls[calls.length - 1].value, fastSpeed)
+
+        const fastAngle = suite.wheelMovePx(grid, -notch, 0)
+        const fastPixel = suite.wheelMovePx(grid, -notch, -pixelPerNotch)
+        const ratio = fastSpeed / slowSpeed
+        const tolerance = 40
+        verify(Math.abs(fastAngle - slowAngle * ratio) <= tolerance,
+            "angleDelta-only notch should scale " + ratio + "x: slow " + slowAngle + " fast " + fastAngle)
+        verify(Math.abs(fastPixel - slowPixel * ratio) <= tolerance,
+            "angleDelta+pixelDelta mouse notch should scale " + ratio + "x: slow " + slowPixel + " fast " + fastPixel)
+
+        grid.destroy()
+        settingsState.set(Schema.keys.scrollSpeed, slowSpeed)
+        wait(Schema.saveDelayMs + 200)
     }
 }

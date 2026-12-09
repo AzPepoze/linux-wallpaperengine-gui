@@ -16,6 +16,7 @@ WheelHandler {
 
     readonly property bool _horizontal: handler.orientation === Qt.Horizontal
     readonly property real _epsilon: 0.01
+    readonly property real _notchDelta: 120
 
     property real _target: 0
     property real _from: 0
@@ -168,15 +169,23 @@ WheelHandler {
         handler.startSegment(current, target, durationMs, 0.42 * slope, now)
     }
 
-    onWheel: (event) => {
-        let isTouchpad = event.phase !== Qt.NoScrollPhase && event.pixelDelta.y !== 0
+    function isNotchEvent(event) {
+        return event.angleDelta.y !== 0 && event.angleDelta.y % handler._notchDelta === 0
+    }
+
+    function isTouchpadEvent(event) {
         if (event.device && event.device.type !== undefined) {
             if ((event.device.type & InputDevice.TouchPad) !== 0)
-                isTouchpad = true
-            else if ((event.device.type & InputDevice.Mouse) !== 0)
-                isTouchpad = false
+                return true
+            if ((event.device.type & InputDevice.Mouse) !== 0)
+                return false
         }
-        flickable.cancelFlick()
+        return !handler.isNotchEvent(event) && event.phase !== Qt.NoScrollPhase && event.pixelDelta.y !== 0
+    }
+
+    function handleWheel(event) {
+        const isTouchpad = handler.isTouchpadEvent(event)
+        handler.flickable.cancelFlick()
         if (isTouchpad) {
             const current = glide.running ? handler.positionAt(Date.now()) : handler.pos()
             glide.stop()
@@ -193,6 +202,8 @@ WheelHandler {
         }
         event.accepted = true
     }
+
+    onWheel: (event) => handler.handleWheel(event)
 
     property FrameAnimation _glide: FrameAnimation {
         id: glide
