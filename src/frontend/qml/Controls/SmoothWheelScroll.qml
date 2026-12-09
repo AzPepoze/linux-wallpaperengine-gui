@@ -183,8 +183,15 @@ WheelHandler {
         return !handler.isNotchEvent(event) && event.phase !== Qt.NoScrollPhase && event.pixelDelta.y !== 0
     }
 
+    LoggingCategory {
+        id: wheelLog
+        name: "wpe.scroll.wheel"
+        defaultLogLevel: LoggingCategory.Warning
+    }
+
     function handleWheel(event) {
         const isTouchpad = handler.isTouchpadEvent(event)
+        console.debug(wheelLog, "angle", event.angleDelta.y, "pixel", event.pixelDelta.y, "phase", event.phase, "device", event.device ? event.device.type : -1, "touchpad", isTouchpad, "scale", handler.wheelScale)
         handler.flickable.cancelFlick()
         if (isTouchpad) {
             const current = glide.running ? handler.positionAt(Date.now()) : handler.pos()
