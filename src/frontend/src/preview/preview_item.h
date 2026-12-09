@@ -4,9 +4,11 @@
 
 #include <QByteArray>
 #include <QQuickItem>
+#include <QString>
 #include <QUrl>
 
 #include <functional>
+#include <optional>
 
 class PreviewPlayer;
 class QNetworkReply;
@@ -110,7 +112,8 @@ class PreviewItem : public QQuickItem {
     void startGifLoad();
     void abortGifLoad();
     void resetPlayback();
-    void deliverAnimation(const DecodedAnimationPtr &animation);
+    void deliverAnimation(const DecodedAnimationPtr &animation, const QString &key,
+                          const std::optional<PlaybackState> &restoredPlayback);
     void advancePlayback(qint64 deltaMs);
 
     PreviewPlayer *m_player = nullptr;
@@ -130,5 +133,6 @@ class PreviewItem : public QQuickItem {
     QUrl m_requestedGifSource;
     QSize m_requestedGifSize;
     DecodedAnimationPtr m_animation;
+    QString m_animationKey;
     PlaybackState m_playback;
 };

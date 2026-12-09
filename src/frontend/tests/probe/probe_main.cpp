@@ -56,13 +56,17 @@ constexpr double kMaxFrameStepRatio = 0.40;
 constexpr int kMinSmoothFrames = 6;
 constexpr double kEpsilonPx = 0.01;
 
-constexpr int kWallpaperCount = 60;
+// Enough rows that the first card leaves the GridView cache buffer and its delegate is recycled.
+constexpr int kWallpaperCount = 240;
 constexpr int kFixtureFrameSize = 64;
 constexpr int kStripFrames = 3;
 constexpr int kStripFrameMs = 100;
 constexpr int kResumeFrameMs = 1000;
 constexpr int kMaxScrollNotches = 400;
 constexpr int kAwaySettleMs = 600;
+// Extra notches past the card leaving the viewport, so its delegate leaves the
+// GridView cache buffer and is recycled for other rows before coming back.
+constexpr int kAwayExtraNotches = 3;
 constexpr int kCardInsetPx = 6;
 constexpr int kPixelTolerance = 24;
 constexpr int kOffsetSearchPx = 6;
@@ -121,12 +125,16 @@ std::unique_ptr<wpe::steam::SteamService> makeSteam(const QString &previewUrl) {
     return std::make_unique<wpe::steam::AdapterSteamService>(std::move(adapter));
 }
 
-QJsonObject probeWallpapers(const QString &fixtureDir, int stripFrameMs) {
+QJsonObject probeWallpapers(const QString &fixtureDir, const QString &stripDir, int stripFrameMs) {
     const QString preview = QStringLiteral("wallpaper://") + fixtureDir + QStringLiteral("/preview.png");
     const QString poster = QStringLiteral("wallpaper://") + fixtureDir + QStringLiteral("/poster.png");
-    const QString strip = QStringLiteral("wallpaper://") + fixtureDir + QStringLiteral("/strip.png");
     QJsonObject wallpapers;
     for (int i = 0; i < kWallpaperCount; ++i) {
+        // One strip file per wallpaper (same pixels, different path) so delegate
+        // recycling rebinds the source like it does for real wallpapers.
+        const QString strip = QStringLiteral("wallpaper://")
+                              + (stripDir.isEmpty() ? fixtureDir + QStringLiteral("/strip.png")
+                                                    : stripDir + QStringLiteral("/strip-%1.png").arg(i));
         const QString title = QStringLiteral("Title %1").arg(i, 3, 10, QLatin1Char('0'));
         QJsonObject entry{
             {QStringLiteral("previewPath"), preview},
@@ -190,7 +198,10 @@ bool isCard(QQuickItem *item) {
 
 QList<QQuickItem *> cardsIn(QQuickItem *root) {
     QList<QQuickItem *> cards;
-    collectItems(root, isCard, cards);
+    // Pooled GridView delegates are parked outside the content item with a stale
+    // folderId and a scene position at the origin; only live delegates count.
+    QQuickItem *content = qvariant_cast<QQuickItem *>(root->property("contentItem"));
+    collectItems(content != nullptr ? content : root, isCard, cards);
     return cards;
 }
 
@@ -218,6 +229,11 @@ QQuickItem *findCardGrid(QQuickItem *root) {
 bool cardIntersectsGrid(QQuickItem *card, QQuickItem *grid) {
     const QRectF rect = card->mapRectToItem(grid, card->boundingRect()).normalized();
     return QRectF(QPointF(0, 0), grid->size()).intersects(rect);
+}
+
+bool cardFullyInsideGrid(QQuickItem *card, QQuickItem *grid) {
+    const QRectF rect = card->mapRectToItem(grid, card->boundingRect()).normalized();
+    return QRectF(QPointF(0, 0), grid->size()).contains(rect);
 }
 
 QList<QQuickItem *> visibleCards(QQuickItem *grid) {
@@ -283,9 +299,16 @@ class Probe {
           m_scrollSpeed(scrollSpeed),
           m_notches(notches),
           m_stripFrameMs(stripFrameMs),
-          m_wallpaperPayload(probeWallpapers(m_fixtureDir, stripFrameMs)) {}
+          m_wallpaperPayload(probeWallpapers(m_fixtureDir, QString(), stripFrameMs)) {}
 
     bool start() {
+        if (m_stripDir.isValid()) {
+            for (int i = 0; i < kWallpaperCount; ++i) {
+                QFile::copy(m_fixtureDir + QStringLiteral("/strip.png"),
+                            m_stripDir.filePath(QStringLiteral("strip-%1.png").arg(i)));
+            }
+            m_wallpaperPayload = probeWallpapers(m_fixtureDir, m_stripDir.path(), m_stripFrameMs);
+        }
         if (m_settingsDir.isValid()) {
             QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_settingsDir.path());
         }
@@ -653,6 +676,28 @@ class Probe {
         QQuickItem *card = findCardByFolder(m_resumeFolderId);
         QQuickItem *preview = card != nullptr ? findPreview(card) : nullptr;
         const bool visibleNow = card != nullptr && effectivelyVisible(card) && cardIntersectsGrid(card, m_grid);
+        if (!visibleNow || card == nullptr) {
+            const int frame = preview != nullptr ? preview->property("currentFrame").toInt() : -1;
+            const bool playing = preview != nullptr && preview->property("playing").toBool();
+            m_timeline.append(QJsonObject{
+                {QStringLiteral("t_ms"), static_cast<double>(m_recordTimer.elapsed())},
+                {QStringLiteral("phase"), m_resumePhase},
+                {QStringLiteral("contentY"), gridContentY()},
+                {QStringLiteral("visible"), visibleNow},
+                {QStringLiteral("playing"), playing},
+                {QStringLiteral("frame"), frame},
+                {QStringLiteral("cardGridY"), card != nullptr ? card->mapToItem(m_grid, QPointF(0, 0)).y() : -1},
+                {QStringLiteral("cardVisible"), card != nullptr && card->isVisible()},
+                {QStringLiteral("gridHeight"), m_grid != nullptr ? m_grid->height() : -1},
+                {QStringLiteral("cacheBuffer"), m_grid != nullptr ? m_grid->property("cacheBuffer").toInt() : -1}});
+            return;
+        }
+        const QImage crop = grabCardCrop(card);
+        if (crop.isNull()) {
+            return;
+        }
+        // Read the frame after the grab, so the recorded frame matches the pixels captured.
+        preview = findPreview(card);
         const int frame = preview != nullptr ? preview->property("currentFrame").toInt() : -1;
         const bool playing = preview != nullptr && preview->property("playing").toBool();
         m_timeline.append(QJsonObject{{QStringLiteral("t_ms"), static_cast<double>(m_recordTimer.elapsed())},
@@ -661,18 +706,17 @@ class Probe {
                                       {QStringLiteral("visible"), visibleNow},
                                       {QStringLiteral("playing"), playing},
                                       {QStringLiteral("frame"), frame}});
-        if (!visibleNow || card == nullptr) {
-            return;
-        }
-        const QImage crop = grabCardCrop(card);
-        if (crop.isNull()) {
-            return;
-        }
-        if (m_resumePhase == QLatin1StringView("pre") && playing) {
+        // Keep capturing through "out" while the whole card is still inside the grid:
+        // the true pre-cull frame is the last one shown before the card leaves, not the
+        // last one from before the scroll started (playback continues while scrolling out).
+        const bool fullyInside = cardFullyInsideGrid(card, m_grid);
+        if ((m_resumePhase == QLatin1StringView("pre") || m_resumePhase == QLatin1StringView("out")) && fullyInside
+            && playing) {
             m_preCullGrab = crop;
             m_preCullFrame = frame;
         }
-        if (m_resumePhase == QLatin1StringView("returning") && m_resumeSettled && playing && m_resumeGrab.isNull()) {
+        if (m_resumePhase == QLatin1StringView("returning") && m_resumeSettled && fullyInside && playing
+            && m_resumeGrab.isNull()) {
             m_resumeGrab = crop;
             m_resumeFrame = frame;
         }
@@ -729,20 +773,32 @@ class Probe {
                                       {QStringLiteral("samples"), m_timeline}});
         }
         const bool advanced = waitFor(
-            [this] {
-                QQuickItem *card = findCardByFolder(m_resumeFolderId);
-                QQuickItem *preview = card != nullptr ? findPreview(card) : nullptr;
-                if (preview == nullptr || !preview->property("playing").toBool()) {
-                    return false;
-                }
-                const int frame = preview->property("currentFrame").toInt();
-                if (m_resumeSeenFrame < 0) {
-                    m_resumeSeenFrame = frame;
-                    return false;
-                }
-                return frame != m_resumeSeenFrame;
-            },
-            kWaitTimeoutMs);
+                                  [this] {
+                                      QQuickItem *card = findCardByFolder(m_resumeFolderId);
+                                      QQuickItem *preview = card != nullptr ? findPreview(card) : nullptr;
+                                      if (preview == nullptr || !preview->property("playing").toBool()) {
+                                          return false;
+                                      }
+                                      const int frame = preview->property("currentFrame").toInt();
+                                      if (m_resumeSeenFrame < 0) {
+                                          m_resumeSeenFrame = frame;
+                                          return false;
+                                      }
+                                      return frame != m_resumeSeenFrame;
+                                  },
+                                  kWaitTimeoutMs)
+                              // The flip that satisfies "advanced" happens after the last pre grab, so wait
+                              // for a fresh grab of the new frame before scrolling out; otherwise the
+                              // comparison is against the previous frame by construction.
+                              && waitFor(
+                                  [this] {
+                                      QQuickItem *card = findCardByFolder(m_resumeFolderId);
+                                      QQuickItem *preview = card != nullptr ? findPreview(card) : nullptr;
+                                      return preview != nullptr && preview->property("playing").toBool()
+                                             && !m_preCullGrab.isNull()
+                                             && m_preCullFrame == preview->property("currentFrame").toInt();
+                                  },
+                                  kWaitTimeoutMs);
         const double startY = gridContentY();
 
         m_resumePhase = QStringLiteral("out");
@@ -750,6 +806,10 @@ class Probe {
             QQuickItem *card = findCardByFolder(m_resumeFolderId);
             return card == nullptr || !cardIntersectsGrid(card, m_grid);
         });
+        for (int i = 0; i < kAwayExtraNotches; ++i) {
+            sendWheel(gridCentre(), -kAngleDeltaY, -kPixelDeltaY);
+            pumpBackend(kNotchIntervalMs);
+        }
         m_resumePhase = QStringLiteral("away");
         pumpBackend(kAwaySettleMs);
         m_resumeGrab = QImage();
@@ -1208,6 +1268,7 @@ class Probe {
     double m_scrollSpeed;
     int m_notches;
     int m_stripFrameMs;
+    QTemporaryDir m_stripDir;
     QJsonObject m_wallpaperPayload;
     FakeBackend m_backend;
     QTemporaryDir m_settingsDir;

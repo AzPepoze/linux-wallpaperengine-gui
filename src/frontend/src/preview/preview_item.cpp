@@ -504,7 +504,9 @@ void PreviewItem::abortGifLoad() {
 
 // Clears the shown texture and playhead now, so a reused item never paints the previous source.
 void PreviewItem::resetPlayback() {
+    m_player->savePlayback(this);
     m_animation.reset();
+    m_animationKey.clear();
     m_playback = PlaybackState{};
     m_requestedLayout = StripLayout{};
     m_requestedSize = QSize();
@@ -513,15 +515,21 @@ void PreviewItem::resetPlayback() {
     update();
 }
 
-void PreviewItem::deliverAnimation(const DecodedAnimationPtr &animation) {
+void PreviewItem::deliverAnimation(const DecodedAnimationPtr &animation, const QString &key,
+                                   const std::optional<PlaybackState> &restoredPlayback) {
     const Snapshot before = snapshot();
     if (!animation || !animation->isValid()) {
         m_animation.reset();
+        m_animationKey.clear();
         update();
         notifyChanges(before);
         return;
     }
     m_animation = animation;
+    m_animationKey = key;
+    if (restoredPlayback.has_value()) {
+        m_playback = *restoredPlayback;
+    }
     m_playback.frame = clampFrameIndex(m_playback.frame, static_cast<qsizetype>(animation->frames.size()));
     update();
     notifyChanges(before);
