@@ -3,7 +3,7 @@ import QtQuick.Templates as T
 import Wpe.Theme
 import "../Wallpaper/Strings.js" as Strings
 
-T.Button {
+Column {
     id: root
 
     // ============================
@@ -15,6 +15,8 @@ T.Button {
     readonly property int contentGap: 8
     readonly property real labelSize: 14
     readonly property real disabledOpacity: 0.5
+    readonly property int reasonGap: 8
+    readonly property int reasonSize: 12
 
     // ============================
     // Inputs
@@ -30,6 +32,8 @@ T.Button {
     // State
     // ============================
     readonly property bool installed: !root.isWorkshop || root.workshop.stateFor(root.wallpaperId).isDownloaded
+    readonly property bool showReason: root.isWorkshop && !root.installed
+    readonly property string reasonText: root.showReason ? Strings.tr(root.i18n, "sidebar.workshop.downloadToApply") : ""
 
     // ============================
     // Helpers
@@ -43,45 +47,69 @@ T.Button {
         return Strings.tr(root.i18n, "sidebar.applyTo", {screen: root.screens.selectedScreen})
     }
 
+    function click() {
+        applyBtn.click()
+    }
+
     // ============================
     // Main logic
     // ============================
     width: parent ? parent.width : 0
-    height: root.buttonHeight
-    enabled: root.installed
-    opacity: root.enabled ? 1 : root.disabledOpacity
-    font.family: Theme.fontFamily
-    font.pixelSize: root.labelSize
-    font.weight: Font.Bold
+    spacing: root.reasonGap
 
-    onClicked: root.screens.apply(root.wallpaperId)
+    T.Button {
+        id: applyBtn
 
-    contentItem: Item {
-        implicitWidth: row.implicitWidth
-        implicitHeight: row.implicitHeight
+        width: parent.width
+        height: root.buttonHeight
+        enabled: root.installed
+        opacity: enabled ? 1 : root.disabledOpacity
+        font.family: Theme.fontFamily
+        font.pixelSize: root.labelSize
+        font.weight: Font.Bold
 
-        Row {
-            id: row
+        onClicked: root.screens.apply(root.wallpaperId)
 
-            anchors.centerIn: parent
-            spacing: root.contentGap
+        contentItem: Item {
+            implicitWidth: row.implicitWidth
+            implicitHeight: row.implicitHeight
 
-            SidebarIcon {
-                glyph: "desktop_windows"
-                size: root.iconSize
-                iconColor: root.tokens.btnText
+            Row {
+                id: row
+
+                anchors.centerIn: parent
+                spacing: root.contentGap
+
+                SidebarIcon {
+                    glyph: "desktop_windows"
+                    size: root.iconSize
+                    iconColor: root.tokens.btnText
+                }
+
+                Text {
+                    text: root.applyLabel()
+                    font: applyBtn.font
+                    color: root.tokens.btnText
+                }
             }
+        }
 
-            Text {
-                text: root.applyLabel()
-                font: root.font
-                color: root.tokens.btnText
-            }
+        background: Rectangle {
+            radius: root.buttonRadius
+            color: applyBtn.hovered ? root.tokens.btnPrimaryHoverBg : root.tokens.btnPrimaryBg
         }
     }
 
-    background: Rectangle {
-        radius: root.buttonRadius
-        color: root.hovered ? root.tokens.btnPrimaryHoverBg : root.tokens.btnPrimaryBg
+    Text {
+        objectName: "applyReason"
+
+        visible: root.showReason
+        width: parent.width
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.Wrap
+        text: root.reasonText
+        font.family: Theme.fontFamily
+        font.pixelSize: root.reasonSize
+        color: root.tokens.textMuted
     }
 }

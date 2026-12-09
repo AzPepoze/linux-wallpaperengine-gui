@@ -81,6 +81,21 @@ TestCase {
     }
 
     Component {
+        id: screensComponent
+
+        QtObject {
+            property int count: 1
+            property bool cloneMode: false
+            property bool spanMode: false
+            property string selectedScreen: ""
+
+            function apply(fileId) {
+                void fileId
+            }
+        }
+    }
+
+    Component {
         id: viewComponent
 
         WorkshopView {}
@@ -107,7 +122,7 @@ TestCase {
         return { result: { items: suite.pagedItems(args[0].page), total: suite.totalItems }, error: "" }
     }
 
-    function build(synchronous, overrides, workshopFilters) {
+    function build(synchronous, overrides, workshopFilters, screens) {
         const steam = suite.track(steamComponent.createObject(suite, { synchronous: synchronous }))
         steam.answers = Object.assign({}, steam.answers, { query: suite.pagedAnswer }, overrides || {})
         const model = suite.track(modelComponent.createObject(suite))
@@ -117,6 +132,7 @@ TestCase {
             model: model,
             i18n: i18n,
             workshopFilters: workshopFilters || null,
+            screens: screens || null,
             width: 1200,
             height: 800
         }))
@@ -552,6 +568,46 @@ TestCase {
         verify(suite.sidebarTextMatch(built.view, "by " + item.creator) !== null, "sidebar creator")
         verify(suite.sidebarTextMatch(built.view, "1.18 MB") !== null, "sidebar file size")
         verify(suite.sidebarTextMatch(built.view, Qt.locale().toString(42, "f", 0)) !== null, "sidebar upvotes")
+        suite.cleanup()
+    }
+
+    function test_sidebar_content_visible_and_apply_matches_download_state() {
+        const item = suite.fullWorkshopItem()
+        const screens = suite.track(screensComponent.createObject(suite))
+        verify(screens !== null, screensComponent.errorString())
+        const built = suite.build(true, { query: () => ({ result: { items: [item], total: 1 }, error: "" }) }, null, screens)
+        tryVerify(() => suite.cardFor(built.view, "1") !== null)
+        waitForRendering(built.view)
+        mouseClick(suite.cardFor(built.view, "1"))
+
+        tryVerify(() => suite.sidebarTextMatch(built.view, item.title) !== null)
+        verify(suite.sidebarTextMatch(built.view, "by " + item.creator) !== null, "sidebar creator")
+        verify(suite.sidebarTextMatch(built.view, item.tags[0]) !== null, "sidebar tag")
+        verify(suite.sidebarTextMatch(built.view, "sidebar.workshop.fileSize:") !== null, "sidebar file size row")
+        verify(suite.sidebarTextMatch(built.view, "1.18 MB") !== null, "sidebar file size")
+
+        const content = suite.findDeep(built.view, entry => entry.projectData !== undefined && entry.creator !== undefined)
+        verify(content !== null, "workshop sidebar content exists")
+        verify(content.height > 0, "workshop sidebar content has height")
+        verify(content.parent.height > 0, "sidebar content loader has height")
+        const actions = suite.findDeep(built.view, entry => entry.canSubscribe !== undefined && entry.wallpaperId !== undefined)
+        verify(actions !== null && actions.height > 0, "workshop actions have height")
+
+        const apply = suite.buttonWithText(built.view, "sidebar.apply")
+        verify(apply !== null, "apply button exists")
+        compare(apply.enabled, false)
+        const reason = suite.findDeep(built.view, entry => entry.objectName === "applyReason")
+        verify(reason !== null && reason.visible, "apply reason visible when not downloaded")
+        compare(reason.text, "sidebar.workshop.downloadToApply")
+
+        built.steam.answers = Object.assign({}, built.steam.answers, {
+            subscribedItems: () => ({ result: ["1"], error: "" }),
+            installInfo: args => ({ result: args[0] === "1" ? { folder: "1" } : null, error: "" })
+        })
+        built.store.poll()
+        compare(built.store.stateFor("1").isDownloaded, true)
+        tryVerify(() => apply.enabled === true)
+        verify(!reason.visible, "apply reason hidden once downloaded")
         suite.cleanup()
     }
 
