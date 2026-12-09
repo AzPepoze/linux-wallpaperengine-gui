@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Linux Wallpaper Engine GUI
+Comment=Pick, tweak and play Wallpaper Engine wallpapers
+Exec=linux-wallpaperengine-gui
+Icon=linux-wallpaperengine-gui
+Categories=Utility;
+Terminal=false

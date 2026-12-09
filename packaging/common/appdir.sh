@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Builds a self-contained AppDir (both binaries + bundled Qt) shared by the AppImage and zip packages.
+# Source it, then call build_appdir <appdir>.
+
+# ============================
+# Config
+# ============================
+readonly ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+readonly APP_ID="linux-wallpaperengine-gui"
+readonly BACKEND_BIN="${ROOT_DIR}/build/backend/${APP_ID}"
+readonly UI_BIN="${ROOT_DIR}/build/linux/x86_64/release/${APP_ID}-qt"
+readonly DESKTOP_FILE="${ROOT_DIR}/packaging/common/${APP_ID}.desktop"
+readonly ICON_FILE="${ROOT_DIR}/assets/icons/${APP_ID}.png"
+readonly QML_SOURCES="${ROOT_DIR}/src/frontend/qml"
+readonly TOOLS_DIR="${ROOT_DIR}/build/tools"
+readonly DIST_DIR="${ROOT_DIR}/dist"
+readonly LINUXDEPLOY_TAG="1-alpha-20251107-1"
+readonly PLUGIN_QT_TAG="1-alpha-20250213-1"
+readonly PLUGIN_APPIMAGE_TAG="1-alpha-20250213-1"
+readonly RELEASES_URL="https://github.com/linuxdeploy"
+
+# ============================
+# Helpers
+# ============================
+fetch_tool() {
+    local repo="$1" tag="$2" file="$3"
+    local dest="${TOOLS_DIR}/${tag}/${file}"
+    if [[ ! -x "${dest}" ]]; then
+        mkdir -p "$(dirname "${dest}")"
+        curl --fail --silent --show-error --location --max-time 300 \
+            --output "${dest}" "${RELEASES_URL}/${repo}/releases/download/${tag}/${file}"
+        chmod +x "${dest}"
+    fi
+    ln -sf "${dest}" "${TOOLS_DIR}/${file}"
+}
+
+fetch_tools() {
+    fetch_tool linuxdeploy "${LINUXDEPLOY_TAG}" linuxdeploy-x86_64.AppImage
+    fetch_tool linuxdeploy-plugin-qt "${PLUGIN_QT_TAG}" linuxdeploy-plugin-qt-x86_64.AppImage
+    fetch_tool linuxdeploy-plugin-appimage "${PLUGIN_APPIMAGE_TAG}" linuxdeploy-plugin-appimage-x86_64.AppImage
+}
+
+require_binaries() {
+    local bin
+    for bin in "${BACKEND_BIN}" "${UI_BIN}"; do
+        if [[ ! -x "${bin}" ]]; then
+            echo "missing ${bin}: build the app and backend first (see docs/building.md)" >&2
+            exit 1
+        fi
+    done
+}
+
+# ============================
+# Main logic
+# ============================
+# Runs linuxdeploy on <appdir>; extra args (e.g. --output appimage) are passed through.
+build_appdir() {
+    local appdir="$1"
+    shift
+    require_binaries
+    fetch_tools
+    rm -rf "${appdir}"
+    mkdir -p "${appdir}/usr/bin" "${DIST_DIR}"
+    # The tray app looks for the UI next to itself (src/backend/internal/ui/launcher).
+    install -m 755 "${BACKEND_BIN}" "${UI_BIN}" "${appdir}/usr/bin/"
+    install -m 644 "${ICON_FILE}" "${appdir}/usr/bin/icon.png"
+    QML_SOURCES_PATHS="${QML_SOURCES}" APPIMAGE_EXTRACT_AND_RUN=1 \
+        "${TOOLS_DIR}/linuxdeploy-x86_64.AppImage" \
+        --appdir "${appdir}" \
+        --executable "${appdir}/usr/bin/${APP_ID}" \
+        --executable "${appdir}/usr/bin/${APP_ID}-qt" \
+        --desktop-file "${DESKTOP_FILE}" \
+        --icon-file "${ICON_FILE}" \
+        --plugin qt \
+        "$@"
+}
