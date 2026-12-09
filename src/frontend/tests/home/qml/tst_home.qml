@@ -237,6 +237,137 @@ TestCase {
         toolbar.destroy()
     }
 
+    function rectIn(item, container) {
+        const point = item.mapToItem(container, 0, 0)
+        return { x: point.x, y: point.y, width: item.width, height: item.height }
+    }
+
+    function findByObjectName(item, name) {
+        if (item.objectName === name)
+            return item
+        for (const child of item.children) {
+            const found = suite.findByObjectName(child, name)
+            if (found !== null)
+                return found
+        }
+        return null
+    }
+
+    function contentRectIn(active, container) {
+        let rect = null
+        function walk(item) {
+            const isIcon = item.name !== undefined
+            const isLabel = !isIcon && item.text !== undefined && item.text !== ""
+            if ((isIcon || isLabel) && item.visible) {
+                const part = suite.rectIn(item, container)
+                if (rect === null) {
+                    rect = { x: part.x, y: part.y, width: part.width, height: part.height }
+                } else {
+                    const right = Math.max(rect.x + rect.width, part.x + part.width)
+                    const bottom = Math.max(rect.y + rect.height, part.y + part.height)
+                    rect.x = Math.min(rect.x, part.x)
+                    rect.y = Math.min(rect.y, part.y)
+                    rect.width = right - rect.x
+                    rect.height = bottom - rect.y
+                }
+            }
+            for (const child of item.children)
+                walk(child)
+        }
+        for (const child of active.children)
+            walk(child)
+        return rect
+    }
+
+    function verifyCapsuleGeometry(capsule, label) {
+        const active = capsule.activeItem
+        verify(active !== null && active.width > 0, label + ": active item must exist")
+        const indicator = suite.findByObjectName(capsule, "capsuleIndicator")
+        verify(indicator !== null, label + ": indicator must exist")
+
+        const itemRect = suite.rectIn(active, capsule)
+        const indicatorRect = suite.rectIn(indicator, capsule)
+        verify(Math.abs(indicatorRect.x - itemRect.x) <= 1 && Math.abs(indicatorRect.y - itemRect.y) <= 1
+            && Math.abs(indicatorRect.width - itemRect.width) <= 1 && Math.abs(indicatorRect.height - itemRect.height) <= 1,
+            label + ": indicator (" + indicatorRect.x + "," + indicatorRect.y + " " + indicatorRect.width + "x" + indicatorRect.height
+            + ") must match active item (" + itemRect.x + "," + itemRect.y + " " + itemRect.width + "x" + itemRect.height + ")")
+
+        const content = suite.contentRectIn(active, capsule)
+        verify(content !== null, label + ": active content must exist")
+        const leftGap = content.x - itemRect.x
+        const rightGap = itemRect.x + itemRect.width - (content.x + content.width)
+        verify(Math.abs(leftGap - rightGap) <= 1,
+            label + ": content must be centred in item (left " + leftGap + " vs right " + rightGap + ")")
+
+        const inset = capsule.capsulePadding + capsule.borderWidth
+        verify(Math.abs(itemRect.height - (capsule.height - inset * 2)) <= 1,
+            label + ": item height " + itemRect.height + " must fill capsule height " + capsule.height + " minus padding")
+
+        const topGap = itemRect.y - capsule.borderWidth
+        const bottomGap = capsule.height - (itemRect.y + itemRect.height) - capsule.borderWidth
+        verify(Math.abs(topGap - bottomGap) <= 1 && Math.abs(topGap - capsule.capsulePadding) <= 1,
+            label + ": top gap " + topGap + " and bottom gap " + bottomGap + " must equal capsule padding " + capsule.capsulePadding)
+
+        if (active.modelData.id === capsule.options[0].id) {
+            verify(Math.abs(itemRect.x - capsule.borderWidth - capsule.capsulePadding) <= 1,
+                label + ": left gap must equal capsule padding")
+        } else {
+            const rightGapToBorder = capsule.width - (itemRect.x + itemRect.width) - capsule.borderWidth
+            verify(Math.abs(rightGapToBorder - capsule.capsulePadding) <= 1,
+                label + ": right gap " + rightGapToBorder + " must equal capsule padding " + capsule.capsulePadding)
+        }
+    }
+
+    function test_view_toggle_pill_matches_item_with_even_gaps() {
+        const toolbar = suite.make('WallpaperToolbar { width: 1280; i18n: ctxI18n }')
+        const viewToggle = suite.findChildByProp(toolbar.children[0], "viewMode")
+        verify(viewToggle !== null, "ViewToggle must be in the toolbar row")
+
+        tryVerify(() => viewToggle.activeItem !== null && viewToggle.activeItem.width > 0, 1000, "active item after first frame")
+        wait(20)
+        suite.verifyCapsuleGeometry(viewToggle, "first frame")
+
+        wait(1000)
+        suite.verifyCapsuleGeometry(viewToggle, "after fonts settle")
+
+        const indicator = suite.findByObjectName(viewToggle, "capsuleIndicator")
+        indicator.layer.enabled = false
+        let grabbed = false
+        viewToggle.grabToImage((result) => {
+            result.saveToFile("build/probe/viewtoggle/viewtoggle.png")
+            indicator.layer.enabled = true
+            grabbed = true
+        }, Qt.size(viewToggle.width * 4, viewToggle.height * 4))
+        tryVerify(() => grabbed, 5000, "view toggle grab must finish")
+
+        viewToggle.viewMode = "list"
+        wait(400)
+        suite.verifyCapsuleGeometry(viewToggle, "list selected")
+
+        viewToggle.options = [{ id: "grid", label: "GridLongerLabel", icon: "grid_view" }, { id: "list", label: "ListLonger", icon: "view_list" }]
+        wait(400)
+        tryVerify(() => viewToggle.activeItem !== null && viewToggle.activeItem.width > 0, 1000, "active item after text change")
+        suite.verifyCapsuleGeometry(viewToggle, "after text change")
+
+        viewToggle.height = Theme.toolbarControlHeight + 12
+        wait(100)
+        suite.verifyCapsuleGeometry(viewToggle, "fixed taller height")
+        toolbar.destroy()
+    }
+
+    function test_standalone_capsule_natural_height_fills_pill() {
+        const capsule = Qt.createQmlObject(
+            'import QtQuick; import Wpe.Controls; SlidingCapsule {'
+            + ' options: [{ id: "grid", label: "Grid", icon: "grid_view" }, { id: "list", label: "List", icon: "view_list" }]; selectedId: "grid" }',
+            stage, "naturalCapsule")
+        tryVerify(() => capsule.activeItem !== null && capsule.activeItem.width > 0, 1000, "active item must exist")
+        wait(50)
+        verify(Math.abs(capsule.height - capsule.implicitHeight) <= 1,
+            "natural capsule height " + capsule.height + " must follow implicitHeight " + capsule.implicitHeight)
+        suite.verifyCapsuleGeometry(capsule, "standalone natural height")
+        capsule.destroy()
+    }
+
     function makeHomeView(mode) {
         const view = suite.make('HomeView { i18n: ctxI18n; settings: ctxSettings; wallpapers: ctxWallpapers; library: ctxLibrary; screens: ctxScreens; playlists: ctxPlaylists; themes: ctxThemes; markup: ctxMarkup; properties: ctxProps; viewMode: "' + mode + '" }')
         waitForRendering(view)

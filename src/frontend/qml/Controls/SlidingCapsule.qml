@@ -43,8 +43,17 @@ Rectangle {
     property string selectedId: ""
     readonly property int selectedIndex: root.indexOfSelected()
     property Item activeItem: null
+    readonly property real itemsNaturalHeight: {
+        let height = 0
+        for (let i = 0; i < repeater.count; ++i) {
+            const delegate = repeater.itemAt(i)
+            if (delegate !== null)
+                height = Math.max(height, delegate.implicitHeight)
+        }
+        return height
+    }
 
-    onSelectedIndexChanged: Qt.callLater(root.refreshActiveItem)
+    onSelectedIndexChanged: root.refreshActiveItem()
 
     signal changed(string id)
 
@@ -52,7 +61,7 @@ Rectangle {
     // Main logic
     // ============================
     implicitWidth: row.implicitWidth + root.capsulePadding * 2 + root.borderWidth * 2
-    implicitHeight: row.implicitHeight + root.capsulePadding * 2 + root.borderWidth * 2
+    implicitHeight: root.itemsNaturalHeight + root.capsulePadding * 2 + root.borderWidth * 2
     radius: Theme.radiusFull
     color: Theme.bgSurface
     border.width: root.borderWidth
@@ -61,6 +70,7 @@ Rectangle {
     Rectangle {
         id: indicator
 
+        objectName: "capsuleIndicator"
         x: root.activeItem ? row.x + root.activeItem.x : 0
         y: root.activeItem ? row.y + root.activeItem.y : 0
         width: root.activeItem ? root.activeItem.width : 0
@@ -95,14 +105,21 @@ Rectangle {
     Row {
         id: row
 
-        x: root.capsulePadding + root.borderWidth
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.margins: root.capsulePadding + root.borderWidth
 
         Repeater {
             id: repeater
 
             model: root.options
-            onItemAdded: Qt.callLater(root.refreshActiveItem)
+            onItemAdded: (index, item) => {
+                if (index === root.selectedIndex)
+                    root.activeItem = item
+                Qt.callLater(root.refreshActiveItem)
+            }
             onItemRemoved: Qt.callLater(root.refreshActiveItem)
 
             T.AbstractButton {
@@ -114,6 +131,7 @@ Rectangle {
                 readonly property color contentColor: item.active || item.hovered ? Theme.colorWhite : Theme.textColor
 
                 padding: 0
+                height: row.height
                 implicitWidth: content.implicitWidth + root.itemPaddingX * 2
                 implicitHeight: content.implicitHeight + root.itemPaddingY * 2
                 onClicked: root.changed(item.modelData.id)
