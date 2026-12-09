@@ -7,6 +7,8 @@
 #include <QJsonObject>
 #include <QPointer>
 
+#include <memory>
+
 #include <utility>
 
 // ============================
@@ -170,26 +172,48 @@ void ScreenModel::refresh() {
     });
 }
 
-void ScreenModel::setWallpaper(const QString &id, const QString &screen) {
-    const QJsonObject params{
-        {QStringLiteral("id"), id},
-        {QStringLiteral("screen"), screen},
-    };
+struct ScreenModel::PendingApply {
+    int left = 0;
+    QString error;
+};
+
+void ScreenModel::applyToScreens(const QString &id, const QStringList &screens, const QString &target) {
+    if (screens.isEmpty()) {
+        emit applyFailed(id, target, QStringLiteral("no display found"));
+        return;
+    }
+    const auto pending = std::make_shared<PendingApply>();
+    pending->left = screens.size();
     QPointer<ScreenModel> self(this);
-    m_client->call(kSetWallpaper, params, [self, id, screen](QJsonValue, QString error) {
-        if (self && succeeded(kSetWallpaper, error)) {
-            self->assign({screen}, id);
-        }
-    });
+    for (const QString &screen : screens) {
+        const QJsonObject params{
+            {QStringLiteral("id"), id},
+            {QStringLiteral("screen"), screen},
+        };
+        m_client->call(kSetWallpaper, params, [self, id, screen, target, pending](QJsonValue, QString error) {
+            if (succeeded(kSetWallpaper, error)) {
+                if (self) {
+                    self->assign({screen}, id);
+                }
+            } else if (pending->error.isEmpty()) {
+                pending->error = error;
+            }
+            if (--pending->left > 0 || !self) {
+                return;
+            }
+            if (pending->error.isEmpty()) {
+                emit self->applied(id, target);
+            } else {
+                emit self->applyFailed(id, target, pending->error);
+            }
+        });
+    }
 }
 
 void ScreenModel::apply(const QString &id, const QString &targetScreen) {
     const bool wholeSet = (m_cloneMode || m_spanMode) && targetScreen.isEmpty();
     if (wholeSet) {
-        for (const QString &name : names()) {
-            setWallpaper(id, name);
-        }
-        emit applied(id, QStringLiteral("all displays"));
+        applyToScreens(id, names(), QStringLiteral("all displays"));
         return;
     }
     QString screen = targetScreen.isEmpty() ? m_selectedScreen : targetScreen;
@@ -197,12 +221,7 @@ void ScreenModel::apply(const QString &id, const QString &targetScreen) {
         screen = m_screens.first().name;
         setSelectedScreen(screen);
     }
-    if (screen.isEmpty()) {
-        emit errorOccurred(QStringLiteral("no display found"));
-        return;
-    }
-    setWallpaper(id, screen);
-    emit applied(id, screen);
+    applyToScreens(id, screen.isEmpty() ? QStringList() : QStringList{screen}, screen);
 }
 
 void ScreenModel::toggleCloneMode(bool enabled, const QVariant &globalWallpaper) {

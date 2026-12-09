@@ -42,7 +42,6 @@ class ScreenModel : public QAbstractListModel {
     QStringList names() const;
 
     Q_INVOKABLE void refresh();
-    Q_INVOKABLE void setWallpaper(const QString &id, const QString &screen = QString());
     Q_INVOKABLE void apply(const QString &id, const QString &targetScreen = QString());
     Q_INVOKABLE void toggleCloneMode(bool enabled, const QVariant &globalWallpaper = {});
     Q_INVOKABLE void toggleSpanMode(bool enabled, const QVariant &globalWallpaper = {});
@@ -54,10 +53,13 @@ class ScreenModel : public QAbstractListModel {
     void modesChanged();
     void errorOccurred(const QString &message);
     void applied(const QString &id, const QString &target);
+    void applyFailed(const QString &id, const QString &target, const QString &error);
 
   private:
     void setScreens(QList<ScreenItem> screens);
     void setModes(bool clone, bool span);
+    struct PendingApply;
+    void applyToScreens(const QString &id, const QStringList &screens, const QString &target);
     void assign(const QStringList &targets, const QString &id);
     void reportFailure(const QString &method, const QString &error);
     void ensureSelection();

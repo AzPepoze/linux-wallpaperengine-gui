@@ -25,5 +25,11 @@
 		"title": "Properties",
 		"loading": "Loading properties...",
 		"noConfigurable": "No configurable properties."
+	},
+	"apply": {
+		"applied": "Applied \"{title}\" to {target}",
+		"applyFailed": "Could not apply \"{title}\": {error}",
+		"noDisplay": "Could not apply \"{title}\": no display found",
+		"wallpapersFailed": "Error applying wallpapers: {message}"
 	}
 }

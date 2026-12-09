@@ -43,7 +43,7 @@ Item {
     readonly property color hoverBorderColor: Qt.rgba(255 / 255, 255 / 255, 255 / 255, 0.16)
     readonly property real chipTintAlpha: 0.15
     readonly property real textSize: 14
-    readonly property real lineHeight: 1.4
+    readonly property real lineHeightRatio: 1.4
 
     // ============================
     // State
@@ -273,6 +273,7 @@ Item {
             }
 
             Text {
+                objectName: "messageText"
                 width: root.width - root.paddingLeft - root.paddingRight - root.iconChip - root.closeSize - root.closePadding * 2 - root.gap * 2
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.message
@@ -281,8 +282,10 @@ Item {
                 font.family: Theme.fontFamily
                 font.pixelSize: root.textSize
                 font.weight: Font.Medium
-                lineHeight: root.lineHeight
-                lineHeightMode: Text.ProportionalHeight
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Math.round(font.pixelSize * root.lineHeightRatio)
+                verticalAlignment: Text.AlignVCenter
+                height: Math.max(root.iconChip, contentHeight)
             }
 
             Rectangle {
@@ -315,10 +318,12 @@ Item {
         Rectangle {
             id: countdown
 
-            anchors.left: parent.left
+            objectName: "countdown"
+            x: root.radius
             anchors.bottom: parent.bottom
-            width: root.width * root.progress
+            width: (card.width - root.radius * 2) * root.progress
             height: root.countdownHeight
+            radius: height / 2
             color: root.typeColor()
         }
     }
