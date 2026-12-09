@@ -35,6 +35,8 @@ class TstPlaylistModel : public QObject {
   private slots:
     void reloadParsesPlaylists();
     void missingWeConfigLeavesPlaylistsEmpty();
+    void missingWeConfigDoesNotRetryWithinCooldown();
+    void successfulMutationRefetchesAfterMissingWeConfig();
     void createReloadsAfterSuccess();
     void toggleAddsWallpaperWhenAbsent();
     void toggleRemovesWallpaperWhenPresent();
@@ -68,6 +70,47 @@ void TstPlaylistModel::missingWeConfigLeavesPlaylistsEmpty() {
 
     QVERIFY(changed.wait(fake_backend::kWaitMs));
     QCOMPARE(model.count(), 0);
+}
+
+void TstPlaylistModel::missingWeConfigDoesNotRetryWithinCooldown() {
+    FakeBackend backend;
+    QVERIFY(backend.start());
+    PlaylistModel model(&backend.client());
+
+    QSignalSpy changed(&model, &PlaylistModel::playlistsChanged);
+    model.reload();
+    backend.replyError(backend.nextRequest(),
+                       QStringLiteral("Wallpaper Engine configuration not found. Please run Wallpaper Engine at "
+                                      "least once to initialize it"));
+    QVERIFY(changed.wait(fake_backend::kWaitMs));
+
+    model.reload();
+    QVERIFY(!backend.hasRequest(300));
+}
+
+void TstPlaylistModel::successfulMutationRefetchesAfterMissingWeConfig() {
+    FakeBackend backend;
+    QVERIFY(backend.start());
+    PlaylistModel model(&backend.client());
+
+    QSignalSpy changed(&model, &PlaylistModel::playlistsChanged);
+    model.reload();
+    backend.replyError(backend.nextRequest(), QStringLiteral("Wallpaper Engine configuration not found"));
+    QVERIFY(changed.wait(fake_backend::kWaitMs));
+
+    model.create(QStringLiteral("New"));
+    const QJsonObject createRequest = backend.nextRequest();
+    QCOMPARE(createRequest.value(QStringLiteral("method")).toString(), QStringLiteral("create-playlist"));
+    backend.reply(createRequest, QJsonObject{{QStringLiteral("success"), true}});
+
+    const QJsonObject listRequest = backend.nextRequest();
+    QCOMPARE(listRequest.value(QStringLiteral("method")).toString(), QStringLiteral("get-playlists"));
+    backend.reply(listRequest, playlistsReply(QJsonArray{calmPlaylist(QJsonArray{})}));
+    QVERIFY(QTest::qWaitFor([&] { return model.count() == 1; }, fake_backend::kWaitMs));
+
+    model.reload();
+    QVERIFY(backend.hasRequest());
+    QCOMPARE(backend.nextRequest().value(QStringLiteral("method")).toString(), QStringLiteral("get-playlists"));
 }
 
 void TstPlaylistModel::createReloadsAfterSuccess() {

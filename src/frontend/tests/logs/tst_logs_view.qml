@@ -50,6 +50,38 @@ TestCase {
         compare(testLogs.count, 1)
     }
 
+    function badgeTexts() {
+        const found = []
+        const stack = [view]
+        while (stack.length > 0) {
+            const item = stack.shift()
+            if (item.objectName === "logBadgeText")
+                found.push(item)
+            for (const child of item.children)
+                stack.push(child)
+        }
+        return found
+    }
+
+    function test_everyRowShowsCategoryBadge() {
+        const badges = suite.badgeTexts()
+        compare(badges.length, 3)
+        for (const badge of badges)
+            verify(badge.text.length > 0, "badge text must be non-empty")
+        verify(badges.some(badge => badge.text === "Backend"), "warning row must show Backend badge")
+        verify(badges.some(badge => badge.text === "Frontend"), "error row must show Frontend badge")
+        verify(badges.some(badge => badge.text === "Wallpaper"), "wallpaper row must show Wallpaper badge")
+    }
+
+    function test_badgeColourDependsOnCategory() {
+        const badges = suite.badgeTexts()
+        const backend = badges.find(badge => badge.text === "Backend")
+        const frontend = badges.find(badge => badge.text === "Frontend")
+        verify(backend !== undefined && frontend !== undefined)
+        verify(backend.parent.color !== frontend.parent.color, "different categories must not share badge colour")
+        verify(backend.parent.color.a > 0, "badge fill must be visible")
+    }
+
     function test_scrollButtonHiddenWhileAutoScrolling() {
         compare(view.autoScroll, true)
         compare(view.scrollButtonShown, false)

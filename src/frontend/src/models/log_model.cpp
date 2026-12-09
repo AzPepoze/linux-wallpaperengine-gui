@@ -28,6 +28,7 @@ const QString kErrorType = QStringLiteral("error");
 const QString kWarnType = QStringLiteral("warn");
 const QString kWallpaperType = QStringLiteral("wallpaper");
 const QString kFrontendType = QStringLiteral("frontend");
+const QString kQtType = QStringLiteral("qt");
 const QString kErrorPrefix = QStringLiteral("ERROR: ");
 const QString kWarningPrefix = QStringLiteral("WARNING: ");
 const QString kFatalPrefix = QStringLiteral("FATAL: ");
@@ -43,9 +44,15 @@ const QString kLevelError = QStringLiteral("error");
 const QString kSourceBackend = QStringLiteral("backend");
 const QString kSourceFrontend = QStringLiteral("frontend");
 const QString kSourceWallpaper = QStringLiteral("wallpaper");
+const QString kCategoryBackend = QStringLiteral("Backend");
+const QString kCategoryFrontend = QStringLiteral("Frontend");
+const QString kCategoryWallpaper = QStringLiteral("Wallpaper");
+const QString kCategoryUi = QStringLiteral("UI");
+const QString kLevelWarn = QStringLiteral("warn");
+const QString kLevelFatal = QStringLiteral("fatal");
 
 const QRegularExpression kTimestampPattern(QStringLiteral(R"(^(\d{4}/\d{2}/\d{2}) (\d{2}:\d{2}:\d{2})\s?(.*)$)"));
-const QRegularExpression kPrefixPattern(QStringLiteral(R"(^\[(Backend|Wallpaper|Frontend)\]\s?(.*)$)"),
+const QRegularExpression kPrefixPattern(QStringLiteral(R"(^\[([^\]]+)\]\s?(.*)$)"),
                                         QRegularExpression::CaseInsensitiveOption);
 const QRegularExpression kErrorPattern(QStringLiteral(R"(\b(FATAL|ERROR|Failed|Error)\b)"),
                                        QRegularExpression::CaseInsensitiveOption);
@@ -80,10 +87,37 @@ QString levelOf(const QString &message) {
     return kLevelInfo;
 }
 
-LogEntry parseEntry(LogSource source, const QString &raw) {
+QString normalizedLevel(const QString &level) {
+    const QString lowered = level.toLower();
+    if (lowered == kLevelError || lowered == kLevelFatal) {
+        return kLevelError;
+    }
+    if (lowered == kLevelWarning || lowered == kLevelWarn) {
+        return kLevelWarning;
+    }
+    if (lowered == kLevelSuccess) {
+        return kLevelSuccess;
+    }
+    return {};
+}
+
+QString defaultCategory(LogSource source) {
+    switch (source) {
+    case LogSource::Backend:
+        return kCategoryBackend;
+    case LogSource::Frontend:
+        return kCategoryFrontend;
+    case LogSource::Wallpaper:
+        return kCategoryWallpaper;
+    }
+    return {};
+}
+
+LogEntry parseEntry(LogSource source, const QString &raw, const QString &category, const QString &level) {
     LogEntry entry;
     entry.source = source;
     entry.raw = raw;
+    entry.category = category;
 
     QString rest = raw;
     const QRegularExpressionMatch timestampMatch = kTimestampPattern.match(raw);
@@ -97,10 +131,16 @@ LogEntry parseEntry(LogSource source, const QString &raw) {
     entry.message = rest;
     const QRegularExpressionMatch prefixMatch = kPrefixPattern.match(rest);
     if (prefixMatch.hasMatch()) {
-        entry.prefix = prefixMatch.captured(1);
+        if (entry.category.isEmpty()) {
+            entry.category = prefixMatch.captured(1);
+        }
         entry.message = prefixMatch.captured(2);
     }
-    entry.level = levelOf(entry.message);
+    if (entry.category.isEmpty()) {
+        entry.category = defaultCategory(source);
+    }
+    const QString explicitLevel = normalizedLevel(level);
+    entry.level = explicitLevel.isEmpty() ? levelOf(entry.message) : explicitLevel;
     return entry;
 }
 
@@ -112,6 +152,20 @@ QString frontendPrefix(QtMsgType type) {
         return kWarningPrefix;
     case QtFatalMsg:
         return kFatalPrefix;
+    case QtDebugMsg:
+    case QtInfoMsg:
+        break;
+    }
+    return {};
+}
+
+QString frontendLevel(QtMsgType type) {
+    switch (type) {
+    case QtCriticalMsg:
+    case QtFatalMsg:
+        return kLevelError;
+    case QtWarningMsg:
+        return kLevelWarning;
     case QtDebugMsg:
     case QtInfoMsg:
         break;
@@ -138,14 +192,16 @@ LogModel::LogModel(BackendClient *client, QObject *parent) : QAbstractListModel(
 
 void LogModel::installFrontendSink() {
     const QPointer<LogModel> target(this);
-    Logger::addSink([target](QtMsgType type, const QString &, const QString &message) {
+    Logger::addSink([target](QtMsgType type, const QString &category, const QString &message) {
         if (!target) {
             return;
         }
         const QString text = frontendPrefix(type) + message;
-        QMetaObject::invokeMethod(target.data(), [target, text] {
+        const QString shortName = Logger::shortCategory(category);
+        const QString level = frontendLevel(type);
+        QMetaObject::invokeMethod(target.data(), [target, text, shortName, level] {
             if (target) {
-                target->appendText(LogSource::Frontend, text);
+                target->appendText(LogSource::Frontend, text, shortName, level);
             }
         });
     });
@@ -175,7 +231,8 @@ QVariant LogModel::data(const QModelIndex &index, int role) const {
     case DateOnlyRole:
         return entry.dateOnly;
     case PrefixRole:
-        return entry.prefix;
+    case CategoryRole:
+        return entry.category;
     case LevelRole:
         return entry.level;
     case MessageRole:
@@ -187,8 +244,9 @@ QVariant LogModel::data(const QModelIndex &index, int role) const {
 
 QHash<int, QByteArray> LogModel::roleNames() const {
     return {
-        {SourceRole, "source"},     {RawRole, "raw"},       {TimestampRole, "timestamp"}, {TimeOnlyRole, "timeOnly"},
-        {DateOnlyRole, "dateOnly"}, {PrefixRole, "prefix"}, {LevelRole, "level"},         {MessageRole, "message"},
+        {SourceRole, "source"},     {RawRole, "raw"},        {TimestampRole, "timestamp"},
+        {TimeOnlyRole, "timeOnly"}, {DateOnlyRole, "dateOnly"}, {PrefixRole, "prefix"},
+        {CategoryRole, "category"}, {LevelRole, "level"},     {MessageRole, "message"},
     };
 }
 
@@ -224,13 +282,13 @@ QString LogModel::sourceName(LogSource source) {
     return {};
 }
 
-void LogModel::appendText(LogSource source, const QString &text) {
+void LogModel::appendText(LogSource source, const QString &text, const QString &category, const QString &level) {
     const QString stamp = timestampNow();
     for (const QString &line : text.split(QLatin1Char('\n'))) {
         if (line.trimmed().isEmpty()) {
             continue;
         }
-        appendEntry(parseEntry(source, stamp + QLatin1Char(' ') + line));
+        appendEntry(parseEntry(source, stamp + QLatin1Char(' ') + line, category, level));
     }
 }
 
@@ -288,24 +346,37 @@ void LogModel::handleEvent(const QString &method, const QJsonValue &params) {
     }
     const QJsonObject payload = params.toObject();
     handleBackendLog(payload.value(QStringLiteral("type")).toString(),
+                     payload.value(QStringLiteral("category")).toString(),
+                     payload.value(QStringLiteral("level")).toString(),
                      payload.value(QStringLiteral("message")).toString());
 }
 
-void LogModel::handleBackendLog(const QString &type, const QString &message) {
+void LogModel::handleBackendLog(const QString &type, const QString &category, const QString &level,
+                                const QString &message) {
+    const QString bracket = category.isEmpty() ? QString() : QLatin1Char('[') + category + QStringLiteral("] ");
     if (type == kClearAllType) {
         clearAll();
     } else if (type == kLogType) {
-        appendText(LogSource::Frontend, message);
+        appendText(LogSource::Frontend, bracket.isEmpty() ? message : bracket + message, category, level);
     } else if (type == kErrorType) {
-        appendText(LogSource::Frontend, kErrorPrefix + message);
+        appendText(LogSource::Backend, (bracket.isEmpty() ? kBackendPrefix : bracket) + kErrorPrefix + message,
+                   category.isEmpty() ? kCategoryBackend : category, kLevelError);
     } else if (type == kWarnType) {
-        appendText(LogSource::Frontend, kWarningPrefix + message);
+        appendText(LogSource::Backend, (bracket.isEmpty() ? kBackendPrefix : bracket) + kWarningPrefix + message,
+                   category.isEmpty() ? kCategoryBackend : category, kLevelWarning);
     } else if (type == kWallpaperType) {
-        appendText(LogSource::Wallpaper, kWallpaperPrefix + message);
+        appendText(LogSource::Wallpaper, bracket.isEmpty() ? kWallpaperPrefix + message : bracket + message,
+                   category.isEmpty() ? kCategoryWallpaper : category, level);
     } else if (type == kFrontendType) {
-        appendText(LogSource::Frontend, kFrontendPrefix + message);
+        appendText(LogSource::Frontend, bracket.isEmpty() ? kFrontendPrefix + message : bracket + message,
+                   category.isEmpty() ? kCategoryFrontend : category, level);
+    } else if (type == kQtType) {
+        appendText(LogSource::Frontend, bracket.isEmpty() ? QLatin1Char('[') + kCategoryUi + QStringLiteral("] ") + message
+                                                          : bracket + message,
+                   category.isEmpty() ? kCategoryUi : category, level);
     } else {
-        appendText(LogSource::Backend, kBackendPrefix + message);
+        appendText(LogSource::Backend, bracket.isEmpty() ? kBackendPrefix + message : bracket + message,
+                   category.isEmpty() ? kCategoryBackend : category, level);
     }
 }
 

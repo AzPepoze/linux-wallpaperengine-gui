@@ -103,8 +103,10 @@ func handleConnection(conn net.Conn, handler *handlers.Handler) {
 			event := models.Event{
 				Method: "log",
 				Params: map[string]string{
-					"type":    entry.Type,
-					"message": entry.Message,
+					"type":     entry.Type,
+					"category": entry.Category,
+					"level":    entry.Level,
+					"message":  entry.Message,
 				},
 			}
 			select {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QAbstractListModel>
+#include <QElapsedTimer>
 #include <QJsonObject>
 #include <QString>
 #include <QStringList>
@@ -57,10 +58,15 @@ class PlaylistModel : public QAbstractListModel {
     void noticed(const QString &message, const QString &type);
 
   private:
+    void fetchPlaylists();
+    void clearPermanentFailure();
     void setPlaylists(QList<PlaylistItem> playlists);
     void mutate(const char *method, const QJsonObject &params, const QString &failure);
     void mutateThen(const char *method, const QJsonObject &params, const QString &failure, const QString &notice);
 
     BackendClient *m_client;
     QList<PlaylistItem> m_playlists;
+    QElapsedTimer m_permanentFailureClock;
+    QString m_permanentFailureError;
+    bool m_permanentFailure = false;
 };

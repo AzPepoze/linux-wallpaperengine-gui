@@ -10,7 +10,7 @@
 
 namespace {
 
-const QString kSampleBackend = QStringLiteral("[Backend] started");
+const QString kSampleBackend = QStringLiteral("[Backend] WARNING: sample warning");
 const QString kSampleFrontend = QStringLiteral("ERROR: sample failure");
 const QString kSampleWallpaper = QStringLiteral("[Wallpaper] applied");
 

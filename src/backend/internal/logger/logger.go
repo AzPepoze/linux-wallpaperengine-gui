@@ -25,8 +25,10 @@ var ansiRegex = regexp.MustCompile("\033\\[[0-9;]*m")
 var frontendLogRegex = regexp.MustCompile(`^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[(BACKEND|FRONTEND|WALLPAPER)\] `)
 
 type LogEntry struct {
-	Type    string
-	Message string
+	Type     string
+	Category string
+	Level    string
+	Message  string
 }
 
 var (
@@ -49,10 +51,10 @@ func Subscribe() chan LogEntry {
 	return ch
 }
 
-func broadcast(logType, msg string) {
+func broadcast(logType, category, level, msg string) {
 	mu.Lock()
 	defer mu.Unlock()
-	entry := LogEntry{Type: logType, Message: stripANSI(msg)}
+	entry := LogEntry{Type: logType, Category: category, Level: level, Message: stripANSI(msg)}
 	for _, ch := range listeners {
 		select {
 		case ch <- entry:
@@ -65,19 +67,19 @@ func broadcast(logType, msg string) {
 func Printf(format string, v ...interface{}) {
 	msg := fmt.Sprintf(format, v...)
 	log.Printf("%s[BACKEND]%s %s", colorGreen, colorReset, msg)
-	broadcast("backend", msg)
+	broadcast("backend", "Backend", "info", msg)
 }
 
 func Println(v ...interface{}) {
 	msg := fmt.Sprint(v...)
 	log.Printf("%s[BACKEND]%s %s", colorGreen, colorReset, msg)
-	broadcast("backend", msg)
+	broadcast("backend", "Backend", "info", msg)
 }
 
 func WallpaperLog(screen, msg string) {
 	formatted := fmt.Sprintf("%s%s: %s%s", colorCyan, screen, msg, colorReset)
 	// We don't print wallpaper logs to backend console to avoid noise
-	broadcast("wallpaper", formatted)
+	broadcast("wallpaper", "Wallpaper", "info", formatted)
 }
 
 func FrontendLog(msg string) {
@@ -89,18 +91,18 @@ func FrontendLog(msg string) {
 		}
 	}
 	log.Printf("%s[FRONTEND]%s %s", colorBlue, colorReset, msg)
-	broadcast("frontend", msg)
+	broadcast("frontend", "Frontend", "info", msg)
 }
 
 func QtLog(msg string) {
 	log.Printf("%s[QT]%s %s", colorBlue, colorReset, msg)
-	broadcast("qt", msg)
+	broadcast("qt", "UI", "info", msg)
 }
 
 func Error(format string, v ...interface{}) {
 	msg := fmt.Sprintf(format, v...)
 	log.Printf("%s[BACKEND] FATAL: %s%s", colorRed, msg, colorReset)
-	broadcast("backend", "FATAL: "+msg)
+	broadcast("backend", "Backend", "error", "FATAL: "+msg)
 	notification.Error("Linux Wallpaper Engine GUI [BACKEND] - Fatal Error", msg)
 	log.Fatal(colorRed + "[BACKEND] " + msg + colorReset)
 }

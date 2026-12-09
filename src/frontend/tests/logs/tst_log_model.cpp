@@ -1,4 +1,5 @@
 #include "backend_client.h"
+#include "log_categories.h"
 #include "log_model.h"
 #include "logger.h"
 
@@ -130,8 +131,44 @@ class TstLogModel : public QObject {
 
         emit client.event(QStringLiteral("log"), QJsonObject{{QStringLiteral("type"), QStringLiteral("error")},
                                                              {QStringLiteral("message"), QStringLiteral("bad")}});
-        QCOMPARE(model.frontendCount(), 1);
-        QVERIFY(rawAt(model, 2).endsWith(QStringLiteral("ERROR: bad")));
+        QCOMPARE(model.backendCount(), 2);
+        QVERIFY(rawAt(model, 2).endsWith(QStringLiteral("[Backend] ERROR: bad")));
+        QCOMPARE(model.index(2, 0).data(LogModel::CategoryRole).toString(), QStringLiteral("Backend"));
+        QCOMPARE(model.index(2, 0).data(LogModel::LevelRole).toString(), QStringLiteral("error"));
+
+        emit client.event(QStringLiteral("log"), QJsonObject{{QStringLiteral("type"), QStringLiteral("warn")},
+                                                             {QStringLiteral("message"), QStringLiteral("careful")}});
+        QCOMPARE(model.backendCount(), 3);
+        QCOMPARE(model.index(3, 0).data(LogModel::CategoryRole).toString(), QStringLiteral("Backend"));
+        QCOMPARE(model.index(3, 0).data(LogModel::LevelRole).toString(), QStringLiteral("warning"));
+        QVERIFY(rawAt(model, 3).endsWith(QStringLiteral("[Backend] WARNING: careful")));
+    }
+
+    void backendEventCarriesCategoryAndLevel() {
+        BackendClient client(kMissingSocket);
+        LogModel model(&client);
+
+        emit client.event(QStringLiteral("log"), QJsonObject{{QStringLiteral("type"), QStringLiteral("backend")},
+                                                             {QStringLiteral("category"), QStringLiteral("Steam")},
+                                                             {QStringLiteral("level"), QStringLiteral("warning")},
+                                                             {QStringLiteral("message"), QStringLiteral("slow")}});
+        QCOMPARE(model.backendCount(), 1);
+        QCOMPARE(model.index(0, 0).data(LogModel::CategoryRole).toString(), QStringLiteral("Steam"));
+        QCOMPARE(model.index(0, 0).data(LogModel::LevelRole).toString(), QStringLiteral("warning"));
+        QCOMPARE(model.index(0, 0).data(LogModel::MessageRole).toString(), QStringLiteral("slow"));
+    }
+
+    void everyEntryHasCategory() {
+        LogModel model;
+        model.appendText(LogSource::Backend, QStringLiteral("plain backend line"));
+        model.appendText(LogSource::Frontend, QStringLiteral("WARNING: ui line"));
+        model.appendText(LogSource::Wallpaper, QStringLiteral("ERROR: wallpaper line"));
+
+        QCOMPARE(model.index(0, 0).data(LogModel::CategoryRole).toString(), QStringLiteral("Backend"));
+        QCOMPARE(model.index(1, 0).data(LogModel::CategoryRole).toString(), QStringLiteral("Frontend"));
+        QCOMPARE(model.index(1, 0).data(LogModel::LevelRole).toString(), QStringLiteral("warning"));
+        QCOMPARE(model.index(2, 0).data(LogModel::CategoryRole).toString(), QStringLiteral("Wallpaper"));
+        QCOMPARE(model.index(2, 0).data(LogModel::LevelRole).toString(), QStringLiteral("error"));
     }
 
     void backendEventIgnoresOtherMethods() {
@@ -150,7 +187,21 @@ class TstLogModel : public QObject {
 
         QCOMPARE(model.frontendCount(), 1);
         QCOMPARE(model.index(0, 0).data(LogModel::LevelRole).toString(), QStringLiteral("error"));
+        QCOMPARE(model.index(0, 0).data(LogModel::CategoryRole).toString(), QStringLiteral("Default"));
         QVERIFY(rawAt(model, 0).endsWith(QStringLiteral("ERROR: sink check")));
+    }
+
+    void frontendSinkKeepsQtCategory() {
+        Logger::install();
+        LogModel model;
+        model.clearAll();
+
+        qCWarning(lcWallpaper) << "categorised sink check";
+
+        QCOMPARE(model.frontendCount(), 1);
+        QCOMPARE(model.index(0, 0).data(LogModel::CategoryRole).toString(), QStringLiteral("Wallpaper"));
+        QCOMPARE(model.index(0, 0).data(LogModel::LevelRole).toString(), QStringLiteral("warning"));
+        QVERIFY(rawAt(model, 0).endsWith(QStringLiteral("WARNING: categorised sink check")));
     }
 
     void wrapTextIsPersisted() {

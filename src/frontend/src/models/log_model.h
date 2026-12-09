@@ -20,7 +20,7 @@ struct LogEntry {
     QString timestamp;
     QString timeOnly;
     QString dateOnly;
-    QString prefix;
+    QString category;
     QString level;
     QString message;
 };
@@ -39,6 +39,7 @@ class LogModel : public QAbstractListModel {
         TimeOnlyRole,
         DateOnlyRole,
         PrefixRole,
+        CategoryRole,
         LevelRole,
         MessageRole,
     };
@@ -57,7 +58,7 @@ class LogModel : public QAbstractListModel {
 
     static QString sourceName(LogSource source);
 
-    void appendText(LogSource source, const QString &text);
+    void appendText(LogSource source, const QString &text, const QString &category = {}, const QString &level = {});
 
     Q_INVOKABLE void clearAll();
 
@@ -66,7 +67,7 @@ class LogModel : public QAbstractListModel {
 
   private:
     void handleEvent(const QString &method, const QJsonValue &params);
-    void handleBackendLog(const QString &type, const QString &message);
+    void handleBackendLog(const QString &type, const QString &category, const QString &level, const QString &message);
     void appendEntry(const LogEntry &entry);
     void removeOldest(LogSource source);
     void setCount(LogSource source, int count);

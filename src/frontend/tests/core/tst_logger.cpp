@@ -50,6 +50,8 @@ class TstLogger : public QObject {
     void plainLineHasTimeLevelAndCategory();
     void colorLineWrapsCategoryInAnsi();
     void categoryColorIsPastelFromHash();
+    void shortCategoryStripsWpePrefix();
+    void categoryColorIsDeterministic();
 };
 
 void TstLogger::fnvMatchesReferenceVectors() {
@@ -76,6 +78,23 @@ void TstLogger::categoryColorIsPastelFromHash() {
     QVERIFY(qAbs(color.hueF() - expectedHue) < kHueTolerance);
     QVERIFY(qAbs(color.hslSaturationF() - kSaturationTarget) < kColorTolerance);
     QVERIFY(qAbs(color.lightnessF() - kLightnessTarget) < kColorTolerance);
+    QCOMPARE(Logger::categoryColor(kCategory).rgb(), color.rgb());
+}
+
+void TstLogger::shortCategoryStripsWpePrefix() {
+    QCOMPARE(Logger::shortCategory(QStringLiteral("wpe.backend")), QStringLiteral("Backend"));
+    QCOMPARE(Logger::shortCategory(QStringLiteral("wpe.steam")), QStringLiteral("Steam"));
+    QCOMPARE(Logger::shortCategory(QStringLiteral("backend")), QStringLiteral("Backend"));
+    QCOMPARE(Logger::shortCategory(QStringLiteral("default")), QStringLiteral("Default"));
+    QVERIFY(Logger::shortCategory(QString()).isEmpty());
+}
+
+void TstLogger::categoryColorIsDeterministic() {
+    const QColor first = Logger::categoryColor(QStringLiteral("Backend"));
+    const QColor again = Logger::categoryColor(QStringLiteral("Backend"));
+    const QColor other = Logger::categoryColor(QStringLiteral("Frontend"));
+    QCOMPARE(first, again);
+    QVERIFY(first != other);
 }
 
 WPE_REGISTER_TEST(TstLogger)
