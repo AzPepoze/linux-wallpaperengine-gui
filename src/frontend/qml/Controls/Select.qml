@@ -56,7 +56,8 @@ T.ComboBox {
     function optionColor(selected, hovered) {
         if (selected)
             return Theme.bgSurfaceActive
-        return hovered ? Theme.bgSurfaceHover : "transparent"
+        // Fade from the hover colour at zero alpha so the tween never passes through black.
+        return hovered ? Theme.bgSurfaceHover : Qt.alpha(Theme.bgSurfaceHover, 0)
     }
 
     // ============================
@@ -191,6 +192,12 @@ T.ComboBox {
             color: root.optionColor(option.highlighted, option.hovered)
             border.width: option.highlighted ? root.borderWidth : 0
             border.color: Theme.bgPrimaryTranslucent
+
+            Behavior on color {
+                EasedColorAnimation {
+                    duration: Theme.durationBase
+                }
+            }
 
             Behavior on x {
                 NumberAnimation {
