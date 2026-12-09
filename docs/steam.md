@@ -105,4 +105,4 @@ Without `STEAM_LIVE=1` the test is skipped.
 
 ## Related
 
-- [README](../README.md) - project overview and build steps.
+- [Development](development.md) - how the parts fit and how to build and test.

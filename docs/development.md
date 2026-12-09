@@ -1,0 +1,62 @@
+# Development
+
+How to work on the code. Back to the [README](../README.md). First set up the build tools from [Building from source](building.md).
+
+## How it fits together
+
+```
+tray app (Go, src/backend)  ──Unix socket──▶  window (Qt 6 + QML, src/frontend)
+        │
+        └──starts──▶ linux-wallpaperengine (draws the wallpaper)
+```
+
+- The **tray app** keeps running. It saves settings, finds wallpapers and starts `linux-wallpaperengine`.
+- The **window** only runs while it is open. Closing it frees its memory.
+- They talk over a Unix socket. See [Backend API](backend-api.md).
+
+## Folders
+
+| Folder | What is in it |
+|---|---|
+| `src/backend` | Go tray app |
+| `src/frontend` | Qt app: `src` (C++), `qml` (UI), `tests` |
+| `src/frontend-old` | Old Svelte/Electron app, kept for reference only |
+| `assets` | Icons and translations |
+| `packaging` | Distro packages, one folder per distro |
+| `xmake` | Build helpers and `xmake` tasks |
+| `utils` | Scripts: translations, version, Steam files |
+| `docs` | These pages |
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `xmake` | Build the app |
+| `xmake dev` | Run the app with live QML reload: save a `.qml` file and the window updates |
+| `xmake test` | Run every test (no window opens) |
+| `xmake checks` | Build, run every test and every Go check |
+| `xmake lint` | Check code style (Go, C++, QML) |
+| `xmake fmt` | Fix code style (Go, C++) |
+| `cd src/backend && go test ./...` | Run only the Go tests |
+
+## Translations
+
+Text lives in `assets/i18n/locales/<language>/`. English (`en`) is the source.
+
+1. Add or change text in `en` first.
+2. Run `utils/i18n-generate.sh`. It copies new keys into the other languages, marked `[NYT_<LANG>]` ("not yet translated"). The app hides that mark, so users see English until it is translated.
+3. Translate the marked lines and remove the mark.
+4. Run `utils/i18n-check.sh` to list anything still missing.
+
+The tray menu is drawn by the Go app, so the script also copies its text to `src/backend/internal/i18n/locales/`. Commit those copies too, but never edit them by hand.
+
+## Version
+
+The version is in the `VERSION` file. Change it with `utils/set-version.sh`.
+
+## More
+
+| Page | Topic |
+|---|---|
+| [Backend API](backend-api.md) | Messages between the tray app and the window |
+| [Steam module](steam.md) | Steam Workshop support in the Qt app |
