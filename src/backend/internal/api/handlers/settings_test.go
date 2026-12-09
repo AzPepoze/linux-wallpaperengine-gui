@@ -57,7 +57,7 @@ func newTestHandler(t *testing.T, conf config.AppConfig) (*Handler, *fakeStore) 
 		Apply:   store.apply,
 	}
 	updateTrayTitle = func(bool) {}
-	return NewHandler(nil, nil, settings.NewService(deps), nil, nil), store
+	return NewHandler(nil, nil, settings.NewService(deps), nil), store
 }
 
 func call(t *testing.T, handler *Handler, method string, params string) models.Response {
@@ -280,7 +280,7 @@ func TestSettingsErrorIsReturned(t *testing.T) {
 		Screens: func() ([]string, error) { return nil, nil },
 		Apply:   func() error { return nil },
 	}
-	handler := NewHandler(nil, nil, settings.NewService(deps), nil, nil)
+	handler := NewHandler(nil, nil, settings.NewService(deps), nil)
 
 	response := call(t, handler, "clear-all-wallpapers", ``)
 

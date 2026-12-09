@@ -9,7 +9,9 @@
 			"restartWallpaperTooltip": "เริ่มวอลเปเปอร์ปัจจุบันใหม่",
 			"quit": "ออก",
 			"quitTooltip": "ออกจากโปรแกรมโดยสมบูรณ์",
-			"problems": "[NYT_TH] Problems found"
+			"problems": "[NYT_TH] Problems found",
+			"openSettings": "[NYT_TH] Open Settings",
+			"ok": "[NYT_TH] OK"
 		}
 	}
 }

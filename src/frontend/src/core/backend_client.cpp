@@ -8,6 +8,7 @@
 #include <QLatin1StringView>
 #include <QTimer>
 #include <QUrl>
+#include <QtCore/qtenvironmentvariables.h>
 
 #include <utility>
 
@@ -20,6 +21,7 @@ namespace {
 constexpr int kMaxConnectAttempts = 10;
 constexpr int kConnectRetryMs = 500;
 constexpr char kSocketFileName[] = "linux-wallpaperengine-gui.sock";
+constexpr char kInitialViewEnv[] = "LWEG_INITIAL_VIEW";
 constexpr QLatin1StringView kWallpaperPrefix{"wallpaper://"};
 
 } // namespace
@@ -28,7 +30,8 @@ constexpr QLatin1StringView kWallpaperPrefix{"wallpaper://"};
 // Main logic
 // ============================
 
-BackendClient::BackendClient(const QString &socketPath, QObject *parent) : QObject(parent), m_socketPath(socketPath) {
+BackendClient::BackendClient(const QString &socketPath, QObject *parent)
+    : QObject(parent), m_socketPath(socketPath), m_initialView(qEnvironmentVariable(kInitialViewEnv)) {
     connect(&m_socket, &QLocalSocket::connected, this, &BackendClient::handleConnected);
     connect(&m_socket, &QLocalSocket::disconnected, this, &BackendClient::handleDisconnected);
     connect(&m_socket, &QLocalSocket::readyRead, this, &BackendClient::handleReadyRead);
@@ -54,6 +57,10 @@ QString BackendClient::previewUrl(const QString &previewPath) {
 
 bool BackendClient::isConnected() const {
     return m_connected;
+}
+
+QString BackendClient::initialView() const {
+    return m_initialView;
 }
 
 void BackendClient::setScriptEngine(QJSEngine *engine) {

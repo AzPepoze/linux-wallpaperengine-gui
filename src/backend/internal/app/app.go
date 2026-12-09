@@ -19,6 +19,7 @@ import (
 	"linux-wallpaperengine-gui/src/backend/internal/core/wallpaper"
 	"linux-wallpaperengine-gui/src/backend/internal/i18n"
 	"linux-wallpaperengine-gui/src/backend/internal/logger"
+	"linux-wallpaperengine-gui/src/backend/internal/platform/dialog"
 	"linux-wallpaperengine-gui/src/backend/internal/platform/display"
 	"linux-wallpaperengine-gui/src/backend/internal/platform/engine"
 	"linux-wallpaperengine-gui/src/backend/internal/platform/fullscreen"
@@ -38,7 +39,6 @@ type App struct {
 	wallpaperService *wallpaper.Service
 	playlistService  *playlist.Service
 	settingsService  *settings.Service
-	problems         []requirements.Problem
 }
 
 func NewApp(options Options) *App {
@@ -96,7 +96,6 @@ func (application *App) Run() {
 		application.wallpaperService,
 		application.playlistService,
 		application.settingsService,
-		application.problems,
 		application.Cleanup,
 	)
 	go api.StartServer(application.socketPath, apiHandler)
@@ -112,8 +111,9 @@ func (application *App) Run() {
 	tray.Run()
 }
 
-// checkStartupRequirements prints each missing or wrong requirement and sends one desktop notification,
-// so the user learns what is wrong even when the UI cannot start.
+// checkStartupRequirements prints each missing or wrong requirement and shows one
+// system dialog listing them all, so the user learns what is wrong even when the
+// UI cannot start. The dialog runs in a goroutine and never blocks startup.
 func (application *App) checkStartupRequirements() {
 	appConfig, err := config.ReadConfig()
 	if err != nil {
@@ -125,20 +125,38 @@ func (application *App) checkStartupRequirements() {
 		Workshop:         config.WorkshopPath,
 		WallpaperEngine:  config.WallpaperEnginePath,
 	}
-	application.problems = requirements.NewChecker(requirements.DefaultDeps()).Check(input)
-	for _, problem := range application.problems {
+	problems := requirements.NewChecker(requirements.DefaultDeps()).Check(input)
+	for _, problem := range problems {
 		logger.Printf("Startup check: %s", problem.Message)
 		if problem.Hint != "" {
 			logger.Printf("Startup check hint: %s", problem.Hint)
 		}
 	}
-	if len(application.problems) == 0 {
+	if len(problems) == 0 {
 		return
 	}
-	title := i18n.T(i18n.Resolve(appConfig.Language), "tray.menu.problems")
-	if err := notification.SendDBus(title, requirements.Summary(application.problems)); err != nil {
-		logger.Printf("Failed to send problems notification: %v", err)
+	language := i18n.Resolve(appConfig.Language)
+	title := i18n.T(language, "tray.menu.problems")
+	openSettings := i18n.T(language, "tray.menu.openSettings")
+	okLabel := i18n.T(language, "tray.menu.ok")
+	go func() {
+		chosen, err := dialog.ShowProblems(problems, title, openSettings, okLabel)
+		if err != nil {
+			logger.Printf("Failed to show problems dialog: %v", err)
+			return
+		}
+		if chosen == openSettings {
+			application.openSettings()
+		}
+	}()
+}
+
+func (application *App) openSettings() {
+	if launcher.IsRunning() {
+		api.BroadcastEvent("open-settings", nil)
+		return
 	}
+	launcher.StartWithView("settings")
 }
 
 func (application *App) handleSingleInstance() bool {

@@ -9,7 +9,9 @@
 			"restartWallpaperTooltip": "Restart the current wallpapers",
 			"quit": "Quit",
 			"quitTooltip": "Exit completely",
-			"problems": "Problems found"
+			"problems": "Problems found",
+			"openSettings": "Open Settings",
+			"ok": "OK"
 		}
 	}
 }

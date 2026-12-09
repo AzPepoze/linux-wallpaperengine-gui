@@ -7,7 +7,6 @@ import (
 
 	"linux-wallpaperengine-gui/src/backend/internal/api/models"
 	"linux-wallpaperengine-gui/src/backend/internal/logger"
-	"linux-wallpaperengine-gui/src/backend/internal/platform/requirements"
 	"linux-wallpaperengine-gui/src/backend/internal/ui/launcher"
 	"linux-wallpaperengine-gui/src/backend/internal/ui/tray"
 )
@@ -34,12 +33,6 @@ func (handler *Handler) HandleSystem(request models.Request, encoder *models.Syn
 		} else {
 			response.Result = map[string]string{"status": "already_running"}
 		}
-	case "get-startup-problems":
-		problems := handler.startupProblems
-		if problems == nil {
-			problems = []requirements.Problem{}
-		}
-		response.Result = problems
 	case "restart-ui":
 		response.Result = "ok"
 		if err := encoder.Encode(response); err != nil {
