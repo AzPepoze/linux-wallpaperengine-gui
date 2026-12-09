@@ -146,6 +146,17 @@ Item {
     onXChanged: root.warpFlip()
     onYChanged: root.warpFlip()
 
+    function resetItemState() {
+        warpAnimation.stop()
+        warpShift.x = 0
+        warpShift.y = 0
+        root._lastX = NaN
+        root._lastY = NaN
+        root.revealed = false
+    }
+
+    GridView.onReused: root.resetItemState()
+
     ParallelAnimation {
         id: warpAnimation
 
