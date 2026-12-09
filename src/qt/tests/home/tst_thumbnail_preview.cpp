@@ -25,6 +25,10 @@ constexpr char kFileName[] = "x.gif";
 constexpr char kRedGifBase64[] = "R0lGODdhqgCqAIEAAP8AAAAAAAAAAAAAACwAAAAAqgCqAEAI/wABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltq3bt3Djyp1Lt67du3jz6t3Lt6/fv4ADCx5MuLDhw4gTK17MuLHjx5AjS55MubLly5gza97MubPnz6BDix5NurTp06hTq17NurXr17Bjy55Nu7bt27hz697Nu7fv38CDCx9OvLjx48iTK1/OvLnz59CjS59Ovbr169iza9/Ovbv37+DDixIfT768+fPo06tfz769+/fcAwIAOw==";
 // 2-frame 16x16 GIF looping forever: frame 1 solid red, frame 2 solid blue, 100ms each.
 constexpr char kAnimatedGifBase64[] = "R0lGODlhEAAQAIAAAP8AAAAA/yH/C05FVFNDQVBFMi4wAwEAAAAh+QQECgAAACwAAAAAEAAQAAACDoSPqcvtD6OctNqLsz4FACH5BAQKAAAALAAAAAAQABAAAAIOjI+py+0Po5y02ouzPgUAOw==";
+// 16x16 solid red poster PNG.
+constexpr char kPosterPngBase64[] = "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGP4z8BAEiJN9aiG0VBiGEpJAwCQ+f8B0adKSwAAAABJRU5ErkJggg==";
+// 32x16 strip PNG: two 16x16 frames side by side, first red, second blue.
+constexpr char kStripPngBase64[] = "iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAIAAAD4YuoOAAAAJElEQVR4nGP4z8BAEiJR+X9SlY9aMBpEo6loNB+MFhUMA5EPAFCm/hBy5cirAAAAAElFTkSuQmCC";
 constexpr int kImageWaitMs = 5000;
 
 const QString kCardHostQml = QStringLiteral(R"(
@@ -95,6 +99,16 @@ QString writeTinyGif(const QString &dir) {
 
 QString writeAnimatedGif(const QString &dir) {
     return writeGif(dir, kAnimatedGifBase64);
+}
+
+QString writePng(const QString &dir, const char *name, const char *base64) {
+    QFile file(dir + QLatin1Char('/') + QLatin1StringView(name));
+    if (!file.open(QIODevice::WriteOnly)) {
+        return {};
+    }
+    file.write(QByteArray::fromBase64(base64));
+    file.close();
+    return file.fileName();
 }
 
 QJsonObject thumbEntry(const QString &thumbPath, const QString &title) {
@@ -180,12 +194,23 @@ QQuickItem *largestImage(const QList<QQuickItem *> &images) {
     return largest;
 }
 
+// AnimatedPreviewImage is now an Item wrapping poster/fallback/sprite children;
+// collect only its root, identified by the stripSource property it alone exposes.
 void collectImagesWithSource(QQuickItem *root, const QString &source, QList<QQuickItem *> &images) {
-    if (root->property("source").toUrl().toString(QUrl::FullyEncoded) == source && root->property("status").isValid()) {
+    if (root->property("source").toUrl().toString(QUrl::FullyEncoded) == source && root->property("status").isValid() && root->property("stripSource").isValid()) {
         images.append(root);
     }
     for (QQuickItem *child : root->childItems()) {
         collectImagesWithSource(child, source, images);
+    }
+}
+
+void collectAnimatedPreviews(QQuickItem *root, QList<QQuickItem *> &previews) {
+    if (root->property("stripSource").isValid() && root->property("useStrip").isValid()) {
+        previews.append(root);
+    }
+    for (QQuickItem *child : root->childItems()) {
+        collectAnimatedPreviews(child, previews);
     }
 }
 
@@ -217,6 +242,7 @@ class ThumbnailPreviewTest : public QObject {
     void homeGridCardsLoadRealThumbFiles();
     void animatedGifPreviewAdvancesFrames();
     void previewGifWithoutThumbDoesNotPlay();
+    void stripPreviewAdvancesFramesAndPausesInPerformanceMode();
 };
 
 void ThumbnailPreviewTest::cardLoadsRealThumbFile() {
@@ -466,6 +492,100 @@ void ThumbnailPreviewTest::previewGifWithoutThumbDoesNotPlay() {
     QTest::qWait(300);
     QVERIFY2(image->property("status").toInt() == 1, "preview gif should be Ready");
     QVERIFY2(!image->property("playing").toBool(), "preview gif without thumb started playing");
+    delete host;
+}
+
+void ThumbnailPreviewTest::stripPreviewAdvancesFramesAndPausesInPerformanceMode() {
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    const QString dir = root.filePath(QString::fromUtf8(kDirName));
+    QVERIFY(QDir().mkpath(dir));
+    const QString gifPath = writeAnimatedGif(dir);
+    const QString posterPath = writePng(dir, "poster.png", kPosterPngBase64);
+    const QString stripPath = writePng(dir, "strip.png", kStripPngBase64);
+    QVERIFY(!gifPath.isEmpty());
+    QVERIFY(!posterPath.isEmpty());
+    QVERIFY(!stripPath.isEmpty());
+
+    const QJsonObject entry{
+        {QStringLiteral("previewPath"), QStringLiteral("wallpaper://") + gifPath},
+        {QStringLiteral("thumbPath"), QStringLiteral("wallpaper://") + gifPath},
+        {QStringLiteral("posterPath"), QStringLiteral("wallpaper://") + posterPath},
+        {QStringLiteral("stripPath"), QStringLiteral("wallpaper://") + stripPath},
+        {QStringLiteral("stripFrameWidth"), 16},
+        {QStringLiteral("stripFrameHeight"), 16},
+        {QStringLiteral("stripCols"), 2},
+        {QStringLiteral("stripFrameCount"), 2},
+        {QStringLiteral("stripFrameDurationMs"), 100},
+        {QStringLiteral("folderPath"), QStringLiteral("/canned/strip")},
+        {QStringLiteral("installDate"), 1700000100},
+        {QStringLiteral("projectData"), QJsonObject{
+            {QStringLiteral("title"), QStringLiteral("Strip")},
+            {QStringLiteral("type"), QStringLiteral("Scene")},
+            {QStringLiteral("tags"), QJsonArray{}},
+            {QStringLiteral("contentrating"), QStringLiteral("everyone")},
+            {QStringLiteral("approved"), false},
+            {QStringLiteral("workshopid"), QStringLiteral("1234567890")},
+        }},
+    };
+
+    FakeBackend backend;
+    QVERIFY(backend.start());
+    WallpaperModel model(&backend.client(), 340);
+    model.reload();
+    backend.reply(backend.nextRequest(),
+                  QJsonObject{{QStringLiteral("wallpapers"),
+                               QJsonObject{{QString::fromLatin1(kFolderName), entry}}},
+                              {QStringLiteral("workshopPathValid"), true},
+                              {QStringLiteral("wallpaperEnginePathValid"), true}});
+    QVERIFY(QTest::qWaitFor([&model] { return model.count() == 1; }, fake_backend::kWaitMs));
+
+    QQmlEngine engine;
+    engine.rootContext()->setContextProperty(QStringLiteral("ctxWallpapers"), &model);
+    QQmlComponent component(&engine);
+    component.setData(kCardHostQml.toUtf8(), QUrl());
+    QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+    QObject *host = component.create();
+    QVERIFY(host);
+
+    QQuickItem *card = nullptr;
+    QVERIFY(QTest::qWaitFor([host, &card] {
+        card = qobject_cast<QQuickItem *>(host->property("card").value<QObject *>());
+        return card != nullptr;
+    }, fake_backend::kWaitMs));
+    QCOMPARE(card->property("poster").toString(), QUrl::fromLocalFile(posterPath).toString(QUrl::FullyEncoded));
+    QCOMPARE(card->property("strip").toString(), QUrl::fromLocalFile(stripPath).toString(QUrl::FullyEncoded));
+    QCOMPARE(card->property("stripFrameCount").toInt(), 2);
+
+    // The poster still loads instantly and reveals the card before the sprite plays.
+    QVERIFY2(QTest::qWaitFor([card] { return card->property("imageReady").toBool(); }, kImageWaitMs),
+             qPrintable(QStringLiteral("poster not ready, failed=%1").arg(card->property("imageFailed").toBool())));
+    QVERIFY(!card->property("imageFailed").toBool());
+    QVERIFY2(QTest::qWaitFor([card] { return card->property("revealed").toBool(); }, kImageWaitMs),
+             "card never revealed from poster");
+
+    QList<QQuickItem *> previews;
+    collectAnimatedPreviews(card, previews);
+    QCOMPARE(previews.size(), 1);
+    QQuickItem *preview = previews.first();
+    QVERIFY(preview->property("useStrip").toBool());
+    QCOMPARE(preview->property("frameCount").toInt(), 2);
+    QVERIFY2(QTest::qWaitFor([preview] { return preview->property("stripReady").toBool(); }, kImageWaitMs),
+             "strip probe never became ready");
+    QVERIFY2(QTest::qWaitFor([preview] { return preview->property("playing").toBool(); }, kImageWaitMs),
+             "strip sprite never started playing");
+    const int firstFrame = preview->property("currentFrame").toInt();
+    QVERIFY2(QTest::qWaitFor([preview, firstFrame] { return preview->property("currentFrame").toInt() != firstFrame; }, kImageWaitMs),
+             qPrintable(QStringLiteral("strip currentFrame stuck at %1").arg(firstFrame)));
+
+    QObject *theme = engine.singletonInstance<QObject *>(QLatin1StringView("Wpe.Theme"), QLatin1StringView("Theme"));
+    QVERIFY2(theme, "Theme singleton not found");
+    theme->setProperty("performanceMode", true);
+    QVERIFY2(QTest::qWaitFor([preview] { return !preview->property("playing").toBool(); }, kImageWaitMs),
+             "strip preview still playing in performance mode");
+    theme->setProperty("performanceMode", false);
+    QVERIFY2(QTest::qWaitFor([preview] { return preview->property("playing").toBool(); }, kImageWaitMs),
+             "strip preview did not resume after performance mode");
     delete host;
 }
 

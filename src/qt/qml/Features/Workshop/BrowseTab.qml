@@ -296,6 +296,13 @@ Item {
                         approved: gridDelegate.approved
                         isWorkshop: true
                         previewIsThumb: false
+                        poster: ""
+                        strip: ""
+                        stripFrameWidth: 0
+                        stripFrameHeight: 0
+                        stripFrameCount: 0
+                        stripFrameDurationMs: 0
+                        stripLoopCount: 0
                         selected: root.selectedItemId === gridDelegate.fileId
                         isSubscribed: root.store.stateFor(gridDelegate.fileId).isSubscribed
                         isDownloaded: root.store.stateFor(gridDelegate.fileId).isDownloaded
@@ -340,6 +347,13 @@ Item {
                         approved: listDelegate.approved
                         isWorkshop: true
                         previewIsThumb: false
+                        poster: ""
+                        strip: ""
+                        stripFrameWidth: 0
+                        stripFrameHeight: 0
+                        stripFrameCount: 0
+                        stripFrameDurationMs: 0
+                        stripLoopCount: 0
                         tags: listDelegate.tags
                         type: ""
                         views: listDelegate.views
