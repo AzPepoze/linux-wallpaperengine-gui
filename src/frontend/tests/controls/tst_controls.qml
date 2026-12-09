@@ -20,6 +20,10 @@ TestCase {
         "VirtualGrid", "VirtualList", "SmoothWheelScroll", "AppScrollBar", "EdgeFadeMask"
     ]
 
+    function init() {
+        Theme.scrollSpeed = 3
+    }
+
     Item {
         id: stage
 
@@ -29,6 +33,10 @@ TestCase {
 
     function make(qml) {
         return Qt.createQmlObject("import QtQuick; import Wpe.Controls; " + qml, stage, "dyn")
+    }
+
+    function notchPx() {
+        return 120 * Theme.scrollSpeed
     }
 
     function test_defaults_instantiate() {
@@ -269,27 +277,27 @@ TestCase {
         toast.destroy()
     }
 
-    function test_smooth_wheel_scroll_default_wheel_scale_is_one() {
+    function test_smooth_wheel_scroll_default_wheel_scale_follows_scroll_speed() {
         const handler = suite.make("SmoothWheelScroll {}")
-        compare(handler.wheelScale, 1)
+        compare(handler.wheelScale, Theme.scrollSpeed)
         handler.destroy()
     }
 
-    function test_virtual_containers_wheel_scale_is_two() {
+    function test_virtual_containers_wheel_scale_follows_scroll_speed() {
         const grid = suite.make("VirtualGrid { width: 500; height: 300 }")
         const gridHandler = suite.findWheelScroll(grid)
         verify(gridHandler !== null, "VirtualGrid should contain a SmoothWheelScroll")
-        compare(gridHandler.wheelScale, 2)
+        compare(gridHandler.wheelScale, Theme.scrollSpeed)
         grid.destroy()
 
         const list = suite.make("VirtualList { width: 320; height: 300 }")
         const listHandler = suite.findWheelScroll(list)
         verify(listHandler !== null, "VirtualList should contain a SmoothWheelScroll")
-        compare(listHandler.wheelScale, 2)
+        compare(listHandler.wheelScale, Theme.scrollSpeed)
         list.destroy()
     }
 
-    function test_virtual_grid_wheel_notch_scrolls_240px() {
+    function test_virtual_grid_wheel_notch_scrolls_by_scroll_speed() {
         const grid = suite.make("VirtualGrid { x: 10; y: 10; width: 500; height: 300; itemWidth: 100; itemHeight: 80; gap: 10; padding: 10; model: 200; delegate: Rectangle { width: 100; height: 80 } }")
         waitForRendering(grid)
         const view = grid.grid
@@ -300,10 +308,28 @@ TestCase {
         mouseMove(grid, 15, 15)
         mouseWheel(grid, 15, 15, 0, -120)
         const handler = suite.findWheelScroll(grid)
-        for (let i = 0; i < 40 && Math.abs(view.contentY - (start + 240)) > 40; i++)
+        const notch = suite.notchPx()
+        for (let i = 0; i < 40 && Math.abs(view.contentY - (start + notch)) > 40; i++)
             wait(50)
         const moved = view.contentY - start
-        verify(moved >= 200 && moved <= 280, "one notch should scroll ~240px, moved " + moved + " contentY " + view.contentY + " start " + start + " target " + (handler ? handler._target : "none"))
+        verify(Math.abs(moved - notch) <= 40, "one notch should scroll ~" + notch + "px, moved " + moved + " contentY " + view.contentY + " start " + start + " target " + (handler ? handler._target : "none"))
+        grid.destroy()
+    }
+
+    function test_scroll_speed_setting_scales_wheel_notch() {
+        Theme.scrollSpeed = 5
+        const grid = suite.makeWheelGrid()
+        const view = grid.grid
+        const handler = suite.findWheelScroll(grid)
+        compare(handler.wheelScale, 5)
+        const start = view.contentY
+        const notch = suite.notchPx()
+        compare(notch, 600)
+        suite.wheelNotch(grid, -120)
+        for (let i = 0; i < 80 && (handler._glide.running || Math.abs(view.contentY - (start + notch)) > 3); i++)
+            wait(25)
+        const moved = view.contentY - start
+        verify(Math.abs(moved - notch) <= 40, "scroll speed 5 should move ~" + notch + "px per notch, moved " + moved)
         grid.destroy()
     }
 
@@ -334,7 +360,7 @@ TestCase {
         const view = grid.grid
         const handler = suite.findWheelScroll(grid)
         const start = view.contentY
-        const expected = start + 240
+        const expected = start + suite.notchPx()
         suite.wheelNotch(grid, -120)
         let prev = view.contentY
         let maxSeen = prev
@@ -359,7 +385,7 @@ TestCase {
         const view = grid.grid
         const handler = suite.findWheelScroll(grid)
         const start = view.contentY
-        const expected = start + 480
+        const expected = start + 2 * suite.notchPx()
         suite.wheelNotch(grid, -120)
         wait(40)
         suite.wheelNotch(grid, -120)
@@ -388,14 +414,14 @@ TestCase {
         suite.wheelNotch(grid, -120)
         let reachedMid = false
         for (let i = 0; i < 200; i++) {
-            if (view.contentY >= start + 80) {
+            if (view.contentY >= start + suite.notchPx() / 3) {
                 reachedMid = true
                 break
             }
             wait(5)
         }
         verify(reachedMid, "should reach mid-flight, contentY " + view.contentY)
-        verify(view.contentY < start + 200, "reversal should happen mid-flight, contentY " + view.contentY)
+        verify(view.contentY < start + suite.notchPx() * 5 / 6, "reversal should happen mid-flight, contentY " + view.contentY)
         const pre = view.contentY
         suite.wheelNotch(grid, 120)
         let prev = pre
@@ -408,7 +434,7 @@ TestCase {
             minAfter = Math.min(minAfter, view.contentY)
         }
         verify(minAfter >= pre - 20, "reversal snapped/teleported back within ~80ms: pre " + pre + " minAfter " + minAfter + " after " + view.contentY + " maxStep " + maxStep)
-        verify(maxStep <= 60, "jump >60px in one sampled frame after reversal: maxStep " + maxStep + " pre " + pre + " after " + view.contentY)
+        verify(maxStep <= suite.notchPx() / 4, "jump >60px in one sampled frame after reversal: maxStep " + maxStep + " pre " + pre + " after " + view.contentY)
         verify(suite.waitSettled(view, handler, start), "should settle back at start " + start + ", contentY " + view.contentY + " target " + handler._target)
         grid.destroy()
     }

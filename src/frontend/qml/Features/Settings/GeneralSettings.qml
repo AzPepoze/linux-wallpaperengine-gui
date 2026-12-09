@@ -15,6 +15,9 @@ Column {
     readonly property int uiTransparencyMin: 10
     readonly property int uiTransparencyMax: 100
     readonly property int uiTransparencyStep: 5
+    readonly property real scrollSpeedMin: 1
+    readonly property real scrollSpeedMax: 6
+    readonly property real scrollSpeedStep: 0.5
 
     // ============================
     // Helpers
@@ -104,6 +107,16 @@ Column {
         settingKey: Schema.keys.enableScrollMask
         label: root.tr("settings.general.scrollMask")
         description: root.tr("settings.general.scrollMaskDesc")
+    }
+
+    RangeSetting {
+        settings: root.settings
+        settingKey: Schema.keys.scrollSpeed
+        label: root.tr("settings.general.scrollSpeed")
+        description: root.tr("settings.general.scrollSpeedDesc")
+        from: root.scrollSpeedMin
+        to: root.scrollSpeedMax
+        stepSize: root.scrollSpeedStep
     }
 
     ToggleSetting {

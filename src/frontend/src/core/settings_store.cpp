@@ -27,8 +27,10 @@ const QString kDynamicUiTheme = QStringLiteral("dynamicUiTheme");
 const QString kDynamicSidebarTheme = QStringLiteral("dynamicSidebarTheme");
 const QString kLanguage = QStringLiteral("language");
 const QString kDoubleClickApply = QStringLiteral("doubleClickApply");
+const QString kScrollSpeed = QStringLiteral("scrollSpeed");
 
 constexpr int kDefaultUiTransparency = 90;
+constexpr double kDefaultScrollSpeed = 3.0;
 constexpr char kDefaultLanguage[] = "en";
 
 } // namespace
@@ -59,6 +61,7 @@ const QHash<QString, Notifier> kNotifiers{
     {kDynamicSidebarTheme, &SettingsStore::dynamicSidebarThemeChanged},
     {kLanguage, &SettingsStore::languageChanged},
     {kDoubleClickApply, &SettingsStore::doubleClickApplyChanged},
+    {kScrollSpeed, &SettingsStore::scrollSpeedChanged},
 };
 
 }
@@ -80,6 +83,7 @@ QVariantMap defaultValues() {
         {kDynamicSidebarTheme, true},
         {kLanguage, QString::fromLatin1(kDefaultLanguage)},
         {kDoubleClickApply, false},
+        {kScrollSpeed, kDefaultScrollSpeed},
     };
 }
 

@@ -19,6 +19,8 @@ namespace {
 constexpr int kWaitMs = 3000;
 constexpr int kDefaultUiTransparency = 90;
 constexpr int kLoadedTransparency = 55;
+constexpr double kDefaultScrollSpeed = 3.0;
+constexpr double kLoadedScrollSpeed = 1.5;
 
 } // namespace
 
@@ -75,6 +77,7 @@ class TstSettingsStore : public QObject {
   private slots:
     void defaultsMatchBackendConfig();
     void setValueSendsUpdateConfig();
+    void scrollSpeedSetterSendsUpdateConfig();
     void loadAppliesConfigOverDefaults();
 };
 
@@ -88,6 +91,7 @@ void TstSettingsStore::defaultsMatchBackendConfig() {
     QCOMPARE(store.uiTransparency(), kDefaultUiTransparency);
     QVERIFY(store.transparentUi());
     QVERIFY(store.enableScrollMask());
+    QCOMPARE(store.scrollSpeed(), kDefaultScrollSpeed);
 }
 
 void TstSettingsStore::setValueSendsUpdateConfig() {
@@ -115,6 +119,31 @@ void TstSettingsStore::setValueSendsUpdateConfig() {
     QCOMPARE(changed.count(), 1);
 }
 
+void TstSettingsStore::scrollSpeedSetterSendsUpdateConfig() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    FakeBackend backend;
+    QVERIFY(backend.listen(dir.filePath(QStringLiteral("backend.sock"))));
+
+    BackendClient client(backend.fullServerName());
+    QVERIFY(QTest::qWaitFor([&] { return client.isConnected(); }, kWaitMs));
+    QVERIFY(backend.acceptPeer());
+
+    SettingsStore store(&client);
+    QSignalSpy changed(&store, &SettingsStore::scrollSpeedChanged);
+    store.setScrollSpeed(kLoadedScrollSpeed);
+
+    const QJsonObject request = backend.readRequest();
+    QCOMPARE(request.value(QStringLiteral("method")).toString(), QStringLiteral("update-config"));
+    const QJsonObject params = request.value(QStringLiteral("params")).toObject();
+    QCOMPARE(params.value(QStringLiteral("scrollSpeed")).toDouble(), kLoadedScrollSpeed);
+    QCOMPARE(params.size(), 1);
+
+    backend.reply(request, QJsonObject{{QStringLiteral("success"), true}});
+    QCOMPARE(store.scrollSpeed(), kLoadedScrollSpeed);
+    QCOMPARE(changed.count(), 1);
+}
+
 void TstSettingsStore::loadAppliesConfigOverDefaults() {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -136,12 +165,14 @@ void TstSettingsStore::loadAppliesConfigOverDefaults() {
                                {QStringLiteral("enableScrollMask"), true},
                                {QStringLiteral("language"), QStringLiteral("ru")},
                                {QStringLiteral("uiTransparency"), kLoadedTransparency},
+                               {QStringLiteral("scrollSpeed"), kLoadedScrollSpeed},
                            });
     QVERIFY(QTest::qWaitFor([&] { return loaded.count() == 1; }, kWaitMs));
 
     QVERIFY(store.enableScrollMask());
     QCOMPARE(store.language(), QStringLiteral("ru"));
     QCOMPARE(store.uiTransparency(), kLoadedTransparency);
+    QCOMPARE(store.scrollSpeed(), kLoadedScrollSpeed);
     QVERIFY(store.enableGridWarpAnimation());
     QVERIFY(!store.value(QStringLiteral("success")).isValid());
 }
