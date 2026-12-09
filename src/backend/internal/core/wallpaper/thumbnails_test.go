@@ -30,7 +30,7 @@ func writeTestGIF(t *testing.T, path string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	if err := gif.EncodeAll(file, src); err != nil {
 		t.Fatal(err)
 	}

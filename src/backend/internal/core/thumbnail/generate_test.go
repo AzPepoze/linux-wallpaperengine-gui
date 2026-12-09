@@ -267,7 +267,7 @@ func TestGenerateWritesCacheAndRemovesStale(t *testing.T) {
 	if err != nil {
 		t.Fatalf("output missing: %v", err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	decoded, err := gif.DecodeAll(file)
 	if err != nil {
 		t.Fatalf("output is not a gif: %v", err)
@@ -381,7 +381,7 @@ func writeGIF(t *testing.T, path string, src *gif.GIF) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	if err := gif.EncodeAll(file, src); err != nil {
 		t.Fatal(err)
 	}

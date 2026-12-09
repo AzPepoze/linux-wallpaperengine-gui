@@ -99,7 +99,7 @@ func decodeConfig(path string) (image.Config, error) {
 	if err != nil {
 		return image.Config{}, err
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	return gif.DecodeConfig(file)
 }
 

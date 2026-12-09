@@ -217,10 +217,10 @@ func writeFileAtomic(dstPath, pattern string, write func(temp *os.File) error) e
 	if err != nil {
 		return err
 	}
-	defer os.Remove(temp.Name())
+	defer func() { _ = os.Remove(temp.Name()) }()
 
 	if err := write(temp); err != nil {
-		temp.Close()
+		_ = temp.Close()
 		return err
 	}
 	if err := temp.Close(); err != nil {

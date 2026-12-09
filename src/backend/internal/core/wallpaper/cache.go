@@ -107,10 +107,10 @@ func (cache *metadataCache) save() {
 		return
 	}
 	tempPath := temp.Name()
-	defer os.Remove(tempPath)
+	defer func() { _ = os.Remove(tempPath) }()
 
 	if _, err := temp.Write(data); err != nil {
-		temp.Close()
+		_ = temp.Close()
 		logger.Printf("Failed to write wallpaper cache file: %v", err)
 		return
 	}

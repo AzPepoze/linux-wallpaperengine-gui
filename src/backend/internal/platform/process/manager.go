@@ -119,7 +119,8 @@ func (manager *Manager) watchHandoffCandidate(screen string, owner *ActiveWallpa
 	}()
 
 	select {
-	case <-exited:
+	case err := <-exited:
+		_ = err
 		manager.mutex.Lock()
 		if current, exists := manager.activeWallpapers[screen]; exists && current == owner {
 			current.Command = fullCommand
@@ -134,7 +135,9 @@ func (manager *Manager) watchHandoffCandidate(screen string, owner *ActiveWallpa
 			// Owner changed mid-handoff; this candidate is stale.
 			manager.mutex.Unlock()
 			terminateProcess(candidate)
-			<-exited
+			if waitErr := <-exited; waitErr != nil {
+				logger.Printf("Stale handoff candidate exited with error: %v", waitErr)
+			}
 			logger.Printf("Discarded stale handoff candidate for %s", screen)
 			return
 		}
@@ -145,7 +148,9 @@ func (manager *Manager) watchHandoffCandidate(screen string, owner *ActiveWallpa
 		logger.Printf("Handoff candidate for %s is still running; promoted it to owner", screen)
 
 		// Untrack the promoted candidate once it exits.
-		<-exited
+		if waitErr := <-exited; waitErr != nil {
+			logger.Printf("Promoted handoff candidate exited with error: %v", waitErr)
+		}
 		manager.mutex.Lock()
 		if tracked, ok := manager.activeWallpapers[screen]; ok && tracked.Cmd == candidate {
 			delete(manager.activeWallpapers, screen)
