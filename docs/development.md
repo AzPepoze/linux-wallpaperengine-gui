@@ -33,7 +33,7 @@ tray app (Go, src/backend)  ──Unix socket──▶  window (Qt 6 + QML, src/
 |---|---|
 | `xmake` | Build the app |
 | `xmake run` | Run the app |
-| `xmake dev` | Run with live QML reload: save a `.qml` file and the window updates |
+| `xmake dev` | Debug build, then run the backend (tray, wallpapers) and let it start the debug app |
 | `xmake test` | Run every test (no window opens) |
 | `xmake test 'home-*/default'` | Run one area's tests (`home`, `sidebar`, `controls`, ...) |
 | `xmake checks` | Build, run every test and every Go check |
