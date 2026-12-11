@@ -94,9 +94,7 @@ class HomeFixture {
         m_loadingLibrary->setSourceModel(m_loadingWallpapers.get());
 
         m_wallpapers->reload();
-        m_backend.reply(m_backend.nextRequest(), QJsonObject{{QStringLiteral("wallpapers"), wallpapers},
-                                                             {QStringLiteral("workshopPathValid"), true},
-                                                             {QStringLiteral("wallpaperEnginePathValid"), true}});
+        m_backend.replyWallpapers(m_backend.nextRequest(), wallpapers);
         const int expected = wallpapers.size();
         return QTest::qWaitFor([this, expected] { return m_wallpapers->count() == expected; }, fake_backend::kWaitMs);
     }

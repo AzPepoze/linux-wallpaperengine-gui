@@ -2,12 +2,14 @@ package wallpaper
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"linux-wallpaperengine-gui/src/backend/internal/config"
 	"linux-wallpaperengine-gui/src/backend/internal/core/thumbnail"
@@ -23,6 +25,7 @@ type Service struct {
 	wallpapers     map[string]WallpaperData
 	applyMu        sync.Mutex
 	applyWait      sync.WaitGroup
+	streamSeq      atomic.Int64
 }
 
 func NewService(processManager *process.Manager, thumbnails *thumbnail.Queue) *Service {
@@ -386,14 +389,11 @@ func (service *Service) buildWallpaperCommandInternal(appConfig config.AppConfig
 	return executable, arguments, cmdStr
 }
 
-func (service *Service) LoadWallpapers(thumbSize int) (map[string]interface{}, error) {
-	wallpapers, err := GetWallpapers()
-	if err != nil {
+// LoadWallpapers returns the list metadata. The wallpapers themselves come from StreamWallpapers.
+func (service *Service) LoadWallpapers() (map[string]interface{}, error) {
+	if err := config.EnsureInitialized(); err != nil {
 		return nil, err
 	}
-	service.wallpapers = wallpapers
-	service.attachThumbnails(wallpapers, thumbSize)
-
 	appConfig, _ := config.GetConfig()
 	workshopPath, wallpaperEnginePath := config.ResolvedPaths()
 	workshopPathValid := false
@@ -418,7 +418,7 @@ func (service *Service) LoadWallpapers(thumbSize int) (map[string]interface{}, e
 
 	var initialWallpaper interface{}
 	if (appConfig.SpanMode || appConfig.CloneMode) && appConfig.GlobalWallpaper != nil {
-		if data, ok := wallpapers[*appConfig.GlobalWallpaper]; ok {
+		if data, ok := LookupWallpaper(*appConfig.GlobalWallpaper); ok {
 			initialWallpaper = map[string]interface{}{
 				"projectData": data.ProjectData,
 				"previewPath": data.PreviewPath,
@@ -430,7 +430,7 @@ func (service *Service) LoadWallpapers(thumbSize int) (map[string]interface{}, e
 	if initialWallpaper == nil {
 		for _, screen := range appConfig.Screens {
 			if connectedSet[screen.Name] && screen.Wallpaper != nil {
-				if data, ok := wallpapers[*screen.Wallpaper]; ok {
+				if data, ok := LookupWallpaper(*screen.Wallpaper); ok {
 					initialWallpaper = map[string]interface{}{
 						"projectData": data.ProjectData,
 						"previewPath": data.PreviewPath,
@@ -442,7 +442,32 @@ func (service *Service) LoadWallpapers(thumbSize int) (map[string]interface{}, e
 		}
 	}
 
-	// Reply with metadata first; applying probes the engine and screens and must not block the list.
+	return map[string]interface{}{
+		"selectedWallpaper":        initialWallpaper,
+		"workshopPathValid":        workshopPathValid,
+		"wallpaperEnginePathValid": wallpaperEnginePathValid,
+	}, nil
+}
+
+// NextStreamID returns a new id for one wallpaper list stream.
+func (service *Service) NextStreamID() int64 {
+	return service.streamSeq.Add(1)
+}
+
+// StreamWallpapers scans every wallpaper and passes each batch, with thumbnails attached, to emit.
+// Once the scan succeeds, the saved wallpapers are applied in the background.
+func (service *Service) StreamWallpapers(thumbSize int, emit func(batch map[string]WallpaperData) error) error {
+	wallpapers := make(map[string]WallpaperData)
+	err := ScanWallpapers(func(batch map[string]WallpaperData) error {
+		service.attachThumbnails(batch, thumbSize)
+		maps.Copy(wallpapers, batch)
+		return emit(batch)
+	})
+	if err != nil {
+		return err
+	}
+
+	service.wallpapers = wallpapers
 	service.applyWait.Add(1)
 	go func() {
 		defer service.applyWait.Done()
@@ -450,13 +475,7 @@ func (service *Service) LoadWallpapers(thumbSize int) (map[string]interface{}, e
 			logger.Printf("Failed to apply wallpapers in LoadWallpapers: %v", err)
 		}
 	}()
-
-	return map[string]interface{}{
-		"wallpapers":               wallpapers,
-		"selectedWallpaper":        initialWallpaper,
-		"workshopPathValid":        workshopPathValid,
-		"wallpaperEnginePathValid": wallpaperEnginePathValid,
-	}, nil
+	return nil
 }
 
 // WaitForApplies blocks until background applies from LoadWallpapers finish.

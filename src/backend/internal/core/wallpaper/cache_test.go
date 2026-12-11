@@ -3,6 +3,7 @@ package wallpaper
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -87,10 +88,19 @@ func writeTestProject(t *testing.T, baseDir, folderName, project string) string 
 
 func loadWallpapersJSON(t *testing.T, service *Service) []byte {
 	t.Helper()
-	result, err := service.LoadWallpapers(110)
+	result, err := service.LoadWallpapers()
 	if err != nil {
 		t.Fatalf("LoadWallpapers: %v", err)
 	}
+	wallpapers := make(map[string]WallpaperListItem)
+	err = service.StreamWallpapers(110, func(batch map[string]WallpaperData) error {
+		maps.Copy(wallpapers, ListItems(batch))
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("StreamWallpapers: %v", err)
+	}
+	result["wallpapers"] = wallpapers
 	service.WaitForApplies()
 	data, err := json.Marshal(result)
 	if err != nil {

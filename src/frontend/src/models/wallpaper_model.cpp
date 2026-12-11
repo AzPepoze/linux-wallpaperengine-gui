@@ -20,6 +20,7 @@ namespace {
 
 constexpr char kLoadWallpapers[] = "load-wallpapers";
 constexpr char kThumbnailReady[] = "thumbnail-ready";
+constexpr char kWallpapersBatch[] = "wallpapers-batch";
 constexpr char kGetFolderSize[] = "get-wallpaper-size";
 // One screen of cards per frame, so the first batch paints before the rest are inserted.
 constexpr int kInsertBatchSize = 24;
@@ -277,6 +278,7 @@ QString WallpaperModel::error() const {
 }
 
 void WallpaperModel::reload() {
+    clearItems();
     setLoadState(true, QString());
     // A reconnect or folder-watch reload can overtake an earlier request;
     // only the newest reply may refresh the list and the path-valid flags.
@@ -300,7 +302,7 @@ void WallpaperModel::reload() {
         self->m_workshopPathValid = response.value(QStringLiteral("workshopPathValid")).toBool(true);
         self->m_wallpaperEnginePathValid = response.value(QStringLiteral("wallpaperEnginePathValid")).toBool(true);
         emit self->pathsChanged();
-        self->setItems(parseWallpapers(response.value(QStringLiteral("wallpapers")).toObject()));
+        self->m_streamId = response.value(QStringLiteral("streamId")).toInt();
     });
 }
 
@@ -347,21 +349,28 @@ QString WallpaperModel::titleFor(const QString &id) const {
     return id;
 }
 
-void WallpaperModel::setItems(QList<WallpaperItem> items) {
+void WallpaperModel::clearItems() {
+    // Bumping the generation cancels any insert timer still queued for the old list.
     ++m_loadGeneration;
-    m_pendingItems = std::move(items);
+    m_pendingItems.clear();
+    m_insertScheduled = false;
+    m_streamId = 0;
+    m_streamDone = false;
+    m_streamError.clear();
     if (!m_items.isEmpty()) {
         beginResetModel();
         m_items.clear();
         endResetModel();
         emit countChanged();
     }
-    insertNextBatch();
 }
 
 void WallpaperModel::insertNextBatch() {
+    m_insertScheduled = false;
     if (m_pendingItems.isEmpty()) {
-        setLoadState(false, QString());
+        if (m_streamDone) {
+            setLoadState(false, m_streamError);
+        }
         return;
     }
     const int batchSize = qMin(kInsertBatchSize, m_pendingItems.size());
@@ -375,12 +384,13 @@ void WallpaperModel::insertNextBatch() {
     emit countChanged();
     if (!m_pendingItems.isEmpty()) {
         scheduleNextBatch();
-    } else {
-        setLoadState(false, QString());
+    } else if (m_streamDone) {
+        setLoadState(false, m_streamError);
     }
 }
 
 void WallpaperModel::scheduleNextBatch() {
+    m_insertScheduled = true;
     const int generation = m_loadGeneration;
     QTimer::singleShot(kInsertBatchIntervalMs, this, [this, generation]() {
         if (generation == m_loadGeneration) {
@@ -399,11 +409,31 @@ void WallpaperModel::setLoadState(bool loading, const QString &error) {
 }
 
 void WallpaperModel::handleEvent(const QString &method, const QJsonValue &params) {
+    if (method == QLatin1String(kWallpapersBatch)) {
+        handleWallpapersBatch(params.toObject());
+        return;
+    }
     if (method != QLatin1String(kThumbnailReady)) {
         return;
     }
     const QJsonObject payload = params.toObject();
     applyThumbnail(payload.value(QStringLiteral("id")).toString(), payload);
+}
+
+void WallpaperModel::handleWallpapersBatch(const QJsonObject &payload) {
+    // Batches from an earlier load (or a load not yet answered) must not mix into this list.
+    if (m_streamDone || payload.value(QStringLiteral("streamId")).toInt() != m_streamId) {
+        return;
+    }
+    m_pendingItems.append(parseWallpapers(payload.value(QStringLiteral("wallpapers")).toObject()));
+    if (payload.value(QStringLiteral("done")).toBool()) {
+        m_streamDone = true;
+        m_streamError = payload.value(QStringLiteral("error")).toString();
+        succeeded(kWallpapersBatch, m_streamError);
+    }
+    if (!m_insertScheduled) {
+        insertNextBatch();
+    }
 }
 
 void WallpaperModel::applyThumbnail(const QString &id, const QJsonObject &payload) {

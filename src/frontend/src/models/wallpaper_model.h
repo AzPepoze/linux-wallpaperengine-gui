@@ -100,10 +100,11 @@ class WallpaperModel : public QAbstractListModel {
     void loadingChanged();
 
   private:
-    void setItems(QList<WallpaperItem> items);
+    void clearItems();
     void insertNextBatch();
     void scheduleNextBatch();
     void handleEvent(const QString &method, const QJsonValue &params);
+    void handleWallpapersBatch(const QJsonObject &payload);
     void applyThumbnail(const QString &id, const QJsonObject &payload);
     void applyThumbnailTo(WallpaperItem &item, const QJsonObject &payload);
     void applyFolderSize(const QString &id, qint64 size);
@@ -115,6 +116,10 @@ class WallpaperModel : public QAbstractListModel {
     QList<WallpaperItem> m_pendingItems;
     int m_loadGeneration = 0;
     int m_reloadGeneration = 0;
+    int m_streamId = 0;
+    bool m_streamDone = false;
+    bool m_insertScheduled = false;
+    QString m_streamError;
     QString m_activeId;
     bool m_workshopPathValid = true;
     bool m_wallpaperEnginePathValid = true;

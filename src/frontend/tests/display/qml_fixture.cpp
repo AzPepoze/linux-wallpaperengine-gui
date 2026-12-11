@@ -16,10 +16,7 @@ bool QmlFixture::load() {
     m_i18n = std::make_unique<I18n>();
 
     m_wallpapers->reload();
-    m_backend.reply(m_backend.nextRequest(),
-                    QJsonObject{{QStringLiteral("wallpapers"), home_fixture::cannedWallpapers()},
-                                {QStringLiteral("workshopPathValid"), true},
-                                {QStringLiteral("wallpaperEnginePathValid"), true}});
+    m_backend.replyWallpapers(m_backend.nextRequest(), home_fixture::cannedWallpapers());
     return QTest::qWaitFor([this] { return m_wallpapers->count() == home_fixture::kWallpaperCount; },
                            fake_backend::kWaitMs);
 }

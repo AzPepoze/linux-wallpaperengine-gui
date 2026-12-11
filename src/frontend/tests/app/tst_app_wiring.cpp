@@ -206,7 +206,7 @@ void tst_AppWiring::pumpBackend(int ms) {
             continue;
         }
         const QJsonObject request = m_backend.nextRequest();
-        m_backend.reply(request, resultFor(request.value(QStringLiteral("method")).toString()));
+        m_backend.replyResult(request, resultFor(request.value(QStringLiteral("method")).toString()));
     }
 }
 
@@ -220,10 +220,10 @@ QJsonObject tst_AppWiring::waitForRequest(const QString &method) {
         const QJsonObject request = m_backend.nextRequest();
         const QString requested = request.value(QStringLiteral("method")).toString();
         if (requested == method) {
-            m_backend.reply(request, QJsonValue());
+            m_backend.replyResult(request, QJsonValue());
             return request;
         }
-        m_backend.reply(request, resultFor(requested));
+        m_backend.replyResult(request, resultFor(requested));
     }
     return {};
 }
@@ -238,10 +238,10 @@ QJsonObject tst_AppWiring::waitForRequestReply(const QString &method, const QJso
         const QJsonObject request = m_backend.nextRequest();
         const QString requested = request.value(QStringLiteral("method")).toString();
         if (requested == method) {
-            m_backend.reply(request, reply);
+            m_backend.replyResult(request, reply);
             return request;
         }
-        m_backend.reply(request, resultFor(requested));
+        m_backend.replyResult(request, resultFor(requested));
     }
     return {};
 }

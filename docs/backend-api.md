@@ -50,7 +50,8 @@ Each message is one JSON object. Requests and responses share the same connectio
 | Method | Params | Result |
 |---|---|---|
 | `apply-wallpapers` | none | `{"success": true}` |
-| `load-wallpapers` | `{"thumbSize": number}` (optional) | `{"success": true, "wallpapers", "selectedWallpaper", "workshopPathValid", "wallpaperEnginePathValid"}` |
+| `load-wallpapers` | `{"thumbSize": number}` (optional) | `{"success": true, "wallpapers": {}, "streamId": number, "selectedWallpaper", "workshopPathValid", "wallpaperEnginePathValid"}`. The list follows as `wallpapers-batch` events with the same `streamId`. |
+| `get-wallpaper-details` | `{"id": string}` | `{"projectData": {...}}`: the full `project.json` object. Error `wallpaper not found` for an unknown id. |
 | `get-wallpaper-project-data` | `{"id": string}` | `{"success": true, "properties": ...}` |
 | `get-wallpaper-base-path` | none | workshop path (string) |
 | `get-builtin-wallpaper-base-path` | none | built-in wallpaper path (string) |
@@ -105,6 +106,7 @@ Events have no `id`. Any connected client receives them.
 | Event | Params | When |
 |---|---|---|
 | `log` | `{"type": string, "category": string, "level": string, "message": string}` | Every backend log line. `category` is the badge label (Backend, Frontend, Wallpaper, UI); `level` is `info` or `error`. |
+| `wallpapers-batch` | `{"streamId": number, "wallpapers": {...}, "done": bool, "error": string (optional)}` | Sent to the connection that called `load-wallpapers`, never broadcast. Up to 50 wallpapers per event; the last one has `done: true` and may carry none. `projectData` holds only the list keys (`title`, `description`, `file`, `type`, `tags`, `version`, `workshopid`, `contentrating`, `approved`). Use `get-wallpaper-details` for the rest. |
 | `thumbnail-ready` | `{"id": string, "thumbPath": string}` | A thumbnail has been generated. |
 | `screens-changed` | none | The display layout changed. Wallpapers were re-applied. |
 | `open-settings` | none | The startup-problems dialog's "Open Settings" button was picked. Switch to the Settings view. |

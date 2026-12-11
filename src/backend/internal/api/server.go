@@ -133,5 +133,8 @@ func handleConnection(conn net.Conn, handler *handlers.Handler) {
 			logger.Println("Encode error:", err)
 			return
 		}
+		if res.AfterSend != nil {
+			go res.AfterSend(encoder)
+		}
 	}
 }

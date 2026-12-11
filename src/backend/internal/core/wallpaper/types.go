@@ -3,6 +3,8 @@ package wallpaper
 import (
 	"encoding/json"
 	"fmt"
+
+	"linux-wallpaperengine-gui/src/backend/internal/logger"
 )
 
 // FlexibleString is a string that also accepts JSON numbers.
@@ -56,6 +58,61 @@ type WallpaperData struct {
 	StripFrameCount      int                   `json:"stripFrameCount,omitempty"`
 	StripFrameDurationMs int                   `json:"stripFrameDurationMs,omitempty"`
 	StripLoopCount       int                   `json:"stripLoopCount,omitempty"`
+}
+
+// ListProjectKeys are the projectData keys the wallpaper list, grid, filters and search read.
+// Everything else in project.json is served on demand by get-wallpaper-details.
+var ListProjectKeys = []string{
+	"title",
+	"description",
+	"file",
+	"type",
+	"tags",
+	"version",
+	"workshopid",
+	"contentrating",
+	"approved",
+}
+
+// WallpaperListItem is a wallpaper as the list receives it: projectData holds only ListProjectKeys.
+type WallpaperListItem struct {
+	WallpaperData
+	ProjectData map[string]interface{} `json:"projectData"`
+}
+
+// ListItems converts a batch to list items. The result is never nil, so it encodes as {}.
+func ListItems(batch map[string]WallpaperData) map[string]WallpaperListItem {
+	items := make(map[string]WallpaperListItem, len(batch))
+	for folderName, data := range batch {
+		items[folderName] = WallpaperListItem{
+			WallpaperData: data,
+			ProjectData:   trimProjectData(data.ProjectData),
+		}
+	}
+	return items
+}
+
+func trimProjectData(project *WallpaperProjectData) map[string]interface{} {
+	if project == nil {
+		return nil
+	}
+	data, err := json.Marshal(project)
+	if err != nil {
+		logger.Printf("Failed to encode project data: %v", err)
+		return nil
+	}
+	var full map[string]interface{}
+	if err := json.Unmarshal(data, &full); err != nil {
+		logger.Printf("Failed to decode project data: %v", err)
+		return nil
+	}
+	trimmed := make(map[string]interface{}, len(ListProjectKeys))
+	for _, key := range ListProjectKeys {
+		if value, ok := full[key]; ok {
+			trimmed[key] = value
+		}
+	}
+	return trimmed
 }
 
 type Wallpaper struct {

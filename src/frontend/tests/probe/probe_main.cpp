@@ -530,7 +530,7 @@ class Probe {
         while (timer.elapsed() < ms) {
             if (m_backend.hasRequest(kPumpSliceMs)) {
                 const QJsonObject request = m_backend.nextRequest();
-                m_backend.reply(request, resultFor(request.value(QStringLiteral("method")).toString()));
+                m_backend.replyResult(request, resultFor(request.value(QStringLiteral("method")).toString()));
             }
             if (m_frameDirty) {
                 m_frameDirty = false;

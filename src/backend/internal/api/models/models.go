@@ -16,6 +16,8 @@ type Response struct {
 	ID     int         `json:"id"`
 	Result interface{} `json:"result,omitempty"`
 	Error  string      `json:"error,omitempty"`
+	// AfterSend runs once this response is written, so it can stream events on the same connection.
+	AfterSend func(encoder *SyncEncoder) `json:"-"`
 }
 
 type Event struct {

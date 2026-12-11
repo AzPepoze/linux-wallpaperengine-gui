@@ -66,7 +66,7 @@ struct Fixture {
         workshopFilters = std::make_unique<FilterModel>(&backend.client(), FilterModel::Scope::Workshop);
         workshopFilters->setSourceModel(wallpapers.get());
         wallpapers->reload();
-        backend.reply(backend.nextRequest(), QJsonObject{{QStringLiteral("wallpapers"), sampleWallpapers()}});
+        backend.replyWallpapers(backend.nextRequest(), sampleWallpapers());
         return QTest::qWaitFor([this] { return wallpapers->count() == 4; }, fake_backend::kWaitMs);
     }
 };

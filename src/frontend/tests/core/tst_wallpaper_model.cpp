@@ -1,5 +1,6 @@
 #include "backend_client.h"
 #include "wallpaper_model.h"
+#include "../home/fake_backend.h"
 
 #include <QDateTime>
 #include <QJsonArray>
@@ -36,6 +37,14 @@ void writeLine(QLocalSocket *peer, const QJsonObject &message) {
     peer->write(QJsonDocument(message).toJson(QJsonDocument::Compact) + '\n');
 }
 
+// Answers a load-wallpapers request as the backend does: an empty reply, then the list in batches and a done event.
+void writeWallpaperStream(QLocalSocket *peer, int requestId, const QJsonObject &wallpapers,
+                          const QJsonObject &metadata = {}, int streamId = 1) {
+    for (const QJsonObject &message : wallpaperStreamMessages(requestId, wallpapers, metadata, streamId)) {
+        writeLine(peer, message);
+    }
+}
+
 } // namespace
 
 // ============================
@@ -52,6 +61,7 @@ class TstWallpaperModel : public QObject {
     void parsesProjectFieldsIntoRoles();
     void folderSizeReplyUpdatesFolderSizeRole();
     void staleReloadReplyDoesNotOverwritePathValidity();
+    void streamedBatchesFillListUntilDone();
 };
 
 void TstWallpaperModel::reloadSendsThumbSizeAndUsesThumbnailForPreview() {
@@ -96,10 +106,7 @@ void TstWallpaperModel::reloadSendsThumbSizeAndUsesThumbnailForPreview() {
              {QStringLiteral("projectData"), QJsonObject{{QStringLiteral("title"), QStringLiteral("Beta")}}},
          }},
     };
-    writeLine(peer, QJsonObject{
-                        {QStringLiteral("id"), request.value(QStringLiteral("id")).toInt()},
-                        {QStringLiteral("result"), QJsonObject{{QStringLiteral("wallpapers"), wallpapers}}},
-                    });
+    writeWallpaperStream(peer, request.value(QStringLiteral("id")).toInt(), wallpapers);
 
     QVERIFY(QTest::qWaitFor([&] { return model.count() == 2; }, kWaitMs));
     const QModelIndex alpha = model.index(0);
@@ -162,10 +169,7 @@ void TstWallpaperModel::modelInsertsInBatchesFirstBatchBeforeRest() {
 
     QSignalSpy inserted(&model, &QAbstractItemModel::rowsInserted);
     const qint64 replyMs = QDateTime::currentDateTime().toMSecsSinceEpoch();
-    writeLine(peer, QJsonObject{
-                        {QStringLiteral("id"), request.value(QStringLiteral("id")).toInt()},
-                        {QStringLiteral("result"), QJsonObject{{QStringLiteral("wallpapers"), wallpapers}}},
-                    });
+    writeWallpaperStream(peer, request.value(QStringLiteral("id")).toInt(), wallpapers);
     QVERIFY(inserted.wait(kWaitMs));
     const qint64 firstBatchMs = QDateTime::currentDateTime().toMSecsSinceEpoch() - replyMs;
     QVERIFY(model.count() >= kInsertBatchSize);
@@ -216,10 +220,7 @@ void TstWallpaperModel::thumbnailReadyUpdatesOnlyMatchingRow() {
              {QStringLiteral("projectData"), QJsonObject{{QStringLiteral("title"), QStringLiteral("Beta")}}},
          }},
     };
-    writeLine(peer, QJsonObject{
-                        {QStringLiteral("id"), request.value(QStringLiteral("id")).toInt()},
-                        {QStringLiteral("result"), QJsonObject{{QStringLiteral("wallpapers"), wallpapers}}},
-                    });
+    writeWallpaperStream(peer, request.value(QStringLiteral("id")).toInt(), wallpapers);
     QVERIFY(QTest::qWaitFor([&] { return model.count() == 2; }, kWaitMs));
     QCOMPARE(model.data(model.index(1), WallpaperModel::PreviewIsThumbRole).toBool(), false);
 
@@ -327,14 +328,11 @@ void TstWallpaperModel::parsesProjectFieldsIntoRoles() {
              {QStringLiteral("version"), QStringLiteral("1.2")},
          }},
     };
-    writeLine(peer, QJsonObject{
-                        {QStringLiteral("id"), request.value(QStringLiteral("id")).toInt()},
-                        {QStringLiteral("result"), QJsonObject{{QStringLiteral("wallpapers"),
-                                                                QJsonObject{
-                                                                    {QStringLiteral("2901582518"), workshopItem},
-                                                                    {QStringLiteral("local-video"), localItem},
-                                                                }}}},
-                    });
+    writeWallpaperStream(peer, request.value(QStringLiteral("id")).toInt(),
+                         QJsonObject{
+                             {QStringLiteral("2901582518"), workshopItem},
+                             {QStringLiteral("local-video"), localItem},
+                         });
     QVERIFY(QTest::qWaitFor([&] { return model.count() == 2; }, kWaitMs));
 
     // Rows are sorted by title: "Local Video" first, "Workshop Scene" second.
@@ -382,18 +380,10 @@ void TstWallpaperModel::folderSizeReplyUpdatesFolderSizeRole() {
     model.reload();
     QVERIFY(QTest::qWaitFor([&] { return peer->canReadLine(); }, kWaitMs));
     const QJsonObject loadRequest = QJsonDocument::fromJson(peer->readLine()).object();
-    writeLine(peer, QJsonObject{
-                        {QStringLiteral("id"), loadRequest.value(QStringLiteral("id")).toInt()},
-                        {QStringLiteral("result"),
-                         QJsonObject{{QStringLiteral("wallpapers"),
-                                      QJsonObject{
-                                          {QStringLiteral("a-folder"),
-                                           QJsonObject{
-                                               {QStringLiteral("projectData"),
-                                                QJsonObject{{QStringLiteral("title"), QStringLiteral("Alpha")}}},
-                                           }},
-                                      }}}},
-                    });
+    writeWallpaperStream(peer, loadRequest.value(QStringLiteral("id")).toInt(),
+                         QJsonObject{{QStringLiteral("a-folder"),
+                                      QJsonObject{{QStringLiteral("projectData"),
+                                                   QJsonObject{{QStringLiteral("title"), QStringLiteral("Alpha")}}}}}});
     QVERIFY(QTest::qWaitFor([&] { return model.count() == 1; }, kWaitMs));
 
     model.loadFolderSize(QStringLiteral("a-folder"));
@@ -441,15 +431,9 @@ void TstWallpaperModel::staleReloadReplyDoesNotOverwritePathValidity() {
                  {QStringLiteral("projectData"), QJsonObject{{QStringLiteral("title"), QStringLiteral("Alpha")}}},
              }},
         };
-        writeLine(peer, QJsonObject{
-                            {QStringLiteral("id"), id},
-                            {QStringLiteral("result"),
-                             QJsonObject{
-                                 {QStringLiteral("wallpapers"), wallpapers},
-                                 {QStringLiteral("workshopPathValid"), workshopPathValid},
-                                 {QStringLiteral("wallpaperEnginePathValid"), workshopPathValid},
-                             }},
-                        });
+        writeWallpaperStream(peer, id, wallpapers,
+                             QJsonObject{{QStringLiteral("workshopPathValid"), workshopPathValid},
+                                         {QStringLiteral("wallpaperEnginePathValid"), workshopPathValid}});
     };
 
     model.reload();
@@ -476,6 +460,50 @@ void TstWallpaperModel::staleReloadReplyDoesNotOverwritePathValidity() {
     reply(nextRequestId(), true);
     QVERIFY(QTest::qWaitFor([&] { return model.workshopPathValid(); }, kWaitMs));
     QCOMPARE(model.wallpaperEnginePathValid(), true);
+}
+
+void TstWallpaperModel::streamedBatchesFillListUntilDone() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QLocalServer server;
+    QVERIFY(server.listen(dir.filePath(QStringLiteral("backend.sock"))));
+
+    BackendClient client(server.fullServerName());
+    WallpaperModel model(&client, kThumbSize);
+    QVERIFY(QTest::qWaitFor([&] { return client.isConnected(); }, kWaitMs));
+    QVERIFY(server.waitForNewConnection(kWaitMs));
+    QLocalSocket *peer = server.nextPendingConnection();
+    QVERIFY(peer);
+
+    model.reload();
+    QVERIFY(model.loading());
+    QVERIFY(QTest::qWaitFor([&] { return peer->canReadLine(); }, kWaitMs));
+    const QJsonObject request = QJsonDocument::fromJson(peer->readLine()).object();
+    constexpr int kStreamId = 5;
+    writeLine(peer, QJsonObject{
+                        {QStringLiteral("id"), request.value(QStringLiteral("id")).toInt()},
+                        {QStringLiteral("result"), QJsonObject{{QStringLiteral("wallpapers"), QJsonObject{}},
+                                                               {QStringLiteral("streamId"), kStreamId}}},
+                    });
+
+    const auto folder = [](const QString &name, const QString &title) {
+        return QJsonObject{
+            {name, QJsonObject{{QStringLiteral("projectData"), QJsonObject{{QStringLiteral("title"), title}}}}}};
+    };
+    writeLine(peer, wallpaperBatchEvent(kStreamId, folder(QStringLiteral("alpha"), QStringLiteral("Alpha")), false));
+    QVERIFY(QTest::qWaitFor([&] { return model.count() == 1; }, kWaitMs));
+    QVERIFY(model.loading());
+
+    // A batch from another stream must not land in this list, even when it claims to be done.
+    writeLine(peer, wallpaperBatchEvent(kStreamId - 1, folder(QStringLiteral("stale"), QStringLiteral("Stale")), true));
+    writeLine(peer, wallpaperBatchEvent(kStreamId, folder(QStringLiteral("beta"), QStringLiteral("Beta")), false));
+    QVERIFY(QTest::qWaitFor([&] { return model.count() == 2; }, kWaitMs));
+    QVERIFY(model.loading());
+
+    writeLine(peer, wallpaperBatchEvent(kStreamId, QJsonObject{}, true));
+    QVERIFY(QTest::qWaitFor([&] { return !model.loading(); }, kWaitMs));
+    QCOMPARE(model.count(), 2);
+    QCOMPARE(model.titleFor(QStringLiteral("stale")), QStringLiteral("stale"));
 }
 
 LWPE_GUI_REGISTER_TEST(TstWallpaperModel)

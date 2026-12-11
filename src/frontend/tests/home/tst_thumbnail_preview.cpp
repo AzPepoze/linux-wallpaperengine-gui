@@ -270,13 +270,9 @@ void ThumbnailPreviewTest::cardLoadsRealThumbFile() {
     QVERIFY(backend.start());
     WallpaperModel model(&backend.client(), 340);
     model.reload();
-    backend.reply(
-        backend.nextRequest(),
-        QJsonObject{{QStringLiteral("wallpapers"),
-                     QJsonObject{{QString::fromLatin1(kFolderName),
-                                  thumbEntry(QStringLiteral("wallpaper://") + gifPath, QStringLiteral("Thumb"))}}},
-                    {QStringLiteral("workshopPathValid"), true},
-                    {QStringLiteral("wallpaperEnginePathValid"), true}});
+    backend.replyWallpapers(backend.nextRequest(), QJsonObject{{QString::fromLatin1(kFolderName),
+                                                                thumbEntry(QStringLiteral("wallpaper://") + gifPath,
+                                                                           QStringLiteral("Thumb"))}});
     QVERIFY(QTest::qWaitFor([&model] { return model.count() == 1; }, fake_backend::kWaitMs));
 
     QQmlEngine engine;
@@ -402,13 +398,9 @@ void ThumbnailPreviewTest::animatedGifPreviewAdvancesFrames() {
     QVERIFY(backend.start());
     WallpaperModel model(&backend.client(), 340);
     model.reload();
-    backend.reply(
-        backend.nextRequest(),
-        QJsonObject{{QStringLiteral("wallpapers"),
-                     QJsonObject{{QString::fromLatin1(kFolderName),
-                                  thumbEntry(QStringLiteral("wallpaper://") + gifPath, QStringLiteral("Thumb"))}}},
-                    {QStringLiteral("workshopPathValid"), true},
-                    {QStringLiteral("wallpaperEnginePathValid"), true}});
+    backend.replyWallpapers(backend.nextRequest(), QJsonObject{{QString::fromLatin1(kFolderName),
+                                                                thumbEntry(QStringLiteral("wallpaper://") + gifPath,
+                                                                           QStringLiteral("Thumb"))}});
     QVERIFY(QTest::qWaitFor([&model] { return model.count() == 1; }, fake_backend::kWaitMs));
 
     QQmlEngine engine;
@@ -486,10 +478,7 @@ void ThumbnailPreviewTest::previewGifWithoutThumbDoesNotPlay() {
     QVERIFY(backend.start());
     WallpaperModel model(&backend.client(), 340);
     model.reload();
-    backend.reply(backend.nextRequest(),
-                  QJsonObject{{QStringLiteral("wallpapers"), QJsonObject{{QString::fromLatin1(kFolderName), entry}}},
-                              {QStringLiteral("workshopPathValid"), true},
-                              {QStringLiteral("wallpaperEnginePathValid"), true}});
+    backend.replyWallpapers(backend.nextRequest(), QJsonObject{{QString::fromLatin1(kFolderName), entry}});
     QVERIFY(QTest::qWaitFor([&model] { return model.count() == 1; }, fake_backend::kWaitMs));
     QCOMPARE(model.data(model.index(0), WallpaperModel::PreviewIsThumbRole).toBool(), false);
 
@@ -564,10 +553,7 @@ void ThumbnailPreviewTest::stripPreviewAdvancesFramesAndPausesInPerformanceMode(
     QVERIFY(backend.start());
     WallpaperModel model(&backend.client(), 340);
     model.reload();
-    backend.reply(backend.nextRequest(),
-                  QJsonObject{{QStringLiteral("wallpapers"), QJsonObject{{QString::fromLatin1(kFolderName), entry}}},
-                              {QStringLiteral("workshopPathValid"), true},
-                              {QStringLiteral("wallpaperEnginePathValid"), true}});
+    backend.replyWallpapers(backend.nextRequest(), QJsonObject{{QString::fromLatin1(kFolderName), entry}});
     QVERIFY(QTest::qWaitFor([&model] { return model.count() == 1; }, fake_backend::kWaitMs));
 
     QQmlEngine engine;

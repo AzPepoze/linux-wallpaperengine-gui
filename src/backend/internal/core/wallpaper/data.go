@@ -2,8 +2,10 @@ package wallpaper
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,33 +14,75 @@ import (
 	"linux-wallpaperengine-gui/src/backend/internal/config"
 )
 
+var errWallpaperNotFound = errors.New("wallpaper not found")
+
+// wallpaperBatchSize caps how many wallpapers one ScanWallpapers batch carries.
+const wallpaperBatchSize = 50
+
 func GetWallpapers() (map[string]WallpaperData, error) {
-	if err := config.EnsureInitialized(); err != nil {
+	all := make(map[string]WallpaperData)
+	err := ScanWallpapers(func(batch map[string]WallpaperData) error {
+		maps.Copy(all, batch)
+		return nil
+	})
+	if err != nil {
 		return nil, err
 	}
+	return all, nil
+}
 
-	cache := loadMetadataCache()
-	entries := make(map[string]cachedWallpaper)
-	changed := false
-	wallpapers := make(map[string]WallpaperData)
+// ScanWallpapers hands every wallpaper to emit in batches of up to wallpaperBatchSize.
+// Cache hits go first, then folders read from disk. The metadata cache is saved at the end.
+func ScanWallpapers(emit func(batch map[string]WallpaperData) error) error {
+	if err := config.EnsureInitialized(); err != nil {
+		return err
+	}
 
 	workshopPath, _ := config.ResolvedPaths()
-	if err := scanWallpaperDir(workshopPath, wallpapers, cache, entries, &changed); err != nil {
-		return nil, err
+	folders, err := listWallpaperFolders(workshopPath, make(map[string]bool))
+	if err != nil {
+		return err
 	}
-
 	// Built-in wallpapers never override a Workshop item with the same folder name.
-	_ = scanWallpaperDir(BuiltInWallpaperDir(), wallpapers, cache, entries, &changed)
+	builtIn, _ := listWallpaperFolders(BuiltInWallpaperDir(), folderNames(folders))
+	folders = append(folders, builtIn...)
 
-	if len(cache.Entries) != len(entries) {
-		changed = true
+	cache := loadMetadataCache()
+	state := &scanState{entries: make(map[string]cachedWallpaper)}
+	var misses []scanFolder
+	var hits []scanResult
+	for _, folder := range folders {
+		if hit, ok := cachedResult(folder, cache); ok {
+			hits = append(hits, hit)
+		} else {
+			misses = append(misses, folder)
+		}
 	}
-	if changed {
-		cache.Entries = entries
+
+	for start := 0; start < len(hits); start += wallpaperBatchSize {
+		if err := state.emitResults(hits[start:min(start+wallpaperBatchSize, len(hits))], emit); err != nil {
+			return err
+		}
+	}
+	for start := 0; start < len(misses); start += wallpaperBatchSize {
+		chunk := misses[start:min(start+wallpaperBatchSize, len(misses))]
+		results := make([]scanResult, len(chunk))
+		parallelFor(len(chunk), func(index int) {
+			results[index] = readProject(chunk[index])
+		})
+		if err := state.emitResults(results, emit); err != nil {
+			return err
+		}
+	}
+
+	if len(cache.Entries) != len(state.entries) {
+		state.changed = true
+	}
+	if state.changed {
+		cache.Entries = state.entries
 		cache.save()
 	}
-
-	return wallpapers, nil
+	return nil
 }
 
 // BuiltInWallpaperDir returns the folder holding the wallpapers bundled with Wallpaper Engine.
@@ -100,96 +144,109 @@ func isWallpaperDir(dir string) bool {
 	return err == nil
 }
 
+// scanFolder is a wallpaper folder whose project.json exists.
 type scanFolder struct {
-	name  string
-	path  string
-	entry os.DirEntry
+	name        string
+	path        string
+	entry       os.DirEntry
+	projectInfo os.FileInfo
 }
 
 type scanResult struct {
+	name      string
+	path      string
 	wallpaper WallpaperData
 	entry     cachedWallpaper
 	ok        bool
 	hit       bool
 }
 
-// scanWallpaperDir adds every wallpaper folder under basePath to wallpapers, skipping names already present.
-func scanWallpaperDir(basePath string, wallpapers map[string]WallpaperData, cache *metadataCache, entries map[string]cachedWallpaper, changed *bool) error {
-	if basePath == "" {
+// scanState collects what a scan writes back to the metadata cache.
+type scanState struct {
+	entries map[string]cachedWallpaper
+	changed bool
+}
+
+func (state *scanState) emitResults(results []scanResult, emit func(map[string]WallpaperData) error) error {
+	batch := make(map[string]WallpaperData, len(results))
+	for _, result := range results {
+		if !result.ok {
+			continue
+		}
+		batch[result.name] = result.wallpaper
+		state.entries[result.path] = result.entry
+		if !result.hit {
+			state.changed = true
+		}
+	}
+	if len(batch) == 0 {
 		return nil
 	}
+	return emit(batch)
+}
 
+// listWallpaperFolders returns the folders under basePath that hold a project.json and are not in skip.
+func listWallpaperFolders(basePath string, skip map[string]bool) ([]scanFolder, error) {
+	if basePath == "" {
+		return nil, nil
+	}
 	if _, err := os.Stat(basePath); os.IsNotExist(err) {
-		return nil
+		return nil, nil
 	}
 
 	dirEntries, err := os.ReadDir(basePath)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	folders := make([]scanFolder, 0, len(dirEntries))
 	for _, entry := range dirEntries {
-		if !entry.IsDir() {
+		if !entry.IsDir() || skip[entry.Name()] {
 			continue
 		}
-
-		folderName := entry.Name()
-		if _, exists := wallpapers[folderName]; exists {
+		folderPath := filepath.Join(basePath, entry.Name())
+		projectInfo, err := os.Stat(filepath.Join(folderPath, "project.json"))
+		if err != nil {
 			continue
 		}
-		folders = append(folders, scanFolder{
-			name:  folderName,
-			path:  filepath.Join(basePath, folderName),
-			entry: entry,
-		})
+		folders = append(folders, scanFolder{name: entry.Name(), path: folderPath, entry: entry, projectInfo: projectInfo})
 	}
-
-	results := make([]scanResult, len(folders))
-	parallelFor(len(folders), func(index int) {
-		results[index] = readWallpaper(folders[index], cache)
-	})
-
-	for index, folder := range folders {
-		result := results[index]
-		if !result.ok {
-			continue
-		}
-		wallpapers[folder.name] = result.wallpaper
-		entries[folder.path] = result.entry
-		if !result.hit {
-			*changed = true
-		}
-	}
-
-	return nil
+	return folders, nil
 }
 
-func readWallpaper(folder scanFolder, cache *metadataCache) scanResult {
-	projectPath := filepath.Join(folder.path, "project.json")
-	info, err := os.Stat(projectPath)
-	if err != nil {
-		return scanResult{}
+func folderNames(folders []scanFolder) map[string]bool {
+	names := make(map[string]bool, len(folders))
+	for _, folder := range folders {
+		names[folder.name] = true
 	}
+	return names
+}
 
-	if cached, ok := cache.Entries[folder.path]; ok &&
-		cached.ProjectSize == info.Size() &&
-		cached.ProjectModTime == info.ModTime().UnixNano() {
-		projectData := cached.ProjectData
-		return scanResult{
-			wallpaper: WallpaperData{
-				ProjectData: &projectData,
-				PreviewPath: cached.PreviewPath,
-				InstallDate: cached.InstallDate,
-				FolderPath:  folder.path,
-			},
-			entry: cached,
-			ok:    true,
-			hit:   true,
-		}
+// cachedResult returns the cached entry when project.json still has the size and mtime it was read with.
+func cachedResult(folder scanFolder, cache *metadataCache) (scanResult, bool) {
+	cached, ok := cache.Entries[folder.path]
+	if !ok || cached.ProjectSize != folder.projectInfo.Size() || cached.ProjectModTime != folder.projectInfo.ModTime().UnixNano() {
+		return scanResult{}, false
 	}
+	projectData := cached.ProjectData
+	return scanResult{
+		name: folder.name,
+		path: folder.path,
+		wallpaper: WallpaperData{
+			ProjectData: &projectData,
+			PreviewPath: cached.PreviewPath,
+			InstallDate: cached.InstallDate,
+			FolderPath:  folder.path,
+		},
+		entry: cached,
+		ok:    true,
+		hit:   true,
+	}, true
+}
 
-	data, err := os.ReadFile(projectPath)
+// readProject parses a folder's project.json from disk.
+func readProject(folder scanFolder) scanResult {
+	data, err := os.ReadFile(filepath.Join(folder.path, "project.json"))
 	if err != nil {
 		return scanResult{}
 	}
@@ -214,6 +271,8 @@ func readWallpaper(folder scanFolder, cache *metadataCache) scanResult {
 	}
 
 	return scanResult{
+		name: folder.name,
+		path: folder.path,
 		wallpaper: WallpaperData{
 			ProjectData: &projectData,
 			PreviewPath: previewPath,
@@ -221,8 +280,8 @@ func readWallpaper(folder scanFolder, cache *metadataCache) scanResult {
 			FolderPath:  folder.path,
 		},
 		entry: cachedWallpaper{
-			ProjectSize:    info.Size(),
-			ProjectModTime: info.ModTime().UnixNano(),
+			ProjectSize:    folder.projectInfo.Size(),
+			ProjectModTime: folder.projectInfo.ModTime().UnixNano(),
 			ProjectData:    projectData,
 			PreviewPath:    previewPath,
 			InstallDate:    installDate,
@@ -231,19 +290,54 @@ func readWallpaper(folder scanFolder, cache *metadataCache) scanResult {
 	}
 }
 
-func GetWallpaperProjectData(folderName string) (map[string]interface{}, error) {
+// LookupWallpaper reads one wallpaper by folder name, Workshop first, straight from disk.
+func LookupWallpaper(folderName string) (WallpaperData, bool) {
+	dir := ResolveWallpaperDir(folderName)
+	projectInfo, err := os.Stat(filepath.Join(dir, "project.json"))
+	if err != nil {
+		return WallpaperData{}, false
+	}
+	dirInfo, err := os.Stat(dir)
+	if err != nil {
+		return WallpaperData{}, false
+	}
+	folder := scanFolder{name: folderName, path: dir, entry: fs.FileInfoToDirEntry(dirInfo), projectInfo: projectInfo}
+	result := readProject(folder)
+	return result.wallpaper, result.ok
+}
+
+// GetWallpaperDetails returns the full project.json object of one wallpaper folder.
+func GetWallpaperDetails(folderName string) (map[string]interface{}, error) {
 	if err := config.EnsureInitialized(); err != nil {
 		return nil, err
 	}
+	if !isFolderName(folderName) {
+		return nil, errWallpaperNotFound
+	}
 
-	projectJSONPath := filepath.Join(ResolveWallpaperDir(folderName), "project.json")
-	data, err := os.ReadFile(projectJSONPath)
+	data, err := os.ReadFile(filepath.Join(ResolveWallpaperDir(folderName), "project.json"))
+	if os.IsNotExist(err) {
+		return nil, errWallpaperNotFound
+	}
 	if err != nil {
 		return nil, err
 	}
 
 	var raw map[string]interface{}
 	if err := json.Unmarshal(data, &raw); err != nil {
+		return nil, err
+	}
+	return raw, nil
+}
+
+// isFolderName rejects names that could leave the wallpaper folders.
+func isFolderName(name string) bool {
+	return name != "" && name != "." && name != ".." && !strings.ContainsAny(name, `/\`)
+}
+
+func GetWallpaperProjectData(folderName string) (map[string]interface{}, error) {
+	raw, err := GetWallpaperDetails(folderName)
+	if err != nil {
 		return nil, err
 	}
 
