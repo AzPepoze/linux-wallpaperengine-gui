@@ -232,7 +232,8 @@ bool chainVisible(const QQuickItem *item) {
 // Card times its delegate wrapper only: ancestors above the view (results, tab slot) run their own fades.
 double cardLocalOpacity(const QQuickItem *card, const QQuickItem *contentItem) {
     double opacity = 1.0;
-    for (const QQuickItem *current = card; current != nullptr && current != contentItem; current = current->parentItem()) {
+    for (const QQuickItem *current = card; current != nullptr && current != contentItem;
+         current = current->parentItem()) {
         opacity *= current->opacity();
     }
     return opacity;
@@ -240,7 +241,8 @@ double cardLocalOpacity(const QQuickItem *card, const QQuickItem *contentItem) {
 
 double cardLocalScale(const QQuickItem *card, const QQuickItem *contentItem) {
     double scale = 1.0;
-    for (const QQuickItem *current = card; current != nullptr && current != contentItem; current = current->parentItem()) {
+    for (const QQuickItem *current = card; current != nullptr && current != contentItem;
+         current = current->parentItem()) {
         scale *= current->scale();
     }
     return scale;
@@ -320,8 +322,7 @@ bool anySpinnerVisible(QQuickItem *root) {
 
 QQuickItem *findWorkshopView(QQuickItem *root, bool listMode) {
     QList<QQuickItem *> views;
-    const QLatin1String wanted =
-        listMode ? QLatin1StringView("QQuickListView") : QLatin1StringView("QQuickGridView");
+    const QLatin1String wanted = listMode ? QLatin1StringView("QQuickListView") : QLatin1StringView("QQuickGridView");
     collectItems(
         root,
         [wanted](QQuickItem *item) {
@@ -463,8 +464,8 @@ class Probe {
             preview_test::writeAnimatedGif(gifPath);
             previewUrl = QUrl::fromLocalFile(gifPath).toString();
         }
-        m_services = std::make_unique<AppServices>(m_backend.socketPath(), kThumbSize,
-                                                    makeSteam(previewUrl, m_steamDelayMs));
+        m_services =
+            std::make_unique<AppServices>(m_backend.socketPath(), kThumbSize, makeSteam(previewUrl, m_steamDelayMs));
         if (!m_backend.acceptPeer()) {
             std::printf("probe %s: ERROR backend peer failed\n", qPrintable(m_scenario));
             return false;
@@ -503,7 +504,8 @@ class Probe {
             result = runWorkshopGif();
         } else if (m_scenario == QLatin1StringView("workshop")) {
             result = runWorkshop();
-        } else if (m_scenario == QLatin1StringView("workshoppage") || m_scenario == QLatin1StringView("workshoppage-slow")) {
+        } else if (m_scenario == QLatin1StringView("workshoppage")
+                   || m_scenario == QLatin1StringView("workshoppage-slow")) {
             result = runWorkshopPage();
         } else if (m_scenario == QLatin1StringView("workshopfirst")) {
             result = runWorkshopFirst();
@@ -630,14 +632,11 @@ class Probe {
                     break;
                 }
             }
-            std::printf("probe %s: home-not-ready count=%d grid=%p present=%d maxCardOpacity=%.3f flyOpacity=%.3f viewPhase=%s\n",
-                        qPrintable(m_scenario),
-                        wallpapers != nullptr ? wallpapers->property("count").toInt() : -1,
-                        static_cast<void *>(findCardGrid(m_window->contentItem())),
-                        present ? 1 : 0,
-                        opacity,
-                        flyLayer != nullptr ? flyLayer->opacity() : -1.0,
-                        qPrintable(viewPhase));
+            std::printf("probe %s: home-not-ready count=%d grid=%p present=%d maxCardOpacity=%.3f flyOpacity=%.3f "
+                        "viewPhase=%s\n",
+                        qPrintable(m_scenario), wallpapers != nullptr ? wallpapers->property("count").toInt() : -1,
+                        static_cast<void *>(findCardGrid(m_window->contentItem())), present ? 1 : 0, opacity,
+                        flyLayer != nullptr ? flyLayer->opacity() : -1.0, qPrintable(viewPhase));
             return false;
         }
         QObject *theme =
@@ -1286,11 +1285,12 @@ class Probe {
         }
         QQuickItem *preview = findPreview(card);
         const bool playing = preview != nullptr
-                             && waitFor([preview] {
-                                    return preview->property("playing").toBool()
-                                           && preview->property("frameCount").toInt() >= kMinDistinctFrames;
-                                },
-                                kWaitTimeoutMs);
+                             && waitFor(
+                                 [preview] {
+                                     return preview->property("playing").toBool()
+                                            && preview->property("frameCount").toInt() >= kMinDistinctFrames;
+                                 },
+                                 kWaitTimeoutMs);
         if (!playing) {
             return finish("workshopgif", false,
                           QStringLiteral("setup=gif-not-playing folder=%1").arg(card->property("folderId").toString()),
@@ -1311,11 +1311,10 @@ class Probe {
         }
         saveGrab(QStringLiteral("frame_final.png"));
         const bool pass = seen.size() >= kMinDistinctFrames;
-        const QString numbers =
-            QStringLiteral("folder=%1 frameCount=%2 distinctFrames=%3")
-                .arg(card->property("folderId").toString())
-                .arg(frameCount)
-                .arg(seen.size());
+        const QString numbers = QStringLiteral("folder=%1 frameCount=%2 distinctFrames=%3")
+                                    .arg(card->property("folderId").toString())
+                                    .arg(frameCount)
+                                    .arg(seen.size());
         QJsonObject report;
         report.insert(QStringLiteral("scenario"), QStringLiteral("workshopgif"));
         report.insert(QStringLiteral("folderId"), card->property("folderId").toString());
@@ -1515,8 +1514,9 @@ class Probe {
             cardsJson.insert(folderId, QJsonArray{opacity, scale});
         }
         if (!cardsJson.isEmpty()) {
-            m_workshopFrames.append(QJsonObject{{QStringLiteral("t_ms"), static_cast<double>(m_workshopRecordTimer.elapsed())},
-                                                {QStringLiteral("cards"), cardsJson}});
+            m_workshopFrames.append(
+                QJsonObject{{QStringLiteral("t_ms"), static_cast<double>(m_workshopRecordTimer.elapsed())},
+                            {QStringLiteral("cards"), cardsJson}});
         }
     }
 
@@ -1544,7 +1544,8 @@ class Probe {
     PageTransitionStats samplePageTransition(const QSet<QString> &oldIds, const QString &firstNewId,
                                              bool requireWaitingSpinner) {
         PageTransitionStats stats;
-        QQuickItem *content = qvariant_cast<QQuickItem *>(m_grid != nullptr ? m_grid->property("contentItem") : QVariant());
+        QQuickItem *content =
+            qvariant_cast<QQuickItem *>(m_grid != nullptr ? m_grid->property("contentItem") : QVariant());
         QElapsedTimer sampleTimer;
         sampleTimer.start();
         while (sampleTimer.elapsed() < kWaitTimeoutMs) {
@@ -1642,9 +1643,8 @@ class Probe {
             }
         }
         stats.pass = stats.intermediateFrames >= 3 && stats.enterIntermediateFrames >= 3
-                     && stats.enterStaggeredFrames >= 1 && stats.enterScaleFrames >= 3
-                     && stats.earlyReplacements == 0 && stats.emptyWithoutSpinner == 0 && stats.sawNew
-                     && stats.finalNewOpacity > 1.0 - kOpacityEps
+                     && stats.enterStaggeredFrames >= 1 && stats.enterScaleFrames >= 3 && stats.earlyReplacements == 0
+                     && stats.emptyWithoutSpinner == 0 && stats.sawNew && stats.finalNewOpacity > 1.0 - kOpacityEps
                      && (!requireWaitingSpinner || stats.waitingSpinnerFrames >= kMinWaitingSpinnerFrames);
         return stats;
     }
@@ -1971,8 +1971,7 @@ class Probe {
         collectItems(
             m_sidebarBody,
             [this](QQuickItem *item) {
-                return isTextItem(item)
-                       && m_sidebarTitles.contains(item->property("text").toString());
+                return isTextItem(item) && m_sidebarTitles.contains(item->property("text").toString());
             },
             found);
         return found.isEmpty() ? QString() : found.constFirst()->property("text").toString();
@@ -2082,10 +2081,10 @@ class Probe {
         pumpBackend(kSidebarRapidClickGapMs);
         const bool rapidClickedD = rapidClicked && clickCardByFolderId(folderIds.at(3), titleD);
         pumpBackend(kSidebarRapidClickGapMs);
-        const bool rapidClickedE = rapidClickedD
-                                   && clickCardByFolderId(folderIds.at(qMin(4, folderIds.size() - 1)), clickedTitleE);
-        const bool rapidSettled = rapidClickedE
-                                  && waitFor([this, titleB] { return sidebarSettledToNewTitle(titleB); }, kWaitTimeoutMs);
+        const bool rapidClickedE =
+            rapidClickedD && clickCardByFolderId(folderIds.at(qMin(4, folderIds.size() - 1)), clickedTitleE);
+        const bool rapidSettled =
+            rapidClickedE && waitFor([this, titleB] { return sidebarSettledToNewTitle(titleB); }, kWaitTimeoutMs);
         m_sidebarRecording = false;
         saveGrab(QStringLiteral("frame_rapid_final.png"));
         const QJsonArray rapidSamples = m_timeline;
@@ -2121,7 +2120,7 @@ class Probe {
         const bool pass = outMidFrames >= 3 && bWhileOutFrames == 0 && inMidFrames >= 3 && firstOk && rapidSettled
                           && staleFrames == 0 && titleE != titleB;
         const QString numbers = QStringLiteral("titleA=%1 titleB=%2 frames=%3 outMid=%4 bWhileOut=%5 inMid=%6 "
-                                                 "rapidFrames=%7 stale=%8 rapidSettled=%9 finalOk=%10")
+                                               "rapidFrames=%7 stale=%8 rapidSettled=%9 finalOk=%10")
                                     .arg(titleA, titleB)
                                     .arg(firstSamples.size())
                                     .arg(outMidFrames)
@@ -2190,9 +2189,7 @@ class Probe {
         QList<QQuickItem *> found;
         collectItems(
             m_window->contentItem(),
-            [&name](QQuickItem *item) {
-                return item->property("name").toString() == name && effectivelyVisible(item);
-            },
+            [&name](QQuickItem *item) { return item->property("name").toString() == name && effectivelyVisible(item); },
             found);
         return found.isEmpty() ? nullptr : found.constFirst();
     }
@@ -2245,13 +2242,13 @@ class Probe {
             }
         }
         stats.pass = stats.outFrames >= 3 && stats.inFrames >= 3 && stats.bothFullyVisible == 0
-                     && stats.emptyWithoutSpinner == 0 && stats.sawNew
-                     && stats.finalOpacity > 1.0 - kOpacityEps;
+                     && stats.emptyWithoutSpinner == 0 && stats.sawNew && stats.finalOpacity > 1.0 - kOpacityEps;
         return stats;
     }
 
     static QString viewSwitchNumbers(const QString &prefix, const ViewSwitchStats &stats) {
-        return QStringLiteral("%1 outFrames=%2 inFrames=%3 bothFully=%4 emptyNoSpinner=%5 sawNew=%6 finalOpacity=%7 pass=%8")
+        return QStringLiteral(
+                   "%1 outFrames=%2 inFrames=%3 bothFully=%4 emptyNoSpinner=%5 sawNew=%6 finalOpacity=%7 pass=%8")
             .arg(prefix)
             .arg(stats.outFrames)
             .arg(stats.inFrames)
@@ -2359,10 +2356,10 @@ class Probe {
                 .arg(localOk);
         QJsonObject report;
         report.insert(QStringLiteral("scenario"), QStringLiteral("viewswitch"));
-        report.insert(QStringLiteral("toList"), QJsonObject{{QStringLiteral("samples"), toList.samples},
-                                                           {QStringLiteral("pass"), toList.pass}});
-        report.insert(QStringLiteral("toGrid"), QJsonObject{{QStringLiteral("samples"), toGrid.samples},
-                                                           {QStringLiteral("pass"), toGrid.pass}});
+        report.insert(QStringLiteral("toList"),
+                      QJsonObject{{QStringLiteral("samples"), toList.samples}, {QStringLiteral("pass"), toList.pass}});
+        report.insert(QStringLiteral("toGrid"),
+                      QJsonObject{{QStringLiteral("samples"), toGrid.samples}, {QStringLiteral("pass"), toGrid.pass}});
         report.insert(QStringLiteral("previewOpacity"), previewOpacity);
         report.insert(QStringLiteral("previewStatus"), previewStatus);
         report.insert(QStringLiteral("previewMaxChannel"), previewMaxChannel);
@@ -2474,7 +2471,8 @@ class Probe {
         saveGrab(QStringLiteral("frame_final.png"));
         const bool pass = gridStats.pass && listStats.pass;
         const QString numbers =
-            QStringLiteral("grid pixel hovered=%1 normal=%2 max=%3 pass=%4 samples=%5 | list pixel hovered=%6 normal=%7 max=%8 color hovered=%9 normal=%10 max=%11 pass=%12 samples=%13")
+            QStringLiteral("grid pixel hovered=%1 normal=%2 max=%3 pass=%4 samples=%5 | list pixel hovered=%6 "
+                           "normal=%7 max=%8 color hovered=%9 normal=%10 max=%11 pass=%12 samples=%13")
                 .arg(gridStats.hoveredPixel, 0, 'f', 3)
                 .arg(gridStats.normalPixel, 0, 'f', 3)
                 .arg(gridStats.maxPixel, 0, 'f', 3)
@@ -2566,7 +2564,8 @@ class Probe {
             if (entry.value(QStringLiteral("opened")).toBool()) {
                 ++openedFrames;
             }
-            // Popup.opened stays false until the enter transition finishes, so the changing entering frames are visible-but-not-yet-opened.
+            // Popup.opened stays false until the enter transition finishes, so the changing entering frames are
+            // visible-but-not-yet-opened.
             if (!entry.value(QStringLiteral("visible")).toBool()) {
                 continue;
             }
@@ -2723,7 +2722,9 @@ int main(int argc, char *argv[]) {
     qputenv("QSG_RHI_BACKEND", "opengl");
     QGuiApplication app(argc, argv);
     if (argc < 2) {
-        std::printf("usage: app-probe <wheel|resume|workshop|workshopgif|workshoppage|workshoppage-slow|workshopfirst|contextmenu|shimmer|sidebar-fade|viewswitch|hoverflash> [scrollSpeed] [notches] [--out=dir]\n");
+        std::printf("usage: app-probe "
+                    "<wheel|resume|workshop|workshopgif|workshoppage|workshoppage-slow|workshopfirst|contextmenu|"
+                    "shimmer|sidebar-fade|viewswitch|hoverflash> [scrollSpeed] [notches] [--out=dir]\n");
         return 2;
     }
     const QString scenario = QString::fromLocal8Bit(argv[1]);
@@ -2756,7 +2757,8 @@ int main(int argc, char *argv[]) {
     QCoreApplication::setApplicationName(QStringLiteral("lwpe-gui-probe-tests"));
     QSettings::setDefaultFormat(QSettings::IniFormat);
     const int stripFrameMs = scenario == QLatin1StringView("resume") ? kResumeFrameMs : kStripFrameMs;
-    const bool slowSteam = scenario == QLatin1StringView("workshoppage-slow") || scenario == QLatin1StringView("workshopfirst");
+    const bool slowSteam =
+        scenario == QLatin1StringView("workshoppage-slow") || scenario == QLatin1StringView("workshopfirst");
     const int steamDelayMs = slowSteam ? kSlowSteamDelayMs : 0;
     Probe probe(scenario, outDir, fixtureDir, scrollSpeed, notches, stripFrameMs, steamDelayMs);
     return probe.run();

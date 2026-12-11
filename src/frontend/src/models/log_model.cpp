@@ -244,9 +244,9 @@ QVariant LogModel::data(const QModelIndex &index, int role) const {
 
 QHash<int, QByteArray> LogModel::roleNames() const {
     return {
-        {SourceRole, "source"},     {RawRole, "raw"},        {TimestampRole, "timestamp"},
+        {SourceRole, "source"},     {RawRole, "raw"},           {TimestampRole, "timestamp"},
         {TimeOnlyRole, "timeOnly"}, {DateOnlyRole, "dateOnly"}, {PrefixRole, "prefix"},
-        {CategoryRole, "category"}, {LevelRole, "level"},     {MessageRole, "message"},
+        {CategoryRole, "category"}, {LevelRole, "level"},       {MessageRole, "message"},
     };
 }
 
@@ -345,10 +345,9 @@ void LogModel::handleEvent(const QString &method, const QJsonValue &params) {
         return;
     }
     const QJsonObject payload = params.toObject();
-    handleBackendLog(payload.value(QStringLiteral("type")).toString(),
-                     payload.value(QStringLiteral("category")).toString(),
-                     payload.value(QStringLiteral("level")).toString(),
-                     payload.value(QStringLiteral("message")).toString());
+    handleBackendLog(
+        payload.value(QStringLiteral("type")).toString(), payload.value(QStringLiteral("category")).toString(),
+        payload.value(QStringLiteral("level")).toString(), payload.value(QStringLiteral("message")).toString());
 }
 
 void LogModel::handleBackendLog(const QString &type, const QString &category, const QString &level,
@@ -371,8 +370,9 @@ void LogModel::handleBackendLog(const QString &type, const QString &category, co
         appendText(LogSource::Frontend, bracket.isEmpty() ? kFrontendPrefix + message : bracket + message,
                    category.isEmpty() ? kCategoryFrontend : category, level);
     } else if (type == kQtType) {
-        appendText(LogSource::Frontend, bracket.isEmpty() ? QLatin1Char('[') + kCategoryUi + QStringLiteral("] ") + message
-                                                          : bracket + message,
+        appendText(LogSource::Frontend,
+                   bracket.isEmpty() ? QLatin1Char('[') + kCategoryUi + QStringLiteral("] ") + message
+                                     : bracket + message,
                    category.isEmpty() ? kCategoryUi : category, level);
     } else {
         appendText(LogSource::Backend, bracket.isEmpty() ? kBackendPrefix + message : bracket + message,

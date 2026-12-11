@@ -46,10 +46,9 @@ class WorkshopSetup : public QObject {
                     const QByteArray request = socket->readAll();
                     const bool isGif = request.contains(".gif");
                     const QByteArray &body = isGif ? m_gifBytes : m_pngBytes;
-                    const QByteArray header = QByteArray("HTTP/1.1 200 OK\r\nContent-Type: ")
-                                              + (isGif ? "image/gif" : "image/png")
-                                              + "\r\nContent-Length: " + QByteArray::number(body.size())
-                                              + "\r\nConnection: close\r\n\r\n";
+                    const QByteArray header =
+                        QByteArray("HTTP/1.1 200 OK\r\nContent-Type: ") + (isGif ? "image/gif" : "image/png")
+                        + "\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n";
                     socket->write(header + body);
                     socket->flush();
                     socket->disconnectFromHost();

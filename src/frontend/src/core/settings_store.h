@@ -38,7 +38,9 @@ class SettingsStore : public QObject {
     bool dynamicSidebarTheme() const { return value(QStringLiteral("dynamicSidebarTheme")).toBool(); }
     QString language() const { return value(QStringLiteral("language")).toString(); }
     bool doubleClickApply() const { return value(QStringLiteral("doubleClickApply")).toBool(); }
-    double scrollSpeed() const { return qBound(kScrollSpeedMin, value(QStringLiteral("scrollSpeed")).toDouble(), kScrollSpeedMax); }
+    double scrollSpeed() const {
+        return qBound(kScrollSpeedMin, value(QStringLiteral("scrollSpeed")).toDouble(), kScrollSpeedMax);
+    }
 
     void setEnableScrollMask(bool enabled) { setValue(QStringLiteral("enableScrollMask"), enabled); }
     void setEnableGridWarpAnimation(bool enabled) { setValue(QStringLiteral("enableGridWarpAnimation"), enabled); }

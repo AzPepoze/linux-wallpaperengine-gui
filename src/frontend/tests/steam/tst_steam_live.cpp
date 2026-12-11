@@ -104,7 +104,8 @@ class TstSteamLive : public QObject {
         const SteamItem &known = *item->value;
         qInfo("known item desc=%lld chars tags=%lld owner=%llu subs=%llu favs=%llu size preview=%s",
               static_cast<long long>(known.description.size()), static_cast<long long>(known.tags.size()),
-              static_cast<unsigned long long>(known.ownerSteamId), static_cast<unsigned long long>(known.numSubscriptions),
+              static_cast<unsigned long long>(known.ownerSteamId),
+              static_cast<unsigned long long>(known.numSubscriptions),
               static_cast<unsigned long long>(known.numFavorites), qPrintable(known.previewUrl));
         QVERIFY(!known.description.isEmpty());
         QVERIFY(!known.tags.isEmpty());
@@ -119,7 +120,7 @@ class TstSteamLive : public QObject {
         SteamworksAdapter adapter;
         QVERIFY2(adapter.initialize(kWallpaperEngineAppId), qPrintable(adapter.unavailableReason()));
 
-        const QVariantMap raw {
+        const QVariantMap raw{
             {QStringLiteral("page"), 1},
             {QStringLiteral("numperpage"), 50},
             {QStringLiteral("query_type"), 13},
@@ -179,7 +180,7 @@ class TstSteamLive : public QObject {
         QVERIFY2(adapter.initialize(kWallpaperEngineAppId), qPrintable(adapter.unavailableReason()));
 
         for (const int pageNumber : {1, 2, 1, 2}) {
-            const QVariantMap raw {
+            const QVariantMap raw{
                 {QStringLiteral("page"), pageNumber},
                 {QStringLiteral("numperpage"), 50},
                 {QStringLiteral("query_type"), 0},

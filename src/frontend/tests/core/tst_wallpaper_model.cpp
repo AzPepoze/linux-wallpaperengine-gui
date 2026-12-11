@@ -151,12 +151,13 @@ void TstWallpaperModel::modelInsertsInBatchesFirstBatchBeforeRest() {
     QJsonObject wallpapers;
     for (int index = 0; index < kLargeWallpaperCount; ++index) {
         const QString folder = QStringLiteral("folder-%1").arg(index, 3, 10, QLatin1Char('0'));
-        wallpapers.insert(folder,
-                          QJsonObject{
-                              {QStringLiteral("previewPath"), QStringLiteral("wallpaper:///cache/%1.png").arg(folder)},
-                              {QStringLiteral("projectData"),
-                               QJsonObject{{QStringLiteral("title"), QStringLiteral("Item %1").arg(index, 3, 10, QLatin1Char('0'))}}},
-                          });
+        wallpapers.insert(
+            folder,
+            QJsonObject{
+                {QStringLiteral("previewPath"), QStringLiteral("wallpaper:///cache/%1.png").arg(folder)},
+                {QStringLiteral("projectData"),
+                 QJsonObject{{QStringLiteral("title"), QStringLiteral("Item %1").arg(index, 3, 10, QLatin1Char('0'))}}},
+            });
     }
 
     QSignalSpy inserted(&model, &QAbstractItemModel::rowsInserted);

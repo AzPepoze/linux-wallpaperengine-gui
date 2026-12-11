@@ -18,7 +18,8 @@ class SidebarThemeProvider : public QObject {
     int revision() const;
 
     // Color keys are #AARRGGBB strings; "palette" is a list of [r, g, b] integer triples. Values match what the Svelte
-    // sidebar shell resolves. A new preview returns the last applied colors at once; revision changes when they are ready.
+    // sidebar shell resolves. A new preview returns the last applied colors at once; revision changes when they are
+    // ready.
     Q_INVOKABLE QVariantMap tokensFor(const QUrl &previewUrl, bool dynamicTheme);
 
   signals:

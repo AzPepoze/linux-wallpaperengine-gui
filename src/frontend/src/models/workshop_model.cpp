@@ -132,11 +132,20 @@ QVariant WorkshopModel::data(const QModelIndex &index, int role) const {
 
 QHash<int, QByteArray> WorkshopModel::roleNames() const {
     return {
-        {FileIdRole, "fileId"},      {TitleRole, "title"},       {DescriptionRole, "description"},
-        {PreviewRole, "previewUrl"}, {TagsRole, "tags"},         {SubscriptionsRole, "subscriptions"},
-        {ViewsRole, "views"},        {ApprovedRole, "approved"},
-        {TimeCreatedRole, "timeCreated"}, {TimeUpdatedRole, "timeUpdated"}, {FavoritesRole, "favorites"},
-        {AuthorRole, "author"}, {FileSizeRole, "fileSize"}, {NumUpvotesRole, "numUpvotes"},
+        {FileIdRole, "fileId"},
+        {TitleRole, "title"},
+        {DescriptionRole, "description"},
+        {PreviewRole, "previewUrl"},
+        {TagsRole, "tags"},
+        {SubscriptionsRole, "subscriptions"},
+        {ViewsRole, "views"},
+        {ApprovedRole, "approved"},
+        {TimeCreatedRole, "timeCreated"},
+        {TimeUpdatedRole, "timeUpdated"},
+        {FavoritesRole, "favorites"},
+        {AuthorRole, "author"},
+        {FileSizeRole, "fileSize"},
+        {NumUpvotesRole, "numUpvotes"},
     };
 }
 

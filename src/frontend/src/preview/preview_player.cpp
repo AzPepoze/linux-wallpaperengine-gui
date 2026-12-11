@@ -83,7 +83,8 @@ void PreviewPlayer::request(PreviewItem *item, const StripLayout &layout, const 
     pump();
 }
 
-void PreviewPlayer::requestGif(PreviewItem *item, const QUrl &source, const QByteArray &bytes, const QSize &targetSize) {
+void PreviewPlayer::requestGif(PreviewItem *item, const QUrl &source, const QByteArray &bytes,
+                               const QSize &targetSize) {
     cancel(item);
     LoadRequest load;
     load.item = item;
@@ -181,8 +182,8 @@ void PreviewPlayer::tick() {
 void PreviewPlayer::pump() {
     while (!m_queue.isEmpty()) {
         const LoadRequest request = m_queue.takeLast();
-        const QString key =
-            request.isGif ? cacheKey(request.gifSource, request.targetSize) : cacheKey(request.layout, request.targetSize);
+        const QString key = request.isGif ? cacheKey(request.gifSource, request.targetSize)
+                                          : cacheKey(request.layout, request.targetSize);
         if (DecodedAnimationPtr animation = m_cache.find(key)) {
             deliver(request.item, key, animation);
             continue;
@@ -202,12 +203,12 @@ void PreviewPlayer::pump() {
 void PreviewPlayer::startDecode(const QString &key, const LoadRequest &request) {
     m_inFlight.insert(key, InFlight{{request.item}});
     ++m_activeDecodes;
-    m_pool.start(QRunnable::create(
-        [this, key, isGif = request.isGif, layout = request.layout, bytes = request.gifBytes, size = request.targetSize] {
-            const DecodedAnimation decoded = isGif ? decodeGifAnimation(bytes, size) : decodeStripAnimation(layout, size);
-            auto animation = std::make_shared<const DecodedAnimation>(decoded);
-            QMetaObject::invokeMethod(this, [this, key, animation] { finishDecode(key, animation); }, Qt::QueuedConnection);
-        }));
+    m_pool.start(QRunnable::create([this, key, isGif = request.isGif, layout = request.layout, bytes = request.gifBytes,
+                                    size = request.targetSize] {
+        const DecodedAnimation decoded = isGif ? decodeGifAnimation(bytes, size) : decodeStripAnimation(layout, size);
+        auto animation = std::make_shared<const DecodedAnimation>(decoded);
+        QMetaObject::invokeMethod(this, [this, key, animation] { finishDecode(key, animation); }, Qt::QueuedConnection);
+    }));
 }
 
 void PreviewPlayer::finishDecode(const QString &key, const DecodedAnimationPtr &animation) {

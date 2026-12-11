@@ -183,7 +183,8 @@ int visibleCardCount(const QList<QQuickItem *> &cards, QQuickItem *grid) {
 
 // Samples a grid of points inside the card on the window grab; a flat square has one colour.
 int distinctColorsInCard(const QImage &shot, QQuickItem *card) {
-    const QRectF rect = card->mapRectToScene(card->boundingRect()).adjusted(kCardInsetPx, kCardInsetPx, -kCardInsetPx, -kCardInsetPx);
+    const QRectF rect =
+        card->mapRectToScene(card->boundingRect()).adjusted(kCardInsetPx, kCardInsetPx, -kCardInsetPx, -kCardInsetPx);
     QSet<QRgb> colors;
     for (int row = 0; row < kSampleGrid; ++row) {
         for (int col = 0; col < kSampleGrid; ++col) {
@@ -256,7 +257,8 @@ void PreviewGridTest::playingCountTracksVisibleCards() {
     const int visible = visibleCardCount(cardsIn(grid), grid);
     const int playing = PreviewPlayer::instance()->playingCount();
     QVERIFY(visible > 0);
-    QVERIFY2(playing <= visible, qPrintable(QStringLiteral("playingCount %1 > visible cells %2").arg(playing).arg(visible)));
+    QVERIFY2(playing <= visible,
+             qPrintable(QStringLiteral("playingCount %1 > visible cells %2").arg(playing).arg(visible)));
     delete scene.host;
 }
 
@@ -287,10 +289,9 @@ void PreviewGridTest::visibleCardsShowPreviews() {
         }
         ++checked;
         const int colors = distinctColorsInCard(shot, card);
-        QVERIFY2(colors >= kMinDistinctColors,
-                 qPrintable(QStringLiteral("card %1 is a flat square (%2 colours)")
-                                .arg(card->property("folderId").toString())
-                                .arg(colors)));
+        QVERIFY2(colors >= kMinDistinctColors, qPrintable(QStringLiteral("card %1 is a flat square (%2 colours)")
+                                                              .arg(card->property("folderId").toString())
+                                                              .arg(colors)));
     }
     QVERIFY(checked > 0);
     delete scene.host;

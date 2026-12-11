@@ -37,7 +37,8 @@ const QString kRawRgbToken = QStringLiteral("--primary-raw-rgb");
 
 namespace {
 
-QUrl writeSolidImage(const QString &path, const QSize &size = QSize(kImageSide, kImageSide), const QColor &color = kSource) {
+QUrl writeSolidImage(const QString &path, const QSize &size = QSize(kImageSide, kImageSide),
+                     const QColor &color = kSource) {
     QImage image(size, QImage::Format_RGB32);
     image.fill(color);
     image.save(path, "PNG");
@@ -195,8 +196,10 @@ void TstThemeEngine::applyFromImageReturnsBeforeDecode() {
 
 void TstThemeEngine::staleResultIgnored() {
     QVERIFY(m_dir.isValid());
-    const QUrl large = writeSolidImage(m_dir.filePath(QStringLiteral("stale_red.png")), QSize(kLargeWidth, kLargeHeight));
-    const QUrl small = writeSolidImage(m_dir.filePath(QStringLiteral("stale_blue.png")), QSize(kImageSide, kImageSide), kOther);
+    const QUrl large =
+        writeSolidImage(m_dir.filePath(QStringLiteral("stale_red.png")), QSize(kLargeWidth, kLargeHeight));
+    const QUrl small =
+        writeSolidImage(m_dir.filePath(QStringLiteral("stale_blue.png")), QSize(kImageSide, kImageSide), kOther);
     ThemeEngine engine;
     QSignalSpy colors(&engine, &ThemeEngine::colorsChanged);
 
