@@ -2,4 +2,4 @@
 
 #include <QtQuickTest>
 
-QUICK_TEST_MAIN_WITH_SETUP(wpe_playlist, QmlTestSetup)
+QUICK_TEST_MAIN_WITH_SETUP(lwpe_gui_playlist, QmlTestSetup)

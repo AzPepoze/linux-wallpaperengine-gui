@@ -164,5 +164,5 @@ void TstWorkshopModel::changingPageSizeEmitsPaging() {
     QCOMPARE(paging.count(), 1);
 }
 
-WPE_REGISTER_TEST(TstWorkshopModel)
+LWPE_GUI_REGISTER_TEST(TstWorkshopModel)
 #include "tst_workshop_model.moc"

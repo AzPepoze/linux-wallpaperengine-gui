@@ -1,13 +1,13 @@
 local APP_FEATURES = {
-    "wpe_app_qml", "wpe_layout", "wpe_controls", "wpe_theme", "wpe_features_home", "wpe_features_logs",
-    "wpe_features_settings", "wpe_features_wallpaper", "wpe_workshop", "wpe_features_display",
-    "wpe_features_playlist", "wpe_features_filter", "wpe_features_sidebar", "wpe_preview",
+    "lwpe_gui_app_qml", "lwpe_gui_layout", "lwpe_gui_controls", "lwpe_gui_theme", "lwpe_gui_features_home", "lwpe_gui_features_logs",
+    "lwpe_gui_features_settings", "lwpe_gui_features_wallpaper", "lwpe_gui_workshop", "lwpe_gui_features_display",
+    "lwpe_gui_features_playlist", "lwpe_gui_features_filter", "lwpe_gui_features_sidebar", "lwpe_gui_preview",
 }
 
-wpe_test({
+lwpe_gui_test({
     name = "app-unit",
     files = { "tst_app_wiring.cpp" },
-    deps = { "wpe_app", "wpe_steam" },
+    deps = { "lwpe_gui_app", "lwpe_gui_steam" },
     features = APP_FEATURES,
     includes = { "../home" },
     frameworks = { "QtQuickControls2" },

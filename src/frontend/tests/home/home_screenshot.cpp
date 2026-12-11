@@ -25,8 +25,8 @@ constexpr char kSelectedFolder[] = "local-alpha";
 const char kRootQml[] = R"(
 import QtQuick
 import QtQuick.Window
-import Wpe.Features.Home
-import Wpe.Theme
+import LwpeGui.Features.Home
+import LwpeGui.Theme
 
 Window {
     width: %1
@@ -118,7 +118,7 @@ int main(int argc, char *argv[]) {
     }
     homeView->setProperty("selectedFolder", QString::fromLatin1(kSelectedFolder));
     if (QObject *navigation =
-            engine.singletonInstance<QObject *>(QStringLiteral("Wpe.Layout"), QStringLiteral("Navigation"))) {
+            engine.singletonInstance<QObject *>(QStringLiteral("LwpeGui.Layout"), QStringLiteral("Navigation"))) {
         navigation->setProperty("sidebarHidden", false);
     }
     QTest::qWait(kSettleMs);

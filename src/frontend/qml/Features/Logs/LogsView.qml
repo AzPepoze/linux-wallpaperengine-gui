@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Controls
 import QtQuick.Dialogs
-import Wpe.Controls
-import Wpe.Theme
+import LwpeGui.Controls
+import LwpeGui.Theme
 
 Item {
     id: root

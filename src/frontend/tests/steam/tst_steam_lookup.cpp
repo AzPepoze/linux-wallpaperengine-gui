@@ -7,7 +7,7 @@
 #include <QTest>
 #include "../test_main.h"
 
-using namespace wpe::steam;
+using namespace lwpe_gui::steam;
 
 namespace {
 
@@ -120,5 +120,5 @@ class TstSteamLookup : public QObject {
     }
 };
 
-WPE_REGISTER_TEST(TstSteamLookup)
+LWPE_GUI_REGISTER_TEST(TstSteamLookup)
 #include "tst_steam_lookup.moc"

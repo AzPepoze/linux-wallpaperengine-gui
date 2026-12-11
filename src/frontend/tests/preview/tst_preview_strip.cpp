@@ -187,6 +187,6 @@ void TstPreviewStrip::gifLoopCountsMapFromReader() {
     QCOMPARE(noLoopState.frame, 1);
 }
 
-WPE_REGISTER_TEST(TstPreviewStrip)
+LWPE_GUI_REGISTER_TEST(TstPreviewStrip)
 
 #include "tst_preview_strip.moc"

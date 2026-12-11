@@ -1,12 +1,13 @@
 #include "SteamApi.h"
 
+#include "../core/env_fallback.h"
 #include "SteamLibraryLookup.h"
 
 #include <QCoreApplication>
 #include <QDir>
 #include <QtGlobal>
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 // ============================
 // Config
@@ -14,9 +15,10 @@ namespace wpe::steam {
 
 namespace {
 
-    const char* const kLibraryPathEnv = "LWEG_STEAM_API_PATH";
+    const char* const kLibraryPathEnv = "LWPE_GUI_STEAM_API_PATH";
+    const char* const kLegacyLibraryPathEnv = "LWEG_STEAM_API_PATH";
     const char* const kNotFoundReason =
-        "libsteam_api.so not found next to the app, in LWEG_STEAM_API_PATH or in build/third_party/steamworks";
+        "libsteam_api.so not found next to the app, in LWPE_GUI_STEAM_API_PATH or in build/third_party/steamworks";
     const char* const kUgcAccessorPrefix = "SteamAPI_SteamUGC_v";
     const int kInterfaceVersionDigits = 3;
 
@@ -52,7 +54,7 @@ namespace {
 bool SteamApi::load(QString& error)
 {
     const QString appDir = QCoreApplication::instance() ? QCoreApplication::applicationDirPath() : QString();
-    const QString envPath = qEnvironmentVariable(kLibraryPathEnv);
+    const QString envPath = envWithLegacyFallback(kLibraryPathEnv, kLegacyLibraryPathEnv);
     const QString path = findSteamLibrary(appDir, QDir::currentPath(), envPath);
     if (path.isEmpty()) {
         error = QString::fromLatin1(kNotFoundReason);
@@ -109,4 +111,4 @@ bool SteamApi::resolveSymbols(QString& error)
            && resolveSymbol(m_library, "SteamAPI_ISteamUGC_GetItemInstallInfo", ugcGetItemInstallInfo, error);
 }
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

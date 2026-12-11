@@ -6,7 +6,7 @@
 #include <QVariant>
 #include <QVariantMap>
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 // Async style: each call returns a request id; its result arrives on requestFinished.
 class SteamService : public QObject
@@ -39,4 +39,4 @@ signals:
     void availabilityChanged();
 };
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

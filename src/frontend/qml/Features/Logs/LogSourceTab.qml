@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Controls
-import Wpe.Controls
-import Wpe.Theme
+import LwpeGui.Controls
+import LwpeGui.Theme
 
 Rectangle {
     id: root

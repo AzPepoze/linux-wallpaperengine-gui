@@ -4,7 +4,7 @@
 
 #include <QVariantMap>
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 struct SteamQueryOptions {
     int page = kFirstPage;
@@ -19,4 +19,4 @@ struct SteamQueryOptions {
 
 SteamQueryOptions parseQueryOptions(const QVariantMap& raw);
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

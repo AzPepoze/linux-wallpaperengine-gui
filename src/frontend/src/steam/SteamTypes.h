@@ -10,7 +10,7 @@
 #include <functional>
 #include <utility>
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 struct SteamItem {
     quint64 publishedFileId = 0;
@@ -83,4 +83,4 @@ SteamResult<T> failedResult(const QString& error)
     return SteamResult<T> {T {}, error};
 }
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

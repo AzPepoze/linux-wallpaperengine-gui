@@ -21,12 +21,12 @@ int main(int argc, char *argv[]) {
     I18n i18n;
     DesktopActions desktop;
     QQmlApplicationEngine engine;
-    engine.addImportPath(QStringLiteral(WPE_QML_IMPORT_DIR));
+    engine.addImportPath(QStringLiteral(LWPE_GUI_QML_IMPORT_DIR));
     engine.rootContext()->setContextProperty(QStringLiteral("previewWidth"), width);
     engine.rootContext()->setContextProperty(QStringLiteral("previewHeight"), height);
     engine.rootContext()->setContextProperty(QStringLiteral("previewI18n"), &i18n);
     engine.rootContext()->setContextProperty(QStringLiteral("previewDesktop"), &desktop);
-    engine.load(QUrl::fromLocalFile(QStringLiteral(WPE_SETTINGS_PREVIEW_QML)));
+    engine.load(QUrl::fromLocalFile(QStringLiteral(LWPE_GUI_SETTINGS_PREVIEW_QML)));
     if (engine.rootObjects().isEmpty()) {
         return 1;
     }

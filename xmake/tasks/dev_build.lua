@@ -4,7 +4,7 @@
 
 local APP_TARGET = "linux-wallpaperengine-gui-qt"
 local BACKEND_DIR = {"src", "backend"}
-local BACKEND_OUT = {"build", "dev", "wpe-backend"}
+local BACKEND_OUT = {"build", "dev", "lwpe-gui-backend"}
 
 -- ============================
 -- Entry point

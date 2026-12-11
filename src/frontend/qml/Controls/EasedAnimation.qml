@@ -1,5 +1,5 @@
 import QtQuick
-import Wpe.Theme
+import LwpeGui.Theme
 
 NumberAnimation {
     easing.type: Easing.BezierSpline

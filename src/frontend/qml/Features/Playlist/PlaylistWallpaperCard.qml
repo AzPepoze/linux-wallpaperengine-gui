@@ -2,8 +2,8 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Effects
-import Wpe.Controls
-import Wpe.Theme
+import LwpeGui.Controls
+import LwpeGui.Theme
 
 Item {
     id: root

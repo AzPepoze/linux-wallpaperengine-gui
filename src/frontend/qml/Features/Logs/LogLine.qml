@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
-import Wpe.Controls
-import Wpe.Theme
+import LwpeGui.Controls
+import LwpeGui.Theme
 import "LogText.js" as LogText
 
 Rectangle {

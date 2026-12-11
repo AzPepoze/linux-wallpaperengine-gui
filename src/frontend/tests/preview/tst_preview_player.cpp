@@ -176,6 +176,6 @@ void TstPreviewPlayer::decodedGifIsDeliveredAndCached() {
     QCOMPARE(second.frameCount(), preview_test::kGifFrameCount);
 }
 
-WPE_REGISTER_TEST(TstPreviewPlayer)
+LWPE_GUI_REGISTER_TEST(TstPreviewPlayer)
 
 #include "tst_preview_player.moc"

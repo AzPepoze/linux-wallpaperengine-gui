@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Effects
-import Wpe.Theme
-import Wpe.Controls
+import LwpeGui.Theme
+import LwpeGui.Controls
 import "SettingsSchema.js" as Schema
 
 Column {

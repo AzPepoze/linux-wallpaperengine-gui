@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Wpe.Controls
+import LwpeGui.Controls
 
 Column {
     id: root

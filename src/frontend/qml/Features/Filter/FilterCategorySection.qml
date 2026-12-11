@@ -1,5 +1,5 @@
 import QtQuick
-import Wpe.Controls
+import LwpeGui.Controls
 import "FilterCatalog.js" as Catalog
 import "FilterQuery.js" as Query
 import "../Wallpaper/Strings.js" as Strings

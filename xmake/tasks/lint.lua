@@ -21,5 +21,5 @@ task("lint")
         options = {},
     })
     on_run(function ()
-        import("wpe.steps").run_steps("Lint", LINT_STEPS)
+        import("lwpe_gui.steps").run_steps("Lint", LINT_STEPS)
     end)

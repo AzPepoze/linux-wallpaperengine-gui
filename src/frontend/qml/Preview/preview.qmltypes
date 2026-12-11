@@ -6,7 +6,7 @@ Module {
     Component {
         name: "PreviewItem"
         prototype: "QQuickItem"
-        exports: ["Wpe.Preview/PreviewItem 1.0"]
+        exports: ["LwpeGui.Preview/PreviewItem 1.0"]
         exportMetaObjectRevisions: [256]
         Enum {
             name: "FillMode"

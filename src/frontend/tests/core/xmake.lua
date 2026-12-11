@@ -1,4 +1,4 @@
-wpe_test({
+lwpe_gui_test({
     name = "core-unit",
     files = {
         "tst_backend_client.cpp",

@@ -7,7 +7,7 @@
 #include <memory>
 #include "../test_main.h"
 
-using namespace wpe::steam;
+using namespace lwpe_gui::steam;
 
 namespace {
 
@@ -84,5 +84,5 @@ class TstSteamService : public QObject {
     }
 };
 
-WPE_REGISTER_TEST(TstSteamService)
+LWPE_GUI_REGISTER_TEST(TstSteamService)
 #include "tst_steam_service.moc"

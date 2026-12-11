@@ -1,7 +1,7 @@
 import QtQuick
-import Wpe.Controls
-import Wpe.Theme
-import Wpe.Layout
+import LwpeGui.Controls
+import LwpeGui.Theme
+import LwpeGui.Layout
 import "../Wallpaper/Format.js" as Format
 
 Rectangle {

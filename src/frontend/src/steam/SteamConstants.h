@@ -5,7 +5,7 @@
 
 #include <array>
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 inline constexpr quint32 kWallpaperEngineAppId = 431960;
 inline constexpr int kFirstPage = 1;
@@ -23,4 +23,4 @@ inline constexpr int kDownloadPollTicks = 10;
 inline const QString kNotInitializedError = QStringLiteral("Steamworks client not initialized");
 inline const QString kInvalidItemIdError = QStringLiteral("Invalid Steam item id");
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

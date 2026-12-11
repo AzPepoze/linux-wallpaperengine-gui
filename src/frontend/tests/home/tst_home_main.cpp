@@ -72,6 +72,6 @@ class HomeQmlSetup : public QObject {
     QString m_localPreviewUrl;
 };
 
-QUICK_TEST_MAIN_WITH_SETUP(wpe_home, HomeQmlSetup)
+QUICK_TEST_MAIN_WITH_SETUP(lwpe_gui_home, HomeQmlSetup)
 
 #include "tst_home_main.moc"

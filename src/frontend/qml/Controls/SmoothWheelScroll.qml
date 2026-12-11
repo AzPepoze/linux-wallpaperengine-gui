@@ -1,5 +1,5 @@
 import QtQuick
-import Wpe.Theme
+import LwpeGui.Theme
 
 // Ports Chromium cc/animation/scroll_offset_animation_curve.cc UpdateTarget:
 // ease-in-out cubic-bezier (0.42, 0, 0.58, 1), inverse-delta duration
@@ -182,7 +182,7 @@ WheelHandler {
     }
 
     readonly property LoggingCategory wheelLog: LoggingCategory {
-        name: "wpe.scroll.wheel"
+        name: "lwpe_gui.scroll.wheel"
         defaultLogLevel: LoggingCategory.Warning
     }
 

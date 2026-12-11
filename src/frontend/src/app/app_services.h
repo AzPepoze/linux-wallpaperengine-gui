@@ -20,14 +20,14 @@
 
 #include <memory>
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 class SteamService;
 }
 
-// Owns every C++ object the QML views bind to and exposes them as Wpe.App singletons.
+// Owns every C++ object the QML views bind to and exposes them as LwpeGui.App singletons.
 class AppServices {
   public:
-    AppServices(const QString &socketPath, int thumbSize, std::unique_ptr<wpe::steam::SteamService> steam);
+    AppServices(const QString &socketPath, int thumbSize, std::unique_ptr<lwpe_gui::steam::SteamService> steam);
     AppServices(const AppServices &) = delete;
     AppServices &operator=(const AppServices &) = delete;
     ~AppServices();
@@ -58,5 +58,5 @@ class AppServices {
     LogFilterModel m_logFilter;
     WorkshopModel m_workshop;
     WallpaperFolderWatcher m_folderWatcher;
-    std::unique_ptr<wpe::steam::SteamService> m_steam;
+    std::unique_ptr<lwpe_gui::steam::SteamService> m_steam;
 };

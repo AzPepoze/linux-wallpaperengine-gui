@@ -5,7 +5,7 @@
 #include "SteamQueryOptions.h"
 #include "SteamQueryRunner.h"
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 // ============================
 // Types
@@ -291,4 +291,4 @@ void AdapterSteamService::pollDownloads()
     }
 }
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

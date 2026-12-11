@@ -23,8 +23,8 @@ constexpr char kPlaylistName[] = "Calm";
 const char kRootQml[] = R"(
 import QtQuick
 import QtQuick.Window
-import Wpe.Theme
-import Wpe.Features.Playlist
+import LwpeGui.Theme
+import LwpeGui.Features.Playlist
 
 Window {
     width: %1

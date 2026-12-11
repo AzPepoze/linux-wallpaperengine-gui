@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Templates as T
-import Wpe.Theme
+import LwpeGui.Theme
 
 T.AbstractButton {
     id: root

@@ -99,5 +99,5 @@ void TstMarkup::allowsOnlyWebAndSteamLinks() {
     QVERIFY(!isSafeLinkUrl(QString()));
 }
 
-WPE_REGISTER_TEST(TstMarkup)
+LWPE_GUI_REGISTER_TEST(TstMarkup)
 #include "tst_markup.moc"

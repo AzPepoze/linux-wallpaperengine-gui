@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Templates as T
-import Wpe.Controls
-import Wpe.Theme
+import LwpeGui.Controls
+import LwpeGui.Theme
 
 Item {
     id: root

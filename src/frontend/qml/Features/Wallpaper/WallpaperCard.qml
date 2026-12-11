@@ -4,8 +4,8 @@ import QtQuick
 import QtQuick.Effects
 import Qt5Compat.GraphicalEffects
 import QtQuick.Shapes
-import Wpe.Controls
-import Wpe.Theme
+import LwpeGui.Controls
+import LwpeGui.Theme
 
 Item {
     id: root

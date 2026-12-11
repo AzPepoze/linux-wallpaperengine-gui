@@ -15,6 +15,6 @@ task("fmt")
         options = {},
     })
     on_run(function ()
-        import("wpe.steps").run_steps("Format", FORMAT_STEPS)
+        import("lwpe_gui.steps").run_steps("Format", FORMAT_STEPS)
         print("QML formatting skipped (qmlformat is not applied: it reformats the whole QML tree)")
     end)

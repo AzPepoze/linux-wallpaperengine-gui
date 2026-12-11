@@ -89,5 +89,5 @@ void TstMedianCut::emptyInputGivesNoColors() {
     QVERIFY(medianCutPalette(solidImage(kRed, 4, 4), 0).isEmpty());
 }
 
-WPE_REGISTER_TEST(TstMedianCut)
+LWPE_GUI_REGISTER_TEST(TstMedianCut)
 #include "tst_median_cut.moc"

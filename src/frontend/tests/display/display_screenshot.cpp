@@ -23,8 +23,8 @@ const char kRootQml[] = R"(
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
-import Wpe.Theme
-import Wpe.Features.Display
+import LwpeGui.Theme
+import LwpeGui.Features.Display
 
 Window {
     width: %1

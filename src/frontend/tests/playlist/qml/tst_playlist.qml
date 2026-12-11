@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import Wpe.Features.Playlist
+import LwpeGui.Features.Playlist
 
 TestCase {
     id: suite
@@ -18,7 +18,7 @@ TestCase {
     }
 
     function make(qml) {
-        return Qt.createQmlObject("import QtQuick; import Wpe.Features.Playlist; " + qml, stage, "dyn")
+        return Qt.createQmlObject("import QtQuick; import LwpeGui.Features.Playlist; " + qml, stage, "dyn")
     }
 
     function test_item_path_parses_wallpaper_id() {

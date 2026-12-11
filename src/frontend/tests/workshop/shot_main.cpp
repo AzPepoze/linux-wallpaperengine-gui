@@ -34,7 +34,7 @@ int main(int argc, char *argv[]) {
     const int height = QString::fromLocal8Bit(argv[3]).toInt();
     const QString viewMode = argc > 4 ? QString::fromLocal8Bit(argv[4]) : QStringLiteral("grid");
 
-    wpe::steam::FakeSteamService steam;
+    lwpe_gui::steam::FakeSteamService steam;
     WorkshopModel model;
     I18n i18n;
     i18n.setLanguage(QStringLiteral("en"));
@@ -44,7 +44,7 @@ int main(int argc, char *argv[]) {
     view.rootContext()->setContextProperty(QStringLiteral("steamService"), &steam);
     view.rootContext()->setContextProperty(QStringLiteral("workshopModel"), &model);
     view.rootContext()->setContextProperty(QStringLiteral("i18nService"), &i18n);
-    view.setSource(QUrl::fromLocalFile(QStringLiteral(WPE_SHOT_QML_FILE)));
+    view.setSource(QUrl::fromLocalFile(QStringLiteral(LWPE_GUI_SHOT_QML_FILE)));
     if (view.status() != QQuickView::Ready) {
         for (const QQmlError &error : view.errors())
             qWarning().noquote() << error.toString();

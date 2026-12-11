@@ -42,6 +42,6 @@ class LogsSetup : public QObject {
 // Entry point
 // ============================
 
-QUICK_TEST_MAIN_WITH_SETUP(wpe_logs, LogsSetup)
+QUICK_TEST_MAIN_WITH_SETUP(lwpe_gui_logs, LogsSetup)
 
 #include "tst_main.moc"

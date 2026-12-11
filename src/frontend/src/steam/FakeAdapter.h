@@ -10,7 +10,7 @@
 #include <optional>
 #include <vector>
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 struct FakeSubscription {
     quint64 id = 0;
@@ -68,4 +68,4 @@ private:
     QStringList m_callLog;
 };
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

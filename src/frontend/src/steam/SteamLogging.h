@@ -2,8 +2,8 @@
 
 #include <QLoggingCategory>
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 Q_DECLARE_LOGGING_CATEGORY(lcSteam)
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

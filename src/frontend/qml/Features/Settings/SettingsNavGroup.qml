@@ -1,6 +1,6 @@
 import QtQuick
-import Wpe.Theme
-import Wpe.Controls
+import LwpeGui.Theme
+import LwpeGui.Controls
 
 Column {
     id: root

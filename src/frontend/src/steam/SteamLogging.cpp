@@ -1,7 +1,7 @@
 #include "SteamLogging.h"
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
-Q_LOGGING_CATEGORY(lcSteam, "wpe.steam")
+Q_LOGGING_CATEGORY(lcSteam, "lwpe_gui.steam")
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

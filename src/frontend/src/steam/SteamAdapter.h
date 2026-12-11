@@ -7,7 +7,7 @@
 
 #include <optional>
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 class SteamAdapter
 {
@@ -33,4 +33,4 @@ public:
     virtual std::optional<SteamInstallInfo> installInfo(quint64 id) const = 0;
 };
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

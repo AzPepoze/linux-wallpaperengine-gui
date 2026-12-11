@@ -32,7 +32,7 @@ task("probe")
     })
     on_run(function ()
         import("core.base.option")
-        local steps = import("wpe.steps")
+        local steps = import("lwpe_gui.steps")
 
         local args = option.get("args") or {}
         assert(#args >= 1, "usage: xmake probe <scenario> [args...]  (scenarios: wheel, resume, workshop, workshopgif, workshoppage, workshoppage-slow, workshopfirst, contextmenu, shimmer, sidebar-fade, viewswitch, hoverflash)")

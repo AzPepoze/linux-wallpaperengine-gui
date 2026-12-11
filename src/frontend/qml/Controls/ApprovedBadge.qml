@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Effects
-import Wpe.Theme
+import LwpeGui.Theme
 
 Icon {
     id: root

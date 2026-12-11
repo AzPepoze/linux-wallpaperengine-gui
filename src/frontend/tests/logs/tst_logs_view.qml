@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import Wpe.Features.Logs
+import LwpeGui.Features.Logs
 
 TestCase {
     id: suite

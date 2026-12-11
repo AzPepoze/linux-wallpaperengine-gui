@@ -6,7 +6,7 @@
 #include <QLibrary>
 #include <QString>
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 using SteamUgcAccessor = ISteamUGC* (*)();
 
@@ -58,4 +58,4 @@ private:
     QLibrary m_library;
 };
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

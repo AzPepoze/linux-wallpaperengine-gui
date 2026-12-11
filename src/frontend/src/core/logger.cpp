@@ -28,7 +28,7 @@ constexpr char kAnsiRgbFormat[] = "\x1b[38;2;%1;%2;%3m";
 constexpr char kAnsiReset[] = "\x1b[0m";
 constexpr char kNoColorVariable[] = "NO_COLOR";
 constexpr char kDefaultCategory[] = "default";
-constexpr char kCategoryPrefix[] = "wpe.";
+constexpr char kCategoryPrefix[] = "lwpe_gui.";
 
 } // namespace
 

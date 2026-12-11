@@ -191,5 +191,5 @@ void TstPlaylistModel::startUsesGlobalScreenInCloneMode() {
     QCOMPARE(paramsOf(request).value(QStringLiteral("screenName")).toString(), QStringLiteral("Global"));
 }
 
-WPE_REGISTER_TEST(TstPlaylistModel)
+LWPE_GUI_REGISTER_TEST(TstPlaylistModel)
 #include "tst_playlist_model.moc"

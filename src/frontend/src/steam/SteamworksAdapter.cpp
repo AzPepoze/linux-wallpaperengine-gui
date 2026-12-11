@@ -11,7 +11,7 @@
 #include <optional>
 #include <vector>
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 // ============================
 // Config
@@ -474,4 +474,4 @@ std::optional<SteamInstallInfo> SteamworksAdapter::installInfo(quint64 id) const
     return SteamInstallInfo {fixedString(folder, sizeof folder), sizeOnDisk, static_cast<qint64>(timestamp)};
 }
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

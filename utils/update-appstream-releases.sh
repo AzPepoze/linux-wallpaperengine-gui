@@ -96,9 +96,9 @@ main() {
 
     tmp_file="$(mktemp)"
     trap cleanup EXIT
-    export WPE_RELEASES_BLOCK="${releases_block}"
+    export LWPE_GUI_RELEASES_BLOCK="${releases_block}"
     awk '
-        BEGIN { replacement = ENVIRON["WPE_RELEASES_BLOCK"]; in_block = 0; done = 0 }
+        BEGIN { replacement = ENVIRON["LWPE_GUI_RELEASES_BLOCK"]; in_block = 0; done = 0 }
         /<releases>/ {
             if (!done) {
                 printf "%s%s\n", substr($0, 1, index($0, "<releases>") - 1), replacement

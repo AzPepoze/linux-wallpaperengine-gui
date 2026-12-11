@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import Wpe.Features.Display
+import LwpeGui.Features.Display
 
 TestCase {
     id: suite
@@ -18,7 +18,7 @@ TestCase {
     }
 
     function make(qml) {
-        return Qt.createQmlObject("import QtQuick; import Wpe.Features.Display; " + qml, stage, "dyn")
+        return Qt.createQmlObject("import QtQuick; import LwpeGui.Features.Display; " + qml, stage, "dyn")
     }
 
     function answerScreens() {

@@ -22,14 +22,14 @@ The headers are not in git. `utils/fetch-steamworks.sh` downloads the `steamwork
 - Why this version: the shipped `libsteam_api.so` (from steamworks.js 0.4.0) exports `SteamAPI_SteamUGC_v020`. No crate has exactly v020. 0.12.x has every `SteamAPI_ISteamUGC_*` flat function the `.so` exports, plus 2 newer ones. 0.11.0 lacks 4 of them.
 - Only the tail of `SteamUGCDetails_t` changed in v021 (`m_ulTotalFilesSize`). The fields read by the adapter come before it.
 - The adapter calls the `.so`'s own `SteamAPI_SteamUGC_v020` accessor. Headers give types and IDs only; nothing is linked.
-- xmake runs the script with `before_build` before building `wpe_steam`, and adds `build/third_party/steamworks` as a private include dir (`src/frontend/src/steam/xmake.lua`). The script is idempotent.
+- xmake runs the script with `before_build` before building `lwpe_gui_steam`, and adds `build/third_party/steamworks` as a private include dir (`src/frontend/src/steam/xmake.lua`). The script is idempotent.
 
 ## Runtime library
 
 `SteamApi` (`SteamApi.h/.cpp`) loads `libsteam_api.so` with `QLibrary` and resolves each symbol by name. Lookup order:
 
 1. Next to the app binary.
-2. `LWEG_STEAM_API_PATH` (a file, or a directory that contains `libsteam_api.so`).
+2. `LWPE_GUI_STEAM_API_PATH` (a file, or a directory that contains `libsteam_api.so`).
 3. `build/third_party/steamworks/linux64/libsteam_api.so` in the current directory or any parent (dev), then the same walk from the app binary directory.
 
 The search is in `findSteamLibrary` (`SteamLibraryLookup.h/.cpp`), a pure function that `SteamApi` calls.
@@ -55,7 +55,7 @@ If none is found, or a symbol is missing, the service reports `available = false
 | File | Purpose |
 |---|---|
 | `utils/fetch-steamworks.sh` | Fetches and verifies the Steamworks headers and library at build time |
-| `src/frontend/src/steam/xmake.lua` | Runs the fetch and builds static lib `wpe_steam` |
+| `src/frontend/src/steam/xmake.lua` | Runs the fetch and builds static lib `lwpe_gui_steam` |
 | `src/frontend/src/steam/SteamConstants.h` | App id, page sizes, query and item fallbacks, state bits |
 | `src/frontend/src/steam/SteamTypes.h` | Plain item, query, page and result types |
 | `src/frontend/src/steam/SteamAdapter.h` | Low-level adapter interface |

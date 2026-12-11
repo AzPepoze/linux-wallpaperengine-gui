@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Dialogs
-import Wpe.Theme
+import LwpeGui.Theme
 import "PathUtils.js" as PathUtils
 
 Column {

@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Dialogs
-import Wpe.Controls
+import LwpeGui.Controls
 import "SettingsSchema.js" as Schema
 
 Column {

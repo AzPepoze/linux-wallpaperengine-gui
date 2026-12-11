@@ -27,13 +27,13 @@ inline I18n &appI18n() {
 inline void isolateSettings() {
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir().path());
-    QCoreApplication::setOrganizationName(QStringLiteral("wpe-filter-tests"));
-    QCoreApplication::setApplicationName(QStringLiteral("wpe-filter-tests"));
+    QCoreApplication::setOrganizationName(QStringLiteral("lwpe-gui-filter-tests"));
+    QCoreApplication::setApplicationName(QStringLiteral("lwpe-gui-filter-tests"));
 }
 
-// Layout's Strings.qml imports Wpe.App for I18n, which only the app binary provides.
+// Layout's Strings.qml imports LwpeGui.App for I18n, which only the app binary provides.
 inline void registerAppModule() {
-    qmlRegisterSingletonInstance("Wpe.App", 1, 0, "I18n", &appI18n());
+    qmlRegisterSingletonInstance("LwpeGui.App", 1, 0, "I18n", &appI18n());
 }
 
 } // namespace filter_env

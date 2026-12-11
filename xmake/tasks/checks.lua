@@ -20,7 +20,7 @@ task("checks")
     })
     on_run(function ()
         import("core.base.option")
-        local steps = import("wpe.steps")
+        local steps = import("lwpe_gui.steps")
         local want_backend = option.get("backend")
         local want_qt = option.get("qt")
         if not want_backend and not want_qt then

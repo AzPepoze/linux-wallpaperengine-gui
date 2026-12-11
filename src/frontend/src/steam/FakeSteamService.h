@@ -2,7 +2,7 @@
 
 #include "AdapterSteamService.h"
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 class FakeSteamService final : public AdapterSteamService
 {
@@ -12,4 +12,4 @@ public:
     explicit FakeSteamService(QObject* parent = nullptr);
 };
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

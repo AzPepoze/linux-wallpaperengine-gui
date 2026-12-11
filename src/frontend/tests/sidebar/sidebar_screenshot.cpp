@@ -28,8 +28,8 @@ const QString kLocalId = QStringLiteral("local-alpha");
 const char kRootQml[] = R"(
 import QtQuick
 import QtQuick.Window
-import Wpe.Features.Sidebar
-import Wpe.Theme
+import LwpeGui.Features.Sidebar
+import LwpeGui.Theme
 
 Window {
     id: shot

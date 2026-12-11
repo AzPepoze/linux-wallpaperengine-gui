@@ -1,6 +1,6 @@
 import QtQuick
-import Wpe.Features.Workshop
-import Wpe.Theme
+import LwpeGui.Features.Workshop
+import LwpeGui.Theme
 
 Rectangle {
     width: 1200

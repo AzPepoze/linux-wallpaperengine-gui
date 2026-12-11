@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Effects
-import Wpe.Theme
+import LwpeGui.Theme
 
 Rectangle {
     id: root

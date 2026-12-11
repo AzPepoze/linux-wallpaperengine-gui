@@ -34,11 +34,11 @@
 
 namespace {
 
-constexpr char kRootModule[] = "Wpe.App";
+constexpr char kRootModule[] = "LwpeGui.App";
 constexpr char kRootComponent[] = "Main";
-constexpr char kLayoutModule[] = "Wpe.Layout";
+constexpr char kLayoutModule[] = "LwpeGui.Layout";
 constexpr char kNavigationType[] = "Navigation";
-constexpr char kAppModule[] = "Wpe.App";
+constexpr char kAppModule[] = "LwpeGui.App";
 constexpr char kWallpapersType[] = "Wallpapers";
 constexpr char kLibraryType[] = "FilterModel";
 constexpr char kWorkshopLibraryType[] = "WorkshopFilterModel";
@@ -47,7 +47,7 @@ constexpr char kSettingsType[] = "SettingsStore";
 constexpr char kSteamType[] = "SteamService";
 constexpr char kConnectedText[] = "Connected";
 constexpr char kDisconnectedText[] = "Disconnected";
-constexpr char kShotDirEnv[] = "WPE_APP_SHOT_DIR";
+constexpr char kShotDirEnv[] = "LWPE_GUI_APP_SHOT_DIR";
 constexpr int kThumbSize = 340;
 constexpr int kViewSettleMs = 1500;
 constexpr int kStartupPumpMs = 1000;
@@ -286,9 +286,9 @@ void tst_AppWiring::checkPageTransition(const QString &from, const QString &to) 
 }
 
 void tst_AppWiring::initTestCase() {
-    QCoreApplication::setOrganizationName(QStringLiteral("wpe-app-tests"));
-    QCoreApplication::setApplicationName(QStringLiteral("wpe-app-tests"));
-    QCoreApplication::setApplicationVersion(QStringLiteral(WPE_APP_VERSION));
+    QCoreApplication::setOrganizationName(QStringLiteral("lwpe-gui-app-tests"));
+    QCoreApplication::setApplicationName(QStringLiteral("lwpe-gui-app-tests"));
+    QCoreApplication::setApplicationVersion(QStringLiteral(LWPE_GUI_APP_VERSION));
     QVERIFY(m_settingsDir.isValid());
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_settingsDir.path());
@@ -297,7 +297,7 @@ void tst_AppWiring::initTestCase() {
     gWorkshopPath = m_workshopDir.path();
     QVERIFY(m_backend.listen());
     m_services = std::make_unique<AppServices>(m_backend.socketPath(), kThumbSize,
-                                               std::make_unique<wpe::steam::FakeSteamService>());
+                                               std::make_unique<lwpe_gui::steam::FakeSteamService>());
     QVERIFY(m_backend.acceptPeer());
     qInstallMessageHandler(recordQmlWarnings);
 
@@ -418,14 +418,14 @@ void tst_AppWiring::appVersionReachesSettingsView() {
     QMetaObject::invokeMethod(m_navigation, "setView", Q_ARG(QVariant, QVariant(QStringLiteral("settings"))));
     QTRY_VERIFY(findSettingsView(m_root) != nullptr);
     QObject *settings = findSettingsView(m_root);
-    QCOMPARE(settings->property("appVersion").toString(), QString::fromLatin1(WPE_APP_VERSION));
+    QCOMPARE(settings->property("appVersion").toString(), QString::fromLatin1(LWPE_GUI_APP_VERSION));
 }
 
 void tst_AppWiring::backendObjectParamsRequest() {
     QQmlComponent probe(m_engine.get());
     probe.setData(
         QStringLiteral("import QtQuick\n"
-                       "import Wpe.App\n"
+                       "import LwpeGui.App\n"
                        "QtObject { Component.onCompleted: Backend.request(\"probe-object\", {a: 1, b: \"x\"}, null) }")
             .toUtf8(),
         QUrl(QStringLiteral("qrc:/probe.qml")));
@@ -638,6 +638,6 @@ void tst_AppWiring::cleanupTestCase() {
     m_services.reset();
 }
 
-WPE_REGISTER_TEST(tst_AppWiring)
+LWPE_GUI_REGISTER_TEST(tst_AppWiring)
 
 #include "tst_app_wiring.moc"

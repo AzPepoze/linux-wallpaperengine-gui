@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Window
-import Wpe.Features.Settings
+import LwpeGui.Features.Settings
 
 Window {
     width: previewWidth

@@ -1,8 +1,8 @@
-target("wpe_core")
+target("lwpe_gui_core")
     add_headerfiles("log_model.h", "filter_model.h", "playlist_model.h", "screen_model.h", "wallpaper_model.h", "sidebar_properties.h", "sidebar_theme.h")
     add_files("log_model.cpp", "filter_model.cpp", "playlist_model.cpp", "screen_model.cpp", "wallpaper_model.cpp", "sidebar_properties.cpp", "sidebar_theme.cpp")
 
-target("wpe_workshop_model")
+target("lwpe_gui_workshop_model")
     set_kind("static")
     add_rules("qt.static")
     add_frameworks("QtCore")

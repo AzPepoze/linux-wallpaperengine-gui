@@ -1,10 +1,10 @@
 import QtQuick
 import QtTest
-import Wpe.Controls
-import Wpe.Features.Wallpaper
-import Wpe.Features.Workshop
-import Wpe.Models
-import Wpe.Theme
+import LwpeGui.Controls
+import LwpeGui.Features.Wallpaper
+import LwpeGui.Features.Workshop
+import LwpeGui.Models
+import LwpeGui.Theme
 
 TestCase {
     id: suite

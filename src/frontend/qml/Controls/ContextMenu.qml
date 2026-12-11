@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Templates as T
-import Wpe.Theme
+import LwpeGui.Theme
 
 T.Popup {
     id: root

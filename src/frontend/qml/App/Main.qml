@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Wpe.Controls
-import Wpe.Layout
-import Wpe.Theme
+import LwpeGui.Controls
+import LwpeGui.Layout
+import LwpeGui.Theme
 
 Window {
     id: root

@@ -4,7 +4,7 @@
 
 #include <memory>
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 // Talks to the running Steam client through libsteam_api.so (see SteamApi.h).
 class SteamworksAdapter final : public SteamAdapter
@@ -31,4 +31,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

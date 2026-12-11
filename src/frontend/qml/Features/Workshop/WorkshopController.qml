@@ -1,5 +1,5 @@
 import QtQuick
-import Wpe.Controls
+import LwpeGui.Controls
 import "WorkshopQuery.js" as Query
 
 QtObject {

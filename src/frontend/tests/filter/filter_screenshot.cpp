@@ -22,8 +22,8 @@ constexpr char kDefaultOutput[] = "filter.png";
 const char kRootQml[] = R"(
 import QtQuick
 import QtQuick.Window
-import Wpe.Features.Filter
-import Wpe.Theme
+import LwpeGui.Features.Filter
+import LwpeGui.Theme
 
 Window {
     width: %1

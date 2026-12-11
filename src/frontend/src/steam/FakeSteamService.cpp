@@ -8,7 +8,7 @@
 
 static void initSteamResources() { Q_INIT_RESOURCE(steam_resources); }
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 namespace {
 
@@ -32,4 +32,4 @@ FakeSteamService::FakeSteamService(QObject* parent)
 {
 }
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

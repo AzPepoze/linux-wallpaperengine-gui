@@ -37,9 +37,9 @@
 
 namespace {
 
-constexpr char kModuleUri[] = "Wpe.App";
+constexpr char kModuleUri[] = "LwpeGui.App";
 constexpr char kRootComponent[] = "Main";
-constexpr char kThemeUri[] = "Wpe.Theme";
+constexpr char kThemeUri[] = "LwpeGui.Theme";
 constexpr char kThemeType[] = "Theme";
 constexpr char kWorkshopModelType[] = "WorkshopModel";
 constexpr int kThumbSize = 340;
@@ -111,9 +111,9 @@ constexpr double kHoverLuminanceSlack = 0.01;
 
 namespace {
 
-wpe::steam::SteamItem steamItem(quint64 id, const char *title, const char *description, const QStringList &tags,
-                                quint64 owner, const QString &previewUrl) {
-    wpe::steam::SteamItem item;
+lwpe_gui::steam::SteamItem steamItem(quint64 id, const char *title, const char *description, const QStringList &tags,
+                                     quint64 owner, const QString &previewUrl) {
+    lwpe_gui::steam::SteamItem item;
     item.publishedFileId = id;
     item.title = QString::fromLatin1(title);
     item.description = QString::fromLatin1(description);
@@ -130,12 +130,12 @@ wpe::steam::SteamItem steamItem(quint64 id, const char *title, const char *descr
     return item;
 }
 
-std::unique_ptr<wpe::steam::SteamService> makeSteam(const QString &previewUrl, int queryDelayMs) {
-    auto adapter = std::make_unique<wpe::steam::FakeAdapter>(
+std::unique_ptr<lwpe_gui::steam::SteamService> makeSteam(const QString &previewUrl, int queryDelayMs) {
+    auto adapter = std::make_unique<lwpe_gui::steam::FakeAdapter>(
         QByteArray(R"({"subscriptions":[{"fileId":"4000000001","state":1}]})"));
     adapter->setQueryDelayMs(queryDelayMs);
-    adapter->setQueryHandler([previewUrl](const wpe::steam::SteamQuery &query) {
-        wpe::steam::SteamPage page;
+    adapter->setQueryHandler([previewUrl](const lwpe_gui::steam::SteamQuery &query) {
+        lwpe_gui::steam::SteamPage page;
         page.totalResults = kSteamTotalResults;
         const quint64 base = 4000000001ULL + static_cast<quint64>(qMax(0, query.page - 1)) * 3;
         const QString suffix = query.page > 1 ? QStringLiteral(" Page %1").arg(query.page) : QString();
@@ -150,9 +150,9 @@ std::unique_ptr<wpe::steam::SteamService> makeSteam(const QString &previewUrl, i
             steamItem(base + 2, title3.toLatin1().constData(), "Probe workshop description three.",
                       {QStringLiteral("Abstract")}, 100000003ULL, previewUrl),
         };
-        return wpe::steam::okResult(page);
+        return lwpe_gui::steam::okResult(page);
     });
-    return std::make_unique<wpe::steam::AdapterSteamService>(std::move(adapter));
+    return std::make_unique<lwpe_gui::steam::AdapterSteamService>(std::move(adapter));
 }
 
 QJsonObject probeWallpapers(const QString &fixtureDir, const QString &stripDir, int stripFrameMs) {
@@ -2743,17 +2743,17 @@ int main(int argc, char *argv[]) {
             ++positional;
         }
     }
-    QString fixtureDir = qEnvironmentVariable("WPE_PROBE_FIXTURES");
-#ifdef WPE_PROBE_FIXTURE_DIR
+    QString fixtureDir = qEnvironmentVariable("LWPE_GUI_PROBE_FIXTURES");
+#ifdef LWPE_GUI_PROBE_FIXTURE_DIR
     if (fixtureDir.isEmpty()) {
-        fixtureDir = QString::fromLatin1(WPE_PROBE_FIXTURE_DIR);
+        fixtureDir = QString::fromLatin1(LWPE_GUI_PROBE_FIXTURE_DIR);
     }
 #endif
     if (fixtureDir.isEmpty()) {
         fixtureDir = QStringLiteral("src/frontend/tests/probe/fixtures");
     }
-    QCoreApplication::setOrganizationName(QStringLiteral("wpe-probe-tests"));
-    QCoreApplication::setApplicationName(QStringLiteral("wpe-probe-tests"));
+    QCoreApplication::setOrganizationName(QStringLiteral("lwpe-gui-probe-tests"));
+    QCoreApplication::setApplicationName(QStringLiteral("lwpe-gui-probe-tests"));
     QSettings::setDefaultFormat(QSettings::IniFormat);
     const int stripFrameMs = scenario == QLatin1StringView("resume") ? kResumeFrameMs : kStripFrameMs;
     const bool slowSteam = scenario == QLatin1StringView("workshoppage-slow") || scenario == QLatin1StringView("workshopfirst");

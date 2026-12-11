@@ -1,7 +1,7 @@
-wpe_qml_module({
-    name = "wpe_features_playlist",
-    uri = "Wpe.Features.Playlist",
+lwpe_gui_qml_module({
+    name = "lwpe_gui_features_playlist",
+    uri = "LwpeGui.Features.Playlist",
     dir = os.scriptdir(),
-    deps = { "wpe_features_wallpaper", "wpe_features_display", "wpe_controls", "wpe_theme" },
+    deps = { "lwpe_gui_features_wallpaper", "lwpe_gui_features_display", "lwpe_gui_controls", "lwpe_gui_theme" },
     singletons = { "PlaylistState.qml" },
 })

@@ -1,6 +1,6 @@
-wpe_qml_module({
-    name = "wpe_features_home",
-    uri = "Wpe.Features.Home",
+lwpe_gui_qml_module({
+    name = "lwpe_gui_features_home",
+    uri = "LwpeGui.Features.Home",
     dir = os.scriptdir(),
-    deps = { "wpe_features_wallpaper", "wpe_features_sidebar", "wpe_features_display", "wpe_features_playlist", "wpe_features_filter", "wpe_layout" },
+    deps = { "lwpe_gui_features_wallpaper", "lwpe_gui_features_sidebar", "lwpe_gui_features_display", "lwpe_gui_features_playlist", "lwpe_gui_features_filter", "lwpe_gui_layout" },
 })

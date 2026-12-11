@@ -1,6 +1,6 @@
-local PLAYLIST_FEATURES = table.join(WPE_FEATURES.playlist, WPE_FEATURES.display, WPE_FEATURES.wallpaper, WPE_FEATURES.controls)
+local PLAYLIST_FEATURES = table.join(LWPE_GUI_FEATURES.playlist, LWPE_GUI_FEATURES.display, LWPE_GUI_FEATURES.wallpaper, LWPE_GUI_FEATURES.controls)
 
-wpe_test({
+lwpe_gui_test({
     name = "playlist-ui",
     files = { "tst_playlist_main.cpp", "../display/qml_fixture.cpp" },
     headers = { "../display/qml_fixture.h", "../display/request_probe.h" },
@@ -9,7 +9,7 @@ wpe_test({
     includes = { "../display", "../home" },
 })
 
-wpe_test({
+lwpe_gui_test({
     name = "playlist-shot",
     kind = "tool",
     files = { "playlist_screenshot.cpp", "../display/qml_fixture.cpp" },

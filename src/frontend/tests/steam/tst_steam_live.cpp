@@ -16,7 +16,7 @@
 #include <optional>
 #include "../test_main.h"
 
-using namespace wpe::steam;
+using namespace lwpe_gui::steam;
 
 namespace {
 
@@ -198,5 +198,5 @@ class TstSteamLive : public QObject {
         }
     }
 };
-WPE_REGISTER_TEST(TstSteamLive)
+LWPE_GUI_REGISTER_TEST(TstSteamLive)
 #include "tst_steam_live.moc"

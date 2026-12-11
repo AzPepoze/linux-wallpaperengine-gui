@@ -1,4 +1,5 @@
 #include "backend_client.h"
+#include "env_fallback.h"
 #include "log_categories.h"
 
 #include <QDir>
@@ -21,7 +22,8 @@ namespace {
 constexpr int kMaxConnectAttempts = 10;
 constexpr int kConnectRetryMs = 500;
 constexpr char kSocketFileName[] = "linux-wallpaperengine-gui.sock";
-constexpr char kInitialViewEnv[] = "LWEG_INITIAL_VIEW";
+constexpr char kInitialViewEnv[] = "LWPE_GUI_INITIAL_VIEW";
+constexpr char kLegacyInitialViewEnv[] = "LWEG_INITIAL_VIEW";
 constexpr QLatin1StringView kWallpaperPrefix{"wallpaper://"};
 
 } // namespace
@@ -31,7 +33,9 @@ constexpr QLatin1StringView kWallpaperPrefix{"wallpaper://"};
 // ============================
 
 BackendClient::BackendClient(const QString &socketPath, QObject *parent)
-    : QObject(parent), m_socketPath(socketPath), m_initialView(qEnvironmentVariable(kInitialViewEnv)) {
+    : QObject(parent),
+      m_socketPath(socketPath),
+      m_initialView(envWithLegacyFallback(kInitialViewEnv, kLegacyInitialViewEnv)) {
     connect(&m_socket, &QLocalSocket::connected, this, &BackendClient::handleConnected);
     connect(&m_socket, &QLocalSocket::disconnected, this, &BackendClient::handleDisconnected);
     connect(&m_socket, &QLocalSocket::readyRead, this, &BackendClient::handleReadyRead);

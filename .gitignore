@@ -32,6 +32,6 @@ build/third_party/
 .xmake/
 compile_commands.json
 qmldir
-wpe_locales.qrc
+lwpe_gui_locales.qrc
 steam_resources.qrc
-wpe_workshop_assets.qrc
+lwpe_gui_workshop_assets.qrc

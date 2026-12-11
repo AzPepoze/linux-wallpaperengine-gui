@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 namespace {
 
@@ -34,4 +34,4 @@ SteamQueryOptions parseQueryOptions(const QVariantMap& raw)
     return options;
 }
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

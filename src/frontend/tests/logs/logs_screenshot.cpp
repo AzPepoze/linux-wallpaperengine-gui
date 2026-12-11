@@ -60,10 +60,10 @@ int main(int argc, char *argv[]) {
     i18n.setLanguage(QLatin1String(kLanguage));
 
     QQmlApplicationEngine engine;
-    engine.addImportPath(QStringLiteral(WPE_QML_IMPORT_DIR));
+    engine.addImportPath(QStringLiteral(LWPE_GUI_QML_IMPORT_DIR));
     engine.rootContext()->setContextProperty(QStringLiteral("testLogs"), &filter);
     engine.rootContext()->setContextProperty(QStringLiteral("I18n"), &i18n);
-    engine.load(QUrl::fromLocalFile(QStringLiteral(WPE_LOGS_SHOT_QML)));
+    engine.load(QUrl::fromLocalFile(QStringLiteral(LWPE_GUI_LOGS_SHOT_QML)));
     if (engine.rootObjects().isEmpty()) {
         return 1;
     }

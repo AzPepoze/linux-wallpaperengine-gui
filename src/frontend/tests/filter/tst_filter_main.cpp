@@ -41,6 +41,6 @@ class FilterQmlSetup : public QObject {
     }
 };
 
-QUICK_TEST_MAIN_WITH_SETUP(wpe_filter, FilterQmlSetup)
+QUICK_TEST_MAIN_WITH_SETUP(lwpe_gui_filter, FilterQmlSetup)
 
 #include "tst_filter_main.moc"

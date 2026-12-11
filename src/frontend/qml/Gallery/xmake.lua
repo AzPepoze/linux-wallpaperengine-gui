@@ -1,10 +1,10 @@
-target("wpe-gallery")
+target("lwpe-gui-gallery")
     add_rules("qt.quickapp")
     add_files("main.cpp")
-    wpe_link_whole("wpe_controls", "wpe_theme")
+    lwpe_gui_link_whole("lwpe_gui_controls", "lwpe_gui_theme")
     add_frameworks("QtQuick", "QtQuickControls2", "QtGui", "QtQml")
-    wpe_qml_add_module({
-        uri = "Wpe.Gallery",
+    lwpe_gui_qml_add_module({
+        uri = "LwpeGui.Gallery",
         dir = os.scriptdir(),
         files = { "Gallery.qml" },
         depends = { "QtQuick" },

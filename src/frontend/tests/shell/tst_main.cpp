@@ -38,12 +38,12 @@ class ShellSetup : public QObject {
     void applicationAvailable() {
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir().path());
-        QCoreApplication::setOrganizationName(QStringLiteral("wpe-shell-tests"));
-        QCoreApplication::setApplicationName(QStringLiteral("wpe-shell-tests"));
-        qmlRegisterSingletonInstance("Wpe.App", 1, 0, "I18n", &i18n());
+        QCoreApplication::setOrganizationName(QStringLiteral("lwpe-gui-shell-tests"));
+        QCoreApplication::setApplicationName(QStringLiteral("lwpe-gui-shell-tests"));
+        qmlRegisterSingletonInstance("LwpeGui.App", 1, 0, "I18n", &i18n());
     }
 };
 
-QUICK_TEST_MAIN_WITH_SETUP(wpe_shell, ShellSetup)
+QUICK_TEST_MAIN_WITH_SETUP(lwpe_gui_shell, ShellSetup)
 
 #include "tst_main.moc"

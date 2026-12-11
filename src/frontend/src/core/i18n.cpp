@@ -127,7 +127,7 @@ void I18n::applyPreferred(const QString &savedCode) {
 }
 
 void I18n::loadDictionaries() {
-    Q_INIT_RESOURCE(wpe_locales);
+    Q_INIT_RESOURCE(lwpe_gui_locales);
     const QDir root(QString::fromLatin1(kResourceLocalesRoot));
     const QStringList codes = root.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
     for (const QString &code : codes) {

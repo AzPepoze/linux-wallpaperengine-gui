@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Templates as T
-import Wpe.Theme
+import LwpeGui.Theme
 import "../Wallpaper/Strings.js" as Strings
 
 Column {

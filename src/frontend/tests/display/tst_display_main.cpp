@@ -2,4 +2,4 @@
 
 #include <QtQuickTest>
 
-QUICK_TEST_MAIN_WITH_SETUP(wpe_display, QmlTestSetup)
+QUICK_TEST_MAIN_WITH_SETUP(lwpe_gui_display, QmlTestSetup)

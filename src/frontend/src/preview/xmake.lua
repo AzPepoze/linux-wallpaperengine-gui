@@ -1,4 +1,4 @@
-target("wpe_preview")
+target("lwpe_gui_preview")
     set_kind("static")
     add_rules("qt.static")
     add_frameworks("QtCore", "QtGui", "QtNetwork", "QtQml", "QtQuick")

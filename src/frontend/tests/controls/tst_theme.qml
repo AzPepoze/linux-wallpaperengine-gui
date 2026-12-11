@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
-import Wpe.Controls
-import Wpe.Theme
+import LwpeGui.Controls
+import LwpeGui.Theme
 
 TestCase {
     id: suite
@@ -20,7 +20,7 @@ TestCase {
     }
 
     function make(qml) {
-        return Qt.createQmlObject("import QtQuick; import Wpe.Controls; " + qml, stage, "dyn")
+        return Qt.createQmlObject("import QtQuick; import LwpeGui.Controls; " + qml, stage, "dyn")
     }
 
     function init() {

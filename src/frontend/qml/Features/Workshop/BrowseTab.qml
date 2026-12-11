@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Wpe.Controls
-import Wpe.Features.Wallpaper
-import Wpe.Theme
-import Wpe.Features.Sidebar
-import Wpe.Layout
+import LwpeGui.Controls
+import LwpeGui.Features.Wallpaper
+import LwpeGui.Theme
+import LwpeGui.Features.Sidebar
+import LwpeGui.Layout
 import "../Wallpaper/Strings.js" as Strings
 
 Item {

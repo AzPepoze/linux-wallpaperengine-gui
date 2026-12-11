@@ -1,5 +1,5 @@
 import QtQuick
-import Wpe.Theme
+import LwpeGui.Theme
 import "../Wallpaper/Format.js" as Format
 import "../Wallpaper/Strings.js" as Strings
 import "SidebarFormat.js" as SidebarFormat

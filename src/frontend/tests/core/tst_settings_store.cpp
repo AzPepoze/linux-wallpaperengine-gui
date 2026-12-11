@@ -85,7 +85,7 @@ class TstSettingsStore : public QObject {
 };
 
 void TstSettingsStore::defaultsMatchBackendConfig() {
-    BackendClient client(QStringLiteral("/nonexistent/wpe-test.sock"));
+    BackendClient client(QStringLiteral("/nonexistent/lwpe-gui-test.sock"));
     const SettingsStore store(&client);
     QVERIFY(store.enableGridWarpAnimation());
     QVERIFY(!store.performanceMode());
@@ -148,7 +148,7 @@ void TstSettingsStore::scrollSpeedSetterSendsUpdateConfig() {
 }
 
 void TstSettingsStore::scrollSpeedClampsStoredValues() {
-    BackendClient client(QStringLiteral("/nonexistent/wpe-test.sock"));
+    BackendClient client(QStringLiteral("/nonexistent/lwpe-gui-test.sock"));
     SettingsStore store(&client);
 
     store.setValue(QStringLiteral("scrollSpeed"), kStoredHighScrollSpeed);
@@ -191,5 +191,5 @@ void TstSettingsStore::loadAppliesConfigOverDefaults() {
     QVERIFY(!store.value(QStringLiteral("success")).isValid());
 }
 
-WPE_REGISTER_TEST(TstSettingsStore)
+LWPE_GUI_REGISTER_TEST(TstSettingsStore)
 #include "tst_settings_store.moc"

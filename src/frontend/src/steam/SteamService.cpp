@@ -1,7 +1,7 @@
 #include "SteamService.h"
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 SteamService::SteamService(QObject* parent) : QObject(parent) {}
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

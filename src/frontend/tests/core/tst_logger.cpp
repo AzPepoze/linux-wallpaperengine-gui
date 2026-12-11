@@ -12,7 +12,7 @@
 namespace {
 
 const QTime kTime(12, 34, 56, 789);
-const QString kCategory = QStringLiteral("wpe.backend");
+const QString kCategory = QStringLiteral("lwpe_gui.backend");
 constexpr quint32 kEmptyHash = 0x811c9dc5u;
 constexpr quint32 kHashOfA = 0xe40c292cu;
 constexpr quint32 kHashOfFoobar = 0xbf9cf968u;
@@ -50,7 +50,7 @@ class TstLogger : public QObject {
     void plainLineHasTimeLevelAndCategory();
     void colorLineWrapsCategoryInAnsi();
     void categoryColorIsPastelFromHash();
-    void shortCategoryStripsWpePrefix();
+    void shortCategoryStripsPrefix();
     void categoryColorIsDeterministic();
 };
 
@@ -62,14 +62,14 @@ void TstLogger::fnvMatchesReferenceVectors() {
 
 void TstLogger::plainLineHasTimeLevelAndCategory() {
     const QString line = Logger::formatLine(QtWarningMsg, kCategory, QStringLiteral("hello"), kTime, false);
-    QCOMPARE(line, QStringLiteral("12:34:56.789 WARN [wpe.backend] hello"));
+    QCOMPARE(line, QStringLiteral("12:34:56.789 WARN [lwpe_gui.backend] hello"));
 }
 
 void TstLogger::colorLineWrapsCategoryInAnsi() {
     const QString prefix = Logger::categoryAnsiPrefix(kCategory);
     const QString line = Logger::formatLine(QtInfoMsg, kCategory, QStringLiteral("hi"), kTime, true);
     QVERIFY(line.startsWith(QStringLiteral("12:34:56.789 INFO ")));
-    QVERIFY(line.contains(prefix + QStringLiteral("[wpe.backend]\x1b[0m hi")));
+    QVERIFY(line.contains(prefix + QStringLiteral("[lwpe_gui.backend]\x1b[0m hi")));
 }
 
 void TstLogger::categoryColorIsPastelFromHash() {
@@ -81,9 +81,9 @@ void TstLogger::categoryColorIsPastelFromHash() {
     QCOMPARE(Logger::categoryColor(kCategory).rgb(), color.rgb());
 }
 
-void TstLogger::shortCategoryStripsWpePrefix() {
-    QCOMPARE(Logger::shortCategory(QStringLiteral("wpe.backend")), QStringLiteral("Backend"));
-    QCOMPARE(Logger::shortCategory(QStringLiteral("wpe.steam")), QStringLiteral("Steam"));
+void TstLogger::shortCategoryStripsPrefix() {
+    QCOMPARE(Logger::shortCategory(QStringLiteral("lwpe_gui.backend")), QStringLiteral("Backend"));
+    QCOMPARE(Logger::shortCategory(QStringLiteral("lwpe_gui.steam")), QStringLiteral("Steam"));
     QCOMPARE(Logger::shortCategory(QStringLiteral("backend")), QStringLiteral("Backend"));
     QCOMPARE(Logger::shortCategory(QStringLiteral("default")), QStringLiteral("Default"));
     QVERIFY(Logger::shortCategory(QString()).isEmpty());
@@ -97,5 +97,5 @@ void TstLogger::categoryColorIsDeterministic() {
     QVERIFY(first != other);
 }
 
-WPE_REGISTER_TEST(TstLogger)
+LWPE_GUI_REGISTER_TEST(TstLogger)
 #include "tst_logger.moc"

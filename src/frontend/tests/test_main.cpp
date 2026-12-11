@@ -8,5 +8,5 @@
 
 int main(int argc, char *argv[]) {
     QGuiApplication app(argc, argv);
-    return wpe_test::runAll(argc, argv);
+    return lwpe_gui_test::runAll(argc, argv);
 }

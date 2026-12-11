@@ -1,7 +1,7 @@
 pragma Singleton
 
 import QtQuick
-import Wpe.Controls
+import LwpeGui.Controls
 
 QtObject {
     // ============================

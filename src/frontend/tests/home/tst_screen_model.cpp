@@ -188,5 +188,5 @@ void TstScreenModel::toggleCloneSendsGlobalWallpaperOnlyWhenGiven() {
     QVERIFY(!withoutGlobal.contains(QStringLiteral("globalWallpaper")));
 }
 
-WPE_REGISTER_TEST(TstScreenModel)
+LWPE_GUI_REGISTER_TEST(TstScreenModel)
 #include "tst_screen_model.moc"

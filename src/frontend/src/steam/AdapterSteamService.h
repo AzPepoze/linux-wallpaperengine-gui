@@ -8,7 +8,7 @@
 
 #include <memory>
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 class AdapterSteamService : public SteamService
 {
@@ -53,4 +53,4 @@ private:
     int m_ticksSincePoll = 0;
 };
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

@@ -2,11 +2,11 @@
 
 #include "SteamworksAdapter.h"
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 SteamworksService::SteamworksService(QObject* parent)
     : AdapterSteamService(std::make_unique<SteamworksAdapter>(), parent)
 {
 }
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

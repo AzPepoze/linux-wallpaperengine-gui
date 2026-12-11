@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
-import Wpe.Controls
-import Wpe.Theme
+import LwpeGui.Controls
+import LwpeGui.Theme
 
 TestCase {
     id: suite
@@ -33,7 +33,7 @@ TestCase {
     }
 
     function make(qml) {
-        return Qt.createQmlObject("import QtQuick; import Wpe.Controls; " + qml, stage, "dyn")
+        return Qt.createQmlObject("import QtQuick; import LwpeGui.Controls; " + qml, stage, "dyn")
     }
 
     function notchPx() {
@@ -74,7 +74,7 @@ TestCase {
     function test_status_state_is_centered_without_background() {
         Theme.performanceMode = true
         const host = Qt.createQmlObject(
-            'import QtQuick; import Wpe.Controls; import Wpe.Theme; Item { width: 800; height: 600; '
+            'import QtQuick; import LwpeGui.Controls; import LwpeGui.Theme; Item { width: 800; height: 600; '
             + 'StatusState { objectName: "status"; anchors.centerIn: parent; severity: "warn"; title: "Careful"; message: "Something needs attention here." } }',
             stage, "statusHost")
         verify(host !== null)
@@ -165,7 +165,7 @@ TestCase {
         let pending = cases.length
         for (const testCase of cases) {
             const host = Qt.createQmlObject(
-                'import QtQuick; import Wpe.Controls; import Wpe.Theme; Item { width: 800; height: 480; '
+                'import QtQuick; import LwpeGui.Controls; import LwpeGui.Theme; Item { width: 800; height: 480; '
                 + 'Rectangle { anchors.fill: parent; color: Theme.bgApp } '
                 + 'StatusState { anchors.centerIn: parent; ' + testCase.qml + ' } }',
                 stage, "grabHost")
@@ -350,7 +350,7 @@ TestCase {
 
     function test_buttons_in_row_layout_do_not_overlap() {
         const layout = Qt.createQmlObject(
-            "import QtQuick; import QtQuick.Layouts; import Wpe.Controls; RowLayout { spacing: 8; "
+            "import QtQuick; import QtQuick.Layouts; import LwpeGui.Controls; RowLayout { spacing: 8; "
             + "Button { Text { text: \"Playlist\" } } "
             + "Button { Text { text: \"Filter\" } } }", stage, "layout")
         waitForItemPolished(layout)
@@ -376,7 +376,7 @@ TestCase {
 
     function test_setting_item_uses_window_width_for_wide_layout() {
         const host = Qt.createQmlObject(
-            "import QtQuick; import QtQuick.Window; import Wpe.Controls; Window { width: 1200; height: 300; visible: true; "
+            "import QtQuick; import QtQuick.Window; import LwpeGui.Controls; Window { width: 1200; height: 300; visible: true; "
             + "SettingItem { id: item; label: \"Setting\"; width: 800 } }", suite, "host")
         waitForRendering(host.contentItem)
         compare(host.contentItem.children[0].wide, true)

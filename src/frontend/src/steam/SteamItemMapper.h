@@ -8,7 +8,7 @@
 
 #include <optional>
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 QVariantMap toUiItem(const SteamItem& item);
 QVariantList toUiItems(const QList<SteamItem>& items);
@@ -19,4 +19,4 @@ QVariant toUiInstallInfo(const std::optional<SteamInstallInfo>& info);
 std::optional<quint64> parseItemId(const QString& fileId);
 std::optional<QList<quint64>> parseItemIds(const QStringList& fileIds);
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

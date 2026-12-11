@@ -477,5 +477,5 @@ void TstWallpaperModel::staleReloadReplyDoesNotOverwritePathValidity() {
     QCOMPARE(model.wallpaperEnginePathValid(), true);
 }
 
-WPE_REGISTER_TEST(TstWallpaperModel)
+LWPE_GUI_REGISTER_TEST(TstWallpaperModel)
 #include "tst_wallpaper_model.moc"

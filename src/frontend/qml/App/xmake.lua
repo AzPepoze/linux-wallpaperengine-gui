@@ -1,23 +1,23 @@
-wpe_qml_module({
-    name = "wpe_app_qml",
-    uri = "Wpe.App",
+lwpe_gui_qml_module({
+    name = "lwpe_gui_app_qml",
+    uri = "LwpeGui.App",
     dir = os.scriptdir(),
     files = { "Main.qml", "ThemeSync.qml" },
     depends = { "QtQuick" },
     deps = {
-        "wpe_app",
-        "wpe_controls",
-        "wpe_layout",
-        "wpe_theme",
-        "wpe_features_home",
-        "wpe_features_logs",
-        "wpe_features_settings",
-        "wpe_features_wallpaper",
-        "wpe_workshop",
-        "wpe_features_display",
-        "wpe_features_playlist",
-        "wpe_features_filter",
-        "wpe_features_sidebar",
+        "lwpe_gui_app",
+        "lwpe_gui_controls",
+        "lwpe_gui_layout",
+        "lwpe_gui_theme",
+        "lwpe_gui_features_home",
+        "lwpe_gui_features_logs",
+        "lwpe_gui_features_settings",
+        "lwpe_gui_features_wallpaper",
+        "lwpe_gui_workshop",
+        "lwpe_gui_features_display",
+        "lwpe_gui_features_playlist",
+        "lwpe_gui_features_filter",
+        "lwpe_gui_features_sidebar",
     },
     frameworks = { "QtQuickControls2" },
 })
@@ -25,7 +25,7 @@ wpe_qml_module({
 target("linux-wallpaperengine-gui-qt")
     add_rules("qt.quickapp")
     add_files("../../src/main.cpp", { rules = "qt.moc" })
-    add_deps("wpe_core", "wpe_app", "wpe_steam", { public = true })
-    wpe_link_whole("wpe_app_qml", "wpe_layout", "wpe_controls", "wpe_theme", "wpe_preview", "wpe_features_home", "wpe_features_logs", "wpe_features_settings", "wpe_features_wallpaper", "wpe_workshop", "wpe_features_display", "wpe_features_playlist", "wpe_features_filter", "wpe_features_sidebar")
+    add_deps("lwpe_gui_core", "lwpe_gui_app", "lwpe_gui_steam", { public = true })
+    lwpe_gui_link_whole("lwpe_gui_app_qml", "lwpe_gui_layout", "lwpe_gui_controls", "lwpe_gui_theme", "lwpe_gui_preview", "lwpe_gui_features_home", "lwpe_gui_features_logs", "lwpe_gui_features_settings", "lwpe_gui_features_wallpaper", "lwpe_gui_workshop", "lwpe_gui_features_display", "lwpe_gui_features_playlist", "lwpe_gui_features_filter", "lwpe_gui_features_sidebar")
     add_frameworks("QtQuick", "QtQuickControls2", "QtGui", "QtQml", "QtNetwork")
-    wpe_add_package_version()
+    lwpe_gui_add_package_version()

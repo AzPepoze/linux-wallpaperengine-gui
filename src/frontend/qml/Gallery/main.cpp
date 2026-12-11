@@ -5,7 +5,7 @@ int main(int argc, char *argv[]) {
     QGuiApplication app(argc, argv);
 
     QQmlApplicationEngine engine;
-    engine.loadFromModule("Wpe.Gallery", "Gallery");
+    engine.loadFromModule("LwpeGui.Gallery", "Gallery");
     if (engine.rootObjects().isEmpty())
         return 1;
 

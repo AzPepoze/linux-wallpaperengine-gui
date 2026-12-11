@@ -1,11 +1,11 @@
 import QtQuick
-import Wpe.Controls
-import Wpe.Features.Display
-import Wpe.Features.Playlist
-import Wpe.Features.Wallpaper
-import Wpe.Features.Sidebar
-import Wpe.Layout
-import Wpe.Theme
+import LwpeGui.Controls
+import LwpeGui.Features.Display
+import LwpeGui.Features.Playlist
+import LwpeGui.Features.Wallpaper
+import LwpeGui.Features.Sidebar
+import LwpeGui.Layout
+import LwpeGui.Theme
 
 Item {
     id: root

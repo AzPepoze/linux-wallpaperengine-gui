@@ -47,7 +47,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Window
-import Wpe.Features.Wallpaper
+import LwpeGui.Features.Wallpaper
 
 Window {
     width: 400
@@ -66,7 +66,7 @@ Window {
 const QString kHomeHostQml = QStringLiteral(R"(
 import QtQuick
 import QtQuick.Window
-import Wpe.Features.Home
+import LwpeGui.Features.Home
 
 Window {
     width: 1200
@@ -446,7 +446,8 @@ void ThumbnailPreviewTest::animatedGifPreviewAdvancesFrames() {
                              kImageWaitMs),
              qPrintable(QStringLiteral("gif currentFrame stuck at %1").arg(firstFrame)));
 
-    QObject *theme = engine.singletonInstance<QObject *>(QLatin1StringView("Wpe.Theme"), QLatin1StringView("Theme"));
+    QObject *theme =
+        engine.singletonInstance<QObject *>(QLatin1StringView("LwpeGui.Theme"), QLatin1StringView("Theme"));
     QVERIFY2(theme, "Theme singleton not found");
     theme->setProperty("performanceMode", true);
     QVERIFY2(QTest::qWaitFor([image] { return !image->property("playing").toBool(); }, kImageWaitMs),
@@ -610,7 +611,8 @@ void ThumbnailPreviewTest::stripPreviewAdvancesFramesAndPausesInPerformanceMode(
                              kImageWaitMs),
              qPrintable(QStringLiteral("strip currentFrame stuck at %1").arg(firstFrame)));
 
-    QObject *theme = engine.singletonInstance<QObject *>(QLatin1StringView("Wpe.Theme"), QLatin1StringView("Theme"));
+    QObject *theme =
+        engine.singletonInstance<QObject *>(QLatin1StringView("LwpeGui.Theme"), QLatin1StringView("Theme"));
     QVERIFY2(theme, "Theme singleton not found");
     theme->setProperty("performanceMode", true);
     QVERIFY2(QTest::qWaitFor([preview] { return !preview->property("playing").toBool(); }, kImageWaitMs),
@@ -621,5 +623,5 @@ void ThumbnailPreviewTest::stripPreviewAdvancesFramesAndPausesInPerformanceMode(
     delete host;
 }
 
-WPE_REGISTER_TEST(ThumbnailPreviewTest)
+LWPE_GUI_REGISTER_TEST(ThumbnailPreviewTest)
 #include "tst_thumbnail_preview.moc"

@@ -18,9 +18,10 @@ import (
 // ============================
 
 const (
-	qtBinaryName   = "linux-wallpaperengine-gui-qt"
-	qtBinaryEnv    = "LWEG_QT_UI"
-	initialViewEnv = "LWEG_INITIAL_VIEW"
+	qtBinaryName      = "linux-wallpaperengine-gui-qt"
+	qtBinaryEnv       = "LWPE_GUI_QT_UI"
+	legacyQtBinaryEnv = "LWEG_QT_UI"
+	initialViewEnv    = "LWPE_GUI_INITIAL_VIEW"
 )
 
 // ============================
@@ -63,8 +64,15 @@ func hasArgument(name string) bool {
 	return false
 }
 
+func envWithLegacyFallback(name, legacyName string) string {
+	if value := os.Getenv(name); value != "" {
+		return value
+	}
+	return os.Getenv(legacyName)
+}
+
 func qtTarget(executable string, wayland bool, view string) target {
-	path := os.Getenv(qtBinaryEnv)
+	path := envWithLegacyFallback(qtBinaryEnv, legacyQtBinaryEnv)
 	if path == "" {
 		path = filepath.Join(filepath.Dir(executable), qtBinaryName)
 	}

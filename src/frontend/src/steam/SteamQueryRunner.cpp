@@ -5,7 +5,7 @@
 #include <memory>
 #include <span>
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 // ============================
 // Helpers
@@ -164,4 +164,4 @@ void runSteamQuery(SteamAdapter& adapter, const SteamQueryOptions& options, Quer
     job->start();
 }
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

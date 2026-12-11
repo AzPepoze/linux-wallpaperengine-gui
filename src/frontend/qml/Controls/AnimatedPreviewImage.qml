@@ -1,6 +1,6 @@
 import QtQuick
-import Wpe.Preview
-import Wpe.Theme
+import LwpeGui.Preview
+import LwpeGui.Theme
 
 Item {
     id: root

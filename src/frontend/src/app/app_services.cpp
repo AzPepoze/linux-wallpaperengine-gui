@@ -11,7 +11,7 @@
 
 namespace {
 
-constexpr char kModuleUri[] = "Wpe.App";
+constexpr char kModuleUri[] = "LwpeGui.App";
 constexpr int kModuleMajor = 1;
 constexpr int kModuleMinor = 0;
 
@@ -33,7 +33,7 @@ void registerSingleton(const char *name, QObject *instance) {
 // Main logic
 // ============================
 
-AppServices::AppServices(const QString &socketPath, int thumbSize, std::unique_ptr<wpe::steam::SteamService> steam)
+AppServices::AppServices(const QString &socketPath, int thumbSize, std::unique_ptr<lwpe_gui::steam::SteamService> steam)
     : m_client(socketPath),
       m_wallpapers(&m_client, thumbSize),
       m_library(&m_client),
@@ -54,15 +54,16 @@ AppServices::AppServices(const QString &socketPath, int thumbSize, std::unique_p
     QObject::connect(&m_folderWatcher, &WallpaperFolderWatcher::changed, &m_wallpapers,
                      [this] { m_wallpapers.reload(); });
     if (m_steam) {
-        QObject::connect(
-            m_steam.get(), &wpe::steam::SteamService::killWallpaperRequested, &m_client, [this](const QString &fileId) {
-                const QJsonObject params{{QStringLiteral("folderName"), fileId}};
-                m_client.call(QStringLiteral("kill-wallpaper"), params, [fileId](QJsonValue, QString error) {
-                    if (!error.isEmpty()) {
-                        qCWarning(lcBackend) << "Cannot kill wallpaper" << fileId << ":" << error;
-                    }
-                });
-            });
+        QObject::connect(m_steam.get(), &lwpe_gui::steam::SteamService::killWallpaperRequested, &m_client,
+                         [this](const QString &fileId) {
+                             const QJsonObject params{{QStringLiteral("folderName"), fileId}};
+                             m_client.call(
+                                 QStringLiteral("kill-wallpaper"), params, [fileId](QJsonValue, QString error) {
+                                     if (!error.isEmpty()) {
+                                         qCWarning(lcBackend) << "Cannot kill wallpaper" << fileId << ":" << error;
+                                     }
+                                 });
+                         });
     }
     applyLanguage();
     handleConnectedChanged();

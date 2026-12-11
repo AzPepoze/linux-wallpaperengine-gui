@@ -1,5 +1,5 @@
 import QtQuick
-import Wpe.Features.Logs
+import LwpeGui.Features.Logs
 
 Window {
     id: shot

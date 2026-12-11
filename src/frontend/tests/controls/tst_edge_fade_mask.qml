@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import Wpe.Controls
+import LwpeGui.Controls
 
 TestCase {
     id: suite

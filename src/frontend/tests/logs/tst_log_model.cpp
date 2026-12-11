@@ -19,7 +19,7 @@
 namespace {
 
 const QString kNeedle = QStringLiteral("needle");
-const QString kMissingSocket = QStringLiteral("/nonexistent/wpe-logs-test.sock");
+const QString kMissingSocket = QStringLiteral("/nonexistent/lwpe-gui-logs-test.sock");
 
 } // namespace
 
@@ -231,5 +231,5 @@ class TstLogModel : public QObject {
     std::unique_ptr<QTemporaryDir> m_settingsDir;
 };
 
-WPE_REGISTER_TEST(TstLogModel)
+LWPE_GUI_REGISTER_TEST(TstLogModel)
 #include "tst_log_model.moc"

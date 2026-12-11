@@ -1,7 +1,7 @@
-wpe_qml_module({
-    name = "wpe_features_sidebar",
-    uri = "Wpe.Features.Sidebar",
+lwpe_gui_qml_module({
+    name = "lwpe_gui_features_sidebar",
+    uri = "LwpeGui.Features.Sidebar",
     dir = os.scriptdir(),
-    deps = { "wpe_controls", "wpe_features_wallpaper", "wpe_theme" },
+    deps = { "lwpe_gui_controls", "lwpe_gui_features_wallpaper", "lwpe_gui_theme" },
     singletons = { "SidebarState.qml" },
 })

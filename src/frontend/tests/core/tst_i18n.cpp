@@ -110,5 +110,5 @@ void TstI18n::applyPreferredResolvesSavedCode() {
     QVERIFY(i18n.language() != kUnknownCode);
 }
 
-WPE_REGISTER_TEST(TstI18n)
+LWPE_GUI_REGISTER_TEST(TstI18n)
 #include "tst_i18n.moc"

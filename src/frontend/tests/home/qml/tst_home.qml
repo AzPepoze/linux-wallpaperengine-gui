@@ -1,9 +1,9 @@
 import QtQuick
 import QtTest
-import Wpe.Features.Home
-import Wpe.Features.Wallpaper
-import Wpe.Layout
-import Wpe.Theme
+import LwpeGui.Features.Home
+import LwpeGui.Features.Wallpaper
+import LwpeGui.Layout
+import LwpeGui.Theme
 
 TestCase {
     id: suite
@@ -21,7 +21,7 @@ TestCase {
     }
 
     function make(qml) {
-        return Qt.createQmlObject("import QtQuick; import Wpe.Controls; import Wpe.Features.Home; import Wpe.Features.Wallpaper; " + qml, stage, "dyn")
+        return Qt.createQmlObject("import QtQuick; import LwpeGui.Controls; import LwpeGui.Features.Home; import LwpeGui.Features.Wallpaper; " + qml, stage, "dyn")
     }
 
     function test_wallpaper_cards_instantiate() {
@@ -58,7 +58,7 @@ TestCase {
     function test_sidebar_insets_match_electron() {
         Navigation.sidebarHidden = false
         const shell = Qt.createQmlObject(
-            'import QtQuick; import Wpe.Layout; SidebarShell { width: 370; height: 600; hasContent: true; footer: [Item { objectName: "insetFooterButton"; height: 40 }] }',
+            'import QtQuick; import LwpeGui.Layout; SidebarShell { width: 370; height: 600; hasContent: true; footer: [Item { objectName: "insetFooterButton"; height: 40 }] }',
             stage, "insetShell")
         verify(shell !== null)
         const body = findChild(shell, "sidebarBody")
@@ -171,7 +171,7 @@ TestCase {
 
     function test_card_shimmer_stops_offscreen() {
         const grid = Qt.createQmlObject(
-            'import QtQuick; import Wpe.Features.Wallpaper; GridView { width: 400; height: 200; cellWidth: 180; cellHeight: 180; cacheBuffer: 1000; clip: true; model: 12; delegate: Item { required property int index; width: 180; height: 180; WallpaperCard { index: parent.index; folderId: "x" + parent.index; title: "Alpha"; preview: "' + ctxDelayedPreviewBaseUrl + 'offscreen-" + parent.index + ".png"; approved: false; isWorkshop: true; previewIsThumb: true; poster: ""; strip: ""; stripFrameWidth: 0; stripFrameHeight: 0; stripFrameCount: 0; stripFrameDurationMs: 0; stripLoopCount: 0 } } }',
+            'import QtQuick; import LwpeGui.Features.Wallpaper; GridView { width: 400; height: 200; cellWidth: 180; cellHeight: 180; cacheBuffer: 1000; clip: true; model: 12; delegate: Item { required property int index; width: 180; height: 180; WallpaperCard { index: parent.index; folderId: "x" + parent.index; title: "Alpha"; preview: "' + ctxDelayedPreviewBaseUrl + 'offscreen-" + parent.index + ".png"; approved: false; isWorkshop: true; previewIsThumb: true; poster: ""; strip: ""; stripFrameWidth: 0; stripFrameHeight: 0; stripFrameCount: 0; stripFrameDurationMs: 0; stripLoopCount: 0 } } }',
             stage, "shimmerGrid")
         verify(grid !== null)
 
@@ -204,7 +204,7 @@ TestCase {
     }
 
     function makeVirtualGrid() {
-        return Qt.createQmlObject('import QtQuick; import Wpe.Controls; VirtualGrid { width: 1200; height: 600; itemWidth: 170; itemHeight: 170; gap: 5; padding: 10; model: 200; delegate: Rectangle { width: 170; height: 170 } }', stage, "gridResize")
+        return Qt.createQmlObject('import QtQuick; import LwpeGui.Controls; VirtualGrid { width: 1200; height: 600; itemWidth: 170; itemHeight: 170; gap: 5; padding: 10; model: 200; delegate: Rectangle { width: 170; height: 170 } }', stage, "gridResize")
     }
 
     function firstVisibleIndex(grid) {
@@ -287,7 +287,7 @@ TestCase {
     }
 
     function test_standalone_view_toggle_matches_toolbar_height() {
-        const toggle = Qt.createQmlObject('import QtQuick; import Wpe.Controls; ViewToggle { viewMode: "grid" }', suite, "gallery")
+        const toggle = Qt.createQmlObject('import QtQuick; import LwpeGui.Controls; ViewToggle { viewMode: "grid" }', suite, "gallery")
         wait(20)
         compare(toggle.height, Theme.toolbarControlHeight)
         const pillGeo = suite.vCenterGeometry(toggle.activeItem, toggle)
@@ -430,7 +430,7 @@ TestCase {
 
     function test_standalone_capsule_natural_height_fills_pill() {
         const capsule = Qt.createQmlObject(
-            'import QtQuick; import Wpe.Controls; SlidingCapsule {'
+            'import QtQuick; import LwpeGui.Controls; SlidingCapsule {'
             + ' options: [{ id: "grid", label: "Grid", icon: "grid_view" }, { id: "list", label: "List", icon: "view_list" }]; selectedId: "grid" }',
             stage, "naturalCapsule")
         tryVerify(() => capsule.activeItem !== null && capsule.activeItem.width > 0, 1000, "active item must exist")
@@ -471,7 +471,7 @@ TestCase {
     function checkRightClickOpensMenu(mode) {
         const view = suite.makeHomeView(mode)
         const card = suite.firstVisibleCard(view)
-        const menu = Qt.createQmlObject('import Wpe.Controls; ContextMenu { }', stage, "menu")
+        const menu = Qt.createQmlObject('import LwpeGui.Controls; ContextMenu { }', stage, "menu")
         const previous = Overlays.contextMenu
         Overlays.contextMenu = menu
         const rightClicks = suite.spyOn(card, "contextMenuRequested")
@@ -499,7 +499,7 @@ TestCase {
         for (const mode of ["grid", "list"]) {
             const view = suite.makeHomeView(mode)
             const card = suite.firstVisibleCard(view)
-            const menu = Qt.createQmlObject('import Wpe.Controls; ContextMenu { }', stage, "menu")
+            const menu = Qt.createQmlObject('import LwpeGui.Controls; ContextMenu { }', stage, "menu")
             const previous = Overlays.contextMenu
             Overlays.contextMenu = menu
             const activations = suite.spyOn(card, "activated")

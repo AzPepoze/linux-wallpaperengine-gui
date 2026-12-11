@@ -186,5 +186,5 @@ void TstSidebarProperties::resetCallsBackend() {
     QCOMPARE(resetAll.value(QStringLiteral("params")).toObject().value(QStringLiteral("id")).toString(), kId);
 }
 
-WPE_REGISTER_TEST(TstSidebarProperties)
+LWPE_GUI_REGISTER_TEST(TstSidebarProperties)
 #include "tst_sidebar_properties.moc"

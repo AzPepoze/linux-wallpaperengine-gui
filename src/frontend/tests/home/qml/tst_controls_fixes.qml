@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
-import Wpe.Controls
-import Wpe.Theme
+import LwpeGui.Controls
+import LwpeGui.Theme
 
 TestCase {
     id: suite
@@ -25,7 +25,7 @@ TestCase {
 
     function test_capsuleActiveItemFollowsSelection() {
         const capsule = Qt.createQmlObject(
-            'import QtQuick; import Wpe.Controls; SlidingCapsule {'
+            'import QtQuick; import LwpeGui.Controls; SlidingCapsule {'
             + ' x: 0; y: 0; options: [{ id: "grid", label: "Grid" }, { id: "list", label: "List" }]; selectedId: "grid" }',
             stage, "capsule")
         tryVerify(() => capsule.activeItem !== null && capsule.activeItem.width > 0, 1000, "active pill must exist")

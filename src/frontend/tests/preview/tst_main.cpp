@@ -42,6 +42,6 @@ class PreviewSetup : public QObject {
     QTemporaryDir m_dir;
 };
 
-QUICK_TEST_MAIN_WITH_SETUP(wpe_preview, PreviewSetup)
+QUICK_TEST_MAIN_WITH_SETUP(lwpe_gui_preview, PreviewSetup)
 
 #include "tst_main.moc"

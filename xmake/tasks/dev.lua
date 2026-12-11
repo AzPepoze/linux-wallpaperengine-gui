@@ -2,7 +2,7 @@
 -- Config
 -- ============================
 
-local QT_UI_ENV = "LWEG_QT_UI"
+local QT_UI_ENV = "LWPE_GUI_QT_UI"
 local QML_ROOT = {"src", "frontend", "qml"}
 
 -- ============================

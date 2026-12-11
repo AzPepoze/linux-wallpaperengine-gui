@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import Wpe.Features.Filter
+import LwpeGui.Features.Filter
 
 TestCase {
     id: suite
@@ -83,7 +83,7 @@ TestCase {
     // ============================
     function init() {
         suite.panel = Qt.createQmlObject(
-            'import QtQuick; import Wpe.Features.Filter; FilterPanel { width: ' + suite.panelWidth
+            'import QtQuick; import LwpeGui.Features.Filter; FilterPanel { width: ' + suite.panelWidth
                 + '; height: ' + suite.panelHeight + '; filterModel: ctxLibrary; i18n: ctxI18n }',
             stage, "dynPanel")
         verify(suite.panel !== null)

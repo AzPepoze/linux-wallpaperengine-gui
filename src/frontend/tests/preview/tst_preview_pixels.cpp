@@ -29,8 +29,8 @@ constexpr int kCenterX = 64;
 const QString kHostQml = QStringLiteral(R"(
 import QtQuick
 import QtQuick.Window
-import Wpe.Controls
-import Wpe.Preview
+import LwpeGui.Controls
+import LwpeGui.Preview
 
 Window {
     width: 512
@@ -251,6 +251,6 @@ void TstPreviewPixels::sourceChangeWhileOffscreenNeverShowsPreviousFrame() {
     QVERIFY(sampleName(after, m_reuseItem, kCenterX, kSampleY) != previousCenter);
 }
 
-WPE_REGISTER_TEST(TstPreviewPixels)
+LWPE_GUI_REGISTER_TEST(TstPreviewPixels)
 
 #include "tst_preview_pixels.moc"

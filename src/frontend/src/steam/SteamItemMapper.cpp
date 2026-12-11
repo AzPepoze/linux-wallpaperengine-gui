@@ -1,6 +1,6 @@
 #include "SteamItemMapper.h"
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 QVariantMap toUiItem(const SteamItem& item)
 {
@@ -94,4 +94,4 @@ std::optional<QList<quint64>> parseItemIds(const QStringList& fileIds)
     return ids;
 }
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

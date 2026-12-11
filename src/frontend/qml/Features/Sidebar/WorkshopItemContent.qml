@@ -4,7 +4,7 @@ import QtQuick
 import "../Wallpaper/Format.js" as Format
 import "../Wallpaper/Strings.js" as Strings
 import "SidebarFormat.js" as SidebarFormat
-import Wpe.Theme
+import LwpeGui.Theme
 
 Column {
     id: root

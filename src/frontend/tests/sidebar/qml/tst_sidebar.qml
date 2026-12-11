@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
-import Wpe.Features.Sidebar
-import Wpe.Layout
+import LwpeGui.Features.Sidebar
+import LwpeGui.Layout
 
 TestCase {
     id: suite
@@ -362,7 +362,7 @@ TestCase {
 
     function makeSwapShell() {
         return Qt.createQmlObject(
-            'import QtQuick; import Wpe.Layout; SidebarShell { id: shell; width: 370; height: 600; hasContent: true; contentKey: "A"; content: [Text { objectName: "swapTitle"; text: shell.displayedContentKey; width: 300; height: 40 }] }',
+            'import QtQuick; import LwpeGui.Layout; SidebarShell { id: shell; width: 370; height: 600; hasContent: true; contentKey: "A"; content: [Text { objectName: "swapTitle"; text: shell.displayedContentKey; width: 300; height: 40 }] }',
             stage, "swapShell")
     }
 

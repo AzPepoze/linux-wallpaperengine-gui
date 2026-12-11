@@ -17,7 +17,7 @@
 
 namespace {
 
-constexpr char kModuleUri[] = "Wpe.App";
+constexpr char kModuleUri[] = "LwpeGui.App";
 constexpr char kRootComponent[] = "Main";
 constexpr int kCardSize = 170;
 
@@ -45,11 +45,11 @@ int main(int argc, char *argv[]) {
     Logger::install();
     QCoreApplication::setOrganizationName(QStringLiteral("linux-wallpaperengine-gui"));
     QCoreApplication::setApplicationName(QStringLiteral("linux-wallpaperengine-gui-qt"));
-    QCoreApplication::setApplicationVersion(QStringLiteral(WPE_APP_VERSION));
+    QCoreApplication::setApplicationVersion(QStringLiteral(LWPE_GUI_APP_VERSION));
     QGuiApplication app(argc, argv);
 
     AppServices services(BackendClient::defaultSocketPath(), thumbSizeForScreen(),
-                         std::make_unique<wpe::steam::SteamworksService>());
+                         std::make_unique<lwpe_gui::steam::SteamworksService>());
 
     NetworkFactory networkFactory;
     QQmlApplicationEngine engine;

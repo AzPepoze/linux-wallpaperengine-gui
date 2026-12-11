@@ -4,7 +4,7 @@
 #include <QFileInfo>
 #include <QStringList>
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 // ============================
 // Config
@@ -69,4 +69,4 @@ QString findSteamLibrary(const QString& appDir, const QString& cwd, const QStrin
     return {};
 }
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

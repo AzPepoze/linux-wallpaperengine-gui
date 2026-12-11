@@ -1,8 +1,8 @@
 import QtQuick
 import QtTest
 import QtCore
-import Wpe.Layout
-import Wpe.Theme
+import LwpeGui.Layout
+import LwpeGui.Theme
 
 TestCase {
     id: suite
@@ -62,7 +62,7 @@ TestCase {
 
     function test_onlyActiveViewIsLoaded() {
         const logs = Qt.createQmlObject(
-            'import Wpe.Layout; ViewSlot { width: 100; height: 100; view: "logs" }', suite, "logsSlot")
+            'import LwpeGui.Layout; ViewSlot { width: 100; height: 100; view: "logs" }', suite, "logsSlot")
         const loader = logs.children[0]
         compare(loader.active, false)
         compare(loader.item, null)
@@ -75,7 +75,7 @@ TestCase {
     function test_failedViewShowsStatusState() {
         Navigation.setView("workshop")
         const slot = Qt.createQmlObject(
-            'import Wpe.Layout; ViewSlot { width: 100; height: 100; view: "workshop" }', suite, "workshopSlot")
+            'import LwpeGui.Layout; ViewSlot { width: 100; height: 100; view: "workshop" }', suite, "workshopSlot")
         const loader = slot.children[0]
         tryVerify(function () { return loader.status === Loader.Error || loader.status === Loader.Ready }, 2000)
         compare(slot.failed, loader.status === Loader.Error)
@@ -85,7 +85,7 @@ TestCase {
     function test_problemsDialogNoLongerExists() {
         let dialog = null
         try {
-            dialog = Qt.createQmlObject('import Wpe.Layout; ProblemsDialog {}', suite, "problems")
+            dialog = Qt.createQmlObject('import LwpeGui.Layout; ProblemsDialog {}', suite, "problems")
         } catch (error) {
             dialog = null
         }
@@ -95,7 +95,7 @@ TestCase {
     }
 
     function test_topbarIndicatorFollowsActiveView() {
-        const topbar = Qt.createQmlObject('import Wpe.Layout; Topbar { width: 1000; height: 60 }', suite, "topbar")
+        const topbar = Qt.createQmlObject('import LwpeGui.Layout; Topbar { width: 1000; height: 60 }', suite, "topbar")
         compare(topbar.selectedIndex, 0)
         Navigation.setView("logs")
         compare(topbar.selectedIndex, 2)
@@ -104,10 +104,10 @@ TestCase {
 
     function test_layoutComponentsInstantiate() {
         const components = [
-            'import Wpe.Layout; Toolbar { title: "t"; showRefresh: true }',
-            'import Wpe.Layout; SidebarShell { hasContent: true }',
-            'import Wpe.Layout; SidebarEmpty {}',
-            'import Wpe.Layout; Topbar {}'
+            'import LwpeGui.Layout; Toolbar { title: "t"; showRefresh: true }',
+            'import LwpeGui.Layout; SidebarShell { hasContent: true }',
+            'import LwpeGui.Layout; SidebarEmpty {}',
+            'import LwpeGui.Layout; Topbar {}'
         ]
         for (let i = 0; i < components.length; ++i) {
             const item = Qt.createQmlObject(components[i], suite, "component" + i)

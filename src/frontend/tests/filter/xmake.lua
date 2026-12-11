@@ -1,6 +1,6 @@
-local FILTER_FEATURES = table.join(WPE_FEATURES.filter, WPE_FEATURES.layout, WPE_FEATURES.wallpaper, WPE_FEATURES.controls)
+local FILTER_FEATURES = table.join(LWPE_GUI_FEATURES.filter, LWPE_GUI_FEATURES.layout, LWPE_GUI_FEATURES.wallpaper, LWPE_GUI_FEATURES.controls)
 
-wpe_test({
+lwpe_gui_test({
     name = "filter-ui",
     files = { "tst_filter_main.cpp" },
     qml = true,
@@ -8,7 +8,7 @@ wpe_test({
     includes = { "../home" },
 })
 
-wpe_test({
+lwpe_gui_test({
     name = "filter-shot",
     kind = "tool",
     files = { "filter_screenshot.cpp" },

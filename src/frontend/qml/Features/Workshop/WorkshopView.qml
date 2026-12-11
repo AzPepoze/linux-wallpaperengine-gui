@@ -1,5 +1,5 @@
 import QtQuick
-import Wpe.Features.Filter
+import LwpeGui.Features.Filter
 
 Item {
     id: root

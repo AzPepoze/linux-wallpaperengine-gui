@@ -1,7 +1,7 @@
 name: linux-wallpaperengine-gui
 arch: amd64
 platform: linux
-version: "${WPE_VERSION}"
+version: "${LWPE_GUI_VERSION}"
 version_schema: semver
 release: "1"
 section: utils

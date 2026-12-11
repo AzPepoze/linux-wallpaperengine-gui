@@ -107,5 +107,5 @@ void TstBackendClient::previewUrlConvertsWallpaperScheme() {
     QCOMPARE(BackendClient::previewUrl(QString()), QString());
 }
 
-WPE_REGISTER_TEST(TstBackendClient)
+LWPE_GUI_REGISTER_TEST(TstBackendClient)
 #include "tst_backend_client.moc"

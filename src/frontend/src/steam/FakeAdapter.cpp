@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace wpe::steam {
+namespace lwpe_gui::steam {
 
 // ============================
 // Config
@@ -250,4 +250,4 @@ SteamResult<SteamPage> FakeAdapter::cannedPage(int page) const
     return okResult(result);
 }
 
-} // namespace wpe::steam
+} // namespace lwpe_gui::steam

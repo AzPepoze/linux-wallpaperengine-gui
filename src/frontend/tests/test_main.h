@@ -9,7 +9,7 @@
 // Types
 // ============================
 
-namespace wpe_test {
+namespace lwpe_gui_test {
 
 using Runner = std::function<int(int, char **)>;
 
@@ -43,6 +43,6 @@ inline int runAll(int argc, char **argv) {
     return failures;
 }
 
-} // namespace wpe_test
+} // namespace lwpe_gui_test
 
-#define WPE_REGISTER_TEST(Class) static const wpe_test::Registrar<Class> kRegistrar_##Class{};
+#define LWPE_GUI_REGISTER_TEST(Class) static const lwpe_gui_test::Registrar<Class> kRegistrar_##Class{};

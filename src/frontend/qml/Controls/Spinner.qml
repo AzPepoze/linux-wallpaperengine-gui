@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
-import Wpe.Theme
+import LwpeGui.Theme
 
 Item {
     id: root

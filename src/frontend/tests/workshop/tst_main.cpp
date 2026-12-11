@@ -17,7 +17,7 @@
 
 namespace {
 
-constexpr char kModuleUri[] = "Wpe.Models";
+constexpr char kModuleUri[] = "LwpeGui.Models";
 constexpr int kModuleMajor = 1;
 constexpr int kModuleMinor = 0;
 constexpr char kTypeName[] = "WorkshopModel";
@@ -76,6 +76,6 @@ class WorkshopSetup : public QObject {
     QByteArray m_pngBytes;
 };
 
-QUICK_TEST_MAIN_WITH_SETUP(wpe_workshop, WorkshopSetup)
+QUICK_TEST_MAIN_WITH_SETUP(lwpe_gui_workshop, WorkshopSetup)
 
 #include "tst_main.moc"

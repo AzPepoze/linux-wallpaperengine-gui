@@ -2,9 +2,9 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Wpe.Controls
-import Wpe.Theme
-import Wpe.Features.Display
+import LwpeGui.Controls
+import LwpeGui.Theme
+import LwpeGui.Features.Display
 import "../Wallpaper/Strings.js" as Strings
 
 Item {

@@ -1,8 +1,8 @@
 import QtQuick
 import QtTest
-import Wpe.Controls
-import Wpe.Features.Settings
-import Wpe.Theme
+import LwpeGui.Controls
+import LwpeGui.Features.Settings
+import LwpeGui.Theme
 import "../../qml/Features/Settings/SettingsSchema.js" as Schema
 
 TestCase {
@@ -128,7 +128,7 @@ TestCase {
         fakeDesktop.existsResult = false
         settingsState.put(Schema.keys.binaryLocation, "/before")
         const executable = Qt.createQmlObject(
-            'import Wpe.Features.Settings; ExecutableSettings { settings: settingsState; tr: suite.tr; detectedPaths: ({ wallpaperPath: "", assetsPath: "", workshopValid: false, assetsValid: false }); desktop: fakeDesktop }',
+            'import LwpeGui.Features.Settings; ExecutableSettings { settings: settingsState; tr: suite.tr; detectedPaths: ({ wallpaperPath: "", assetsPath: "", workshopValid: false, assetsValid: false }); desktop: fakeDesktop }',
             suite, "executableMissing")
         executable.chooseBinary("/missing/linux-wallpaperengine")
         const dialog = findChild(executable, "missingDialog")
@@ -172,7 +172,7 @@ TestCase {
 
     function test_toggle_saves_key_and_value() {
         const toggle = Qt.createQmlObject(
-            'import Wpe.Features.Settings; ToggleSetting { settings: settingsState; settingKey: "dynamicUiTheme"; label: "x" }',
+            'import LwpeGui.Features.Settings; ToggleSetting { settings: settingsState; settingKey: "dynamicUiTheme"; label: "x" }',
             suite, "toggle")
         const control = findChild(toggle, "settingControl")
         verify(control !== null, "toggle control should exist")
@@ -186,7 +186,7 @@ TestCase {
 
     function test_language_change_updates_i18n_and_saves() {
         const general = Qt.createQmlObject(
-            'import Wpe.Features.Settings; GeneralSettings { settings: settingsState; tr: suite.tr; i18n: fakeI18n }',
+            'import LwpeGui.Features.Settings; GeneralSettings { settings: settingsState; tr: suite.tr; i18n: fakeI18n }',
             suite, "general")
         const select = findChild(general, "languageSelect")
         verify(select !== null, "language select should exist")
@@ -211,7 +211,7 @@ TestCase {
         fakeStore.stored = ({ "transparentUi": true })
         fakeStore.loaded()
         const general = Qt.createQmlObject(
-            'import Wpe.Features.Settings; GeneralSettings { settings: settingsState; tr: suite.tr; i18n: fakeI18n }',
+            'import LwpeGui.Features.Settings; GeneralSettings { settings: settingsState; tr: suite.tr; i18n: fakeI18n }',
             suite, "transparencySetting")
         general.width = 1000
         wait(700)
@@ -235,7 +235,7 @@ TestCase {
     function test_range_setting_keeps_fractional_steps() {
         fakeStore.setCalls = []
         const setting = Qt.createQmlObject(
-            'import Wpe.Features.Settings; RangeSetting { settings: settingsState; settingKey: "rangeProbe"; from: 0; to: 1; stepSize: 0.1 }',
+            'import LwpeGui.Features.Settings; RangeSetting { settings: settingsState; settingKey: "rangeProbe"; from: 0; to: 1; stepSize: 0.1 }',
             suite, "rangeSetting")
         const control = findChild(setting, "settingControl")
         verify(control !== null, "range control should exist")
@@ -264,7 +264,7 @@ TestCase {
 
     function makeScrollGrid() {
         const grid = Qt.createQmlObject(
-            'import QtQuick; import Wpe.Controls; VirtualGrid { x: 10; y: 10; width: 500; height: 300; itemWidth: 100; itemHeight: 80; gap: 10; padding: 10; model: 200; delegate: Rectangle { width: 100; height: 80 } }',
+            'import QtQuick; import LwpeGui.Controls; VirtualGrid { x: 10; y: 10; width: 500; height: 300; itemWidth: 100; itemHeight: 80; gap: 10; padding: 10; model: 200; delegate: Rectangle { width: 100; height: 80 } }',
             suite, "scrollGrid")
         waitForRendering(grid)
         return grid

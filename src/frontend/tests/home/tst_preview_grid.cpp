@@ -42,7 +42,7 @@ constexpr int kCardInsetPx = 4;
 const QString kHomeHostQml = QStringLiteral(R"(
 import QtQuick
 import QtQuick.Window
-import Wpe.Features.Home
+import LwpeGui.Features.Home
 
 Window {
     width: 1200
@@ -296,5 +296,5 @@ void PreviewGridTest::visibleCardsShowPreviews() {
     delete scene.host;
 }
 
-WPE_REGISTER_TEST(PreviewGridTest)
+LWPE_GUI_REGISTER_TEST(PreviewGridTest)
 #include "tst_preview_grid.moc"

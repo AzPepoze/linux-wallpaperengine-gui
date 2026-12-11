@@ -93,6 +93,6 @@ class SidebarQmlSetup : public QObject {
     }
 };
 
-QUICK_TEST_MAIN_WITH_SETUP(wpe_sidebar, SidebarQmlSetup)
+QUICK_TEST_MAIN_WITH_SETUP(lwpe_gui_sidebar, SidebarQmlSetup)
 
 #include "tst_sidebar_main.moc"

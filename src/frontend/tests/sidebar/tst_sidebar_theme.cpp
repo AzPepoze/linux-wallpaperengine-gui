@@ -148,5 +148,5 @@ void TstSidebarTheme::newPreviewKeepsOldColorsUntilReadyAndIgnoresStale() {
     QCOMPARE(paletteFirst(provider.tokensFor(green, true)), (QVariantList{0, 255, 0}));
 }
 
-WPE_REGISTER_TEST(TstSidebarTheme)
+LWPE_GUI_REGISTER_TEST(TstSidebarTheme)
 #include "tst_sidebar_theme.moc"

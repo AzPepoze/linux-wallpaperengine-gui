@@ -8,7 +8,7 @@
 #include <memory>
 #include "../test_main.h"
 
-using namespace wpe::steam;
+using namespace lwpe_gui::steam;
 
 namespace {
 
@@ -220,5 +220,5 @@ class TstSteamQuery : public QObject {
     }
 };
 
-WPE_REGISTER_TEST(TstSteamQuery)
+LWPE_GUI_REGISTER_TEST(TstSteamQuery)
 #include "tst_steam_query.moc"

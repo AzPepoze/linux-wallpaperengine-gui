@@ -1,6 +1,6 @@
-local DISPLAY_FEATURES = table.join(WPE_FEATURES.display, WPE_FEATURES.wallpaper, WPE_FEATURES.controls)
+local DISPLAY_FEATURES = table.join(LWPE_GUI_FEATURES.display, LWPE_GUI_FEATURES.wallpaper, LWPE_GUI_FEATURES.controls)
 
-wpe_test({
+lwpe_gui_test({
     name = "display-ui",
     files = { "tst_display_main.cpp", "qml_fixture.cpp" },
     headers = { "qml_fixture.h", "request_probe.h" },
@@ -9,7 +9,7 @@ wpe_test({
     includes = { "../home" },
 })
 
-wpe_test({
+lwpe_gui_test({
     name = "display-shot",
     kind = "tool",
     files = { "display_screenshot.cpp", "qml_fixture.cpp" },

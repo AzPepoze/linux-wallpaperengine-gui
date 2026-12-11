@@ -248,5 +248,5 @@ void TstFilterModel::workshopToggleSavesWorkshopFilters() {
     QVERIFY(fixture.filters->filters().value(QStringLiteral("tags")).toMap().value(QStringLiteral("Nature")).toBool());
 }
 
-WPE_REGISTER_TEST(TstFilterModel)
+LWPE_GUI_REGISTER_TEST(TstFilterModel)
 #include "tst_filter_model.moc"

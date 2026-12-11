@@ -209,5 +209,5 @@ void TstThemeEngine::staleResultIgnored() {
     QCOMPARE(engine.palette().first().toString(), QStringLiteral("#0000ff"));
 }
 
-WPE_REGISTER_TEST(TstThemeEngine)
+LWPE_GUI_REGISTER_TEST(TstThemeEngine)
 #include "tst_theme_engine.moc"

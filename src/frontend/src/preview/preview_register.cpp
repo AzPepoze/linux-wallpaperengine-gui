@@ -10,7 +10,7 @@
 
 namespace {
 
-constexpr char kModuleUri[] = "Wpe.Preview";
+constexpr char kModuleUri[] = "LwpeGui.Preview";
 constexpr int kModuleMajor = 1;
 constexpr int kModuleMinor = 0;
 constexpr char kItemName[] = "PreviewItem";
@@ -30,7 +30,7 @@ QObject *playerSingleton(QQmlEngine *, QJSEngine *) {
     return player;
 }
 
-// Static registration so every binary that links this module can import Wpe.Preview.
+// Static registration so every binary that links this module can import LwpeGui.Preview.
 void registerPreviewTypes() {
     qmlRegisterType<PreviewItem>(kModuleUri, kModuleMajor, kModuleMinor, kItemName);
     qmlRegisterSingletonType<PreviewPlayer>(kModuleUri, kModuleMajor, kModuleMinor, kPlayerName, playerSingleton);

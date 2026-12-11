@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
-import Wpe.Controls
-import Wpe.Features.Wallpaper
+import LwpeGui.Controls
+import LwpeGui.Features.Wallpaper
 
 TestCase {
     id: suite
@@ -215,7 +215,7 @@ TestCase {
 
     function test_list_reuse_resets_card_state() {
         suite.populate()
-        const list = Qt.createQmlObject('import Wpe.Controls; VirtualList { }', stage, "listReuse")
+        const list = Qt.createQmlObject('import LwpeGui.Controls; VirtualList { }', stage, "listReuse")
         list.width = suite.gridWidth
         list.height = suite.gridHeight
         list.itemHeight = suite.listItemHeight

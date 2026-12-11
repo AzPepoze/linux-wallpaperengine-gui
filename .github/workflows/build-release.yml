@@ -36,7 +36,7 @@ jobs:
       - name: Set version from release tag
         run: |
           bash utils/set-version.sh --mode=release
-          echo "WPE_VERSION=$(cat VERSION)" >> "$GITHUB_ENV"
+          echo "LWPE_GUI_VERSION=$(cat VERSION)" >> "$GITHUB_ENV"
 
       - name: Install Qt 6
         run: |
@@ -76,7 +76,7 @@ jobs:
       - name: Upload packages
         uses: actions/upload-artifact@v4
         with:
-          name: linux-wallpaperengine-gui-${{ env.WPE_VERSION }}
+          name: linux-wallpaperengine-gui-${{ env.LWPE_GUI_VERSION }}
           path: |
             dist/*.deb
             dist/*.rpm
