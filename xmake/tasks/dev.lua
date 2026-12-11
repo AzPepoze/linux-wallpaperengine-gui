@@ -2,10 +2,8 @@
 -- Config
 -- ============================
 
-local APP_TARGET = "linux-wallpaperengine-gui-qt"
-local BACKEND_DIR = {"src", "backend"}
-local BACKEND_OUT = {"build", "dev", "wpe-backend"}
 local QT_UI_ENV = "LWEG_QT_UI"
+local QML_ROOT = {"src", "frontend", "qml"}
 
 -- ============================
 -- Main logic
@@ -18,15 +16,48 @@ task("dev")
         options = {},
     })
     on_run(function ()
-        local rootfile = path.join(os.projectdir(), "xmake.lua")
-
-        os.execv("xmake", { "f", "-F", rootfile, "-y", "-m", "debug" }, { curdir = os.projectdir() })
-        os.execv("xmake", { "build", "-F", rootfile, APP_TARGET }, { curdir = os.projectdir() })
-
-        local backend = path.join(os.projectdir(), table.unpack(BACKEND_OUT))
-        os.mkdir(path.directory(backend))
-        os.execv("go", { "build", "-o", backend, "." }, { curdir = path.join(os.projectdir(), table.unpack(BACKEND_DIR)) })
-        local app = path.join(os.projectdir(), "build", "linux", os.arch(), "debug", APP_TARGET)
+        local backend, app = import("dev_build", { rootdir = os.scriptdir() })()
         print("Running: " .. backend .. " with " .. QT_UI_ENV .. "=" .. app)
         os.execv(backend, {}, { envs = { [QT_UI_ENV] = app } })
+    end)
+
+task("dev-ui")
+    set_menu({
+        usage = "xmake dev-ui",
+        description = "Debug build, run the backend without its UI, and run the app under qmlpreview (QML live reload)",
+        options = {},
+    })
+    on_run(function ()
+        import("detect.sdks.find_qt")
+        import("core.base.process")
+
+        local qt = assert(find_qt(nil), "Qt 6 SDK not found, set it with xmake f --qt=<Qt 6 dir>")
+        local qmlpreview = path.join(qt.bindir, "qmlpreview")
+        assert(os.isfile(qmlpreview), "qmlpreview not found in " .. qt.bindir)
+
+        local backend, app = import("dev_build", { rootdir = os.scriptdir() })()
+        local args = {}
+        for _, qrc in ipairs(os.files(path.join(os.projectdir(), table.unpack(QML_ROOT), "**.qrc"))) do
+            table.insert(args, "--resource")
+            table.insert(args, qrc)
+        end
+        table.insert(args, app)
+
+        print("Running: " .. backend .. " --minimized")
+        local backend_proc = process.openv(backend, { "--minimized" })
+        try
+        {
+            function ()
+                print("Running: " .. qmlpreview .. " " .. table.concat(args, " "))
+                os.execv(qmlpreview, args)
+            end,
+            finally
+            {
+                function ()
+                    backend_proc:kill()
+                    backend_proc:wait()
+                    backend_proc:close()
+                end
+            }
+        }
     end)
