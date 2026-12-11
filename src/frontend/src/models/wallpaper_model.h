@@ -100,7 +100,8 @@ class WallpaperModel : public QAbstractListModel {
     void loadingChanged();
 
   private:
-    void clearItems();
+    void resetStream();
+    void resetRows(QList<WallpaperItem> rows);
     void insertNextBatch();
     void scheduleNextBatch();
     void handleEvent(const QString &method, const QJsonValue &params);
@@ -119,6 +120,8 @@ class WallpaperModel : public QAbstractListModel {
     int m_streamId = 0;
     bool m_streamDone = false;
     bool m_insertScheduled = false;
+    // True while a reload streams into the off-screen pending list; the rows swap in at done.
+    bool m_refreshing = false;
     QString m_streamError;
     QString m_activeId;
     bool m_workshopPathValid = true;

@@ -62,6 +62,7 @@ class TstWallpaperModel : public QObject {
     void folderSizeReplyUpdatesFolderSizeRole();
     void staleReloadReplyDoesNotOverwritePathValidity();
     void streamedBatchesFillListUntilDone();
+    void refreshKeepsRowsUntilStreamDone();
 };
 
 void TstWallpaperModel::reloadSendsThumbSizeAndUsesThumbnailForPreview() {
@@ -504,6 +505,75 @@ void TstWallpaperModel::streamedBatchesFillListUntilDone() {
     QVERIFY(QTest::qWaitFor([&] { return !model.loading(); }, kWaitMs));
     QCOMPARE(model.count(), 2);
     QCOMPARE(model.titleFor(QStringLiteral("stale")), QStringLiteral("stale"));
+}
+
+void TstWallpaperModel::refreshKeepsRowsUntilStreamDone() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QLocalServer server;
+    QVERIFY(server.listen(dir.filePath(QStringLiteral("backend.sock"))));
+
+    BackendClient client(server.fullServerName());
+    WallpaperModel model(&client, kThumbSize);
+    QVERIFY(QTest::qWaitFor([&] { return client.isConnected(); }, kWaitMs));
+    QVERIFY(server.waitForNewConnection(kWaitMs));
+    QLocalSocket *peer = server.nextPendingConnection();
+    QVERIFY(peer);
+
+    const auto nextRequestId = [&]() {
+        if (!QTest::qWaitFor([&] { return peer->canReadLine(); }, kWaitMs)) {
+            return -1;
+        }
+        return QJsonDocument::fromJson(peer->readLine()).object().value(QStringLiteral("id")).toInt();
+    };
+    const auto folder = [](const QString &name, const QString &title) {
+        return QJsonObject{
+            {name, QJsonObject{{QStringLiteral("projectData"), QJsonObject{{QStringLiteral("title"), title}}}}}};
+    };
+    const auto merged = [](QJsonObject a, const QJsonObject &b) {
+        for (auto it = b.constBegin(); it != b.constEnd(); ++it) {
+            a.insert(it.key(), it.value());
+        }
+        return a;
+    };
+
+    // First load: the list fills and loading ends.
+    model.reload();
+    writeWallpaperStream(peer, nextRequestId(),
+                         merged(folder(QStringLiteral("alpha"), QStringLiteral("Alpha")),
+                                folder(QStringLiteral("beta"), QStringLiteral("Beta"))));
+    QVERIFY(QTest::qWaitFor([&] { return model.count() == 2 && !model.loading(); }, kWaitMs));
+
+    // Refresh: the old rows stay visible and loading is true while the new stream arrives.
+    QSignalSpy reset(&model, &QAbstractItemModel::modelReset);
+    model.reload();
+    QVERIFY(model.loading());
+    QCOMPARE(model.count(), 2);
+    const int refreshId = nextRequestId();
+    constexpr int kRefreshStreamId = 2;
+    writeLine(peer, QJsonObject{
+                        {QStringLiteral("id"), refreshId},
+                        {QStringLiteral("result"), QJsonObject{{QStringLiteral("wallpapers"), QJsonObject{}},
+                                                               {QStringLiteral("streamId"), kRefreshStreamId}}},
+                    });
+    writeLine(peer,
+              wallpaperBatchEvent(kRefreshStreamId, folder(QStringLiteral("gamma"), QStringLiteral("Gamma")), false));
+    QTest::qWait(50);
+    QCOMPARE(model.count(), 2);
+    QCOMPARE(reset.count(), 0);
+    QVERIFY(model.loading());
+
+    // Done swaps in the new set in one reset.
+    writeLine(peer, wallpaperBatchEvent(kRefreshStreamId,
+                                        merged(folder(QStringLiteral("delta"), QStringLiteral("Delta")),
+                                               folder(QStringLiteral("epsilon"), QStringLiteral("Epsilon"))),
+                                        true));
+    QVERIFY(QTest::qWaitFor([&] { return !model.loading(); }, kWaitMs));
+    QCOMPARE(reset.count(), 1);
+    QCOMPARE(model.count(), 3);
+    QCOMPARE(model.data(model.index(0), WallpaperModel::IdRole).toString(), QStringLiteral("gamma"));
+    QCOMPARE(model.data(model.index(1), WallpaperModel::IdRole).toString(), QStringLiteral("delta"));
+    QCOMPARE(model.data(model.index(2), WallpaperModel::IdRole).toString(), QStringLiteral("epsilon"));
 }
 
 LWPE_GUI_REGISTER_TEST(TstWallpaperModel)

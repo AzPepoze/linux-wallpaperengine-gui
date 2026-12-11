@@ -278,7 +278,9 @@ QString WallpaperModel::error() const {
 }
 
 void WallpaperModel::reload() {
-    clearItems();
+    // Keep the current rows on screen while a refresh streams; a first load starts empty.
+    m_refreshing = !m_items.isEmpty();
+    resetStream();
     setLoadState(true, QString());
     // A reconnect or folder-watch reload can overtake an earlier request;
     // only the newest reply may refresh the list and the path-valid flags.
@@ -349,7 +351,7 @@ QString WallpaperModel::titleFor(const QString &id) const {
     return id;
 }
 
-void WallpaperModel::clearItems() {
+void WallpaperModel::resetStream() {
     // Bumping the generation cancels any insert timer still queued for the old list.
     ++m_loadGeneration;
     m_pendingItems.clear();
@@ -357,12 +359,13 @@ void WallpaperModel::clearItems() {
     m_streamId = 0;
     m_streamDone = false;
     m_streamError.clear();
-    if (!m_items.isEmpty()) {
-        beginResetModel();
-        m_items.clear();
-        endResetModel();
-        emit countChanged();
-    }
+}
+
+void WallpaperModel::resetRows(QList<WallpaperItem> rows) {
+    beginResetModel();
+    m_items = std::move(rows);
+    endResetModel();
+    emit countChanged();
 }
 
 void WallpaperModel::insertNextBatch() {
@@ -430,6 +433,14 @@ void WallpaperModel::handleWallpapersBatch(const QJsonObject &payload) {
         m_streamDone = true;
         m_streamError = payload.value(QStringLiteral("error")).toString();
         succeeded(kWallpapersBatch, m_streamError);
+    }
+    if (m_refreshing) {
+        if (m_streamDone) {
+            m_refreshing = false;
+            resetRows(std::exchange(m_pendingItems, {}));
+            setLoadState(false, m_streamError);
+        }
+        return;
     }
     if (!m_insertScheduled) {
         insertNextBatch();
