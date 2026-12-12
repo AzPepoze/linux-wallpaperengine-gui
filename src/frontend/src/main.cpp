@@ -7,6 +7,7 @@
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <QQmlEngine>
 #include <QString>
 #include <memory>
 
@@ -20,6 +21,18 @@ constexpr char kModuleUri[] = "LwpeGui.App";
 constexpr char kRootComponent[] = "Main";
 
 } // namespace
+
+// ============================
+// Helpers
+// ============================
+
+// The app uses no file selectors; Qt's selector interceptor would otherwise run QFileInfo::exists on the GUI thread for
+// every image URL.
+void dropUrlInterceptors(QQmlEngine &engine) {
+    for (auto *interceptor : engine.urlInterceptors()) {
+        engine.removeUrlInterceptor(interceptor);
+    }
+}
 
 // ============================
 // Entry point
@@ -36,6 +49,7 @@ int main(int argc, char *argv[]) {
 
     NetworkFactory networkFactory;
     QQmlApplicationEngine engine;
+    dropUrlInterceptors(engine);
     engine.setNetworkAccessManagerFactory(&networkFactory);
     services.registerSingletons(&engine);
     engine.loadFromModule(QString::fromLatin1(kModuleUri), QString::fromLatin1(kRootComponent));
