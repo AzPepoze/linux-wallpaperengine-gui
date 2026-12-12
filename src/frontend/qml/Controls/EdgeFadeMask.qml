@@ -49,7 +49,7 @@ Item {
         MultiEffect {
             maskEnabled: true
             maskSource: maskShape
-            maskThresholdMin: 0
+            maskThresholdMin: 0.5
             maskSpreadAtMin: 1
         }
     }
