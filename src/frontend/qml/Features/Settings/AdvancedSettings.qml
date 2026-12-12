@@ -13,7 +13,6 @@ Column {
 
     required property var settings
     required property var tr
-    required property var desktop
     readonly property var hookCells: [
         { header: true, key: "settings.advanced.hooks.variable" },
         { header: true, key: "settings.advanced.hooks.description" },
@@ -25,7 +24,6 @@ Column {
         { code: "$WALLPAPER_ID", key: "settings.advanced.hooks.wallpaperIdDesc" },
         { code: "$SCREEN_NAME", key: "settings.advanced.hooks.screenNameDesc" }
     ]
-    readonly property real docIconSize: 14
 
     // ============================
     // Helpers
@@ -55,56 +53,6 @@ Column {
         label: root.tr("settings.advanced.useNativeWayland")
         description: root.tr("settings.advanced.useNativeWaylandDesc")
         onEdited: restartPrompt.ask()
-    }
-
-    ToggleSetting {
-        settings: root.settings
-        settingKey: Schema.keys.customArgsEnabled
-        label: root.tr("settings.advanced.enableCustomArgs")
-    }
-
-    SlideReveal {
-        shown: root.settings.value(Schema.keys.customArgsEnabled) === true
-
-        SettingItem {
-            width: parent.width
-            vertical: true
-            label: root.tr("settings.advanced.customCommandArgs")
-            description: root.tr("settings.advanced.customCommandArgsDesc")
-            controls: [
-                Column {
-                    width: parent.width
-                    spacing: 12
-
-                    Input {
-                        width: parent.width
-                        text: root.settings.value(Schema.keys.customArgs) ?? ""
-                        placeholderText: root.tr("settings.advanced.customArgsPlaceholder")
-                        onTextEdited: root.settings.set(Schema.keys.customArgs, text)
-                    }
-
-                    Button {
-                        id: docButton
-
-                        variant: "ghost"
-                        onClicked: root.desktop.openUrl(Schema.commonOptionsUrl)
-
-                        Icon {
-                            name: "open_in_new"
-                            size: root.docIconSize
-                        }
-
-                        Text {
-                            text: root.tr("settings.advanced.commonOptionsDoc")
-                            color: Theme.textColor
-                            font.family: Theme.fontFamily
-                            font.pixelSize: docButton.labelSize
-                            font.weight: Font.DemiBold
-                        }
-                    }
-                }
-            ]
-        }
     }
 
     ToggleSetting {

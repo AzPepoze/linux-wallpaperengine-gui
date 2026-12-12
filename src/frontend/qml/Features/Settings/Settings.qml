@@ -341,6 +341,7 @@ Item {
                         WallpaperEngineSettings {
                             settings: settingsState
                             tr: root.tr
+                            desktop: root.desktop
                         }
                     }
 
@@ -400,7 +401,6 @@ Item {
                         AdvancedSettings {
                             settings: settingsState
                             tr: root.tr
-                            desktop: root.desktop
                             onActionRequested: (action, payload) => root.actionRequested(action, payload)
                         }
                     }
