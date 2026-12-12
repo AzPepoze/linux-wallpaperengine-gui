@@ -94,7 +94,9 @@ main() {
         fi
         version="$(release_version_from_tag "${tag}")"
     else
-        version="$(latest_release_version)-dev.$(current_commit)"
+        local base
+        base="$(latest_release_version)"
+        version="${base}-dev.$(current_commit)"
     fi
 
     if [[ "${dry_run}" -eq 1 ]]; then
