@@ -4,6 +4,9 @@ on:
   push:
     tags:
       - 'v*'
+    # Temporary: test packaging on qml until release.yml is on main. Remove before merging.
+    branches:
+      - qml
   workflow_dispatch:
 
 concurrency:
