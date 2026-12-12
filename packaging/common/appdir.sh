@@ -9,6 +9,8 @@ readonly ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 readonly APP_ID="linux-wallpaperengine-gui"
 readonly BACKEND_BIN="${ROOT_DIR}/build/backend/${APP_ID}"
 readonly UI_BIN="${ROOT_DIR}/build/linux/x86_64/release/${APP_ID}-qt"
+# Fetched by the steam target during xmake build; the app loads it from next to itself.
+readonly STEAM_LIB="${ROOT_DIR}/build/third_party/steamworks/linux64/libsteam_api.so"
 readonly DESKTOP_FILE="${ROOT_DIR}/packaging/common/${APP_ID}.desktop"
 readonly ICON_FILE="${ROOT_DIR}/assets/icons/${APP_ID}.png"
 readonly QML_SOURCES="${ROOT_DIR}/src/frontend/qml"
@@ -58,8 +60,8 @@ find_qmake6() {
 
 require_binaries() {
     local bin
-    for bin in "${BACKEND_BIN}" "${UI_BIN}"; do
-        if [[ ! -x "${bin}" ]]; then
+    for bin in "${BACKEND_BIN}" "${UI_BIN}" "${STEAM_LIB}"; do
+        if [[ ! -f "${bin}" ]]; then
             echo "missing ${bin}: build the app and backend first (see docs/building.md)" >&2
             exit 1
         fi
@@ -91,6 +93,7 @@ build_appdir() {
     # The tray app looks for the UI next to itself (src/backend/internal/ui/launcher).
     install -m 755 "${BACKEND_BIN}" "${UI_BIN}" "${appdir}/usr/bin/"
     install -m 644 "${ICON_FILE}" "${appdir}/usr/bin/icon.png"
+    install -m 755 "${STEAM_LIB}" "${appdir}/usr/bin/"
     local qmake wayland_plugins
     qmake="$(find_qmake6)"
     wayland_plugins="$(wayland_platform_plugins "${qmake}")"

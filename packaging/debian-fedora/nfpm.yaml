@@ -43,6 +43,8 @@ contents:
     dst: /usr/lib/linux-wallpaperengine-gui/linux-wallpaperengine-gui
   - src: build/linux/x86_64/release/linux-wallpaperengine-gui-qt
     dst: /usr/lib/linux-wallpaperengine-gui/linux-wallpaperengine-gui-qt
+  - src: build/third_party/steamworks/linux64/libsteam_api.so
+    dst: /usr/lib/linux-wallpaperengine-gui/libsteam_api.so
   - src: /usr/lib/linux-wallpaperengine-gui/linux-wallpaperengine-gui
     dst: /usr/bin/linux-wallpaperengine-gui
     type: symlink
