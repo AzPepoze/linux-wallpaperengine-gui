@@ -84,6 +84,7 @@ class PreviewItem : public QQuickItem {
     void leaveViewport();
     QSize targetSize() const;
     void requestFrames();
+    void markRequested(const QSize &target);
     void startGifLoad();
     void abortGifLoad();
     void resetPlayback();

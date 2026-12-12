@@ -29,6 +29,7 @@ class PreviewPlayer : public QObject {
     ~PreviewPlayer() override;
 
     void requestGif(PreviewItem *item, const QUrl &source, const QByteArray &bytes, const QSize &targetSize);
+    void requestLocalGif(PreviewItem *item, const QUrl &source, const QString &path, const QSize &targetSize);
     void cancel(PreviewItem *item);
     void savePlayback(PreviewItem *item);
     void track(PreviewItem *item);
@@ -48,6 +49,7 @@ class PreviewPlayer : public QObject {
         QSize targetSize;
         QUrl gifSource;
         QByteArray gifBytes;
+        QString gifPath;
     };
 
     struct InFlight {
@@ -57,6 +59,7 @@ class PreviewPlayer : public QObject {
     void tick();
     void startClock();
     void stopClockIfIdle();
+    void enqueue(const LoadRequest &load);
     void pump();
     void deliver(PreviewItem *item, const QString &key, const DecodedAnimationPtr &animation);
     void startDecode(const QString &key, const LoadRequest &request);

@@ -3,6 +3,7 @@
 #include "preview_item.h"
 
 #include <QCoreApplication>
+#include <QFile>
 #include <QRunnable>
 #include <QThread>
 
@@ -37,6 +38,14 @@ QString cacheKey(const QUrl &source, const QSize &targetSize) {
     return QStringLiteral("gif|%1|%2x%3").arg(source.toString()).arg(targetSize.width()).arg(targetSize.height());
 }
 
+QByteArray readFileBytes(const QString &path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+    return file.readAll();
+}
+
 } // namespace
 
 // ============================
@@ -62,12 +71,27 @@ PreviewPlayer::~PreviewPlayer() {
 
 void PreviewPlayer::requestGif(PreviewItem *item, const QUrl &source, const QByteArray &bytes,
                                const QSize &targetSize) {
-    cancel(item);
     LoadRequest load;
     load.item = item;
     load.targetSize = targetSize;
     load.gifSource = source;
     load.gifBytes = bytes;
+    enqueue(load);
+}
+
+// The pool task reads the file, so the GUI thread never touches the disk.
+void PreviewPlayer::requestLocalGif(PreviewItem *item, const QUrl &source, const QString &path,
+                                    const QSize &targetSize) {
+    LoadRequest load;
+    load.item = item;
+    load.targetSize = targetSize;
+    load.gifSource = source;
+    load.gifPath = path;
+    enqueue(load);
+}
+
+void PreviewPlayer::enqueue(const LoadRequest &load) {
+    cancel(load.item);
     m_queue.append(load);
     pump();
 }
@@ -178,8 +202,10 @@ void PreviewPlayer::pump() {
 void PreviewPlayer::startDecode(const QString &key, const LoadRequest &request) {
     m_inFlight.insert(key, InFlight{{request.item}});
     ++m_activeDecodes;
-    m_pool.start(QRunnable::create([this, key, bytes = request.gifBytes, size = request.targetSize] {
-        const DecodedAnimation decoded = decodeGifAnimation(bytes, size);
+    m_pool.start(QRunnable::create([this, key, bytes = request.gifBytes, path = request.gifPath,
+                                    size = request.targetSize] {
+        const QByteArray data = path.isEmpty() ? bytes : readFileBytes(path);
+        const DecodedAnimation decoded = decodeGifAnimation(data, size);
         auto animation = std::make_shared<const DecodedAnimation>(decoded);
         QMetaObject::invokeMethod(this, [this, key, animation] { finishDecode(key, animation); }, Qt::QueuedConnection);
     }));

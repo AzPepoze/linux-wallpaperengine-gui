@@ -2,7 +2,6 @@
 
 #include "preview_player.h"
 
-#include <QFile>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -332,15 +331,23 @@ void PreviewItem::requestFrames() {
     if (m_gifSource.isEmpty()) {
         return;
     }
+    const QString localPath = localPathFor(m_gifSource);
+    if (!localPath.isEmpty()) {
+        if (m_animation && m_gifSource == m_requestedGifSource && target == m_requestedGifSize) {
+            return;
+        }
+        if (m_gifFailedSource == m_gifSource) {
+            return;
+        }
+        markRequested(target);
+        m_player->requestLocalGif(this, m_gifSource, localPath, target);
+        return;
+    }
     if (!m_gifBytes.isEmpty() && m_gifBytesSource == m_gifSource) {
         if (m_animation && m_gifSource == m_requestedGifSource && target == m_requestedGifSize) {
             return;
         }
-        if (m_gifSource != m_requestedGifSource) {
-            resetPlayback();
-        }
-        m_requestedGifSource = m_gifSource;
-        m_requestedGifSize = target;
+        markRequested(target);
         m_player->requestGif(this, m_gifSource, m_gifBytes, target);
         return;
     }
@@ -350,22 +357,16 @@ void PreviewItem::requestFrames() {
     startGifLoad();
 }
 
+void PreviewItem::markRequested(const QSize &target) {
+    if (m_gifSource != m_requestedGifSource) {
+        resetPlayback();
+    }
+    m_requestedGifSource = m_gifSource;
+    m_requestedGifSize = target;
+}
+
 void PreviewItem::startGifLoad() {
     const QUrl source = m_gifSource;
-    const QString localPath = localPathFor(source);
-    if (!localPath.isEmpty()) {
-        QFile file(localPath);
-        if (file.open(QIODevice::ReadOnly)) {
-            m_gifBytes = file.readAll();
-        }
-        if (m_gifBytes.isEmpty()) {
-            m_gifFailedSource = source;
-            return;
-        }
-        m_gifBytesSource = source;
-        requestFrames();
-        return;
-    }
     QQmlEngine *engine = qmlEngine(this);
     QNetworkAccessManager *manager = engine ? engine->networkAccessManager() : nullptr;
     if (!manager) {
@@ -425,6 +426,7 @@ void PreviewItem::deliverAnimation(const DecodedAnimationPtr &animation, const Q
     if (!animation || !animation->isValid()) {
         m_animation.reset();
         m_animationKey.clear();
+        m_gifFailedSource = m_gifSource;
         update();
         notifyChanges(before);
         return;
