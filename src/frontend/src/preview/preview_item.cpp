@@ -125,6 +125,8 @@ PreviewItem::PreviewItem(QQuickItem *parent) : QQuickItem(parent), m_player(Prev
 }
 
 PreviewItem::~PreviewItem() {
+    // ~QQuickItem emits windowChanged after this part is gone; drop the self-connections first.
+    disconnect(this, nullptr, this, nullptr);
     release();
 }
 
