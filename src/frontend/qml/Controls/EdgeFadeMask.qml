@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Qt5Compat.GraphicalEffects
+import QtQuick.Effects
 
 Item {
     id: fade
@@ -27,11 +27,12 @@ Item {
         value: fade.maskEnabled ? effectComponent : null
     }
 
-    // The mask must live in the scene so OpacityMask can render it; hidden like any effect source.
+    // The mask must live in the scene, layered, so MultiEffect can sample it; hidden like any effect source.
     Rectangle {
         id: maskShape
 
         visible: false
+        layer.enabled: true
         width: fade.source ? fade.source.width : 0
         height: fade.source ? fade.source.height : 0
         gradient: Gradient {
@@ -45,8 +46,11 @@ Item {
     Component {
         id: effectComponent
 
-        OpacityMask {
+        MultiEffect {
+            maskEnabled: true
             maskSource: maskShape
+            maskThresholdMin: 0
+            maskSpreadAtMin: 1
         }
     }
 }

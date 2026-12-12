@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Effects
-import Qt5Compat.GraphicalEffects
 import QtQuick.Shapes
 import LwpeGui.Controls
 import LwpeGui.Theme
@@ -242,8 +241,11 @@ Item {
             anchors.margins: root.borderWidth
             visible: root.preview.length > 0
             layer.enabled: true
-            layer.effect: OpacityMask {
+            layer.effect: MultiEffect {
+                maskEnabled: true
                 maskSource: mask
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1
             }
 
             AnimatedPreviewImage {
@@ -281,6 +283,7 @@ Item {
 
             anchors.fill: imageFrame
             visible: false
+            layer.enabled: true
             radius: root.imageRadius
             color: "white"
         }
