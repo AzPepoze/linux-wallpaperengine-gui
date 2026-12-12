@@ -26,8 +26,8 @@ Item {
     // State
     // ============================
     readonly property int stillFrameCount: 1
-    readonly property bool useStrip: root.stripSource !== "" && root.stripFrameWidth > 0 && root.stripFrameHeight > 0 && root.stripFrameCount > 1 && root.stripFrameDurationMs > 0
-    readonly property bool useGif: !root.useStrip && root.animate && root.source !== ""
+    readonly property bool useStrip: root.stripSource.toString() !== "" && root.stripFrameWidth > 0 && root.stripFrameHeight > 0 && root.stripFrameCount > 1 && root.stripFrameDurationMs > 0
+    readonly property bool useGif: !root.useStrip && root.animate && root.source.toString() !== ""
     readonly property bool animatedReady: (root.useStrip || root.useGif) && preview.ready
     readonly property bool stripReady: root.useStrip && preview.ready
     readonly property int status: root.animatedReady ? Image.Ready : posterImage.status
@@ -42,7 +42,7 @@ Item {
         id: posterImage
 
         anchors.fill: parent
-        source: (root.useStrip || root.useGif) && root.posterSource !== "" ? root.posterSource : root.source
+        source: (root.useStrip || root.useGif) && root.posterSource.toString() !== "" ? root.posterSource : root.source
         visible: !root.animatedReady
         asynchronous: root.asynchronous
         cache: root.cache
