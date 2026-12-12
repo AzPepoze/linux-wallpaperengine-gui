@@ -60,6 +60,13 @@ Column {
     readonly property bool hasHeader: !root.isNote && root.header !== ""
     readonly property bool hasRow: !root.isNote && root.showRow
     readonly property bool hasBorder: root.hasRow && !root.last
+    readonly property real slotHeight: {
+        if (root.isColor)
+            return picker.height
+        if (root.isSelect)
+            return Math.max(root.controlHeight, select.implicitHeight)
+        return root.controlHeight
+    }
 
     // ============================
     // Helpers
@@ -140,7 +147,7 @@ Column {
                 Layout.column: root.stacked ? 0 : 1
                 Layout.fillWidth: root.stacked
                 implicitWidth: root.isToggle ? toggle.implicitWidth : root.controlWidth
-                implicitHeight: root.isColor ? picker.height : root.controlHeight
+                implicitHeight: root.slotHeight
 
                 Range {
                     id: slider
