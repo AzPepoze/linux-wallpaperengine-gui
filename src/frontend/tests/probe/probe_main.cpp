@@ -84,6 +84,7 @@ constexpr char kSteamDescription[] = "Probe workshop description one.";
 constexpr int kContextMenuSampleMs = 1200;
 constexpr int kSidebarFadeSampleMs = 4000;
 constexpr int kSidebarRapidClickGapMs = 70;
+constexpr int kSidebarRapidClickCount = 3;
 constexpr int kSteamTotalResults = 150;
 constexpr char kSteamPageOneFirstId[] = "4000000001";
 constexpr char kSteamPageTwoFirstId[] = "4000000004";
@@ -2006,6 +2007,22 @@ class Probe {
         return nullptr;
     }
 
+    // Opening the sidebar narrows the grid and reflows cards, so picks after the first happen once it settles.
+    QStringList fullyVisibleFolderIds(const QStringList &excluded) {
+        QStringList ids;
+        m_grid = findCardGrid(m_window->contentItem());
+        if (m_grid == nullptr) {
+            return ids;
+        }
+        for (QQuickItem *card : visibleCards(m_grid)) {
+            const QString folderId = card->property("folderId").toString();
+            if (!excluded.contains(folderId) && cardFullyInsideGrid(card, m_grid)) {
+                ids.append(folderId);
+            }
+        }
+        return ids;
+    }
+
     bool clickCardByFolderId(const QString &folderId, QString &titleOut) {
         QQuickItem *card = visibleCardByFolderId(folderId);
         if (card == nullptr) {
@@ -2030,11 +2047,16 @@ class Probe {
         }
         QStringList folderIds;
         for (QQuickItem *card : firstCards) {
-            folderIds.append(card->property("folderId").toString());
+            if (cardFullyInsideGrid(card, m_grid)) {
+                folderIds.append(card->property("folderId").toString());
+            }
             const QString cardTitle = card->property("title").toString();
             if (!cardTitle.isEmpty() && !m_sidebarTitles.contains(cardTitle)) {
                 m_sidebarTitles.append(cardTitle);
             }
+        }
+        if (folderIds.isEmpty()) {
+            return finish("sidebar-fade", false, QStringLiteral("setup=no-full-card"), {});
         }
         QString clickedTitle;
         if (!clickCardByFolderId(folderIds.at(0), clickedTitle)) {
@@ -2049,8 +2071,10 @@ class Probe {
         m_timeline = QJsonArray{};
         m_sidebarRecording = true;
         m_recordTimer.start();
+        const QStringList secondPicks = fullyVisibleFolderIds({folderIds.at(0)});
+        const QString secondFolderId = secondPicks.value(0);
         QString clickedTitleB;
-        if (!clickCardByFolderId(folderIds.at(1), clickedTitleB)) {
+        if (secondFolderId.isEmpty() || !clickCardByFolderId(secondFolderId, clickedTitleB)) {
             m_sidebarRecording = false;
             return finish("sidebar-fade", false, QStringLiteral("setup=no-second-card"), {});
         }
@@ -2060,8 +2084,8 @@ class Probe {
             if (sidebarSettledToNewTitle(titleA)) {
                 break;
             }
-            if (clickAttempt < 5 && m_recordTimer.elapsed() > clickAttempt * 400) {
-                clickCardByFolderId(folderIds.at(clickAttempt + 1), clickedTitleB);
+            if (clickAttempt < secondPicks.size() && m_recordTimer.elapsed() > clickAttempt * 400) {
+                clickCardByFolderId(secondPicks.at(clickAttempt), clickedTitleB);
                 ++clickAttempt;
             }
         }
@@ -2074,15 +2098,19 @@ class Probe {
         QString titleC;
         QString titleD;
         QString clickedTitleE;
+        const QStringList rapidPicks = fullyVisibleFolderIds({folderIds.at(0), secondFolderId});
+        if (rapidPicks.size() < kSidebarRapidClickCount) {
+            return finish("sidebar-fade", false,
+                          QStringLiteral("setup=too-few-rapid-cards n=%1").arg(rapidPicks.size()), {});
+        }
         m_timeline = QJsonArray{};
         m_sidebarRecording = true;
         m_recordTimer.start();
-        const bool rapidClicked = clickCardByFolderId(folderIds.at(2), titleC);
+        const bool rapidClicked = clickCardByFolderId(rapidPicks.at(0), titleC);
         pumpBackend(kSidebarRapidClickGapMs);
-        const bool rapidClickedD = rapidClicked && clickCardByFolderId(folderIds.at(3), titleD);
+        const bool rapidClickedD = rapidClicked && clickCardByFolderId(rapidPicks.at(1), titleD);
         pumpBackend(kSidebarRapidClickGapMs);
-        const bool rapidClickedE =
-            rapidClickedD && clickCardByFolderId(folderIds.at(qMin(4, folderIds.size() - 1)), clickedTitleE);
+        const bool rapidClickedE = rapidClickedD && clickCardByFolderId(rapidPicks.at(2), clickedTitleE);
         const bool rapidSettled =
             rapidClickedE && waitFor([this, titleB] { return sidebarSettledToNewTitle(titleB); }, kWaitTimeoutMs);
         m_sidebarRecording = false;
