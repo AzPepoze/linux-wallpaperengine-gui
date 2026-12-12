@@ -41,7 +41,7 @@ tray app (Go, src/backend)  ──Unix socket──▶  window (Qt 6 + QML, src/
 | `xmake lint` | Check code style (Go, C++, QML) |
 | `xmake fmt` | Fix code style (Go, C++) |
 | `xmake qmllint` | Check only the QML files |
-| `xmake probe <scenario>` | Run one offscreen UI probe scenario (`wheel`, `resume`, `workshop`, `workshopgif`, `workshoppage`, `workshoppage-slow`, `workshopfirst`, `contextmenu`, `shimmer`, `sidebar-fade`) |
+| `xmake probe <scenario>` | Run one offscreen UI check in the real app (see [UI probe](#ui-probe)) |
 
 ### Tests
 
@@ -57,18 +57,18 @@ Tests always run headless. You never need `QT_QPA_PLATFORM=offscreen`.
 
 ### UI probe
 
-`app-probe` (`src/frontend/tests/probe/`) drives the real `Main.qml` with the real `AppServices` offscreen against a replayed backend (generated fixtures in `tests/probe/fixtures/`, no real paths). It sends real input events to the window — wheel events with the captured Wayland mouse shape (`angleDelta.y = ±120`, `pixelDelta.y = ±15`, touchpad device type) and real mouse clicks — never calls QML functions directly, and records frames plus `timeline.json` under `build/probe/<scenario>/`. Each run prints `PASS`/`FAIL` with numbers and the wall time.
+`app-probe` (`src/frontend/tests/probe/`) runs the real window offscreen against recorded backend data, sends real mouse and wheel input, and prints `PASS` or `FAIL`. Frames and a `timeline.json` are saved under `build/probe/<scenario>/`.
 
-| Command | What it checks |
+| Scenario | Checks |
 |---|---|
-| `xmake probe wheel [scrollSpeed] [notches]` | Home grid scroll distance equals `notches × 120 × scrollSpeed` clamped to the content end (±5%), spread over ≥6 frames with no frame over 40% of the total, and monotonic. `contentY` is sampled on every `frameSwapped` for 2 s. |
-| `xmake probe resume` | An animated-strip preview card scrolled out of view and back resumes on the same frame with no pixel shift against the pre-cull grab. |
-| `xmake probe workshop` | Clicking the first workshop card (fake Steam service, 3 items) shows title, author, description and tags in the sidebar; the Apply enabled state is dumped. |
-| `xmake probe workshoppage` | Workshop Next page change plays the card exit animation first (old cards fade over ≥3 sampled frames), new page cards appear only after old opacity reaches 0 and ramp in staggered over ≥3 sampled frames, and the grid is never empty without the spinner. Every card is also sampled on every rendered frame from its first frame: its first sampled opacity must be ≤0.05 and its opacity must never decrease while entering (no full-opacity flash before the enter starts). |
-| `xmake probe workshoppage-slow` | Same page change with a 1500 ms delayed fake Steam reply, in grid mode and then list mode: exit plays, the spinner is visible while waiting, then the new cards enter staggered. |
-| `xmake probe workshopfirst` | Opening the Workshop tab with a 1500 ms delayed first page: the loading spinner shows while waiting, then the first cards enter animated with the same per-frame first-frame checks. |
-| `xmake probe contextmenu` | Right-clicking a card animates the context menu (opacity or scale changes across ≥3 frames) and leaves it fully visible inside the window. |
-| `xmake probe shimmer` | Workshop cards served by a delayed local image server (2 s) show an animating shimmer (band moves) before the reply and hide it after the preview is ready. |
+| `wheel` | Mouse wheel scrolls the Home grid smoothly by the right distance |
+| `resume` | An animated card scrolled away and back resumes without a jump |
+| `workshop` | Clicking a Workshop card fills the sidebar |
+| `workshoppage` | Changing Workshop page plays the exit, then the enter animation |
+| `workshoppage-slow` | Same, with a slow Steam reply: the spinner shows while waiting |
+| `workshopfirst` | First Workshop page: spinner, then cards animate in |
+| `contextmenu` | Right-click menu animates and stays inside the window |
+| `shimmer` | Loading shimmer shows until the preview image arrives |
 
 ## Translations
 

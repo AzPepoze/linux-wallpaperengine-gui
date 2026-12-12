@@ -2,18 +2,6 @@
 
 The C++ Steam module provides the Steam Workshop integration in the Qt app.
 
-## Status
-
-| Part | State |
-|---|---|
-| `SteamService` interface (async, signals) | Done |
-| Query fallback and 50-per-page merge | Done, tested |
-| Unsubscribe emits `killWallpaperRequested` first | Done, tested |
-| Callback pump runs only while busy | Done, tested |
-| Missing library → `available = false` with reason | Done, tested |
-| `FakeSteamService` with canned JSON resource | Done |
-| `SteamworksAdapter` (real Steamworks calls) | Done, builds; live check needs a running Steam client |
-
 ## Steamworks headers (build time)
 
 The headers are not in git. `utils/fetch-steamworks.sh` downloads the `steamworks-sys` crate, checks its sha256, and extracts `steam/*.h` to `build/third_party/steamworks/steam/` and `libsteam_api.so` to `build/third_party/steamworks/linux64/` (gitignored).
@@ -52,26 +40,7 @@ If none is found, or a symbol is missing, the service reports `available = false
 
 ## Files
 
-| File | Purpose |
-|---|---|
-| `utils/fetch-steamworks.sh` | Fetches and verifies the Steamworks headers and library at build time |
-| `src/frontend/src/steam/xmake.lua` | Runs the fetch and builds static lib `lwpe_gui_steam` |
-| `src/frontend/src/steam/SteamConstants.h` | App id, page sizes, query and item fallbacks, state bits |
-| `src/frontend/src/steam/SteamTypes.h` | Plain item, query, page and result types |
-| `src/frontend/src/steam/SteamAdapter.h` | Low-level adapter interface |
-| `src/frontend/src/steam/SteamService.h/.cpp` | Public abstract interface |
-| `src/frontend/src/steam/AdapterSteamService.h/.cpp` | Service logic on an adapter |
-| `src/frontend/src/steam/SteamQueryOptions.h/.cpp` | Parses the UI query map |
-| `src/frontend/src/steam/SteamQueryRunner.h/.cpp` | Query fallback and page merge |
-| `src/frontend/src/steam/SteamItemMapper.h/.cpp` | Maps to the UI field names |
-| `src/frontend/src/steam/SteamApi.h/.cpp` | Runtime loader for `libsteam_api.so` (Steam headers, private) |
-| `src/frontend/src/steam/FakeAdapter.h/.cpp` | Test and UI-dev adapter |
-| `src/frontend/src/steam/FakeSteamService.h/.cpp` | Fake service |
-| `src/frontend/src/steam/SteamworksAdapter.h/.cpp` | Real adapter (flat API, manual dispatch) |
-| `src/frontend/src/steam/SteamworksService.h/.cpp` | Real service wrapper |
-| `src/frontend/tests/steam/tst_steam_query.cpp` | Fallback order, page merge, error skip |
-| `src/frontend/tests/steam/tst_steam_service.cpp` | Kill order, pump idle stop, missing library |
-| `src/frontend/tests/steam/tst_steam_live.cpp` | Live check against the Steam client (skipped unless `STEAM_LIVE=1`) |
+The code is in `src/frontend/src/steam/`, the tests in `src/frontend/tests/steam/`.
 
 ## Result data
 
@@ -88,7 +57,7 @@ Items use these keys: `publishedfileid`, `result`, `title`, `description`, `tags
 ```sh
 xmake f -y -m release
 xmake build -j
-QT_QPA_PLATFORM=offscreen xmake test
+xmake test
 ```
 
 The first build downloads the headers (needs network). Qt 6.5 or newer is required (6.12.1 used for testing).
