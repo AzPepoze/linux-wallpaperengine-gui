@@ -97,6 +97,10 @@ constexpr int kShimmerBandMinMovePx = 10;
 constexpr double kFirstFrameOpacityMax = 0.05;
 constexpr int kMinWaitingSpinnerFrames = 3;
 constexpr int kResumeCardIndex = 0;
+constexpr double kReentryFirstFrameMaxOpacity = 0.1;
+constexpr double kReentryFlashHighOpacity = 0.5;
+constexpr double kReentryFlashLowOpacity = 0.2;
+constexpr double kReentrySettledOpacity = 0.9;
 constexpr int kViewSwitchSampleMs = 16;
 constexpr int kHoverLeaveSampleMs = 300;
 constexpr int kHoverSettleMs = 500;
@@ -547,6 +551,9 @@ class Probe {
             saveGrab(QStringLiteral("frame_%1.png").arg(m_frameSaveCount++, 4, 10, QLatin1Char('0')));
         }
         if (m_resumeRecording) {
+            if (m_resumePhase == QLatin1StringView("returning")) {
+                recordReentrySample();
+            }
             recordResumeGrab();
         }
     }
@@ -848,6 +855,58 @@ class Probe {
         return nullptr;
     }
 
+    // Per-frame re-entry sample, serviced from the pump loop like recordResumeGrab.
+    void recordReentrySample() {
+        if (m_grabbing) {
+            return;
+        }
+        QQuickItem *card = findCardByFolder(m_resumeFolderId);
+        if (card == nullptr) {
+            return;
+        }
+        QQuickItem *preview = findByObjectName(card, "previewImage");
+        QQuickItem *skeleton = findByObjectName(card, "cardSkeleton");
+        const bool intersects = cardIntersectsGrid(card, m_grid);
+        const double opacity = preview != nullptr ? effectiveOpacity(preview) : 0.0;
+        if (intersects && !m_reentryStarted) {
+            m_reentryStarted = true;
+            m_reentryFirstOpacity = opacity;
+        }
+        double pixelLum = -1.0;
+        double bgLum = -1.0;
+        int pixelMax = -1;
+        if (intersects && preview != nullptr) {
+            const QPoint cardPoint =
+                preview->mapToScene(QPointF(preview->width() / 2.0, preview->height() / 2.0)).toPoint();
+            const QPoint bgPoint = card->mapToScene(QPointF(card->width() + 3, card->height() / 2.0)).toPoint();
+            m_grabbing = true;
+            const QImage frame = m_window->grabWindow();
+            m_grabbing = false;
+            if (frame.rect().contains(cardPoint)) {
+                const QColor color = frame.pixelColor(cardPoint);
+                pixelLum = (0.2126 * color.red() + 0.7152 * color.green() + 0.0722 * color.blue()) / 255.0;
+                pixelMax = qMax(qMax(color.red(), color.green()), color.blue());
+            }
+            if (frame.rect().contains(bgPoint)) {
+                const QColor color = frame.pixelColor(bgPoint);
+                bgLum = (0.2126 * color.red() + 0.7152 * color.green() + 0.0722 * color.blue()) / 255.0;
+            }
+        }
+        m_reentrySamples.append(
+            QJsonObject{{QStringLiteral("t_ms"), static_cast<double>(m_recordTimer.elapsed())},
+                        {QStringLiteral("contentY"), gridContentY()},
+                        {QStringLiteral("intersects"), intersects},
+                        {QStringLiteral("opacity"), opacity},
+                        {QStringLiteral("previewOpacity"), preview != nullptr ? preview->opacity() : -1.0},
+                        {QStringLiteral("revealed"), card->property("revealed").toBool()},
+                        {QStringLiteral("showSkeleton"), card->property("showSkeleton").toBool()},
+                        {QStringLiteral("skeletonOpacity"), skeleton != nullptr ? skeleton->opacity() : -1.0},
+                        {QStringLiteral("pixelLum"), pixelLum},
+                        {QStringLiteral("pixelMax"), pixelMax},
+                        {QStringLiteral("bgLum"), bgLum},
+                        {QStringLiteral("cardGridY"), card->mapToItem(m_grid, QPointF(0, 0)).y()}});
+    }
+
     // Runs from the pump loop, throttled: walking the item tree inside frameSwapped crashes delegate incubation.
     void recordResumeGrab() {
         if (m_recordTimer.elapsed() - m_lastResumeGrabMs < kFrameSaveIntervalMs) {
@@ -961,6 +1020,9 @@ class Probe {
         }
         m_resumePhase = QStringLiteral("pre");
         m_timeline = QJsonArray{};
+        m_reentrySamples = QJsonArray{};
+        m_reentryStarted = false;
+        m_reentryFirstOpacity = -1.0;
         m_resumeRecording = true;
         m_recordTimer.start();
         m_lastFrameSaveMs = -kFrameSaveIntervalMs;
@@ -1063,11 +1125,33 @@ class Probe {
         }
         const bool frameContinues = m_preCullFrame >= 0 && m_resumeFrame == m_preCullFrame;
         const bool pixelsOk = bestDx == 0 && bestDy == 0 && diffAtZero <= kPixelTolerance;
-        const bool pass = outDone && backDone && resumed && advanced && frameContinues && pixelsOk;
+        bool reentryFlash = false;
+        bool reentrySawHigh = false;
+        double reentryMaxOpacity = 0.0;
+        int reentryFrames = 0;
+        for (const QJsonValue &value : m_reentrySamples) {
+            const QJsonObject entry = value.toObject();
+            if (!entry.value(QStringLiteral("intersects")).toBool()) {
+                continue;
+            }
+            ++reentryFrames;
+            const double opacity = entry.value(QStringLiteral("opacity")).toDouble();
+            reentryMaxOpacity = qMax(reentryMaxOpacity, opacity);
+            if (opacity > kReentryFlashHighOpacity) {
+                reentrySawHigh = true;
+            } else if (reentrySawHigh && opacity < kReentryFlashLowOpacity) {
+                reentryFlash = true;
+            }
+        }
+        const bool reentryOk = m_reentryStarted && m_reentryFirstOpacity >= 0.0
+                               && m_reentryFirstOpacity <= kReentryFirstFrameMaxOpacity && !reentryFlash
+                               && reentryMaxOpacity >= kReentrySettledOpacity;
+        const bool pass = outDone && backDone && resumed && advanced && frameContinues && pixelsOk && reentryOk;
         const QString numbers =
             QStringLiteral(
                 "folder=%1 startY=%2 finalY=%3 preFrame=%4 resumeFrame=%5 frameContinues=%6 bestOffset=(%7,%8) "
-                "diffAtZero=%9 bestDiff=%10 playingBefore=%11 advanced=%12 out=%13 back=%14 resumed=%15")
+                "diffAtZero=%9 bestDiff=%10 playingBefore=%11 advanced=%12 out=%13 back=%14 resumed=%15 "
+                "reentryFirst=%16 reentryFlash=%17 reentryFrames=%18 reentryMax=%19 reentryOk=%20 reentrySamples=%21")
                 .arg(m_resumeFolderId)
                 .arg(startY, 0, 'f', 1)
                 .arg(gridContentY(), 0, 'f', 1)
@@ -1082,7 +1166,13 @@ class Probe {
                 .arg(advanced)
                 .arg(outDone)
                 .arg(backDone)
-                .arg(resumed);
+                .arg(resumed)
+                .arg(m_reentryFirstOpacity, 0, 'f', 3)
+                .arg(reentryFlash)
+                .arg(reentryFrames)
+                .arg(reentryMaxOpacity, 0, 'f', 3)
+                .arg(reentryOk)
+                .arg(m_reentrySamples.size());
         QJsonObject report;
         report.insert(QStringLiteral("scenario"), QStringLiteral("resume"));
         report.insert(QStringLiteral("folderId"), m_resumeFolderId);
@@ -1100,6 +1190,12 @@ class Probe {
         report.insert(QStringLiteral("out"), outDone);
         report.insert(QStringLiteral("back"), backDone);
         report.insert(QStringLiteral("resumed"), resumed);
+        report.insert(QStringLiteral("reentryFirstOpacity"), m_reentryFirstOpacity);
+        report.insert(QStringLiteral("reentryFlash"), reentryFlash);
+        report.insert(QStringLiteral("reentryFrames"), reentryFrames);
+        report.insert(QStringLiteral("reentryMaxOpacity"), reentryMaxOpacity);
+        report.insert(QStringLiteral("reentryOk"), reentryOk);
+        report.insert(QStringLiteral("reentrySamples"), m_reentrySamples);
         report.insert(QStringLiteral("pass"), pass);
         report.insert(QStringLiteral("samples"), m_timeline);
         return finish("resume", pass, numbers, report);
@@ -2766,6 +2862,9 @@ class Probe {
     int m_resumeFrame = -1;
     QImage m_preCullGrab;
     QImage m_resumeGrab;
+    QJsonArray m_reentrySamples;
+    bool m_reentryStarted = false;
+    double m_reentryFirstOpacity = -1.0;
     bool m_workshopFrameRecording = false;
     bool m_recordingListMode = false;
     QPointer<QQuickItem> m_recordingView;
