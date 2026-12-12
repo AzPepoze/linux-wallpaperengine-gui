@@ -20,7 +20,7 @@
 namespace {
 
 constexpr int kWidth = 1200;
-constexpr int kHeight = 800;
+constexpr int kHeight = 1400;
 constexpr int kSettleMs = 500;
 constexpr char kDefaultOutput[] = "sidebar.png";
 const QString kLocalId = QStringLiteral("local-alpha");
@@ -115,10 +115,20 @@ QJsonObject cannedProperties() {
                                               {QStringLiteral("max"), 5.0},
                                               {QStringLiteral("step"), 0.5},
                                               {QStringLiteral("order"), 0}}},
+        {QStringLiteral("music"),
+         QJsonObject{{QStringLiteral("type"), QStringLiteral("combolist")},
+                     {QStringLiteral("text"), QStringLiteral("Music")},
+                     {QStringLiteral("value"), QStringLiteral("a")},
+                     {QStringLiteral("options"),
+                      QJsonArray{QJsonObject{{QStringLiteral("label"), QStringLiteral("Shooting Stars")},
+                                             {QStringLiteral("value"), QStringLiteral("a")}},
+                                 QJsonObject{{QStringLiteral("label"), QStringLiteral("Calm")},
+                                             {QStringLiteral("value"), QStringLiteral("b")}}}},
+                     {QStringLiteral("order"), 1}}},
         {QStringLiteral("enabled"), QJsonObject{{QStringLiteral("type"), QStringLiteral("bool")},
                                                 {QStringLiteral("text"), QStringLiteral("Enabled")},
                                                 {QStringLiteral("value"), true},
-                                                {QStringLiteral("order"), 1}}},
+                                                {QStringLiteral("order"), 2}}},
     };
 }
 
@@ -145,8 +155,9 @@ bool answerProperties(FakeBackend &backend, WallpaperPropertyModel &properties) 
     backend.reply(backend.nextRequest(), QJsonObject{{QStringLiteral("wallpaperProperties"), QJsonObject()}});
     backend.reply(backend.nextRequest(),
                   QJsonObject{{QStringLiteral("success"), true}, {QStringLiteral("properties"), cannedProperties()}});
-    return QTest::qWaitFor([&properties] { return !properties.loading() && properties.count() == 2; },
-                           fake_backend::kWaitMs);
+    return QTest::qWaitFor(
+        [&properties] { return !properties.loading() && properties.count() == cannedProperties().size(); },
+        fake_backend::kWaitMs);
 }
 
 } // namespace
