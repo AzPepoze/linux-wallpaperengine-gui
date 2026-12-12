@@ -51,7 +51,8 @@ Rectangle {
                 readonly property real contentWidth: isCode ? codeLabel.implicitWidth : textLabel.implicitWidth
                 readonly property real contentHeight: isCode ? codeLabel.implicitHeight : textLabel.implicitHeight
 
-                Layout.fillWidth: index % root.columns === root.columns - 1
+                Layout.fillWidth: true
+                Layout.preferredWidth: grid.width / root.columns
                 implicitWidth: contentWidth + root.cellPaddingX * 2
                 implicitHeight: contentHeight + root.cellPaddingY * 2
 
