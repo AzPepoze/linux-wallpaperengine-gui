@@ -88,9 +88,34 @@ Download the `.deb` from [Releases](https://github.com/AzPepoze/linux-wallpapere
 
 Download the `.rpm` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
 
-### Other distributions
+### NixOS / Nix
 
-[Build it yourself](docs/building.md).
+There is no Nix package yet. The flake in `packaging/nix` gives a shell with every build tool, so you can [build it yourself](docs/building.md):
+
+```bash
+nix develop ./packaging/nix
+```
+
+Thanks to [@Maxxavec2x](https://github.com/Maxxavec2x)!
+
+### Any distro: AppImage
+
+1. Download the `.AppImage` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
+2. Make it runnable and start it:
+
+```bash
+chmod +x linux-wallpaperengine-gui*.AppImage
+./linux-wallpaperengine-gui*.AppImage
+```
+
+### Any distro: portable zip
+
+1. Download the `.zip` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
+2. Unzip it and run `./AppRun` inside the folder.
+
+### Build from source
+
+See [Building](docs/building.md).
 
 > [!TIP]
 > Something not working? Most problems come from a missing system package. See [what the app needs](docs/building.md#what-the-app-needs).
