@@ -104,6 +104,7 @@ Item {
     property real _lastX: NaN
     property real _lastY: NaN
     property bool revealed: false
+    property bool _snapReveal: false
     readonly property bool showSkeleton: root.preview.length > 0 && !root.revealed && !root.imageFailed
 
     // ============================
@@ -150,7 +151,10 @@ Item {
         warpShift.y = 0
         root._lastX = NaN
         root._lastY = NaN
+        // Snap to the pre-reveal values instead of animating down from the stale frame.
+        root._snapReveal = true
         root.revealed = false
+        root._snapReveal = false
     }
 
     GridView.onReused: root.resetItemState()
@@ -260,9 +264,21 @@ Item {
                 scale: root.revealed ? 1 : 0.97
                 y: root.revealed ? 0 : 10
 
-                Behavior on opacity { NumberAnimation { duration: Theme.duration(root.revealDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.cssEaseCurve } }
-                Behavior on scale { NumberAnimation { duration: Theme.duration(root.revealDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.previewCurve } }
-                Behavior on y { NumberAnimation { duration: Theme.duration(root.revealDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.previewCurve } }
+                Behavior on opacity {
+                    enabled: !root._snapReveal
+
+                    NumberAnimation { duration: Theme.duration(root.revealDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.cssEaseCurve }
+                }
+                Behavior on scale {
+                    enabled: !root._snapReveal
+
+                    NumberAnimation { duration: Theme.duration(root.revealDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.previewCurve }
+                }
+                Behavior on y {
+                    enabled: !root._snapReveal
+
+                    NumberAnimation { duration: Theme.duration(root.revealDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.previewCurve }
+                }
             }
 
         }
