@@ -48,6 +48,9 @@ Item {
     readonly property int waveDrop: 19
     readonly property int waveTileWidth: 1200
     readonly property int waveTileHeight: 120
+    readonly property real backWaveOpacity: 0.5
+    readonly property int backWaveRise: 6
+    readonly property real backWaveDurationScale: 1.5
     readonly property int fillDuration: 400
     readonly property int subscribeDuration: 250
     readonly property int downloadButtonIdleOffsetY: -4
@@ -347,6 +350,13 @@ Item {
             anchors.fill: parent
             visible: root.showProgress
             color: root.overlayFill
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                maskEnabled: true
+                maskSource: progressMask
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1
+            }
 
             Item {
                 id: waveFill
@@ -368,21 +378,27 @@ Item {
                     opacity: 0.8
                 }
 
-                Shape {
-                    id: wave
+                component WaveLayer: Shape {
+                    id: waveLayer
+
+                    property bool reversed: false
+                    property int durationMs: 0
+                    property real yOffset: 0
 
                     width: root.waveTileWidth
                     height: root.waveTileHeight
-                    y: -root.waveDrop
+                    y: waveLayer.yOffset
+                    layer.enabled: true
+                    layer.samples: 4
                     transform: Scale {
                         xScale: waveFill.width * 2 / root.waveTileWidth
                         yScale: root.waveHeight / root.waveTileHeight
                     }
 
                     NumberAnimation on x {
-                        from: 0
-                        to: -waveFill.width
-                        duration: Theme.duration(root.waveDuration)
+                        from: waveLayer.reversed ? -waveFill.width : 0
+                        to: waveLayer.reversed ? 0 : -waveFill.width
+                        duration: waveLayer.durationMs
                         loops: Animation.Infinite
                     }
 
@@ -394,6 +410,23 @@ Item {
                             path: root.wavePath
                         }
                     }
+                }
+
+                WaveLayer {
+                    id: backWave
+
+                    reversed: true
+                    durationMs: Theme.duration(root.waveDuration * root.backWaveDurationScale)
+                    yOffset: -root.waveDrop - root.backWaveRise
+                    opacity: root.backWaveOpacity
+                }
+
+                WaveLayer {
+                    id: frontWave
+
+                    reversed: false
+                    durationMs: Theme.duration(root.waveDuration)
+                    yOffset: -root.waveDrop
                 }
             }
 
@@ -430,6 +463,16 @@ Item {
                 }
             }
 
+        }
+
+        Rectangle {
+            id: progressMask
+
+            anchors.fill: progress
+            visible: false
+            layer.enabled: true
+            radius: root.cardRadius
+            color: "white"
         }
 
         Rectangle {
