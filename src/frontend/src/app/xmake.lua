@@ -1,7 +1,7 @@
 target("lwpe_gui_app")
     set_kind("static")
     add_rules("qt.static")
-    add_frameworks("QtCore", "QtQml", "QtNetwork")
+    add_frameworks("QtCore", "QtQml", "QtNetwork", "QtConcurrent")
     add_includedirs(".", { public = true })
     add_headerfiles("app_services.h", "wallpaper_folder_watcher.h")
     add_files("app_services.cpp", "wallpaper_folder_watcher.cpp")

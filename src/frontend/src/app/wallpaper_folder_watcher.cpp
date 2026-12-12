@@ -1,8 +1,8 @@
 #include "wallpaper_folder_watcher.h"
 
 #include <QDir>
-#include <QDirIterator>
-#include <QFileInfo>
+#include <QFutureWatcher>
+#include <QtConcurrentRun>
 
 // ============================
 // Config
@@ -12,6 +12,19 @@ namespace {
 
 constexpr int kDebounceMs = 500;
 constexpr int kExistenceRetryMs = 1000;
+
+// ============================
+// Helpers
+// ============================
+
+QStringList collectSubdirectories(const QString &root) {
+    QStringList directories;
+    const QDir dir(root);
+    for (const QString &name : dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        directories << dir.filePath(name);
+    }
+    return directories;
+}
 
 } // namespace
 
@@ -36,6 +49,7 @@ WallpaperFolderWatcher::WallpaperFolderWatcher(QObject *parent)
         }
     });
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this] { m_debounce.start(); });
+    connect(&m_collect, &QFutureWatcher<QStringList>::finished, this, [this] { onCollected(); });
 }
 
 void WallpaperFolderWatcher::setPath(const QString &path) {
@@ -47,22 +61,21 @@ void WallpaperFolderWatcher::rewatch() {
     m_watcher.removePaths(m_watcher.directories());
     if (!m_path.isEmpty() && QDir(m_path).exists()) {
         m_existenceTimer.stop();
-        for (const QString &directory : collectDirectories()) {
-            m_watcher.addPath(directory);
-        }
+        m_watcher.addPath(m_path);
+        startCollect();
     } else if (!m_path.isEmpty()) {
         m_existenceTimer.start();
     }
 }
 
-QStringList WallpaperFolderWatcher::collectDirectories() const {
-    QStringList directories{m_path};
-    QDirIterator iterator(m_path, {QDir::AllDirs | QDir::NoDotAndDotDot}, QDirIterator::Subdirectories);
-    while (iterator.hasNext()) {
-        const QString entry = iterator.next();
-        if (QFileInfo(entry).isDir()) {
-            directories << entry;
-        }
+void WallpaperFolderWatcher::startCollect() {
+    m_collectingPath = m_path;
+    m_collect.setFuture(QtConcurrent::run(collectSubdirectories, m_path));
+}
+
+void WallpaperFolderWatcher::onCollected() {
+    if (m_collectingPath != m_path) {
+        return;
     }
-    return directories;
+    m_watcher.addPaths(m_collect.result());
 }
