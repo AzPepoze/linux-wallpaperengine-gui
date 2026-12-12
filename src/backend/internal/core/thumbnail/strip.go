@@ -5,9 +5,10 @@ import (
 	"image"
 	"image/draw"
 	"image/gif"
-	"image/jpeg"
+	"image/png"
 	"math"
 	"os"
+	"strings"
 )
 
 // ============================
@@ -19,13 +20,12 @@ const (
 	maxTickMs       = 100
 	maxStripFrames  = 240
 	maxStripDim     = 4096
-	stripSuffix     = "-strip.jpg"
-	posterSuffix    = "-poster.jpg"
+	stripSuffix     = "-strip.png"
+	posterSuffix    = "-poster.png"
 	stripMetaSuffix = "-strip.json"
-	tempJPEGPattern = ".tmp-*.jpg"
+	tempPNGPattern  = ".tmp-*.png"
 	tempJSONPattern = ".tmp-*.json"
 	hundredthsToMs  = 10
-	jpegQuality     = 85
 )
 
 // ============================
@@ -67,9 +67,10 @@ func ceilSqrt(n int) int {
 	return root
 }
 
-// StripPaths derives the strip, poster and metadata paths from the cache base path.
+// StripPaths derives the strip, poster and metadata paths from a GIF thumbnail path.
 func StripPaths(dstPath string) (stripPath, posterPath, metaPath string) {
-	return dstPath + stripSuffix, dstPath + posterSuffix, dstPath + stripMetaSuffix
+	base := strings.TrimSuffix(dstPath, gifExtension)
+	return base + stripSuffix, base + posterSuffix, base + stripMetaSuffix
 }
 
 // ReadStripMetadata reads the sidecar JSON at metaPath.
@@ -88,7 +89,7 @@ func ReadStripMetadata(metaPath string) (StripMetadata, error) {
 // readyForJob builds the Ready report for a job, adding strip fields only when the
 // strip and poster files exist and their sidecar metadata is valid.
 func readyForJob(job Job) Ready {
-	ready := Ready{ID: job.ID}
+	ready := Ready{ID: job.ID, ThumbPath: ProtocolPath(job.DstPath)}
 	stripPath, posterPath, metaPath := StripPaths(job.DstPath)
 	if _, err := os.Stat(stripPath); err != nil {
 		return ready
@@ -219,18 +220,6 @@ func buildStrip(src *gif.GIF, thumbSize int) (strip *image.RGBA, poster *image.R
 	return strip, poster, meta, nil
 }
 
-// flattenOnBlack composites img over opaque black so transparent pixels encode as black.
-func flattenOnBlack(img *image.RGBA) *image.RGBA {
-	flat := image.NewRGBA(img.Bounds())
-	draw.Draw(flat, flat.Bounds(), image.Black, image.Point{}, draw.Src)
-	draw.Draw(flat, flat.Bounds(), img, img.Bounds().Min, draw.Over)
-	return flat
-}
-
-func encodeJPEG(temp *os.File, img *image.RGBA) error {
-	return jpeg.Encode(temp, flattenOnBlack(img), &jpeg.Options{Quality: jpegQuality})
-}
-
 func writeStripArtifacts(job Job, src *gif.GIF) error {
 	strip, poster, meta, err := buildStrip(src, job.OutSize)
 	if err != nil {
@@ -238,13 +227,13 @@ func writeStripArtifacts(job Job, src *gif.GIF) error {
 	}
 	stripPath, posterPath, metaPath := StripPaths(job.DstPath)
 
-	if err := writeFileAtomic(stripPath, tempJPEGPattern, func(temp *os.File) error {
-		return encodeJPEG(temp, strip)
+	if err := writeFileAtomic(stripPath, tempPNGPattern, func(temp *os.File) error {
+		return png.Encode(temp, strip)
 	}); err != nil {
 		return err
 	}
-	if err := writeFileAtomic(posterPath, tempJPEGPattern, func(temp *os.File) error {
-		return encodeJPEG(temp, poster)
+	if err := writeFileAtomic(posterPath, tempPNGPattern, func(temp *os.File) error {
+		return png.Encode(temp, poster)
 	}); err != nil {
 		return err
 	}

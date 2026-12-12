@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 )
 
 // ============================
@@ -16,8 +17,9 @@ import (
 const (
 	cacheAppDir    = "linux-wallpaperengine-gui"
 	thumbsDir      = "thumbs"
+	gifExtension   = ".gif"
 	protocolScheme = "wallpaper://"
-	cacheVersion   = 5
+	cacheVersion   = 4
 )
 
 // ============================
@@ -33,6 +35,7 @@ type Job struct {
 
 type Ready struct {
 	ID                   string `json:"id"`
+	ThumbPath            string `json:"thumbPath"`
 	StripPath            string `json:"stripPath,omitempty"`
 	PosterPath           string `json:"posterPath,omitempty"`
 	StripFrameWidth      int    `json:"stripFrameWidth,omitempty"`
@@ -53,7 +56,7 @@ func OutputSize(srcWidth, srcHeight, thumbSize int) int {
 	return min(thumbSize, max(srcWidth, srcHeight))
 }
 
-// NewJob builds the job for one GIF, reading only its header for the size. DstPath is the cache base name without an extension; the strip, poster and metadata files add their own suffixes.
+// NewJob builds the job for one GIF, reading only its header for the size.
 func NewJob(id, srcPath string, thumbSize int) (Job, error) {
 	info, err := os.Stat(srcPath)
 	if err != nil {
@@ -68,8 +71,14 @@ func NewJob(id, srcPath string, thumbSize int) (Job, error) {
 	if err != nil {
 		return Job{}, err
 	}
-	name := fmt.Sprintf("%s-%d-%d-v%d", id, info.ModTime().Unix(), outSize, cacheVersion)
+	name := fmt.Sprintf("%s-%d-%d-v%d%s", id, info.ModTime().Unix(), outSize, cacheVersion, gifExtension)
 	return Job{ID: id, SrcPath: srcPath, DstPath: filepath.Join(cacheDir, name), OutSize: outSize}, nil
+}
+
+// Exists reports whether the job's thumbnail is already cached.
+func Exists(job Job) bool {
+	_, err := os.Stat(job.DstPath)
+	return err == nil
 }
 
 // ProtocolPath turns a file path into the wallpaper:// URL used by the UI.
@@ -94,29 +103,34 @@ func decodeConfig(path string) (image.Config, error) {
 	return gif.DecodeConfig(file)
 }
 
-// ownedThumbPattern matches the cache files of id: "<id>-<mtime>-<size>[-v<version>]" plus a known suffix.
-// Group 1 is the base name shared by the strip, poster and metadata files.
-func ownedThumbPattern(id string) *regexp.Regexp {
-	return regexp.MustCompile("^(" + regexp.QuoteMeta(id) + `-\d+-\d+(?:-v\d+)?)(?:` + regexp.QuoteMeta(stripSuffix) + "|" + regexp.QuoteMeta(posterSuffix) + "|" + regexp.QuoteMeta(stripMetaSuffix) + ")$")
+// isOwnedThumb reports whether name is a cache file of id: "<id>-<mtime>-<size>[-v<version>].gif".
+// Files without a version are older cache formats and count as owned, so they get removed.
+func isOwnedThumb(name, id string) bool {
+	pattern := regexp.MustCompile("^" + regexp.QuoteMeta(id) + `-\d+-\d+(-v\d+)?` + regexp.QuoteMeta(gifExtension) + "$")
+	return pattern.MatchString(name)
 }
 
 // removeStaleThumbs deletes older cache files of the same wallpaper after a new one is written.
-// Files from older cache formats are left alone.
 func removeStaleThumbs(job Job) error {
 	dir := filepath.Dir(job.DstPath)
 	current := filepath.Base(job.DstPath)
-	pattern := ownedThumbPattern(job.ID)
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return err
 	}
 	for _, entry := range entries {
-		match := pattern.FindStringSubmatch(entry.Name())
-		if match == nil || match[1] == current {
+		name := entry.Name()
+		if name == current || !isOwnedThumb(name, job.ID) {
 			continue
 		}
-		if err := os.Remove(filepath.Join(dir, entry.Name())); err != nil {
+		if err := os.Remove(filepath.Join(dir, name)); err != nil {
 			return err
+		}
+		base := strings.TrimSuffix(name, gifExtension)
+		for _, suffix := range []string{stripSuffix, posterSuffix, stripMetaSuffix} {
+			if err := os.Remove(filepath.Join(dir, base+suffix)); err != nil && !os.IsNotExist(err) {
+				return err
+			}
 		}
 	}
 	return nil

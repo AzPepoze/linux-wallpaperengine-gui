@@ -125,6 +125,7 @@ QString writePng(const QString &dir, const char *name, const char *base64) {
 QJsonObject thumbEntry(const QString &thumbPath, const QString &title) {
     return QJsonObject{
         {QStringLiteral("previewPath"), thumbPath},
+        {QStringLiteral("thumbPath"), thumbPath},
         {QStringLiteral("folderPath"), QStringLiteral("/canned/") + title.toLower()},
         {QStringLiteral("installDate"), 1700000100},
         {QStringLiteral("projectData"),
@@ -252,6 +253,7 @@ class ThumbnailPreviewTest : public QObject {
   private slots:
     void cardLoadsRealThumbFile();
     void homeGridCardsLoadRealThumbFiles();
+    void animatedGifPreviewAdvancesFrames();
     void previewGifWithoutThumbDoesNotPlay();
     void stripPreviewAdvancesFramesAndPausesInPerformanceMode();
 };
@@ -384,6 +386,70 @@ void ThumbnailPreviewTest::homeGridCardsLoadRealThumbFiles() {
     delete host;
 }
 
+void ThumbnailPreviewTest::animatedGifPreviewAdvancesFrames() {
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    const QString dir = root.filePath(QString::fromUtf8(kDirName));
+    QVERIFY(QDir().mkpath(dir));
+    const QString gifPath = writeAnimatedGif(dir);
+    QVERIFY(!gifPath.isEmpty());
+
+    FakeBackend backend;
+    QVERIFY(backend.start());
+    WallpaperModel model(&backend.client(), 340);
+    model.reload();
+    backend.replyWallpapers(backend.nextRequest(), QJsonObject{{QString::fromLatin1(kFolderName),
+                                                                thumbEntry(QStringLiteral("wallpaper://") + gifPath,
+                                                                           QStringLiteral("Thumb"))}});
+    QVERIFY(QTest::qWaitFor([&model] { return model.count() == 1; }, fake_backend::kWaitMs));
+
+    QQmlEngine engine;
+    engine.rootContext()->setContextProperty(QStringLiteral("ctxWallpapers"), &model);
+    QQmlComponent component(&engine);
+    component.setData(kCardHostQml.toUtf8(), QUrl());
+    QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+    QObject *host = component.create();
+    QVERIFY(host);
+
+    QQuickItem *card = nullptr;
+    QVERIFY(QTest::qWaitFor(
+        [host, &card] {
+            card = qobject_cast<QQuickItem *>(host->property("card").value<QObject *>());
+            return card != nullptr;
+        },
+        fake_backend::kWaitMs));
+    QVERIFY2(QTest::qWaitFor([card] { return card->property("imageReady").toBool(); }, kImageWaitMs),
+             qPrintable(QStringLiteral("image not ready, failed=%1").arg(card->property("imageFailed").toBool())));
+
+    const QString expectedUrl = QUrl::fromLocalFile(gifPath).toString(QUrl::FullyEncoded);
+    QList<QQuickItem *> images;
+    collectImagesWithSource(card, expectedUrl, images);
+    QCOMPARE(images.size(), 1);
+    QQuickItem *image = images.first();
+    QVERIFY2(QTest::qWaitFor([image] { return image->property("frameCount").toInt() > 1; }, kImageWaitMs),
+             qPrintable(QStringLiteral("gif frameCount=%1").arg(image->property("frameCount").toInt())));
+    QCOMPARE(image->property("frameCount").toInt(), 2);
+    QVERIFY2(QTest::qWaitFor([image] { return image->property("status").toInt() == 1; }, kImageWaitMs),
+             "gif preview should be Ready");
+    QVERIFY2(QTest::qWaitFor([image] { return image->property("playing").toBool(); }, kImageWaitMs),
+             "gif without strip should play");
+    const int firstFrame = image->property("currentFrame").toInt();
+    QVERIFY2(QTest::qWaitFor([image, firstFrame] { return image->property("currentFrame").toInt() != firstFrame; },
+                             kImageWaitMs),
+             qPrintable(QStringLiteral("gif currentFrame stuck at %1").arg(firstFrame)));
+
+    QObject *theme =
+        engine.singletonInstance<QObject *>(QLatin1StringView("LwpeGui.Theme"), QLatin1StringView("Theme"));
+    QVERIFY2(theme, "Theme singleton not found");
+    theme->setProperty("performanceMode", true);
+    QVERIFY2(QTest::qWaitFor([image] { return !image->property("playing").toBool(); }, kImageWaitMs),
+             "gif preview still playing in performance mode");
+    theme->setProperty("performanceMode", false);
+    QVERIFY2(QTest::qWaitFor([image] { return image->property("playing").toBool(); }, kImageWaitMs),
+             "gif preview did not resume after performance mode");
+    delete host;
+}
+
 void ThumbnailPreviewTest::previewGifWithoutThumbDoesNotPlay() {
     QTemporaryDir root;
     QVERIFY(root.isValid());
@@ -394,6 +460,7 @@ void ThumbnailPreviewTest::previewGifWithoutThumbDoesNotPlay() {
 
     const QJsonObject entry{
         {QStringLiteral("previewPath"), QStringLiteral("wallpaper://") + gifPath},
+        {QStringLiteral("thumbPath"), QStringLiteral("")},
         {QStringLiteral("folderPath"), QStringLiteral("/canned/thumb")},
         {QStringLiteral("installDate"), 1700000100},
         {QStringLiteral("projectData"),
@@ -461,6 +528,7 @@ void ThumbnailPreviewTest::stripPreviewAdvancesFramesAndPausesInPerformanceMode(
 
     const QJsonObject entry{
         {QStringLiteral("previewPath"), QStringLiteral("wallpaper://") + gifPath},
+        {QStringLiteral("thumbPath"), QStringLiteral("wallpaper://") + gifPath},
         {QStringLiteral("posterPath"), QStringLiteral("wallpaper://") + posterPath},
         {QStringLiteral("stripPath"), QStringLiteral("wallpaper://") + stripPath},
         {QStringLiteral("stripFrameWidth"), 16},

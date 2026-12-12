@@ -17,9 +17,23 @@ import (
 // Config
 // ============================
 
-const defaultFrameDelay = 2
+const (
+	maxFPS              = 60
+	hundredthsPerSecond = 100
+	defaultFrameDelay   = 2
+	tempPattern         = ".tmp-*.gif"
+)
 
 var errNoFrames = errors.New("gif has no frames")
+
+// ============================
+// Types
+// ============================
+
+type frameSlot struct {
+	index int
+	delay int
+}
 
 // ============================
 // Helpers
@@ -30,6 +44,31 @@ func frameDelay(delay int) int {
 		return defaultFrameDelay
 	}
 	return delay
+}
+
+// keepSchedule picks the frames that fit the frame-rate cap and gives each one the time of the frames it replaces.
+func keepSchedule(delays []int) []frameSlot {
+	starts := make([]int, len(delays)+1)
+	for i, delay := range delays {
+		starts[i+1] = starts[i] + frameDelay(delay)
+	}
+
+	var kept []int
+	for i := range delays {
+		if starts[i]*maxFPS >= len(kept)*hundredthsPerSecond {
+			kept = append(kept, i)
+		}
+	}
+
+	slots := make([]frameSlot, len(kept))
+	for k, index := range kept {
+		end := starts[len(delays)]
+		if k+1 < len(kept) {
+			end = starts[kept[k+1]]
+		}
+		slots[k] = frameSlot{index: index, delay: end - starts[index]}
+	}
+	return slots
 }
 
 func disposalAt(src *gif.GIF, index int) byte {
@@ -54,6 +93,13 @@ func scaleCanvas(canvas *image.RGBA, outWidth, outHeight int) *image.RGBA {
 	scaled := image.NewRGBA(image.Rect(0, 0, outWidth, outHeight))
 	xdraw.ApproxBiLinear.Scale(scaled, scaled.Bounds(), canvas, bounds, draw.Src, nil)
 	return scaled
+}
+
+func toPaletted(canvas *image.RGBA, outWidth, outHeight int) *image.Paletted {
+	scaled := scaleCanvas(canvas, outWidth, outHeight)
+	out := image.NewPaletted(scaled.Bounds(), buildPalette(scaled, maxPaletteColors))
+	draw.FloydSteinberg.Draw(out, out.Bounds(), scaled, scaled.Bounds().Min)
+	return out
 }
 
 func cloneRGBA(src *image.RGBA) *image.RGBA {
@@ -89,7 +135,40 @@ func walkComposed(src *gif.GIF, visit func(index int, canvas *image.RGBA)) {
 // Main logic
 // ============================
 
-// Generate decodes job.SrcPath and writes its strip, poster and metadata files atomically.
+// Render composes the GIF frames, keeps those within the frame-rate cap and scales them to fit thumbSize.
+func Render(src *gif.GIF, thumbSize int) (*gif.GIF, error) {
+	if len(src.Image) == 0 {
+		return nil, errNoFrames
+	}
+
+	width, height := src.Config.Width, src.Config.Height
+	outSize := OutputSize(width, height, thumbSize)
+	outWidth, outHeight := scaledSize(width, height, outSize)
+
+	delays := src.Delay
+	if len(delays) < len(src.Image) {
+		delays = make([]int, len(src.Image))
+	}
+	schedule := keepSchedule(delays)
+
+	out := &gif.GIF{
+		Config:    image.Config{Width: outWidth, Height: outHeight},
+		LoopCount: src.LoopCount,
+	}
+
+	next := 0
+	walkComposed(src, func(index int, canvas *image.RGBA) {
+		if next < len(schedule) && schedule[next].index == index {
+			out.Image = append(out.Image, toPaletted(canvas, outWidth, outHeight))
+			out.Delay = append(out.Delay, schedule[next].delay)
+			out.Disposal = append(out.Disposal, gif.DisposalNone)
+			next++
+		}
+	})
+	return out, nil
+}
+
+// Generate decodes job.SrcPath, renders it and writes job.DstPath atomically.
 func Generate(job Job) error {
 	file, err := os.Open(job.SrcPath)
 	if err != nil {
@@ -104,7 +183,23 @@ func Generate(job Job) error {
 		return closeErr
 	}
 
+	rendered, err := Render(src, job.OutSize)
+	if err != nil {
+		return err
+	}
+	if err := writeAtomic(job, rendered); err != nil {
+		return err
+	}
 	if err := writeStripArtifacts(job, src); err != nil {
+		logger.Printf("Failed to write strip for %s: %v", job.ID, err)
+	}
+	return nil
+}
+
+func writeAtomic(job Job, rendered *gif.GIF) error {
+	if err := writeFileAtomic(job.DstPath, tempPattern, func(temp *os.File) error {
+		return gif.EncodeAll(temp, rendered)
+	}); err != nil {
 		return err
 	}
 	if err := removeStaleThumbs(job); err != nil {

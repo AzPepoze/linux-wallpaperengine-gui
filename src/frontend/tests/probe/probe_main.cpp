@@ -169,6 +169,7 @@ QJsonObject probeWallpapers(const QString &fixtureDir, const QString &stripDir, 
         const QString title = QStringLiteral("Title %1").arg(i, 3, 10, QLatin1Char('0'));
         QJsonObject entry{
             {QStringLiteral("previewPath"), preview},
+            {QStringLiteral("thumbPath"), poster},
             {QStringLiteral("posterPath"), poster},
             {QStringLiteral("stripPath"), strip},
             {QStringLiteral("stripFrameWidth"), kFixtureFrameSize},

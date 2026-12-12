@@ -49,6 +49,7 @@ type WallpaperData struct {
 	PreviewPath          string                `json:"previewPath,omitempty"`
 	InstallDate          int64                 `json:"installDate,omitempty"`
 	FolderPath           string                `json:"folderPath,omitempty"`
+	ThumbPath            string                `json:"thumbPath,omitempty"`
 	StripPath            string                `json:"stripPath,omitempty"`
 	PosterPath           string                `json:"posterPath,omitempty"`
 	StripFrameWidth      int                   `json:"stripFrameWidth,omitempty"`

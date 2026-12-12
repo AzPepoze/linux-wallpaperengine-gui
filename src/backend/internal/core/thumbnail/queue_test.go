@@ -41,7 +41,7 @@ func TestQueueGeneratesAndReports(t *testing.T) {
 
 	select {
 	case r := <-ready:
-		if r.ID != "wp" {
+		if r.ID != "wp" || r.ThumbPath != ProtocolPath(job.DstPath) {
 			t.Fatalf("ready = %+v", r)
 		}
 		stripPath, posterPath, _ := StripPaths(job.DstPath)
@@ -68,9 +68,8 @@ func TestQueueGeneratesAndReports(t *testing.T) {
 	case <-time.After(queueWaitTimeout):
 		t.Fatal("thumbnail-ready not reported")
 	}
-	stripPath, _, _ := StripPaths(job.DstPath)
-	if _, err := os.Stat(stripPath); err != nil {
-		t.Fatalf("strip file missing after ready: %v", err)
+	if !Exists(job) {
+		t.Fatal("thumbnail file missing after ready")
 	}
 }
 
@@ -109,9 +108,9 @@ func TestQueueReportsFiniteLoopCount(t *testing.T) {
 }
 
 func TestReadyForJobWithoutStripFiles(t *testing.T) {
-	job := Job{ID: "wp", DstPath: filepath.Join(t.TempDir(), "wp-1-170-v5")}
+	job := Job{ID: "wp", DstPath: filepath.Join(t.TempDir(), "wp-1-170-v4.gif")}
 	ready := readyForJob(job)
-	if ready.ID != "wp" {
+	if ready.ID != "wp" || ready.ThumbPath != ProtocolPath(job.DstPath) {
 		t.Fatalf("ready = %+v", ready)
 	}
 	if ready.StripPath != "" || ready.PosterPath != "" || ready.StripFrameCount != 0 {
@@ -153,21 +152,21 @@ func TestNewJobUsesCacheDirAndOutputSize(t *testing.T) {
 	if filepath.Dir(job.DstPath) != wantDir {
 		t.Fatalf("DstPath dir = %s, want %s", filepath.Dir(job.DstPath), wantDir)
 	}
-	if !strings.HasSuffix(job.DstPath, "-170-v5") {
-		t.Fatalf("DstPath = %s, want suffix -170-v5 (no extension)", job.DstPath)
+	if !strings.HasSuffix(job.DstPath, "-170-v4.gif") {
+		t.Fatalf("DstPath = %s, want suffix -170-v4.gif", job.DstPath)
 	}
 }
 
 func TestProtocolPathWrapsAbsolutePath(t *testing.T) {
-	got := ProtocolPath("/cache/thumbs/wp-1-170-v5-strip.jpg")
-	if got != "wallpaper:///cache/thumbs/wp-1-170-v5-strip.jpg" {
+	got := ProtocolPath("/cache/thumbs/wp-1-170.gif")
+	if got != "wallpaper:///cache/thumbs/wp-1-170.gif" {
 		t.Fatalf("ProtocolPath = %s", got)
 	}
-	data, err := json.Marshal(Ready{ID: "wp", StripPath: got})
+	data, err := json.Marshal(Ready{ID: "wp", ThumbPath: got})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(data), `"stripPath":"wallpaper:///cache/thumbs/wp-1-170-v5-strip.jpg"`) {
+	if !strings.Contains(string(data), `"thumbPath":"wallpaper:///cache/thumbs/wp-1-170.gif"`) {
 		t.Fatalf("Ready JSON = %s", data)
 	}
 }

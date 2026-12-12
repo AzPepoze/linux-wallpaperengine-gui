@@ -88,6 +88,7 @@ void TstWallpaperModel::reloadSendsThumbSizeAndUsesThumbnailForPreview() {
         {QStringLiteral("a-folder"),
          QJsonObject{
              {QStringLiteral("previewPath"), QStringLiteral("wallpaper:///cache/a.png")},
+             {QStringLiteral("thumbPath"), QStringLiteral("wallpaper:///cache/a.webp")},
              {QStringLiteral("posterPath"), QStringLiteral("wallpaper:///cache/a-poster.png")},
              {QStringLiteral("stripPath"), QStringLiteral("wallpaper:///cache/a-strip.png")},
              {QStringLiteral("stripFrameWidth"), 64},
@@ -113,7 +114,7 @@ void TstWallpaperModel::reloadSendsThumbSizeAndUsesThumbnailForPreview() {
     const QModelIndex beta = model.index(1);
     QCOMPARE(model.data(alpha, WallpaperModel::IdRole).toString(), QStringLiteral("a-folder"));
     QCOMPARE(model.data(beta, WallpaperModel::IdRole).toString(), QStringLiteral("b-folder"));
-    QCOMPARE(model.data(alpha, WallpaperModel::PreviewRole).toString(), QStringLiteral("file:///cache/a.png"));
+    QCOMPARE(model.data(alpha, WallpaperModel::PreviewRole).toString(), QStringLiteral("file:///cache/a.webp"));
     QCOMPARE(model.data(beta, WallpaperModel::PreviewRole).toString(), QStringLiteral("file:///cache/b.png"));
     QCOMPARE(model.data(alpha, WallpaperModel::PreviewIsThumbRole).toBool(), true);
     QCOMPARE(model.data(beta, WallpaperModel::PreviewIsThumbRole).toBool(), false);
@@ -130,7 +131,7 @@ void TstWallpaperModel::reloadSendsThumbSizeAndUsesThumbnailForPreview() {
     QCOMPARE(model.roleNames().value(WallpaperModel::StripRole), QByteArray("strip"));
     QCOMPARE(model.roleNames().value(WallpaperModel::StripFrameWidthRole), QByteArray("stripFrameWidth"));
     QCOMPARE(model.roleNames().value(WallpaperModel::StripLoopCountRole), QByteArray("stripLoopCount"));
-    // Poster falls back to previewPath when posterPath is empty.
+    // Poster falls back to the current preview value (thumb, else previewPath) when posterPath is empty.
     QCOMPARE(model.data(beta, WallpaperModel::PosterRole).toString(), QStringLiteral("file:///cache/b.png"));
     QCOMPARE(model.data(beta, WallpaperModel::StripRole).toString(), QStringLiteral(""));
     QCOMPARE(model.data(beta, WallpaperModel::StripFrameWidthRole).toInt(), 0);
@@ -230,6 +231,7 @@ void TstWallpaperModel::thumbnailReadyUpdatesOnlyMatchingRow() {
                         {QStringLiteral("params"),
                          QJsonObject{
                              {QStringLiteral("id"), QStringLiteral("missing-folder")},
+                             {QStringLiteral("thumbPath"), QStringLiteral("wallpaper:///cache/missing.webp")},
                          }},
                     });
     writeLine(peer, QJsonObject{
@@ -237,6 +239,7 @@ void TstWallpaperModel::thumbnailReadyUpdatesOnlyMatchingRow() {
                         {QStringLiteral("params"),
                          QJsonObject{
                              {QStringLiteral("id"), QStringLiteral("b-folder")},
+                             {QStringLiteral("thumbPath"), QStringLiteral("wallpaper:///cache/b.webp")},
                              {QStringLiteral("posterPath"), QStringLiteral("wallpaper:///cache/b-poster.png")},
                              {QStringLiteral("stripPath"), QStringLiteral("wallpaper:///cache/b-strip.png")},
                              {QStringLiteral("stripFrameWidth"), 32},
@@ -251,7 +254,8 @@ void TstWallpaperModel::thumbnailReadyUpdatesOnlyMatchingRow() {
 
     QCOMPARE(changed.at(0).at(0).value<QModelIndex>().row(), 1);
     QCOMPARE(changed.at(0).at(1).value<QModelIndex>().row(), 1);
-    const QList<int> expectedRoles{WallpaperModel::PreviewIsThumbRole,
+    const QList<int> expectedRoles{WallpaperModel::PreviewRole,
+                                   WallpaperModel::PreviewIsThumbRole,
                                    WallpaperModel::PosterRole,
                                    WallpaperModel::StripRole,
                                    WallpaperModel::StripFrameWidthRole,
@@ -262,6 +266,8 @@ void TstWallpaperModel::thumbnailReadyUpdatesOnlyMatchingRow() {
                                    WallpaperModel::StripLoopCountRole};
     QCOMPARE(changed.at(0).at(2).value<QList<int>>(), expectedRoles);
     QCOMPARE(model.data(model.index(1), WallpaperModel::PreviewIsThumbRole).toBool(), true);
+    QCOMPARE(model.data(model.index(1), WallpaperModel::PreviewRole).toString(),
+             QStringLiteral("file:///cache/b.webp"));
     QCOMPARE(model.data(model.index(1), WallpaperModel::PosterRole).toString(),
              QStringLiteral("file:///cache/b-poster.png"));
     QCOMPARE(model.data(model.index(1), WallpaperModel::StripRole).toString(),

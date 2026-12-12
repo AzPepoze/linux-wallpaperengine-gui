@@ -5,7 +5,7 @@ import (
 	"image"
 	"image/color"
 	"image/gif"
-	"image/jpeg"
+	"image/png"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -48,29 +48,18 @@ func stripFrameColor(strip *image.RGBA, meta StripMetadata, k int) color.RGBA {
 	return rgbaAt(strip, col*meta.FrameWidth+meta.FrameWidth/2, row*meta.FrameHeight+meta.FrameHeight/2)
 }
 
-func decodeJPEG(t *testing.T, path string) image.Image {
+func decodePNG(t *testing.T, path string) image.Image {
 	t.Helper()
 	file, err := os.Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = file.Close() }()
-	img, err := jpeg.Decode(file)
+	img, err := png.Decode(file)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return img
-}
-
-// nearColor reports whether two colors differ by at most tol per channel; JPEG is lossy.
-func nearColor(got, want color.RGBA, tol int) bool {
-	diff := func(a, b uint8) int {
-		if a > b {
-			return int(a) - int(b)
-		}
-		return int(b) - int(a)
-	}
-	return diff(got.R, want.R) <= tol && diff(got.G, want.G) <= tol && diff(got.B, want.B) <= tol
 }
 
 // ============================
@@ -221,8 +210,8 @@ func TestStripMetadataRoundTrip(t *testing.T) {
 }
 
 func TestStripPathsNaming(t *testing.T) {
-	stripPath, posterPath, metaPath := StripPaths("/cache/wp-5-170-v5")
-	if stripPath != "/cache/wp-5-170-v5-strip.jpg" || posterPath != "/cache/wp-5-170-v5-poster.jpg" || metaPath != "/cache/wp-5-170-v5-strip.json" {
+	stripPath, posterPath, metaPath := StripPaths("/cache/wp-5-170-v4.gif")
+	if stripPath != "/cache/wp-5-170-v4-strip.png" || posterPath != "/cache/wp-5-170-v4-poster.png" || metaPath != "/cache/wp-5-170-v4-strip.json" {
 		t.Fatalf("paths = %q %q %q", stripPath, posterPath, metaPath)
 	}
 }
@@ -237,25 +226,25 @@ func TestGenerateWritesStripArtifacts(t *testing.T) {
 	srcPath := filepath.Join(dir, "preview.gif")
 	writeGIF(t, srcPath, distinctGIF(colors, delays, 32, 3))
 
-	job := Job{ID: "wp", SrcPath: srcPath, DstPath: filepath.Join(dir, "cache", "wp-5-32-v5"), OutSize: 32}
+	job := Job{ID: "wp", SrcPath: srcPath, DstPath: filepath.Join(dir, "cache", "wp-5-32-v4.gif"), OutSize: 32}
 	if err := Generate(job); err != nil {
 		t.Fatalf("Generate: %v", err)
 	}
 
 	stripPath, posterPath, metaPath := StripPaths(job.DstPath)
-	strip := decodeJPEG(t, stripPath)
+	strip := decodePNG(t, stripPath)
 	if strip.Bounds().Dx() != 128 || strip.Bounds().Dy() != 96 {
 		t.Fatalf("strip size = %v, want 128x96", strip.Bounds())
 	}
-	if got := rgbaAt(strip, 1*32+16, 2*32+16); !nearColor(got, colors[9].(color.RGBA), 12) {
-		t.Fatalf("strip frame 9 color = %v, want about %v", got, colors[9])
+	if got := rgbaAt(strip, 1*32+16, 2*32+16); got != colors[9] {
+		t.Fatalf("strip frame 9 color = %v, want %v", got, colors[9])
 	}
-	poster := decodeJPEG(t, posterPath)
+	poster := decodePNG(t, posterPath)
 	if poster.Bounds().Dx() != 32 || poster.Bounds().Dy() != 32 {
 		t.Fatalf("poster size = %v, want 32x32", poster.Bounds())
 	}
-	if got := rgbaAt(poster, 16, 16); !nearColor(got, colors[0].(color.RGBA), 12) {
-		t.Fatalf("poster color = %v, want about %v", got, colors[0])
+	if got := rgbaAt(poster, 16, 16); got != colors[0] {
+		t.Fatalf("poster color = %v, want %v", got, colors[0])
 	}
 	meta, err := ReadStripMetadata(metaPath)
 	if err != nil {
@@ -267,18 +256,21 @@ func TestGenerateWritesStripArtifacts(t *testing.T) {
 	}
 }
 
-func TestGenerateStripFailureReturnsError(t *testing.T) {
+func TestGenerateStripFailureKeepsGIF(t *testing.T) {
 	dir := t.TempDir()
 	srcPath := filepath.Join(dir, "preview.gif")
 	writeGIF(t, srcPath, solidGIF(t, 16, 1, 10))
 
-	job := Job{ID: "wp", SrcPath: srcPath, DstPath: filepath.Join(dir, "wp-5-16-v5"), OutSize: 16}
+	job := Job{ID: "wp", SrcPath: srcPath, DstPath: filepath.Join(dir, "wp-5-16-v4.gif"), OutSize: 16}
 	stripPath, _, _ := StripPaths(job.DstPath)
 	if err := os.MkdirAll(stripPath, 0o755); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := Generate(job); err == nil {
-		t.Fatal("Generate returned nil although the strip path is a directory")
+	if err := Generate(job); err != nil {
+		t.Fatalf("Generate: %v, want success despite strip failure", err)
+	}
+	if _, err := os.Stat(job.DstPath); err != nil {
+		t.Fatalf("GIF thumb missing: %v", err)
 	}
 }

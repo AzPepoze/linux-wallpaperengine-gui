@@ -92,6 +92,7 @@ Item {
                     installDate: row.installDate,
                     folderPath: row.folderPath,
                     previewPath: row.preview,
+                    thumbPath: row.previewIsThumb ? row.preview : "",
                     previewIsThumb: !!row.previewIsThumb,
                     poster: row.poster || "",
                     strip: row.strip || "",
@@ -344,15 +345,15 @@ Item {
 
             height: parent.height
             hasContent: root.selectedWallpaper !== null
-            previewSource: root.displayedWallpaper ? (root.displayedWallpaper.previewPath || "") : ""
-            posterSource: root.displayedWallpaper ? (root.displayedWallpaper.poster || root.displayedWallpaper.previewPath || "") : ""
+            previewSource: root.displayedWallpaper ? (root.displayedWallpaper.thumbPath || root.displayedWallpaper.previewPath || "") : ""
+            posterSource: root.displayedWallpaper ? (root.displayedWallpaper.poster || root.displayedWallpaper.thumbPath || root.displayedWallpaper.previewPath || "") : ""
             stripSource: root.displayedWallpaper ? (root.displayedWallpaper.strip || "") : ""
             stripFrameWidth: root.displayedWallpaper ? (root.displayedWallpaper.stripFrameWidth || 0) : 0
             stripFrameHeight: root.displayedWallpaper ? (root.displayedWallpaper.stripFrameHeight || 0) : 0
             stripFrameCount: root.displayedWallpaper ? (root.displayedWallpaper.stripFrameCount || 0) : 0
             stripFrameDurationMs: root.displayedWallpaper ? (root.displayedWallpaper.stripFrameDurationMs || 0) : 0
             stripLoopCount: root.displayedWallpaper ? (root.displayedWallpaper.stripLoopCount || 0) : 0
-            previewAnimated: root.displayedWallpaper ? !!root.displayedWallpaper.strip : false
+            previewAnimated: root.displayedWallpaper ? (!!root.displayedWallpaper.strip || !!root.displayedWallpaper.thumbPath) : false
             contentKey: root.selectedFolder
             tokens: root.sidebarTokens
             onCloseRequested: {
