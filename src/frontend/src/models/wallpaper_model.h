@@ -13,7 +13,6 @@ struct WallpaperItem {
     QString id;
     QString title;
     QString previewPath;
-    QString thumbPath;
     QString stripPath;
     QString posterPath;
     int stripFrameWidth = 0;

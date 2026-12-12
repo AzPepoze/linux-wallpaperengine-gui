@@ -99,7 +99,6 @@ WallpaperItem parseItem(const QString &folderName, const QJsonObject &entry) {
     item.id = folderName;
     item.title = title.isEmpty() ? folderName : title;
     item.previewPath = entry.value(QStringLiteral("previewPath")).toString();
-    item.thumbPath = entry.value(QStringLiteral("thumbPath")).toString();
     applyStripFields(item, entry);
     item.folderPath = entry.value(QStringLiteral("folderPath")).toString();
     item.installDate = static_cast<qint64>(entry.value(QStringLiteral("installDate")).toDouble());
@@ -157,7 +156,7 @@ QVariant WallpaperModel::data(const QModelIndex &index, int role) const {
     case TitleRole:
         return item.title;
     case PreviewRole:
-        return BackendClient::previewUrl(item.thumbPath.isEmpty() ? item.previewPath : item.thumbPath);
+        return BackendClient::previewUrl(item.previewPath);
     case ActiveRole:
         return item.id == m_activeId;
     case TagsRole:
@@ -175,11 +174,9 @@ QVariant WallpaperModel::data(const QModelIndex &index, int role) const {
     case FolderPathRole:
         return item.folderPath;
     case PreviewIsThumbRole:
-        return !item.thumbPath.isEmpty();
+        return !item.stripPath.isEmpty();
     case PosterRole:
-        return BackendClient::previewUrl(!item.posterPath.isEmpty()
-                                             ? item.posterPath
-                                             : (item.thumbPath.isEmpty() ? item.previewPath : item.thumbPath));
+        return BackendClient::previewUrl(!item.posterPath.isEmpty() ? item.posterPath : item.previewPath);
     case StripRole:
         return BackendClient::previewUrl(item.stripPath);
     case StripFrameWidthRole:
@@ -456,9 +453,8 @@ void WallpaperModel::applyThumbnail(const QString &id, const QJsonObject &payloa
         applyThumbnailTo(item, payload);
         const QModelIndex modelIndex = index(row);
         emit dataChanged(modelIndex, modelIndex,
-                         {PreviewRole, PreviewIsThumbRole, PosterRole, StripRole, StripFrameWidthRole,
-                          StripFrameHeightRole, StripColsRole, StripFrameCountRole, StripFrameDurationMsRole,
-                          StripLoopCountRole});
+                         {PreviewIsThumbRole, PosterRole, StripRole, StripFrameWidthRole, StripFrameHeightRole,
+                          StripColsRole, StripFrameCountRole, StripFrameDurationMsRole, StripLoopCountRole});
         return;
     }
     // Not inserted yet: mutate the pending item so its batch carries the thumbnail.
@@ -471,9 +467,6 @@ void WallpaperModel::applyThumbnail(const QString &id, const QJsonObject &payloa
 }
 
 void WallpaperModel::applyThumbnailTo(WallpaperItem &item, const QJsonObject &payload) {
-    if (payload.contains(QStringLiteral("thumbPath"))) {
-        item.thumbPath = payload.value(QStringLiteral("thumbPath")).toString();
-    }
     if (payload.contains(QStringLiteral("stripPath")) || payload.contains(QStringLiteral("posterPath"))) {
         applyStripFields(item, payload);
     }

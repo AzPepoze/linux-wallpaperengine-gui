@@ -116,7 +116,6 @@ QJsonObject wallpapersFor(const QString &dir) {
              }},
         };
         if (i < kStrippedCount) {
-            entry.insert(QStringLiteral("thumbPath"), QStringLiteral("wallpaper://") + poster);
             entry.insert(QStringLiteral("posterPath"), QStringLiteral("wallpaper://") + poster);
             entry.insert(QStringLiteral("stripPath"), QStringLiteral("wallpaper://") + stripPath);
             entry.insert(QStringLiteral("stripFrameWidth"), kFrameSizePx);

@@ -414,12 +414,7 @@ func TestAttachThumbnailsUsesCachedThumbInfo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Dir(job.DstPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(job.DstPath, []byte("thumb"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	stripPath, _ := writeStripFiles(t, job.DstPath, testStripMetadata())
 
 	cached, err := GetWallpapers()
 	if err != nil {
@@ -427,7 +422,7 @@ func TestAttachThumbnailsUsesCachedThumbInfo(t *testing.T) {
 	}
 	service.attachThumbnails(cached, 170)
 
-	if got, want := cached["gif"].ThumbPath, thumbnail.ProtocolPath(job.DstPath); got != want {
-		t.Fatalf("ThumbPath = %q, want %q", got, want)
+	if got, want := cached["gif"].StripPath, thumbnail.ProtocolPath(stripPath); got != want {
+		t.Fatalf("StripPath = %q, want %q", got, want)
 	}
 }

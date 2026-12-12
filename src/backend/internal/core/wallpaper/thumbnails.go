@@ -21,7 +21,6 @@ type thumbResult struct {
 	outSize    int
 	srcSize    int64
 	srcDate    int64
-	exists     bool
 	ok         bool
 	stripPath  string
 	posterPath string
@@ -29,7 +28,7 @@ type thumbResult struct {
 	hasStrip   bool
 }
 
-// attachThumbnails sets ThumbPath for GIF previews with a cached thumbnail and queues the rest.
+// attachThumbnails sets the strip fields for GIF previews with a cached strip and queues the rest.
 func (service *Service) attachThumbnails(wallpapers map[string]WallpaperData, thumbSize int) {
 	if thumbSize <= 0 || service.thumbnails == nil {
 		return
@@ -66,22 +65,18 @@ func (service *Service) attachThumbnails(wallpapers map[string]WallpaperData, th
 		}
 
 		data := wallpapers[target.folderName]
-		if result.exists {
-			data.ThumbPath = thumbnail.ProtocolPath(result.dstPath)
-			if result.hasStrip {
-				data.StripPath = thumbnail.ProtocolPath(result.stripPath)
-				data.PosterPath = thumbnail.ProtocolPath(result.posterPath)
-				data.StripFrameWidth = result.strip.FrameWidth
-				data.StripFrameHeight = result.strip.FrameHeight
-				data.StripCols = result.strip.Cols
-				data.StripFrameCount = result.strip.FrameCount
-				data.StripFrameDurationMs = result.strip.FrameDurationMs
-				data.StripLoopCount = result.strip.LoopCount
-			}
+		if result.hasStrip {
+			data.StripPath = thumbnail.ProtocolPath(result.stripPath)
+			data.PosterPath = thumbnail.ProtocolPath(result.posterPath)
+			data.StripFrameWidth = result.strip.FrameWidth
+			data.StripFrameHeight = result.strip.FrameHeight
+			data.StripCols = result.strip.Cols
+			data.StripFrameCount = result.strip.FrameCount
+			data.StripFrameDurationMs = result.strip.FrameDurationMs
+			data.StripLoopCount = result.strip.LoopCount
 			wallpapers[target.folderName] = data
 		}
-		// Missing strips regenerate alongside the GIF thumb.
-		if !result.exists || !result.hasStrip {
+		if !result.hasStrip {
 			service.thumbnails.Enqueue(thumbnail.Job{
 				ID:      target.folderName,
 				SrcPath: target.previewPath,
@@ -138,7 +133,6 @@ func readThumbnail(target thumbTarget, thumbSize int, cache *metadataCache) thum
 			outSize: entry.Thumb.OutSize,
 			srcSize: info.Size(),
 			srcDate: info.ModTime().UnixNano(),
-			exists:  thumbnail.Exists(thumbnail.Job{DstPath: entry.Thumb.DstPath}),
 			ok:      true,
 		}
 	} else {
@@ -147,7 +141,6 @@ func readThumbnail(target thumbTarget, thumbSize int, cache *metadataCache) thum
 			outSize: job.OutSize,
 			srcSize: info.Size(),
 			srcDate: info.ModTime().UnixNano(),
-			exists:  thumbnail.Exists(job),
 			ok:      true,
 		}
 	}
@@ -157,9 +150,6 @@ func readThumbnail(target thumbTarget, thumbSize int, cache *metadataCache) thum
 }
 
 func readStripArtifacts(result *thumbResult) {
-	if !result.exists {
-		return
-	}
 	stripPath, posterPath, metaPath := thumbnail.StripPaths(result.dstPath)
 	if !fileExists(stripPath) || !fileExists(posterPath) {
 		return

@@ -40,7 +40,6 @@ inline QJsonObject cannedEntry(const QString &title, const QString &type, const 
     const QString folder = title.toLower();
     return QJsonObject{
         {QStringLiteral("previewPath"), QString()},
-        {QStringLiteral("thumbPath"), QString()},
         {QStringLiteral("folderPath"), QStringLiteral("/canned/") + folder},
         {QStringLiteral("installDate"), installDate},
         {QStringLiteral("projectData"),

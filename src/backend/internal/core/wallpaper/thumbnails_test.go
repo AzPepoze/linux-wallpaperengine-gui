@@ -63,12 +63,7 @@ func TestAttachThumbnailsSetsPathOnlyWhenCached(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewJob: %v", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(cachedJob.DstPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(cachedJob.DstPath, []byte("thumb"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	cachedStrip, _ := writeStripFiles(t, cachedJob.DstPath, testStripMetadata())
 
 	uncached := wallpaperWithPreview(t, "uncached", "preview.gif")
 	static := wallpaperWithPreview(t, "static", "preview.png")
@@ -81,14 +76,14 @@ func TestAttachThumbnailsSetsPathOnlyWhenCached(t *testing.T) {
 	service := NewService(nil, thumbnail.NewQueue(0, func(thumbnail.Ready) {}))
 	service.attachThumbnails(wallpapers, 170)
 
-	if got, want := wallpapers["cached"].ThumbPath, thumbnail.ProtocolPath(cachedJob.DstPath); got != want {
-		t.Fatalf("cached ThumbPath = %q, want %q", got, want)
+	if got, want := wallpapers["cached"].StripPath, thumbnail.ProtocolPath(cachedStrip); got != want {
+		t.Fatalf("cached StripPath = %q, want %q", got, want)
 	}
-	if wallpapers["uncached"].ThumbPath != "" {
-		t.Fatalf("uncached ThumbPath = %q, want empty", wallpapers["uncached"].ThumbPath)
+	if wallpapers["uncached"].StripPath != "" {
+		t.Fatalf("uncached StripPath = %q, want empty", wallpapers["uncached"].StripPath)
 	}
-	if wallpapers["static"].ThumbPath != "" {
-		t.Fatalf("non-GIF ThumbPath = %q, want empty", wallpapers["static"].ThumbPath)
+	if wallpapers["static"].StripPath != "" {
+		t.Fatalf("non-GIF StripPath = %q, want empty", wallpapers["static"].StripPath)
 	}
 }
 
@@ -99,8 +94,8 @@ func TestAttachThumbnailsDisabledWithZeroSize(t *testing.T) {
 	service := NewService(nil, thumbnail.NewQueue(0, func(thumbnail.Ready) {}))
 	service.attachThumbnails(wallpapers, 0)
 
-	if wallpapers["gif"].ThumbPath != "" {
-		t.Fatalf("ThumbPath = %q with thumbSize 0", wallpapers["gif"].ThumbPath)
+	if wallpapers["gif"].StripPath != "" {
+		t.Fatalf("StripPath = %q with thumbSize 0", wallpapers["gif"].StripPath)
 	}
 }
 
@@ -116,13 +111,7 @@ func TestReadThumbnailIgnoresStaleCachedDstPath(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewJob: %v", err)
 	}
-	stalePath := filepath.Join(filepath.Dir(job.DstPath), "gif-stale.gif")
-	if err := os.MkdirAll(filepath.Dir(stalePath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(stalePath, []byte("old thumb"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	stalePath := filepath.Join(filepath.Dir(job.DstPath), "gif-stale-v5")
 
 	cache := &metadataCache{
 		Version: wallpaperCacheVersion,
@@ -145,8 +134,8 @@ func TestReadThumbnailIgnoresStaleCachedDstPath(t *testing.T) {
 	if result.dstPath != job.DstPath {
 		t.Fatalf("dstPath = %s, want fresh %s", result.dstPath, job.DstPath)
 	}
-	if result.exists {
-		t.Fatal("exists = true for fresh path that was not created, want false")
+	if result.hasStrip {
+		t.Fatal("hasStrip = true for fresh path that was not created, want false")
 	}
 }
 
@@ -193,12 +182,6 @@ func TestAttachThumbnailsPopulatesStripWhenPresent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewJob: %v", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(job.DstPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(job.DstPath, []byte("thumb"), 0o644); err != nil {
-		t.Fatal(err)
-	}
 	meta := testStripMetadata()
 	stripPath, posterPath := writeStripFiles(t, job.DstPath, meta)
 
@@ -207,9 +190,6 @@ func TestAttachThumbnailsPopulatesStripWhenPresent(t *testing.T) {
 	service.attachThumbnails(wallpapers, 170)
 
 	got := wallpapers["stripped"]
-	if got.ThumbPath != thumbnail.ProtocolPath(job.DstPath) {
-		t.Fatalf("ThumbPath = %q, want %q", got.ThumbPath, thumbnail.ProtocolPath(job.DstPath))
-	}
 	if got.StripPath != thumbnail.ProtocolPath(stripPath) {
 		t.Fatalf("StripPath = %q, want %q", got.StripPath, thumbnail.ProtocolPath(stripPath))
 	}
@@ -221,7 +201,7 @@ func TestAttachThumbnailsPopulatesStripWhenPresent(t *testing.T) {
 	}
 }
 
-func TestAttachThumbnailsMissingStripKeepsGIFAndEnqueues(t *testing.T) {
+func TestAttachThumbnailsMissingStripEnqueues(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
 
 	wallpaper := wallpaperWithPreview(t, "missingstrip", "preview.gif")
@@ -229,22 +209,12 @@ func TestAttachThumbnailsMissingStripKeepsGIFAndEnqueues(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewJob: %v", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(job.DstPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(job.DstPath, []byte("thumb"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
 	ready := make(chan thumbnail.Ready, 1)
 	service := NewService(nil, thumbnail.NewQueue(1, func(r thumbnail.Ready) { ready <- r }))
 	wallpapers := map[string]WallpaperData{"missingstrip": wallpaper}
 	service.attachThumbnails(wallpapers, 170)
 
 	got := wallpapers["missingstrip"]
-	if got.ThumbPath != thumbnail.ProtocolPath(job.DstPath) {
-		t.Fatalf("ThumbPath = %q, want %q", got.ThumbPath, thumbnail.ProtocolPath(job.DstPath))
-	}
 	if got.StripPath != "" || got.PosterPath != "" || got.StripFrameCount != 0 {
 		t.Fatalf("strip fields = %+v, want empty", got)
 	}
@@ -278,13 +248,6 @@ func TestReadThumbnailDerivesStripFromFilesNotCache(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewJob: %v", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(job.DstPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(job.DstPath, []byte("thumb"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
 	cache := &metadataCache{
 		Version: wallpaperCacheVersion,
 		Entries: map[string]cachedWallpaper{
@@ -300,8 +263,8 @@ func TestReadThumbnailDerivesStripFromFilesNotCache(t *testing.T) {
 	target := thumbTarget{folderName: "gif", previewPath: previewPath, folderPath: wallpaper.FolderPath}
 
 	result := readThumbnail(target, 170, cache)
-	if !result.exists || result.hasStrip {
-		t.Fatalf("without strip files: exists=%v hasStrip=%v, want true false", result.exists, result.hasStrip)
+	if result.hasStrip {
+		t.Fatal("hasStrip = true without strip files, want false")
 	}
 
 	meta := testStripMetadata()
@@ -321,15 +284,5 @@ func TestStripFieldsOmittedWhenEmpty(t *testing.T) {
 		if strings.Contains(string(data), field) {
 			t.Fatalf("JSON contains %s: %s", field, data)
 		}
-	}
-}
-
-func TestThumbPathOmittedWhenEmpty(t *testing.T) {
-	data, err := json.Marshal(WallpaperData{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Contains(string(data), "thumbPath") {
-		t.Fatalf("JSON contains thumbPath: %s", data)
 	}
 }
