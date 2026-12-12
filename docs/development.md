@@ -69,6 +69,10 @@ Tests always run headless. You never need `QT_QPA_PLATFORM=offscreen`.
 | `workshopfirst` | First Workshop page: spinner, then cards animate in |
 | `contextmenu` | Right-click menu animates and stays inside the window |
 | `shimmer` | Loading shimmer shows until the preview image arrives |
+| `workshopgif` | The Workshop tab icon animates |
+| `sidebar-fade` | Picking another card fades the sidebar out, then in, also on rapid clicks |
+| `viewswitch` | Grid and list views swap with an animation, and list rows show their preview |
+| `hoverflash` | Moving the mouse off a card does not flash its background, in grid and list |
 
 ## Translations
 
