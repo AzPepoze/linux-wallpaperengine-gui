@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 20
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Setup Go
         uses: actions/setup-go@v7
@@ -64,7 +64,7 @@ jobs:
           dnf install -y --setopt=install_weak_deps=False \
             git gcc-c++ curl tar unzip qt6-qtbase-devel qt6-qtdeclarative-devel
 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Setup xmake
         uses: xmake-io/github-action-setup-xmake@v1
