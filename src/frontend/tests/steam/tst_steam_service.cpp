@@ -28,6 +28,7 @@ class TstSteamService : public QObject {
         auto adapter = std::make_unique<FakeAdapter>(QByteArray(kCannedJson));
         FakeAdapter *raw = adapter.get();
         AdapterSteamService service(std::move(adapter));
+        QTRY_VERIFY_WITH_TIMEOUT(service.available(), kIdleTimeoutMs);
         bool unsubscribedBeforeKill = true;
         bool killSeen = false;
         QObject::connect(&service, &SteamService::killWallpaperRequested, [&](const QString &fileId) {
@@ -48,6 +49,7 @@ class TstSteamService : public QObject {
         FakeAdapter *raw = adapter.get();
         raw->setDeferred(true);
         AdapterSteamService service(std::move(adapter));
+        QTRY_VERIFY_WITH_TIMEOUT(service.available(), kIdleTimeoutMs);
         QSignalSpy spy(&service, &SteamService::requestFinished);
 
         QVERIFY(!service.isPumping());
@@ -62,6 +64,7 @@ class TstSteamService : public QObject {
     void pumpStopsWhenNoDownloadsAfterSubscribe() {
         auto adapter = std::make_unique<FakeAdapter>(QByteArray(kCannedJson));
         AdapterSteamService service(std::move(adapter));
+        QTRY_VERIFY_WITH_TIMEOUT(service.available(), kIdleTimeoutMs);
 
         service.subscribe(QStringLiteral("42"));
         QVERIFY(service.isPumping());
@@ -76,7 +79,7 @@ class TstSteamService : public QObject {
         QSignalSpy spy(&service, &SteamService::requestFinished);
 
         QVERIFY(!service.available());
-        QCOMPARE(service.reason(), QString::fromLatin1(kMissingLibReason));
+        QTRY_COMPARE(service.reason(), QString::fromLatin1(kMissingLibReason));
 
         service.isRunning();
         QCOMPARE(spy.count(), 1);

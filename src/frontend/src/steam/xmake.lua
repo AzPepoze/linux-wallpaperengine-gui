@@ -1,7 +1,7 @@
 target("lwpe_gui_steam")
     set_kind("static")
     add_rules("qt.static")
-    add_frameworks("QtCore")
+    add_frameworks("QtCore", "QtConcurrent")
     add_includedirs(".", { public = true })
     add_includedirs(path.join(os.projectdir(), "build", "third_party", "steamworks"))
     add_files("*.cpp")

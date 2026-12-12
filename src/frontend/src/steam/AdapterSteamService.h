@@ -3,6 +3,8 @@
 #include "SteamAdapter.h"
 #include "SteamService.h"
 
+#include <QFuture>
+#include <QFutureWatcher>
 #include <QPointer>
 #include <QTimer>
 
@@ -16,6 +18,7 @@ class AdapterSteamService : public SteamService
 
 public:
     explicit AdapterSteamService(std::unique_ptr<SteamAdapter> adapter, QObject* parent = nullptr);
+    ~AdapterSteamService() override;
 
     bool available() override;
     QString reason() override;
@@ -34,6 +37,8 @@ public:
 
 private:
     bool ensureReady();
+    void startInit();
+    void onInitFinished();
     int beginRequest();
     int completeNow(const QVariant& result, const QString& error = {});
     void endRequest(int requestId, const QVariant& result, const QString& error);
@@ -46,6 +51,9 @@ private:
 
     std::unique_ptr<SteamAdapter> m_adapter;
     QTimer m_pump;
+    QFuture<bool> m_init;
+    QFutureWatcher<bool> m_initWatcher;
+    bool m_initializing = false;
     bool m_ready = false;
     int m_pendingRequests = 0;
     int m_nextRequestId = 1;

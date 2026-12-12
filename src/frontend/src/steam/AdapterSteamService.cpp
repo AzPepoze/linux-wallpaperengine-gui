@@ -5,6 +5,8 @@
 #include "SteamQueryOptions.h"
 #include "SteamQueryRunner.h"
 
+#include <QtConcurrentRun>
+
 namespace lwpe_gui::steam {
 
 // ============================
@@ -53,6 +55,8 @@ namespace {
 
     QVariant successReply(bool) { return QVariantMap {{"success", true}}; }
 
+    const QString kConnectingReason = QStringLiteral("Connecting to Steam...");
+
     // ============================
     // Main logic
     // ============================
@@ -64,13 +68,23 @@ AdapterSteamService::AdapterSteamService(std::unique_ptr<SteamAdapter> adapter, 
 {
     m_pump.setInterval(kPumpIntervalMs);
     connect(&m_pump, &QTimer::timeout, this, &AdapterSteamService::onPumpTick);
+    connect(&m_initWatcher, &QFutureWatcher<bool>::finished, this, &AdapterSteamService::onInitFinished);
+}
+
+AdapterSteamService::~AdapterSteamService()
+{
+    if (m_initializing) {
+        m_initWatcher.waitForFinished();
+    }
 }
 
 bool AdapterSteamService::available() { return ensureReady(); }
 
 QString AdapterSteamService::reason()
 {
-    ensureReady();
+    if (m_initializing) {
+        return kConnectingReason;
+    }
     return m_ready ? QString() : m_adapter->unavailableReason();
 }
 
@@ -81,7 +95,23 @@ bool AdapterSteamService::ensureReady()
     if (m_ready) {
         return true;
     }
-    const bool ready = m_adapter->initialize(kWallpaperEngineAppId);
+    if (!m_initializing) {
+        startInit();
+    }
+    return false;
+}
+
+void AdapterSteamService::startInit()
+{
+    m_initializing = true;
+    m_init = QtConcurrent::run([this] { return m_adapter->initialize(kWallpaperEngineAppId); });
+    m_initWatcher.setFuture(m_init);
+}
+
+void AdapterSteamService::onInitFinished()
+{
+    m_initializing = false;
+    const bool ready = m_init.result();
     if (ready != m_ready) {
         m_ready = ready;
         emit availabilityChanged();
@@ -89,7 +119,6 @@ bool AdapterSteamService::ensureReady()
     if (!m_ready) {
         qCDebug(lcSteam) << "Steam not available:" << m_adapter->unavailableReason();
     }
-    return m_ready;
 }
 
 int AdapterSteamService::isRunning() { return completeNow(ensureReady()); }

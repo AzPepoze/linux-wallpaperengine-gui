@@ -16,6 +16,7 @@ constexpr char kEmptyCannedJson[] = R"({"items":[],"subscriptions":[]})";
 constexpr quint32 kTypeFirst = 2;
 constexpr quint32 kItemFirst = 0;
 constexpr int kSteamPage = 50;
+constexpr int kInitTimeoutMs = 5000;
 
 QList<SteamItem> makeItems(quint64 firstId, int count) {
     QList<SteamItem> items;
@@ -34,7 +35,9 @@ QString callLine(int page, quint32 queryType, quint32 itemType) {
 std::unique_ptr<AdapterSteamService> makeService(FakeAdapter **adapterOut) {
     auto adapter = std::make_unique<FakeAdapter>(QByteArray(kEmptyCannedJson));
     *adapterOut = adapter.get();
-    return std::make_unique<AdapterSteamService>(std::move(adapter));
+    auto service = std::make_unique<AdapterSteamService>(std::move(adapter));
+    [[maybe_unused]] const bool ready = QTest::qWaitFor([&service] { return service->available(); }, kInitTimeoutMs);
+    return service;
 }
 
 } // namespace
