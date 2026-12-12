@@ -59,6 +59,8 @@ Item {
     readonly property var displayedWallpaper: root.wallpaperFor(sidebar.displayedContentKey)
 
     onSelectedFolderChanged: {
+        if (root.selectedFolder)
+            sidebarCloseTimer.stop();
         root.revealOnPick(root.selectedFolder);
         root.requestFolderSize(root.selectedFolder);
     }
@@ -123,6 +125,26 @@ Item {
     anchors.margins: root.pagePadding
 
     Component.onCompleted: root.steamRunning = root.steam ? root.steam.available : true
+
+    // Same duration as the sidebar width Behavior that animates it shut; the selection is cleared only when it fires.
+    Timer {
+        id: sidebarCloseTimer
+
+        interval: Theme.durationSlow
+        onTriggered: {
+            if (Navigation.sidebarHidden)
+                root.selectedFolder = "";
+        }
+    }
+
+    Connections {
+        target: Navigation
+
+        function onSidebarHiddenChanged() {
+            if (!Navigation.sidebarHidden)
+                sidebarCloseTimer.stop();
+        }
+    }
 
     Connections {
         target: root.wallpapers
@@ -333,7 +355,10 @@ Item {
             previewAnimated: root.displayedWallpaper ? !!root.displayedWallpaper.strip : false
             contentKey: root.selectedFolder
             tokens: root.sidebarTokens
-            onCloseRequested: root.selectedFolder = ""
+            onCloseRequested: {
+                Navigation.sidebarHidden = true;
+                sidebarCloseTimer.restart();
+            }
             actions: [WorkshopActions {
                 tokens: root.sidebarTokens
                 i18n: root.i18n

@@ -450,4 +450,65 @@ TestCase {
         shell.destroy()
         Navigation.sidebarHidden = wasHidden
     }
+
+    function test_hiding_sidebar_animates_width_and_reopen_reverses() {
+        const wasHidden = Navigation.sidebarHidden
+        Navigation.sidebarHidden = false
+        const shell = Qt.createQmlObject(
+            'import QtQuick; import LwpeGui.Layout; SidebarShell { id: shell; height: 600; hasContent: true; contentKey: "A"; content: [Text { objectName: "swapTitle"; text: shell.displayedContentKey; width: 300; height: 40 }] }',
+            stage, "closeShell")
+        verify(shell !== null)
+        const swapItem = findChild(shell, "sidebarSwapItem")
+        const panel = findChild(shell, "sidebarPanel")
+        verify(swapItem !== null && panel !== null)
+        suite.settleSwapShell(shell, swapItem)
+        const fullWidth = Navigation.sidebarWidth + shell.marginLeft
+        tryVerify(() => Math.abs(shell.width - fullWidth) <= 1, 3000)
+
+        Navigation.sidebarHidden = true
+        const closeFrames = []
+        for (let i = 0; i < 400; i++) {
+            waitForRendering(shell)
+            wait(16)
+            closeFrames.push({width: shell.width, displayed: shell.displayedContentKey, panelVisible: panel.visible})
+            if (shell.width <= 0.01)
+                break
+        }
+        let closeMid = 0
+        for (const frame of closeFrames) {
+            if (frame.width > 0.01 && frame.width < fullWidth - 0.01) {
+                closeMid++
+                compare(frame.displayed, "A", "content must stay during close: " + JSON.stringify(frame))
+                verify(frame.panelVisible, "panel must stay painted during close: " + JSON.stringify(frame))
+            }
+        }
+        verify(closeMid >= 3, "close should animate over >= 3 frames, got " + closeMid + " frames " + JSON.stringify(closeFrames))
+        verify(shell.width <= 0.01, "sidebar should finish closed, got width " + shell.width)
+        verify(!panel.visible, "panel must hide once close finishes")
+
+        Navigation.sidebarHidden = false
+        tryVerify(() => Math.abs(shell.width - fullWidth) <= 1, 3000)
+        Navigation.sidebarHidden = true
+        suite.stepFrames(shell, 4)
+        verify(shell.width > 0.01 && shell.width < fullWidth - 0.01, "expected a mid-close width, got " + shell.width)
+        const midWidth = shell.width
+        Navigation.sidebarHidden = false
+        const reopenFrames = []
+        for (let i = 0; i < 400; i++) {
+            waitForRendering(shell)
+            wait(16)
+            reopenFrames.push({width: shell.width, displayed: shell.displayedContentKey})
+            if (Math.abs(shell.width - fullWidth) <= 0.01)
+                break
+        }
+        verify(reopenFrames.some(frame => frame.width > midWidth && frame.width < fullWidth - 0.01),
+            "reopen should grow back through intermediate widths: " + JSON.stringify(reopenFrames))
+        for (const frame of reopenFrames) {
+            verify(frame.width > 0.01, "reopen from mid-close must not collapse to 0: " + JSON.stringify(frame))
+            compare(frame.displayed, "A")
+        }
+        verify(Math.abs(shell.width - fullWidth) <= 0.01, "sidebar should finish reopened, got width " + shell.width)
+        shell.destroy()
+        Navigation.sidebarHidden = wasHidden
+    }
 }

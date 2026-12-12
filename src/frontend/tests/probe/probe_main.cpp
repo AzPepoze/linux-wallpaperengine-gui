@@ -714,6 +714,7 @@ class Probe {
             if (m_sidebarShell != nullptr) {
                 entry.insert(QStringLiteral("phase"), m_sidebarShell->property("swapPhase").toString());
                 entry.insert(QStringLiteral("displayed"), m_sidebarShell->property("displayedContentKey").toString());
+                entry.insert(QStringLiteral("width"), m_sidebarShell->width());
             }
             m_timeline.append(entry);
         }
@@ -2117,6 +2118,43 @@ class Probe {
         const QJsonArray rapidSamples = m_timeline;
         const QString titleE = sidebarTitleText();
 
+        if (!ensureSidebarItems()) {
+            return finish("sidebar-fade", false, QStringLiteral("setup=sidebar-items-lost"), {});
+        }
+        const double openWidth = m_sidebarShell->width();
+        QQuickItem *closeButton = findItemByObjectName(m_sidebarShell, "sidebarCloseButton");
+        if (closeButton == nullptr || openWidth <= kEpsilonPx) {
+            return finish("sidebar-fade", false,
+                          QStringLiteral("setup=no-close-button width=%1").arg(openWidth, 0, 'f', 1), {});
+        }
+        m_timeline = QJsonArray{};
+        m_sidebarRecording = true;
+        m_recordTimer.start();
+        clickItemCentre(closeButton);
+        while (m_recordTimer.elapsed() < kSidebarFadeSampleMs) {
+            pumpBackend(20);
+            if (m_sidebarShell->width() <= kEpsilonPx
+                && m_sidebarShell->property("displayedContentKey").toString().isEmpty()) {
+                break;
+            }
+        }
+        m_sidebarRecording = false;
+        saveGrab(QStringLiteral("frame_after_close.png"));
+        const QJsonArray closeSamples = m_timeline;
+        const bool closeSettled = m_sidebarShell->width() <= kEpsilonPx
+                                  && m_sidebarShell->property("displayedContentKey").toString().isEmpty()
+                                  && sidebarTitleText().isEmpty();
+        int closeMidFrames = 0;
+        for (const QJsonValue &value : closeSamples) {
+            const QJsonObject entry = value.toObject();
+            const double width = entry.value(QStringLiteral("width")).toDouble();
+            if (width > kEpsilonPx && width < openWidth - kEpsilonPx
+                && entry.value(QStringLiteral("title")).toString() == titleE
+                && !entry.value(QStringLiteral("displayed")).toString().isEmpty()) {
+                ++closeMidFrames;
+            }
+        }
+
         int outMidFrames = 0;
         int bWhileOutFrames = 0;
         int inMidFrames = 0;
@@ -2145,9 +2183,10 @@ class Probe {
             }
         }
         const bool pass = outMidFrames >= 3 && bWhileOutFrames == 0 && inMidFrames >= 3 && firstOk && rapidSettled
-                          && staleFrames == 0 && titleE != titleB;
+                          && staleFrames == 0 && titleE != titleB && closeMidFrames >= 3 && closeSettled;
         const QString numbers = QStringLiteral("titleA=%1 titleB=%2 frames=%3 outMid=%4 bWhileOut=%5 inMid=%6 "
-                                               "rapidFrames=%7 stale=%8 rapidSettled=%9 finalOk=%10")
+                                               "rapidFrames=%7 stale=%8 rapidSettled=%9 finalOk=%10 closeFrames=%11 "
+                                               "closeMid=%12 closeSettled=%13 openWidth=%14")
                                     .arg(titleA, titleB)
                                     .arg(firstSamples.size())
                                     .arg(outMidFrames)
@@ -2156,7 +2195,11 @@ class Probe {
                                     .arg(rapidSamples.size())
                                     .arg(staleFrames)
                                     .arg(rapidSettled)
-                                    .arg(firstOk);
+                                    .arg(firstOk)
+                                    .arg(closeSamples.size())
+                                    .arg(closeMidFrames)
+                                    .arg(closeSettled)
+                                    .arg(openWidth, 0, 'f', 1);
         QJsonObject report;
         report.insert(QStringLiteral("scenario"), QStringLiteral("sidebar-fade"));
         report.insert(QStringLiteral("titleA"), titleA);
@@ -2172,6 +2215,10 @@ class Probe {
         report.insert(QStringLiteral("finalOk"), firstOk);
         report.insert(QStringLiteral("samples"), firstSamples);
         report.insert(QStringLiteral("rapidSamples"), rapidSamples);
+        report.insert(QStringLiteral("closeSamples"), closeSamples);
+        report.insert(QStringLiteral("closeMidFrames"), closeMidFrames);
+        report.insert(QStringLiteral("closeSettled"), closeSettled);
+        report.insert(QStringLiteral("openWidth"), openWidth);
         report.insert(QStringLiteral("pass"), pass);
         return finish("sidebar-fade", pass, numbers, report);
     }

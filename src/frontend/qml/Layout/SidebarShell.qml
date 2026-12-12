@@ -141,6 +141,7 @@ Item {
     Rectangle {
         id: panel
 
+        objectName: "sidebarPanel"
         x: root.marginLeft
         y: 0
         width: Navigation.sidebarWidth
@@ -148,12 +149,13 @@ Item {
         radius: root.radius
         color: root.displayedHasContent ? root.tokenColor("background", root.panelColor) : root.panelColor
         clip: true
-        visible: root.shown
+        // Width animates open/close, so keep the panel painted while it shrinks instead of hiding it at once.
+        visible: root.width > 0
 
         ResizeHandle {
             id: resizeHandle
 
-            visible: root.shown
+            visible: root.width > 0
             position: "left"
             minWidth: root.minPanelWidth
             maxWidth: root.maxPanelWidth
@@ -350,6 +352,7 @@ Item {
         Rectangle {
             id: closeButton
 
+            objectName: "sidebarCloseButton"
             x: panel.width - root.closeSize - root.closeInset
             y: root.closeInset
             width: root.closeSize
