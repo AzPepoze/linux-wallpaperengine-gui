@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   build_release:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
 
     steps:
@@ -33,9 +33,11 @@ jobs:
         with:
           xmake-version: latest
 
-      - name: Set version from release tag
+      - name: Set version
+        env:
+          VERSION_MODE: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || 'main' }}
         run: |
-          bash utils/set-version.sh --mode=release
+          bash utils/set-version.sh --mode="${VERSION_MODE}"
           echo "LWPE_GUI_VERSION=$(cat VERSION)" >> "$GITHUB_ENV"
 
       - name: Install Qt 6
