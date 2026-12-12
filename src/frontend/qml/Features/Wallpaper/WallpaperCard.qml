@@ -105,13 +105,31 @@ Item {
     property real _lastY: NaN
     property bool revealed: false
     property bool _snapReveal: false
-    readonly property bool showSkeleton: root.preview.length > 0 && !root.revealed && !root.imageFailed
+    property bool entered: false
+    property bool _snapEnter: false
+    readonly property bool showSkeleton: !root.revealed && !root.imageFailed
 
     // ============================
     // Main logic
     // ============================
     width: root.cardSize
     height: root.cardSize
+    opacity: root.entered ? 1 : 0
+
+    Behavior on opacity {
+        enabled: !root._snapEnter
+
+        NumberAnimation { duration: Theme.duration(root.revealDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: root.cssEaseCurve }
+    }
+
+    // Fades in on the next tick; a child timer dies with the delegate, unlike a pending Qt.callLater.
+    Timer {
+        id: enterTimer
+
+        interval: 0
+        onTriggered: root.entered = true
+    }
+
     transform: [
         Translate {
             id: warpShift
@@ -155,7 +173,13 @@ Item {
         root._snapReveal = true
         root.revealed = false
         root._snapReveal = false
+        root._snapEnter = true
+        root.entered = false
+        root._snapEnter = false
+        enterTimer.restart()
     }
+
+    Component.onCompleted: enterTimer.restart()
 
     GridView.onReused: root.resetItemState()
 
@@ -299,6 +323,16 @@ Item {
             interval: root.staggerDelay
             running: root.imageReady && !root.revealed
             onTriggered: root.revealed = true
+        }
+
+        // A new source (or a reused delegate) drops back to loading: hide the image and show the skeleton again.
+        Connections {
+            target: image
+
+            function onStatusChanged() {
+                if (!root.imageReady)
+                    root.revealed = false;
+            }
         }
 
         Column {
