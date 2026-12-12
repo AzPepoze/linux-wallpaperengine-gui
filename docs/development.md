@@ -41,38 +41,14 @@ tray app (Go, src/backend)  ──Unix socket──▶  window (Qt 6 + QML, src/
 | `xmake lint` | Check code style (Go, C++, QML) |
 | `xmake fmt` | Fix code style (Go, C++) |
 | `xmake qmllint` | Check only the QML files |
-| `xmake probe <scenario>` | Run one offscreen UI check in the real app (see [UI probe](#ui-probe)) |
 
 ### Tests
 
-Each folder in `src/frontend/tests/` is one area and builds up to three targets:
+Each folder in `src/frontend/tests/` is one area and builds one `<area>-unit` program with all C++ tests of that area.
 
-| Target | Holds |
-|---|---|
-| `<area>-unit` | All C++ tests of that area, in one program |
-| `<area>-ui` | The QML tests of that area |
-| `<area>-shot` | A tool that saves screenshots (not a test) |
+Tests cover logic only (models, parsing, backend client, Steam, GIF decoding). UI changes are checked by hand in the running app; there are no QML or screenshot tests.
 
 Tests always run headless. You never need `QT_QPA_PLATFORM=offscreen`.
-
-### UI probe
-
-`app-probe` (`src/frontend/tests/probe/`) runs the real window offscreen against recorded backend data, sends real mouse and wheel input, and prints `PASS` or `FAIL`. Frames and a `timeline.json` are saved under `build/probe/<scenario>/`.
-
-| Scenario | Checks |
-|---|---|
-| `wheel` | Mouse wheel scrolls the Home grid smoothly by the right distance |
-| `resume` | An animated card scrolled away and back resumes without a jump |
-| `workshop` | Clicking a Workshop card fills the sidebar |
-| `workshoppage` | Changing Workshop page plays the exit, then the enter animation |
-| `workshoppage-slow` | Same, with a slow Steam reply: the spinner shows while waiting |
-| `workshopfirst` | First Workshop page: spinner, then cards animate in |
-| `contextmenu` | Right-click menu animates and stays inside the window |
-| `shimmer` | Loading shimmer shows until the preview image arrives |
-| `workshopgif` | The Workshop tab icon animates |
-| `sidebar-fade` | Picking another card fades the sidebar out, then in, also on rapid clicks |
-| `viewswitch` | Grid and list views swap with an animation, and list rows show their preview |
-| `hoverflash` | Moving the mouse off a card does not flash its background, in grid and list |
 
 ## Translations
 
