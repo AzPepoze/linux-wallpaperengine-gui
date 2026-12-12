@@ -31,7 +31,8 @@ jobs:
       - name: Setup xmake
         uses: xmake-io/github-action-setup-xmake@v1
         with:
-          xmake-version: latest
+          xmake-version: '3.1.3'
+          actions-cache-folder: '.xmake-cache'
 
       - name: Set version
         env:
@@ -59,7 +60,7 @@ jobs:
       - name: Build Qt UI
         run: |
           xmake f -y -m release
-          xmake build
+          xmake build linux-wallpaperengine-gui-qt
 
       - name: Package deb and rpm
         run: |
