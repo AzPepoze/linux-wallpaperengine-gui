@@ -75,11 +75,12 @@ Item {
         if (!root.themes)
             return ({})
         root.themes.revision
-        return root.themes.tokensFor(root.selectedWallpaper ? root.selectedWallpaper.previewUrl : "", root.dynamicSidebarTheme)
+        return root.themes.tokensFor(root.displayedWallpaper ? root.displayedWallpaper.previewUrl : "", root.dynamicSidebarTheme)
     }
     readonly property var sidebarMarkup: root.markup
     readonly property bool steamRunning: root.store && root.store.steam ? root.store.steam.available : true
     readonly property var selectedWallpaper: root.wallpaperFor(root.selectedItemId)
+    readonly property var displayedWallpaper: root.wallpaperFor(workshopSidebar.displayedContentKey)
 
     onSelectedItemIdChanged: root.revealOnPick(root.selectedItemId)
 
@@ -102,7 +103,7 @@ Item {
         root.selectedItemId = fileId
     }
 
-    function closeSidebar() {
+    function clearSelection() {
         root.selectedItemId = ""
     }
 
@@ -215,7 +216,7 @@ Item {
         target: root.model
 
         function onModelReset() {
-            root.closeSidebar()
+            root.clearSelection()
             if (!root.infiniteScroll && root.currentPage === 0)
                 root.activeFlick.positionViewAtBeginning()
         }
@@ -299,7 +300,7 @@ Item {
             tokens: root.sidebarTokens
             i18n: root.i18n
             workshop: root.store
-            wallpaperId: root.selectedItemId
+            wallpaperId: workshopSidebar.displayedContentKey
             isWorkshop: true
             canSubscribe: true
             steamRunning: root.steamRunning
@@ -310,7 +311,7 @@ Item {
         id: workshopContentComponent
 
         WorkshopItemContent {
-            wallpaper: root.selectedWallpaper
+            wallpaper: root.displayedWallpaper
             tokens: root.sidebarTokens
             i18n: root.i18n
             markup: root.sidebarMarkup
@@ -325,7 +326,7 @@ Item {
             tokens: root.sidebarTokens
             screens: root.screens
             i18n: root.i18n
-            wallpaperId: root.selectedItemId
+            wallpaperId: workshopSidebar.displayedContentKey
             isWorkshop: true
             workshop: root.store
         }
@@ -602,25 +603,25 @@ Item {
 
             height: parent.height
             hasContent: root.selectedWallpaper !== null
-            previewSource: root.selectedWallpaper ? (root.selectedWallpaper.previewUrl || "") : ""
+            previewSource: root.displayedWallpaper ? (root.displayedWallpaper.previewUrl || "") : ""
             contentKey: root.selectedItemId
-            onCloseRequested: root.closeSidebar()
+            onClearRequested: root.clearSelection()
             actions: [Loader {
                 width: parent.width
                 height: item ? item.implicitHeight : 0
-                active: root.selectedWallpaper !== null && root.i18n !== null
+                active: root.displayedWallpaper !== null && root.i18n !== null
                 sourceComponent: workshopActionsComponent
             }]
             content: [Loader {
                 width: parent.width
                 height: item ? item.implicitHeight : 0
-                active: root.selectedWallpaper !== null && root.i18n !== null
+                active: root.displayedWallpaper !== null && root.i18n !== null
                 sourceComponent: workshopContentComponent
             }]
             footer: [Loader {
                 width: parent.width
                 height: item ? item.implicitHeight : 0
-                active: root.screens !== null && root.selectedWallpaper !== null && root.i18n !== null
+                active: root.screens !== null && root.displayedWallpaper !== null && root.i18n !== null
                 sourceComponent: applyComponent
             }]
         }

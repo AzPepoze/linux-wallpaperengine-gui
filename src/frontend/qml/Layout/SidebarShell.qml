@@ -87,17 +87,13 @@ Item {
             root.applySwapKey();
             return;
         }
-        const needsOut = root.shown && root.displayedHasContent && root.displayedContentKey !== "";
-        if (!needsOut) {
+        if (!root.shown) {
             swapSequence.stop();
             root.applySwapKey();
             root.swapPhase = "idle";
-            if (root.hasContent) {
-                swapItem.opacity = 0;
+            swapItem.opacity = root.hasContent ? 0 : 1;
+            if (root.hasContent)
                 swapIn.start();
-            } else {
-                swapItem.opacity = 1;
-            }
             return;
         }
         if (swapSequence.running && root.swapPhase === "out")
@@ -117,7 +113,8 @@ Item {
     // ============================
     // Main logic
     // ============================
-    signal closeRequested()
+    // Emitted when the X button is tapped; owners clear their selection, the panel stays open.
+    signal clearRequested()
 
     property alias actions: actionsSlot.data
     property alias content: contentSlot.data
@@ -179,6 +176,7 @@ Item {
             SidebarEmpty {
                 anchors.fill: parent
                 visible: !root.displayedHasContent
+                opacity: swapItem.opacity
                 textColor: root.tokenColor("text", root.staticText)
                 mutedColor: root.tokenColor("textMuted", root.staticTextMuted)
             }
@@ -360,7 +358,7 @@ Item {
             }
 
             TapHandler {
-                onTapped: root.closeRequested()
+                onTapped: root.clearRequested()
             }
         }
     }
