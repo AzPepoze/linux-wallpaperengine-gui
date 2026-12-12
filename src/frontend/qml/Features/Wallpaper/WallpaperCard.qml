@@ -72,14 +72,6 @@ Item {
     required property string preview
     required property bool approved
     required property bool isWorkshop
-    required property bool previewIsThumb
-    required property string poster
-    required property string strip
-    required property int stripFrameWidth
-    required property int stripFrameHeight
-    required property int stripFrameCount
-    required property int stripFrameDurationMs
-    required property int stripLoopCount
 
     property bool selected: false
     property bool inPlaylist: false
@@ -105,7 +97,8 @@ Item {
     readonly property bool imageReady: image.status === Image.Ready
     readonly property bool imageFailed: image.status === Image.Error
     readonly property bool previewIsRemote: root.preview.indexOf("http://") === 0 || root.preview.indexOf("https://") === 0
-    readonly property bool animatePreview: root.previewIsThumb || root.previewIsRemote
+    readonly property bool previewIsGif: root.preview.toLowerCase().split(/[?#]/)[0].endsWith(".gif")
+    readonly property bool animatePreview: root.previewIsGif || root.previewIsRemote
     readonly property var scrollView: GridView.view
     readonly property bool warpOn: root.scrollView ? root.scrollView.warpActive === true : false
     property real _lastX: NaN
@@ -257,13 +250,6 @@ Item {
 
                 anchors.fill: parent
                 source: root.preview
-                posterSource: root.poster
-                stripSource: root.strip
-                stripFrameWidth: root.stripFrameWidth
-                stripFrameHeight: root.stripFrameHeight
-                stripFrameCount: root.stripFrameCount
-                stripFrameDurationMs: root.stripFrameDurationMs
-                stripLoops: root.stripLoopCount
                 asynchronous: true
                 animate: root.animatePreview
                 cache: root.animatePreview

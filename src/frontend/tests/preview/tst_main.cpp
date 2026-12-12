@@ -1,4 +1,4 @@
-#include "test_strip_fixture.h"
+#include "test_gif_fixture.h"
 
 #include <QQmlContext>
 #include <QQmlEngine>
@@ -12,10 +12,10 @@
 
 namespace {
 
-constexpr char kStripPathProperty[] = "stripUrl";
-constexpr char kStripFileName[] = "long-strip.png";
 constexpr char kGifPathProperty[] = "gifUrl";
 constexpr char kGifFileName[] = "animated.gif";
+constexpr char kOnceGifPathProperty[] = "onceGifUrl";
+constexpr char kOnceGifFileName[] = "once.gif";
 
 } // namespace
 
@@ -28,14 +28,14 @@ class PreviewSetup : public QObject {
 
   public slots:
     void qmlEngineAvailable(QQmlEngine *engine) {
-        const QString path = m_dir.filePath(QLatin1String(kStripFileName));
-        preview_test::writeStrip(path, preview_test::kLongStripFrames, preview_test::kFrameSize);
-        engine->rootContext()->setContextProperty(QLatin1String(kStripPathProperty),
-                                                  QUrl::fromLocalFile(path).toString());
         const QString gifPath = m_dir.filePath(QLatin1String(kGifFileName));
         preview_test::writeAnimatedGif(gifPath);
         engine->rootContext()->setContextProperty(QLatin1String(kGifPathProperty),
                                                   QUrl::fromLocalFile(gifPath).toString());
+        const QString onceGifPath = m_dir.filePath(QLatin1String(kOnceGifFileName));
+        preview_test::writeGif(onceGifPath, preview_test::onceGifBytes());
+        engine->rootContext()->setContextProperty(QLatin1String(kOnceGifPathProperty),
+                                                  QUrl::fromLocalFile(onceGifPath).toString());
     }
 
   private:

@@ -60,7 +60,7 @@ struct Fixture {
         if (!backend.start()) {
             return false;
         }
-        wallpapers = std::make_unique<WallpaperModel>(&backend.client(), 340);
+        wallpapers = std::make_unique<WallpaperModel>(&backend.client());
         filters = std::make_unique<FilterModel>(&backend.client());
         filters->setSourceModel(wallpapers.get());
         workshopFilters = std::make_unique<FilterModel>(&backend.client(), FilterModel::Scope::Workshop);

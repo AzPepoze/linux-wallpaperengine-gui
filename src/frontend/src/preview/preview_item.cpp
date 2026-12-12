@@ -130,90 +130,6 @@ PreviewItem::~PreviewItem() {
     release();
 }
 
-QUrl PreviewItem::stripSource() const {
-    return m_stripSource;
-}
-
-void PreviewItem::setStripSource(const QUrl &url) {
-    if (m_stripSource == url) {
-        return;
-    }
-    mutate([this, url] {
-        m_stripSource = url;
-        m_layout.path = url.toLocalFile();
-        resetPlayback();
-    });
-    emit stripSourceChanged();
-}
-
-int PreviewItem::stripFrameWidth() const {
-    return m_layout.frameWidth;
-}
-
-void PreviewItem::setStripFrameWidth(int value) {
-    if (m_layout.frameWidth == value) {
-        return;
-    }
-    mutate([this, value] {
-        m_layout.frameWidth = value;
-        resetPlayback();
-    });
-    emit stripFrameWidthChanged();
-}
-
-int PreviewItem::stripFrameHeight() const {
-    return m_layout.frameHeight;
-}
-
-void PreviewItem::setStripFrameHeight(int value) {
-    if (m_layout.frameHeight == value) {
-        return;
-    }
-    mutate([this, value] {
-        m_layout.frameHeight = value;
-        resetPlayback();
-    });
-    emit stripFrameHeightChanged();
-}
-
-int PreviewItem::stripFrameCount() const {
-    return m_layout.frameCount;
-}
-
-void PreviewItem::setStripFrameCount(int value) {
-    if (m_layout.frameCount == value) {
-        return;
-    }
-    mutate([this, value] {
-        m_layout.frameCount = value;
-        resetPlayback();
-    });
-}
-
-int PreviewItem::stripFrameDurationMs() const {
-    return m_layout.frameDurationMs;
-}
-
-void PreviewItem::setStripFrameDurationMs(int value) {
-    if (m_layout.frameDurationMs == value) {
-        return;
-    }
-    mutate([this, value] { m_layout.frameDurationMs = value; });
-    emit stripFrameDurationMsChanged();
-}
-
-int PreviewItem::stripLoops() const {
-    return m_layout.loops;
-}
-
-void PreviewItem::setStripLoops(int value) {
-    if (m_layout.loops == value) {
-        return;
-    }
-    mutate([this, value] { m_layout.loops = value; });
-    emit stripLoopsChanged();
-}
-
 QUrl PreviewItem::gifSource() const {
     return m_gifSource;
 }
@@ -274,7 +190,7 @@ int PreviewItem::frameCount() const {
     if (m_animation) {
         return static_cast<int>(m_animation->frames.size());
     }
-    return m_layout.frameCount;
+    return 0;
 }
 
 QSGNode *PreviewItem::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *) {
@@ -333,7 +249,7 @@ void PreviewItem::reconcile() {
     notifyChanges(before);
 }
 
-// Plays only while active, visible, in a window and with a valid strip or GIF.
+// Plays only while active, visible, in a window and with a GIF source.
 void PreviewItem::refresh() {
     if (wantsPlayback()) {
         m_player->track(this);
@@ -382,7 +298,7 @@ void PreviewItem::release() {
 }
 
 bool PreviewItem::wantsPlayback() const {
-    return m_active && isVisible() && window() && !size().isEmpty() && (m_layout.isValid() || !m_gifSource.isEmpty());
+    return m_active && isVisible() && window() && !size().isEmpty() && !m_gifSource.isEmpty();
 }
 
 // Checks the window and every clipping ancestor, so a card inside a clipped face inside a GridView is culled too.
@@ -413,18 +329,6 @@ void PreviewItem::requestFrames() {
         return;
     }
     const QSize target = targetSize();
-    if (m_layout.isValid()) {
-        if (m_animation && m_layout == m_requestedLayout && target == m_requestedSize) {
-            return;
-        }
-        if (!(m_layout == m_requestedLayout)) {
-            resetPlayback();
-        }
-        m_requestedLayout = m_layout;
-        m_requestedSize = target;
-        m_player->request(this, m_layout, target);
-        return;
-    }
     if (m_gifSource.isEmpty()) {
         return;
     }
@@ -510,8 +414,6 @@ void PreviewItem::resetPlayback() {
     m_animation.reset();
     m_animationKey.clear();
     m_playback = PlaybackState{};
-    m_requestedLayout = StripLayout{};
-    m_requestedSize = QSize();
     m_requestedGifSource = QUrl();
     m_requestedGifSize = QSize();
     update();

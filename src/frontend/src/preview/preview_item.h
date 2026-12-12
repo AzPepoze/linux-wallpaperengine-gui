@@ -1,6 +1,6 @@
 #pragma once
 
-#include "preview_strip.h"
+#include "preview_animation.h"
 
 #include <QByteArray>
 #include <QQuickItem>
@@ -17,16 +17,9 @@ class QNetworkReply;
 // Types
 // ============================
 
-// Draws one animation frame at a time as its own texture, so strips are not limited by the GPU texture size.
+// Draws one GIF frame at a time as its own texture, so playback is not limited by the GPU texture size.
 class PreviewItem : public QQuickItem {
     Q_OBJECT
-    Q_PROPERTY(QUrl stripSource READ stripSource WRITE setStripSource NOTIFY stripSourceChanged)
-    Q_PROPERTY(int stripFrameWidth READ stripFrameWidth WRITE setStripFrameWidth NOTIFY stripFrameWidthChanged)
-    Q_PROPERTY(int stripFrameHeight READ stripFrameHeight WRITE setStripFrameHeight NOTIFY stripFrameHeightChanged)
-    Q_PROPERTY(int stripFrameCount READ stripFrameCount WRITE setStripFrameCount NOTIFY stripFrameCountChanged)
-    Q_PROPERTY(int stripFrameDurationMs READ stripFrameDurationMs WRITE setStripFrameDurationMs NOTIFY
-                   stripFrameDurationMsChanged)
-    Q_PROPERTY(int stripLoops READ stripLoops WRITE setStripLoops NOTIFY stripLoopsChanged)
     Q_PROPERTY(QUrl gifSource READ gifSource WRITE setGifSource NOTIFY gifSourceChanged)
     Q_PROPERTY(QUrl animatedSource READ gifSource WRITE setGifSource NOTIFY gifSourceChanged)
     Q_PROPERTY(int fillMode READ fillMode WRITE setFillMode NOTIFY fillModeChanged)
@@ -43,18 +36,6 @@ class PreviewItem : public QQuickItem {
     explicit PreviewItem(QQuickItem *parent = nullptr);
     ~PreviewItem() override;
 
-    QUrl stripSource() const;
-    void setStripSource(const QUrl &url);
-    int stripFrameWidth() const;
-    void setStripFrameWidth(int value);
-    int stripFrameHeight() const;
-    void setStripFrameHeight(int value);
-    int stripFrameCount() const;
-    void setStripFrameCount(int value);
-    int stripFrameDurationMs() const;
-    void setStripFrameDurationMs(int value);
-    int stripLoops() const;
-    void setStripLoops(int value);
     QUrl gifSource() const;
     void setGifSource(const QUrl &url);
     int fillMode() const;
@@ -68,12 +49,6 @@ class PreviewItem : public QQuickItem {
     int frameCount() const;
 
   signals:
-    void stripSourceChanged();
-    void stripFrameWidthChanged();
-    void stripFrameHeightChanged();
-    void stripFrameCountChanged();
-    void stripFrameDurationMsChanged();
-    void stripLoopsChanged();
     void gifSourceChanged();
     void fillModeChanged();
     void activeChanged();
@@ -117,8 +92,6 @@ class PreviewItem : public QQuickItem {
     void advancePlayback(qint64 deltaMs);
 
     PreviewPlayer *m_player = nullptr;
-    StripLayout m_layout;
-    QUrl m_stripSource;
     QUrl m_gifSource;
     QByteArray m_gifBytes;
     QUrl m_gifBytesSource;
@@ -128,8 +101,6 @@ class PreviewItem : public QQuickItem {
     bool m_active = false;
     bool m_attached = false;
     bool m_onScreen = false;
-    StripLayout m_requestedLayout;
-    QSize m_requestedSize;
     QUrl m_requestedGifSource;
     QSize m_requestedGifSize;
     DecodedAnimationPtr m_animation;

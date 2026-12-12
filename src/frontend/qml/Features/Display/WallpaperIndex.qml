@@ -47,14 +47,6 @@ Item {
             required property string title
             required property string preview
             required property string folderPath
-            property bool previewIsThumb: false
-            property string poster: ""
-            property string strip: ""
-            property int stripFrameWidth: 0
-            property int stripFrameHeight: 0
-            property int stripFrameCount: 0
-            property int stripFrameDurationMs: 0
-            property int stripLoopCount: 0
         }
     }
 }

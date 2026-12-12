@@ -5,7 +5,7 @@
 #include "app_services.h"
 #include "fake_backend.h"
 #include "../delayed_image_server.h"
-#include "../preview/test_strip_fixture.h"
+#include "../preview/test_gif_fixture.h"
 
 #include <QDir>
 #include <QElapsedTimer>
@@ -42,7 +42,6 @@ constexpr char kRootComponent[] = "Main";
 constexpr char kThemeUri[] = "LwpeGui.Theme";
 constexpr char kThemeType[] = "Theme";
 constexpr char kWorkshopModelType[] = "WorkshopModel";
-constexpr int kThumbSize = 340;
 constexpr int kPumpSliceMs = 10;
 constexpr int kStartupPumpMs = 1000;
 constexpr int kSettleMs = 900;
@@ -62,9 +61,8 @@ constexpr double kEpsilonPx = 0.01;
 
 // Enough rows that the first card leaves the GridView cache buffer and its delegate is recycled.
 constexpr int kWallpaperCount = 240;
-constexpr int kFixtureFrameSize = 64;
-constexpr int kStripFrames = 3;
-constexpr int kStripFrameMs = 100;
+constexpr int kGifFrames = 3;
+constexpr int kGifFrameMs = 100;
 constexpr int kResumeFrameMs = 1000;
 constexpr int kMaxScrollNotches = 400;
 constexpr int kAwaySettleMs = 600;
@@ -156,28 +154,24 @@ std::unique_ptr<lwpe_gui::steam::SteamService> makeSteam(const QString &previewU
     return std::make_unique<lwpe_gui::steam::AdapterSteamService>(std::move(adapter));
 }
 
-QJsonObject probeWallpapers(const QString &fixtureDir, const QString &stripDir, int stripFrameMs) {
-    const QString preview = QStringLiteral("wallpaper://") + fixtureDir + QStringLiteral("/preview.png");
-    const QString poster = QStringLiteral("wallpaper://") + fixtureDir + QStringLiteral("/poster.png");
+QString previewGifFileName(int gifFrameMs) {
+    return gifFrameMs >= kResumeFrameMs ? QStringLiteral("preview-slow.gif") : QStringLiteral("preview.gif");
+}
+
+// One GIF file per wallpaper (same pixels, different path) so delegate
+// recycling rebinds the source like it does for real wallpapers.
+QStringList sharedPreviewPaths(const QString &fixtureDir, int gifFrameMs) {
+    const QString preview =
+        QStringLiteral("wallpaper://") + fixtureDir + QLatin1Char('/') + previewGifFileName(gifFrameMs);
+    return QStringList(kWallpaperCount, preview);
+}
+
+QJsonObject probeWallpapers(const QStringList &previewPaths) {
     QJsonObject wallpapers;
     for (int i = 0; i < kWallpaperCount; ++i) {
-        // One strip file per wallpaper (same pixels, different path) so delegate
-        // recycling rebinds the source like it does for real wallpapers.
-        const QString strip = QStringLiteral("wallpaper://")
-                              + (stripDir.isEmpty() ? fixtureDir + QStringLiteral("/strip.png")
-                                                    : stripDir + QStringLiteral("/strip-%1.png").arg(i));
         const QString title = QStringLiteral("Title %1").arg(i, 3, 10, QLatin1Char('0'));
         QJsonObject entry{
-            {QStringLiteral("previewPath"), preview},
-            {QStringLiteral("thumbPath"), poster},
-            {QStringLiteral("posterPath"), poster},
-            {QStringLiteral("stripPath"), strip},
-            {QStringLiteral("stripFrameWidth"), kFixtureFrameSize},
-            {QStringLiteral("stripFrameHeight"), kFixtureFrameSize},
-            {QStringLiteral("stripCols"), kStripFrames},
-            {QStringLiteral("stripFrameCount"), kStripFrames},
-            {QStringLiteral("stripFrameDurationMs"), stripFrameMs},
-            {QStringLiteral("stripLoopCount"), 0},
+            {QStringLiteral("previewPath"), previewPaths.at(i)},
             {QStringLiteral("folderPath"), QStringLiteral("/probe/%1").arg(i)},
             {QStringLiteral("installDate"), 1700000000 + i},
             {QStringLiteral("projectData"),
@@ -391,10 +385,7 @@ QQuickItem *findPreview(QQuickItem *card) {
     QList<QQuickItem *> found;
     collectItems(
         card,
-        [](QQuickItem *item) {
-            return item->property("stripSource").isValid() && item->property("currentFrame").isValid()
-                   && item->property("useStrip").isValid();
-        },
+        [](QQuickItem *item) { return item->property("useGif").isValid() && item->property("currentFrame").isValid(); },
         found);
     return found.isEmpty() ? nullptr : found.constFirst();
 }
@@ -425,24 +416,27 @@ double meanAbsDiff(const QImage &a, const QImage &b, int dx, int dy) {
 
 class Probe {
   public:
-    Probe(QString scenario, QString outDir, QString fixtureDir, double scrollSpeed, int notches, int stripFrameMs,
+    Probe(QString scenario, QString outDir, QString fixtureDir, double scrollSpeed, int notches, int gifFrameMs,
           int steamDelayMs)
         : m_scenario(std::move(scenario)),
           m_outDir(std::move(outDir)),
           m_fixtureDir(std::move(fixtureDir)),
           m_scrollSpeed(scrollSpeed),
           m_notches(notches),
-          m_stripFrameMs(stripFrameMs),
+          m_gifFrameMs(gifFrameMs),
           m_steamDelayMs(steamDelayMs),
-          m_wallpaperPayload(probeWallpapers(m_fixtureDir, QString(), stripFrameMs)) {}
+          m_wallpaperPayload(probeWallpapers(sharedPreviewPaths(m_fixtureDir, gifFrameMs))) {}
 
     bool start() {
-        if (m_stripDir.isValid()) {
+        if (m_gifDir.isValid()) {
+            QStringList previewPaths;
+            const QString source = m_fixtureDir + QLatin1Char('/') + previewGifFileName(m_gifFrameMs);
             for (int i = 0; i < kWallpaperCount; ++i) {
-                QFile::copy(m_fixtureDir + QStringLiteral("/strip.png"),
-                            m_stripDir.filePath(QStringLiteral("strip-%1.png").arg(i)));
+                const QString copy = m_gifDir.filePath(QStringLiteral("preview-%1.gif").arg(i));
+                QFile::copy(source, copy);
+                previewPaths.append(QStringLiteral("wallpaper://") + copy);
             }
-            m_wallpaperPayload = probeWallpapers(m_fixtureDir, m_stripDir.path(), m_stripFrameMs);
+            m_wallpaperPayload = probeWallpapers(previewPaths);
         }
         if (m_settingsDir.isValid()) {
             QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_settingsDir.path());
@@ -465,8 +459,7 @@ class Probe {
             preview_test::writeAnimatedGif(gifPath);
             previewUrl = QUrl::fromLocalFile(gifPath).toString();
         }
-        m_services =
-            std::make_unique<AppServices>(m_backend.socketPath(), kThumbSize, makeSteam(previewUrl, m_steamDelayMs));
+        m_services = std::make_unique<AppServices>(m_backend.socketPath(), makeSteam(previewUrl, m_steamDelayMs));
         if (!m_backend.acceptPeer()) {
             std::printf("probe %s: ERROR backend peer failed\n", qPrintable(m_scenario));
             return false;
@@ -977,7 +970,7 @@ class Probe {
                 QQuickItem *card = findCardByFolder(m_resumeFolderId);
                 QQuickItem *preview = card != nullptr ? findPreview(card) : nullptr;
                 return preview != nullptr && preview->property("playing").toBool()
-                       && preview->property("frameCount").toInt() == kStripFrames;
+                       && preview->property("frameCount").toInt() == kGifFrames;
             },
             kWaitTimeoutMs);
         if (!playing) {
@@ -1093,7 +1086,7 @@ class Probe {
         QJsonObject report;
         report.insert(QStringLiteral("scenario"), QStringLiteral("resume"));
         report.insert(QStringLiteral("folderId"), m_resumeFolderId);
-        report.insert(QStringLiteral("stripFrameMs"), m_stripFrameMs);
+        report.insert(QStringLiteral("gifFrameMs"), m_gifFrameMs);
         report.insert(QStringLiteral("startY"), startY);
         report.insert(QStringLiteral("finalY"), gridContentY());
         report.insert(QStringLiteral("preFrame"), m_preCullFrame);
@@ -2735,9 +2728,9 @@ class Probe {
     QString m_fixtureDir;
     double m_scrollSpeed;
     int m_notches;
-    int m_stripFrameMs;
+    int m_gifFrameMs;
     int m_steamDelayMs = 0;
-    QTemporaryDir m_stripDir;
+    QTemporaryDir m_gifDir;
     QJsonObject m_wallpaperPayload;
     FakeBackend m_backend;
     QTemporaryDir m_settingsDir;
@@ -2831,10 +2824,10 @@ int main(int argc, char *argv[]) {
     QCoreApplication::setOrganizationName(QStringLiteral("lwpe-gui-probe-tests"));
     QCoreApplication::setApplicationName(QStringLiteral("lwpe-gui-probe-tests"));
     QSettings::setDefaultFormat(QSettings::IniFormat);
-    const int stripFrameMs = scenario == QLatin1StringView("resume") ? kResumeFrameMs : kStripFrameMs;
+    const int gifFrameMs = scenario == QLatin1StringView("resume") ? kResumeFrameMs : kGifFrameMs;
     const bool slowSteam =
         scenario == QLatin1StringView("workshoppage-slow") || scenario == QLatin1StringView("workshopfirst");
     const int steamDelayMs = slowSteam ? kSlowSteamDelayMs : 0;
-    Probe probe(scenario, outDir, fixtureDir, scrollSpeed, notches, stripFrameMs, steamDelayMs);
+    Probe probe(scenario, outDir, fixtureDir, scrollSpeed, notches, gifFrameMs, steamDelayMs);
     return probe.run();
 }

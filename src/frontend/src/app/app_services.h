@@ -27,7 +27,7 @@ class SteamService;
 // Owns every C++ object the QML views bind to and exposes them as LwpeGui.App singletons.
 class AppServices {
   public:
-    AppServices(const QString &socketPath, int thumbSize, std::unique_ptr<lwpe_gui::steam::SteamService> steam);
+    AppServices(const QString &socketPath, std::unique_ptr<lwpe_gui::steam::SteamService> steam);
     AppServices(const AppServices &) = delete;
     AppServices &operator=(const AppServices &) = delete;
     ~AppServices();

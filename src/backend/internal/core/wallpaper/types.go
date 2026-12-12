@@ -45,19 +45,10 @@ type WallpaperProjectData struct {
 }
 
 type WallpaperData struct {
-	ProjectData          *WallpaperProjectData `json:"projectData"`
-	PreviewPath          string                `json:"previewPath,omitempty"`
-	InstallDate          int64                 `json:"installDate,omitempty"`
-	FolderPath           string                `json:"folderPath,omitempty"`
-	ThumbPath            string                `json:"thumbPath,omitempty"`
-	StripPath            string                `json:"stripPath,omitempty"`
-	PosterPath           string                `json:"posterPath,omitempty"`
-	StripFrameWidth      int                   `json:"stripFrameWidth,omitempty"`
-	StripFrameHeight     int                   `json:"stripFrameHeight,omitempty"`
-	StripCols            int                   `json:"stripCols,omitempty"`
-	StripFrameCount      int                   `json:"stripFrameCount,omitempty"`
-	StripFrameDurationMs int                   `json:"stripFrameDurationMs,omitempty"`
-	StripLoopCount       int                   `json:"stripLoopCount,omitempty"`
+	ProjectData *WallpaperProjectData `json:"projectData"`
+	PreviewPath string                `json:"previewPath,omitempty"`
+	InstallDate int64                 `json:"installDate,omitempty"`
+	FolderPath  string                `json:"folderPath,omitempty"`
 }
 
 // ListProjectKeys are the projectData keys the wallpaper list, grid, filters and search read.

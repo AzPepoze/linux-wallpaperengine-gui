@@ -11,8 +11,8 @@ Rectangle {
     // ============================
     // Config
     // ============================
-    readonly property int thumbSize: 110
-    readonly property int thumbRadius: 8
+    readonly property int previewSize: 110
+    readonly property int previewRadius: 8
     readonly property int paddingX: 16
     readonly property int paddingY: 12
     readonly property int gap: 16
@@ -55,14 +55,6 @@ Rectangle {
     required property bool isWorkshop
     required property var tags
     required property string type
-    required property bool previewIsThumb
-    required property string poster
-    required property string strip
-    required property int stripFrameWidth
-    required property int stripFrameHeight
-    required property int stripFrameCount
-    required property int stripFrameDurationMs
-    required property int stripLoopCount
 
     property bool selected: false
     property bool inPlaylist: false
@@ -94,7 +86,8 @@ Rectangle {
     readonly property int staggerDelay: Theme.performanceMode ? 0 : (root.index % root.staggerSlots) * root.staggerStep
     readonly property bool imageFailed: image.status === Image.Error
     readonly property bool previewIsRemote: root.preview.indexOf("http://") === 0 || root.preview.indexOf("https://") === 0
-    readonly property bool animatePreview: root.previewIsThumb || root.previewIsRemote
+    readonly property bool previewIsGif: root.preview.toLowerCase().split(/[?#]/)[0].endsWith(".gif")
+    readonly property bool animatePreview: root.previewIsGif || root.previewIsRemote
     readonly property var scrollView: ListView.view
     property bool revealed: false
     readonly property bool showSkeleton: root.hasPreview && !root.revealed && !root.imageFailed
@@ -153,11 +146,11 @@ Rectangle {
         spacing: root.gap
 
         Rectangle {
-            id: thumb
+            id: previewBox
 
-            width: root.thumbSize
-            height: root.thumbSize
-            radius: root.thumbRadius
+            width: root.previewSize
+            height: root.previewSize
+            radius: root.previewRadius
             color: Qt.rgba(0, 0, 0, 0.2)
             clip: true
 
@@ -165,7 +158,7 @@ Rectangle {
                 objectName: "cardSkeleton"
 
                 anchors.fill: parent
-                radius: root.thumbRadius
+                radius: root.previewRadius
                 opacity: root.showSkeleton ? 1 : 0
                 visible: root.showSkeleton || opacity > 0
 
@@ -173,7 +166,7 @@ Rectangle {
             }
 
             Item {
-                id: thumbImageFrame
+                id: imageFrame
 
                 anchors.fill: parent
                 visible: root.hasPreview
@@ -184,19 +177,12 @@ Rectangle {
 
                     anchors.fill: parent
                     source: root.preview
-                    posterSource: root.poster
-                    stripSource: root.strip
-                    stripFrameWidth: root.stripFrameWidth
-                    stripFrameHeight: root.stripFrameHeight
-                    stripFrameCount: root.stripFrameCount
-                    stripFrameDurationMs: root.stripFrameDurationMs
-                    stripLoops: root.stripLoopCount
                     asynchronous: true
                     animate: root.animatePreview
                     cache: root.animatePreview
                     fillMode: Image.PreserveAspectCrop
-                    sourceSize.width: root.thumbSize
-                    sourceSize.height: root.thumbSize
+                    sourceSize.width: root.previewSize
+                    sourceSize.height: root.previewSize
                     opacity: root.revealed ? 1 : 0
                     x: root.revealed ? 0 : -8
                     scale: root.revealed ? 1 : 0.98
@@ -245,7 +231,7 @@ Rectangle {
         }
 
         Column {
-            width: content.width - root.thumbSize - root.gap - actions.width - root.gap
+            width: content.width - root.previewSize - root.gap - actions.width - root.gap
             spacing: 8
 
             Text {

@@ -3,7 +3,7 @@ local HOME_FEATURES = table.join(LWPE_GUI_FEATURES.home, LWPE_GUI_FEATURES.wallp
 
 lwpe_gui_test({
     name = "home-unit",
-    files = { "tst_filter_model.cpp", "tst_playlist_model.cpp", "tst_screen_model.cpp", "tst_thumbnail_preview.cpp", "tst_preview_grid.cpp" },
+    files = { "tst_filter_model.cpp", "tst_playlist_model.cpp", "tst_screen_model.cpp", "tst_gif_preview.cpp", "tst_preview_grid.cpp" },
     features = HOME_FEATURES,
 })
 

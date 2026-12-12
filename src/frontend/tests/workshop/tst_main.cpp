@@ -1,5 +1,5 @@
 #include "workshop_model.h"
-#include "../preview/test_strip_fixture.h"
+#include "../preview/test_gif_fixture.h"
 
 #include <QBuffer>
 #include <QHostAddress>

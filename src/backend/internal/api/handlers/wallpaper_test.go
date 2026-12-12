@@ -64,7 +64,7 @@ func writeProject(t *testing.T, workshopDir, folderName, project string) {
 }
 
 func newWallpaperTestHandler() *Handler {
-	return NewHandler(wallpaper.NewService(process.NewManager(), nil), nil, nil, nil)
+	return NewHandler(wallpaper.NewService(process.NewManager()), nil, nil, nil)
 }
 
 // streamedList is what one load-wallpapers call produced: the reply and every wallpapers-batch event.
@@ -75,7 +75,7 @@ type streamedList struct {
 
 func runLoadWallpapers(t *testing.T, handler *Handler) streamedList {
 	t.Helper()
-	request := models.Request{ID: 1, Method: "load-wallpapers", Params: json.RawMessage(`{"thumbSize":0}`)}
+	request := models.Request{ID: 1, Method: "load-wallpapers", Params: json.RawMessage(`{}`)}
 	response := handler.HandleIPC(request, nil)
 	if response.Error != "" {
 		t.Fatalf("load-wallpapers error: %s", response.Error)

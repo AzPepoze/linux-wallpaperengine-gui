@@ -12,7 +12,6 @@ import (
 	"sync/atomic"
 
 	"linux-wallpaperengine-gui/src/backend/internal/config"
-	"linux-wallpaperengine-gui/src/backend/internal/core/thumbnail"
 	"linux-wallpaperengine-gui/src/backend/internal/logger"
 	"linux-wallpaperengine-gui/src/backend/internal/platform/display"
 	"linux-wallpaperengine-gui/src/backend/internal/platform/engine"
@@ -21,17 +20,15 @@ import (
 
 type Service struct {
 	processManager *process.Manager
-	thumbnails     *thumbnail.Queue
 	wallpapers     map[string]WallpaperData
 	applyMu        sync.Mutex
 	applyWait      sync.WaitGroup
 	streamSeq      atomic.Int64
 }
 
-func NewService(processManager *process.Manager, thumbnails *thumbnail.Queue) *Service {
+func NewService(processManager *process.Manager) *Service {
 	return &Service{
 		processManager: processManager,
-		thumbnails:     thumbnails,
 	}
 }
 
@@ -454,12 +451,11 @@ func (service *Service) NextStreamID() int64 {
 	return service.streamSeq.Add(1)
 }
 
-// StreamWallpapers scans every wallpaper and passes each batch, with thumbnails attached, to emit.
+// StreamWallpapers scans every wallpaper and passes each batch to emit.
 // Once the scan succeeds, the saved wallpapers are applied in the background.
-func (service *Service) StreamWallpapers(thumbSize int, emit func(batch map[string]WallpaperData) error) error {
+func (service *Service) StreamWallpapers(emit func(batch map[string]WallpaperData) error) error {
 	wallpapers := make(map[string]WallpaperData)
 	err := ScanWallpapers(func(batch map[string]WallpaperData) error {
-		service.attachThumbnails(batch, thumbSize)
 		maps.Copy(wallpapers, batch)
 		return emit(batch)
 	})

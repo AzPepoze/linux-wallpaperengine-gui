@@ -1,4 +1,4 @@
-#include "preview_strip.h"
+#include "preview_animation.h"
 
 #include <QBuffer>
 #include <QImageReader>
@@ -30,24 +30,6 @@ int playCount(int loops) {
     return loops + 1;
 }
 
-int gridColumns(const QImage &strip, const StripLayout &layout) {
-    return strip.width() / layout.frameWidth;
-}
-
-bool gridFits(const QImage &strip, const StripLayout &layout, int columns) {
-    if (columns <= 0) {
-        return false;
-    }
-    const int rows = (layout.frameCount + columns - 1) / columns;
-    return strip.height() >= rows * layout.frameHeight;
-}
-
-QImage cutFrame(const QImage &strip, const StripLayout &layout, int columns, int index, const QSize &targetSize) {
-    const QRect cell((index % columns) * layout.frameWidth, (index / columns) * layout.frameHeight, layout.frameWidth,
-                     layout.frameHeight);
-    return strip.copy(cell).scaled(targetSize, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
-}
-
 QImage scaledFrame(const QImage &frame, const QSize &targetSize) {
     if (frame.size() == targetSize) {
         return frame;
@@ -55,7 +37,7 @@ QImage scaledFrame(const QImage &frame, const QSize &targetSize) {
     return frame.scaled(targetSize, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
 }
 
-// Qt reports -1 for loop-forever and 0 when the file has no loop count; both differ from the strip meaning.
+// Qt reports -1 for loop-forever and 0 when the file has no loop count; both differ from the loops meaning above.
 int gifLoops(int readerLoops) {
     if (readerLoops < 0) {
         return kInfiniteLoops;
@@ -72,10 +54,6 @@ int gifLoops(int readerLoops) {
 // Main logic
 // ============================
 
-bool StripLayout::isValid() const {
-    return !path.isEmpty() && frameWidth > 0 && frameHeight > 0 && frameCount > 0 && frameDurationMs > 0;
-}
-
 bool DecodedAnimation::isValid() const {
     return !frames.empty() && static_cast<int>(frameDelaysMs.size()) == static_cast<int>(frames.size());
 }
@@ -86,33 +64,6 @@ qint64 DecodedAnimation::cycleMs() const {
         total += std::max(0, delay);
     }
     return total;
-}
-
-DecodedAnimation decodeStripAnimation(const StripLayout &layout, const QSize &targetSize) {
-    if (!layout.isValid() || !targetSize.isValid()) {
-        return {};
-    }
-    const QImage strip = QImageReader(layout.path).read();
-    if (strip.isNull()) {
-        return {};
-    }
-    const int columns = gridColumns(strip, layout);
-    if (!gridFits(strip, layout, columns)) {
-        return {};
-    }
-    DecodedAnimation animation;
-    animation.loops = layout.loops;
-    animation.frames.reserve(layout.frameCount);
-    animation.frameDelaysMs.reserve(layout.frameCount);
-    for (int index = 0; index < layout.frameCount; ++index) {
-        animation.frames.push_back(cutFrame(strip, layout, columns, index, targetSize));
-        animation.frameDelaysMs.push_back(layout.frameDurationMs);
-    }
-    return animation;
-}
-
-PreviewFrames decodeStripFrames(const StripLayout &layout, const QSize &targetSize) {
-    return decodeStripAnimation(layout, targetSize).frames;
 }
 
 DecodedAnimation decodeGifAnimation(const QByteArray &bytes, const QSize &targetSize) {
@@ -168,27 +119,6 @@ qsizetype framesBytes(const PreviewFrames &frames) {
 
 qsizetype framesBytes(const DecodedAnimation &animation) {
     return framesBytes(animation.frames);
-}
-
-bool stepPlayback(PlaybackState &state, qint64 deltaMs, const StripLayout &layout) {
-    if (state.finished || !layout.isValid()) {
-        return false;
-    }
-    const qint64 frameMs = layout.frameDurationMs;
-    const qint64 cycleMs = frameMs * layout.frameCount;
-    state.elapsedMs += deltaMs;
-
-    int nextFrame = 0;
-    if (layout.loops != kInfiniteLoops && state.elapsedMs >= cycleMs * playCount(layout.loops)) {
-        state.elapsedMs = cycleMs * playCount(layout.loops);
-        state.finished = true;
-        nextFrame = layout.frameCount - 1;
-    } else {
-        nextFrame = static_cast<int>((state.elapsedMs / frameMs) % layout.frameCount);
-    }
-    const bool changed = nextFrame != state.frame;
-    state.frame = nextFrame;
-    return changed;
 }
 
 bool stepPlayback(PlaybackState &state, qint64 deltaMs, const DecodedAnimation &animation) {

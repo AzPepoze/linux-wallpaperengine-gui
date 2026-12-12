@@ -33,7 +33,7 @@ void seedSampleLogs(LogModel &store) {
     store.appendText(LogSource::Frontend, QStringLiteral("Theme applied"));
     store.appendText(LogSource::Wallpaper, QStringLiteral("[Wallpaper] Loaded scene 12345 OK"));
     store.appendText(LogSource::Backend, QStringLiteral("[Backend] WARNING: texture cache is 90% full"));
-    store.appendText(LogSource::Frontend, QStringLiteral("ERROR: thumbnail request failed"));
+    store.appendText(LogSource::Frontend, QStringLiteral("ERROR: preview request failed"));
     store.appendText(LogSource::Wallpaper, QStringLiteral("[Wallpaper] Success: frame 240 rendered"));
     store.appendText(LogSource::Backend, QStringLiteral("[Frontend] Failed to open preview"));
 }

@@ -24,21 +24,12 @@ const (
 // Types
 // ============================
 
-type cachedThumb struct {
-	ThumbSize  int    `json:"thumbSize"`
-	SrcSize    int64  `json:"srcSize"`
-	SrcModTime int64  `json:"srcModTime"`
-	DstPath    string `json:"dstPath"`
-	OutSize    int    `json:"outSize"`
-}
-
 type cachedWallpaper struct {
 	ProjectSize    int64                `json:"projectSize"`
 	ProjectModTime int64                `json:"projectModTime"`
 	ProjectData    WallpaperProjectData `json:"projectData"`
 	PreviewPath    string               `json:"previewPath"`
 	InstallDate    int64                `json:"installDate"`
-	Thumb          *cachedThumb         `json:"thumb,omitempty"`
 }
 
 type metadataCache struct {

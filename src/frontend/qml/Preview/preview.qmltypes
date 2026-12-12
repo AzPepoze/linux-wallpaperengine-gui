@@ -12,12 +12,6 @@ Module {
             name: "FillMode"
             values: { "PreserveAspectFit": 1, "PreserveAspectCrop": 2 }
         }
-        Property { name: "stripSource"; type: "QUrl" }
-        Property { name: "stripFrameWidth"; type: "int" }
-        Property { name: "stripFrameHeight"; type: "int" }
-        Property { name: "stripFrameCount"; type: "int" }
-        Property { name: "stripFrameDurationMs"; type: "int" }
-        Property { name: "stripLoops"; type: "int" }
         Property { name: "gifSource"; type: "QUrl" }
         Property { name: "animatedSource"; type: "QUrl" }
         Property { name: "fillMode"; type: "int" }

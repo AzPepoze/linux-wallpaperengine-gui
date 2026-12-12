@@ -33,19 +33,6 @@ int defaultDecodeThreads() {
     return std::max(kMinDecodeThreads, QThread::idealThreadCount() / 2);
 }
 
-QString cacheKey(const StripLayout &layout, const QSize &targetSize) {
-    // Loops and frame timing change playback, so cards sharing one strip file must not share those fields.
-    return QStringLiteral("%1|%2|%3x%4|%5|%6|%7x%8")
-        .arg(layout.path)
-        .arg(layout.loops)
-        .arg(layout.frameWidth)
-        .arg(layout.frameHeight)
-        .arg(layout.frameCount)
-        .arg(layout.frameDurationMs)
-        .arg(targetSize.width())
-        .arg(targetSize.height());
-}
-
 QString cacheKey(const QUrl &source, const QSize &targetSize) {
     return QStringLiteral("gif|%1|%2x%3").arg(source.toString()).arg(targetSize.width()).arg(targetSize.height());
 }
@@ -73,16 +60,6 @@ PreviewPlayer::~PreviewPlayer() {
     m_pool.waitForDone();
 }
 
-void PreviewPlayer::request(PreviewItem *item, const StripLayout &layout, const QSize &targetSize) {
-    cancel(item);
-    LoadRequest load;
-    load.item = item;
-    load.layout = layout;
-    load.targetSize = targetSize;
-    m_queue.append(load);
-    pump();
-}
-
 void PreviewPlayer::requestGif(PreviewItem *item, const QUrl &source, const QByteArray &bytes,
                                const QSize &targetSize) {
     cancel(item);
@@ -91,7 +68,6 @@ void PreviewPlayer::requestGif(PreviewItem *item, const QUrl &source, const QByt
     load.targetSize = targetSize;
     load.gifSource = source;
     load.gifBytes = bytes;
-    load.isGif = true;
     m_queue.append(load);
     pump();
 }
@@ -182,8 +158,7 @@ void PreviewPlayer::tick() {
 void PreviewPlayer::pump() {
     while (!m_queue.isEmpty()) {
         const LoadRequest request = m_queue.takeLast();
-        const QString key = request.isGif ? cacheKey(request.gifSource, request.targetSize)
-                                          : cacheKey(request.layout, request.targetSize);
+        const QString key = cacheKey(request.gifSource, request.targetSize);
         if (DecodedAnimationPtr animation = m_cache.find(key)) {
             deliver(request.item, key, animation);
             continue;
@@ -203,9 +178,8 @@ void PreviewPlayer::pump() {
 void PreviewPlayer::startDecode(const QString &key, const LoadRequest &request) {
     m_inFlight.insert(key, InFlight{{request.item}});
     ++m_activeDecodes;
-    m_pool.start(QRunnable::create([this, key, isGif = request.isGif, layout = request.layout, bytes = request.gifBytes,
-                                    size = request.targetSize] {
-        const DecodedAnimation decoded = isGif ? decodeGifAnimation(bytes, size) : decodeStripAnimation(layout, size);
+    m_pool.start(QRunnable::create([this, key, bytes = request.gifBytes, size = request.targetSize] {
+        const DecodedAnimation decoded = decodeGifAnimation(bytes, size);
         auto animation = std::make_shared<const DecodedAnimation>(decoded);
         QMetaObject::invokeMethod(this, [this, key, animation] { finishDecode(key, animation); }, Qt::QueuedConnection);
     }));

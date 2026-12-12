@@ -7,7 +7,6 @@
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
-#include <QScreen>
 #include <QString>
 #include <memory>
 
@@ -19,21 +18,6 @@ namespace {
 
 constexpr char kModuleUri[] = "LwpeGui.App";
 constexpr char kRootComponent[] = "Main";
-constexpr int kCardSize = 170;
-
-} // namespace
-
-// ============================
-// Helpers
-// ============================
-
-namespace {
-
-int thumbSizeForScreen() {
-    const QScreen *screen = QGuiApplication::primaryScreen();
-    const qreal devicePixelRatio = screen ? screen->devicePixelRatio() : 1.0;
-    return qRound(kCardSize * devicePixelRatio);
-}
 
 } // namespace
 
@@ -48,8 +32,7 @@ int main(int argc, char *argv[]) {
     QCoreApplication::setApplicationVersion(QStringLiteral(LWPE_GUI_APP_VERSION));
     QGuiApplication app(argc, argv);
 
-    AppServices services(BackendClient::defaultSocketPath(), thumbSizeForScreen(),
-                         std::make_unique<lwpe_gui::steam::SteamworksService>());
+    AppServices services(BackendClient::defaultSocketPath(), std::make_unique<lwpe_gui::steam::SteamworksService>());
 
     NetworkFactory networkFactory;
     QQmlApplicationEngine engine;

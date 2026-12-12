@@ -48,7 +48,6 @@ constexpr char kSteamType[] = "SteamService";
 constexpr char kConnectedText[] = "Connected";
 constexpr char kDisconnectedText[] = "Disconnected";
 constexpr char kShotDirEnv[] = "LWPE_GUI_APP_SHOT_DIR";
-constexpr int kThumbSize = 340;
 constexpr int kViewSettleMs = 1500;
 constexpr int kStartupPumpMs = 1000;
 constexpr int kPumpSliceMs = 10;
@@ -296,8 +295,8 @@ void tst_AppWiring::initTestCase() {
     QVERIFY(m_workshopDir.isValid());
     gWorkshopPath = m_workshopDir.path();
     QVERIFY(m_backend.listen());
-    m_services = std::make_unique<AppServices>(m_backend.socketPath(), kThumbSize,
-                                               std::make_unique<lwpe_gui::steam::FakeSteamService>());
+    m_services =
+        std::make_unique<AppServices>(m_backend.socketPath(), std::make_unique<lwpe_gui::steam::FakeSteamService>());
     QVERIFY(m_backend.acceptPeer());
     qInstallMessageHandler(recordQmlWarnings);
 

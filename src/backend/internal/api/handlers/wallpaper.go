@@ -21,15 +21,6 @@ func (handler *Handler) HandleWallpaper(request models.Request) models.Response 
 			response.Result = map[string]bool{"success": true}
 		}
 	case "load-wallpapers":
-		var parameters struct {
-			ThumbSize int `json:"thumbSize"`
-		}
-		if len(request.Params) > 0 {
-			if err := json.Unmarshal(request.Params, &parameters); err != nil {
-				response.Error = err.Error()
-				return response
-			}
-		}
 		metadata, err := handler.wallpaperService.LoadWallpapers()
 		if err != nil {
 			response.Error = err.Error()
@@ -45,7 +36,7 @@ func (handler *Handler) HandleWallpaper(request models.Request) models.Response 
 			"wallpaperEnginePathValid": metadata["wallpaperEnginePathValid"],
 		}
 		response.AfterSend = func(encoder *models.SyncEncoder) {
-			handler.streamWallpapers(encoder, streamID, parameters.ThumbSize)
+			handler.streamWallpapers(encoder, streamID)
 		}
 	case "get-wallpaper-details":
 		var parameters struct {
@@ -159,11 +150,11 @@ type wallpaperBatch struct {
 }
 
 // streamWallpapers sends the scan to one connection as wallpapers-batch events, ending with a done event.
-func (handler *Handler) streamWallpapers(encoder *models.SyncEncoder, streamID int64, thumbSize int) {
+func (handler *Handler) streamWallpapers(encoder *models.SyncEncoder, streamID int64) {
 	send := func(batch wallpaperBatch) error {
 		return encoder.Encode(models.Event{Method: "wallpapers-batch", Params: batch})
 	}
-	scanErr := handler.wallpaperService.StreamWallpapers(thumbSize, func(batch map[string]wallpaper.WallpaperData) error {
+	scanErr := handler.wallpaperService.StreamWallpapers(func(batch map[string]wallpaper.WallpaperData) error {
 		return send(wallpaperBatch{StreamID: streamID, Wallpapers: wallpaper.ListItems(batch)})
 	})
 	done := wallpaperBatch{StreamID: streamID, Wallpapers: wallpaper.ListItems(nil), Done: true}

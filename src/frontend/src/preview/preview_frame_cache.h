@@ -1,6 +1,6 @@
 #pragma once
 
-#include "preview_strip.h"
+#include "preview_animation.h"
 
 #include <QHash>
 

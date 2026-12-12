@@ -1,7 +1,7 @@
 #pragma once
 
+#include "preview_animation.h"
 #include "preview_frame_cache.h"
-#include "preview_strip.h"
 
 #include <QByteArray>
 #include <QElapsedTimer>
@@ -28,7 +28,6 @@ class PreviewPlayer : public QObject {
     PreviewPlayer(qint64 cacheBytes, int decodeThreads, QObject *parent = nullptr);
     ~PreviewPlayer() override;
 
-    void request(PreviewItem *item, const StripLayout &layout, const QSize &targetSize);
     void requestGif(PreviewItem *item, const QUrl &source, const QByteArray &bytes, const QSize &targetSize);
     void cancel(PreviewItem *item);
     void savePlayback(PreviewItem *item);
@@ -46,11 +45,9 @@ class PreviewPlayer : public QObject {
   private:
     struct LoadRequest {
         PreviewItem *item = nullptr;
-        StripLayout layout;
         QSize targetSize;
         QUrl gifSource;
         QByteArray gifBytes;
-        bool isGif = false;
     };
 
     struct InFlight {

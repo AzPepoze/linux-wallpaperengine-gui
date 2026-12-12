@@ -24,7 +24,6 @@
 
 namespace home_fixture {
 
-constexpr int kThumbSize = 340;
 constexpr int kWallpaperCount = 4;
 
 } // namespace home_fixture
@@ -40,7 +39,6 @@ inline QJsonObject cannedEntry(const QString &title, const QString &type, const 
     const QString folder = title.toLower();
     return QJsonObject{
         {QStringLiteral("previewPath"), QString()},
-        {QStringLiteral("thumbPath"), QString()},
         {QStringLiteral("folderPath"), QStringLiteral("/canned/") + folder},
         {QStringLiteral("installDate"), installDate},
         {QStringLiteral("projectData"),
@@ -79,7 +77,7 @@ class HomeFixture {
         if (!m_backend.start()) {
             return false;
         }
-        m_wallpapers = std::make_unique<WallpaperModel>(&m_backend.client(), kThumbSize);
+        m_wallpapers = std::make_unique<WallpaperModel>(&m_backend.client());
         m_library = std::make_unique<FilterModel>(&m_backend.client());
         m_library->setSourceModel(m_wallpapers.get());
         m_screens = std::make_unique<ScreenModel>(&m_backend.client());
@@ -89,7 +87,7 @@ class HomeFixture {
         m_i18n = std::make_unique<I18n>();
 
         // Stays in its initial loading state (no reload): lets QML tests see the skeleton.
-        m_loadingWallpapers = std::make_unique<WallpaperModel>(&m_backend.client(), kThumbSize);
+        m_loadingWallpapers = std::make_unique<WallpaperModel>(&m_backend.client());
         m_loadingLibrary = std::make_unique<FilterModel>(&m_backend.client());
         m_loadingLibrary->setSourceModel(m_loadingWallpapers.get());
 

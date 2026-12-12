@@ -25,10 +25,10 @@ TestCase {
     }
 
     function test_wallpaper_cards_instantiate() {
-        const grid = suite.make('WallpaperCard { index: 0; folderId: "x"; title: "Alpha"; preview: ""; approved: false; isWorkshop: false; previewIsThumb: false; poster: ""; strip: ""; stripFrameWidth: 0; stripFrameHeight: 0; stripFrameCount: 0; stripFrameDurationMs: 0; stripLoopCount: 0 }')
+        const grid = suite.make('WallpaperCard { index: 0; folderId: "x"; title: "Alpha"; preview: ""; approved: false; isWorkshop: false; }')
         verify(grid !== null)
         grid.destroy()
-        const list = suite.make('WallpaperCardList { index: 0; folderId: "x"; title: "Alpha"; preview: ""; approved: false; isWorkshop: true; tags: []; type: ""; previewIsThumb: false; poster: ""; strip: ""; stripFrameWidth: 0; stripFrameHeight: 0; stripFrameCount: 0; stripFrameDurationMs: 0; stripLoopCount: 0 }')
+        const list = suite.make('WallpaperCardList { index: 0; folderId: "x"; title: "Alpha"; preview: ""; approved: false; isWorkshop: true; tags: []; type: ""; }')
         verify(list !== null)
         list.destroy()
     }
@@ -115,14 +115,14 @@ TestCase {
 
     function test_card_skeleton_until_preview_ready() {
         const missing = "file:///definitely/missing/preview.png"
-        const gridCard = suite.make('WallpaperCard { index: 0; folderId: "x"; title: "Alpha"; preview: "' + missing + '"; approved: false; isWorkshop: false; previewIsThumb: false; poster: ""; strip: ""; stripFrameWidth: 0; stripFrameHeight: 0; stripFrameCount: 0; stripFrameDurationMs: 0; stripLoopCount: 0 }')
+        const gridCard = suite.make('WallpaperCard { index: 0; folderId: "x"; title: "Alpha"; preview: "' + missing + '"; approved: false; isWorkshop: false; }')
         verify(gridCard !== null)
         const gridSkeleton = findChild(gridCard, "cardSkeleton")
         verify(gridSkeleton !== null)
         compare(gridSkeleton.visible, true, "grid card skeleton must show before its preview is ready")
         gridCard.destroy()
 
-        const listCard = suite.make('WallpaperCardList { index: 0; folderId: "x"; title: "Alpha"; preview: "' + missing + '"; approved: false; isWorkshop: true; tags: []; type: ""; previewIsThumb: false; poster: ""; strip: ""; stripFrameWidth: 0; stripFrameHeight: 0; stripFrameCount: 0; stripFrameDurationMs: 0; stripLoopCount: 0 }')
+        const listCard = suite.make('WallpaperCardList { index: 0; folderId: "x"; title: "Alpha"; preview: "' + missing + '"; approved: false; isWorkshop: true; tags: []; type: ""; }')
         verify(listCard !== null)
         const listSkeleton = findChild(listCard, "cardSkeleton")
         verify(listSkeleton !== null)
@@ -135,7 +135,7 @@ TestCase {
     }
 
     function test_card_shimmer_shows_while_remote_preview_loads() {
-        const card = suite.make('WallpaperCard { index: 0; folderId: "x"; title: "Alpha"; preview: "' + ctxDelayedPreviewBaseUrl + 'remote-shimmer.png"; approved: false; isWorkshop: true; previewIsThumb: true; poster: ""; strip: ""; stripFrameWidth: 0; stripFrameHeight: 0; stripFrameCount: 0; stripFrameDurationMs: 0; stripLoopCount: 0 }')
+        const card = suite.make('WallpaperCard { index: 0; folderId: "x"; title: "Alpha"; preview: "' + ctxDelayedPreviewBaseUrl + 'remote-shimmer.png"; approved: false; isWorkshop: true; }')
         verify(card !== null)
         const skeleton = suite.cardSkeleton(card)
         verify(skeleton !== null)
@@ -157,7 +157,7 @@ TestCase {
     }
 
     function test_card_shimmer_shows_while_local_preview_loads() {
-        const card = suite.make('WallpaperCard { index: 0; folderId: "x"; title: "Alpha"; preview: "' + ctxLocalPreviewUrl + '"; approved: false; isWorkshop: false; previewIsThumb: false; poster: ""; strip: ""; stripFrameWidth: 0; stripFrameHeight: 0; stripFrameCount: 0; stripFrameDurationMs: 0; stripLoopCount: 0 }')
+        const card = suite.make('WallpaperCard { index: 0; folderId: "x"; title: "Alpha"; preview: "' + ctxLocalPreviewUrl + '"; approved: false; isWorkshop: false; }')
         verify(card !== null)
         const skeleton = suite.cardSkeleton(card)
         verify(skeleton !== null)
@@ -171,7 +171,7 @@ TestCase {
 
     function test_card_shimmer_stops_offscreen() {
         const grid = Qt.createQmlObject(
-            'import QtQuick; import LwpeGui.Features.Wallpaper; GridView { width: 400; height: 200; cellWidth: 180; cellHeight: 180; cacheBuffer: 1000; clip: true; model: 12; delegate: Item { required property int index; width: 180; height: 180; WallpaperCard { index: parent.index; folderId: "x" + parent.index; title: "Alpha"; preview: "' + ctxDelayedPreviewBaseUrl + 'offscreen-" + parent.index + ".png"; approved: false; isWorkshop: true; previewIsThumb: true; poster: ""; strip: ""; stripFrameWidth: 0; stripFrameHeight: 0; stripFrameCount: 0; stripFrameDurationMs: 0; stripLoopCount: 0 } } }',
+            'import QtQuick; import LwpeGui.Features.Wallpaper; GridView { width: 400; height: 200; cellWidth: 180; cellHeight: 180; cacheBuffer: 1000; clip: true; model: 12; delegate: Item { required property int index; width: 180; height: 180; WallpaperCard { index: parent.index; folderId: "x" + parent.index; title: "Alpha"; preview: "' + ctxDelayedPreviewBaseUrl + 'offscreen-" + parent.index + ".png"; approved: false; isWorkshop: true; } } }',
             stage, "shimmerGrid")
         verify(grid !== null)
 
@@ -540,7 +540,7 @@ TestCase {
     }
 
     function test_local_list_card_hides_author_stats_and_shows_preview() {
-        const card = suite.make('WallpaperCardList { index: 0; folderId: "12345"; title: "Local One"; preview: "' + ctxLocalPreviewUrl + '"; approved: false; isWorkshop: true; tags: []; type: "scene"; previewIsThumb: false; poster: ""; strip: ""; stripFrameWidth: 0; stripFrameHeight: 0; stripFrameCount: 0; stripFrameDurationMs: 0; stripLoopCount: 0 }')
+        const card = suite.make('WallpaperCardList { index: 0; folderId: "12345"; title: "Local One"; preview: "' + ctxLocalPreviewUrl + '"; approved: false; isWorkshop: true; tags: []; type: "scene"; }')
         verify(card !== null)
         const preview = findChild(card, "previewImage")
         verify(preview !== null, "list card preview item must exist")
@@ -552,7 +552,7 @@ TestCase {
     }
 
     function test_list_card_hover_out_has_no_brightness_overshoot() {
-        const card = suite.make('WallpaperCardList { index: 0; folderId: "x"; title: "Alpha"; preview: ""; approved: false; isWorkshop: false; tags: []; type: "scene"; previewIsThumb: false; poster: ""; strip: ""; stripFrameWidth: 0; stripFrameHeight: 0; stripFrameCount: 0; stripFrameDurationMs: 0; stripLoopCount: 0 }')
+        const card = suite.make('WallpaperCardList { index: 0; folderId: "x"; title: "Alpha"; preview: ""; approved: false; isWorkshop: false; tags: []; type: "scene"; }')
         verify(card !== null)
         waitForRendering(card)
         const overlay = findChild(card, "hoverOverlay")

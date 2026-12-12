@@ -92,15 +92,7 @@ Item {
                     installDate: row.installDate,
                     folderPath: row.folderPath,
                     previewPath: row.preview,
-                    thumbPath: row.previewIsThumb ? row.preview : "",
-                    previewIsThumb: !!row.previewIsThumb,
-                    poster: row.poster || "",
-                    strip: row.strip || "",
-                    stripFrameWidth: row.stripFrameWidth || 0,
-                    stripFrameHeight: row.stripFrameHeight || 0,
-                    stripFrameCount: row.stripFrameCount || 0,
-                    stripFrameDurationMs: row.stripFrameDurationMs || 0,
-                    stripLoopCount: row.stripLoopCount || 0,
+                    previewAnimated: String(row.preview || "").toLowerCase().split(/[?#]/)[0].endsWith(".gif"),
                     folderSize: row.folderSize || 0,
                     projectData: {
                         title: row.title,
@@ -182,14 +174,6 @@ Item {
                 required property bool isWorkshop
                 required property var installDate
                 required property string folderPath
-                required property bool previewIsThumb
-                required property string poster
-                required property string strip
-                required property int stripFrameWidth
-                required property int stripFrameHeight
-                required property int stripFrameCount
-                required property int stripFrameDurationMs
-                required property int stripLoopCount
                 required property string description
                 required property string file
                 required property string version
@@ -345,15 +329,8 @@ Item {
 
             height: parent.height
             hasContent: root.selectedWallpaper !== null
-            previewSource: root.displayedWallpaper ? (root.displayedWallpaper.thumbPath || root.displayedWallpaper.previewPath || "") : ""
-            posterSource: root.displayedWallpaper ? (root.displayedWallpaper.poster || root.displayedWallpaper.thumbPath || root.displayedWallpaper.previewPath || "") : ""
-            stripSource: root.displayedWallpaper ? (root.displayedWallpaper.strip || "") : ""
-            stripFrameWidth: root.displayedWallpaper ? (root.displayedWallpaper.stripFrameWidth || 0) : 0
-            stripFrameHeight: root.displayedWallpaper ? (root.displayedWallpaper.stripFrameHeight || 0) : 0
-            stripFrameCount: root.displayedWallpaper ? (root.displayedWallpaper.stripFrameCount || 0) : 0
-            stripFrameDurationMs: root.displayedWallpaper ? (root.displayedWallpaper.stripFrameDurationMs || 0) : 0
-            stripLoopCount: root.displayedWallpaper ? (root.displayedWallpaper.stripLoopCount || 0) : 0
-            previewAnimated: root.displayedWallpaper ? (!!root.displayedWallpaper.strip || !!root.displayedWallpaper.thumbPath) : false
+            previewSource: root.displayedWallpaper ? (root.displayedWallpaper.previewPath || "") : ""
+            previewAnimated: root.displayedWallpaper ? !!root.displayedWallpaper.previewAnimated : false
             contentKey: root.selectedFolder
             tokens: root.sidebarTokens
             onCloseRequested: {

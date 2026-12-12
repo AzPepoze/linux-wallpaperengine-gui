@@ -13,15 +13,6 @@ struct WallpaperItem {
     QString id;
     QString title;
     QString previewPath;
-    QString thumbPath;
-    QString stripPath;
-    QString posterPath;
-    int stripFrameWidth = 0;
-    int stripFrameHeight = 0;
-    int stripCols = 0;
-    int stripFrameCount = 0;
-    int stripFrameDurationMs = 0;
-    int stripLoopCount = 0;
     QString folderPath;
     QString description;
     QString file;
@@ -58,15 +49,6 @@ class WallpaperModel : public QAbstractListModel {
         WorkshopRole,
         InstallDateRole,
         FolderPathRole,
-        PreviewIsThumbRole,
-        PosterRole,
-        StripRole,
-        StripFrameWidthRole,
-        StripFrameHeightRole,
-        StripColsRole,
-        StripFrameCountRole,
-        StripFrameDurationMsRole,
-        StripLoopCountRole,
         DescriptionRole,
         FileRole,
         VersionRole,
@@ -74,7 +56,7 @@ class WallpaperModel : public QAbstractListModel {
         FolderSizeRole,
     };
 
-    WallpaperModel(BackendClient *client, int thumbSize, QObject *parent = nullptr);
+    WallpaperModel(BackendClient *client, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     QVariant data(const QModelIndex &index, int role) const override;
@@ -106,13 +88,10 @@ class WallpaperModel : public QAbstractListModel {
     void scheduleNextBatch();
     void handleEvent(const QString &method, const QJsonValue &params);
     void handleWallpapersBatch(const QJsonObject &payload);
-    void applyThumbnail(const QString &id, const QJsonObject &payload);
-    void applyThumbnailTo(WallpaperItem &item, const QJsonObject &payload);
     void applyFolderSize(const QString &id, qint64 size);
     void setLoadState(bool loading, const QString &error);
 
     BackendClient *m_client;
-    int m_thumbSize;
     QList<WallpaperItem> m_items;
     QList<WallpaperItem> m_pendingItems;
     int m_loadGeneration = 0;

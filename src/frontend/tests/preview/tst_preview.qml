@@ -14,18 +14,13 @@ TestCase {
 
     readonly property int cardCount: 30
     readonly property int activeCount: 3
-    readonly property int frameCount: 40
-    readonly property int frameSizePx: 256
-    readonly property int frameMs: 20
-    readonly property int playOnceLoops: -1
+    readonly property int gifFrameCount: 3
     readonly property int standalonePreviews: 3
     readonly property int gridCards: 60
     readonly property int gridColumns: 3
     readonly property int gridVisibleRows: 3
     readonly property int cullWaitMs: 600
-    readonly property int resumeFrameTolerance: 3
-    readonly property int resumeMidMin: 10
-    readonly property int resumeMidMax: 30
+    readonly property int resumeFrameTolerance: 1
 
     Item {
         id: stage
@@ -40,11 +35,7 @@ TestCase {
             y: 0
             width: 128
             height: 128
-            stripSource: stripUrl
-            stripFrameWidth: suite.frameSizePx
-            stripFrameHeight: suite.frameSizePx
-            stripFrameCount: suite.frameCount
-            stripFrameDurationMs: suite.frameMs
+            gifSource: gifUrl
             active: true
         }
 
@@ -55,12 +46,7 @@ TestCase {
             y: 0
             width: 128
             height: 128
-            stripSource: stripUrl
-            stripFrameWidth: suite.frameSizePx
-            stripFrameHeight: suite.frameSizePx
-            stripFrameCount: suite.frameCount
-            stripFrameDurationMs: suite.frameMs
-            stripLoops: suite.playOnceLoops
+            gifSource: onceGifUrl
             active: true
         }
 
@@ -93,12 +79,7 @@ TestCase {
             y: 128
             width: 128
             height: 112
-            source: ""
-            stripSource: stripUrl
-            stripFrameWidth: suite.frameSizePx
-            stripFrameHeight: suite.frameSizePx
-            stripFrameCount: suite.frameCount
-            stripFrameDurationMs: suite.frameMs
+            source: gifUrl
             animate: true
         }
 
@@ -114,11 +95,7 @@ TestCase {
                 y: 128
                 width: 16
                 height: 16
-                stripSource: stripUrl
-                stripFrameWidth: suite.frameSizePx
-                stripFrameHeight: suite.frameSizePx
-                stripFrameCount: suite.frameCount
-                stripFrameDurationMs: suite.frameMs
+                gifSource: gifUrl
                 active: index < suite.activeCount
             }
         }
@@ -141,19 +118,15 @@ TestCase {
 
                 width: 100
                 height: 100
-                stripSource: stripUrl
-                stripFrameWidth: suite.frameSizePx
-                stripFrameHeight: suite.frameSizePx
-                stripFrameCount: suite.frameCount
-                stripFrameDurationMs: suite.frameMs
+                gifSource: gifUrl
                 active: true
             }
         }
     }
 
-    function test_wideStripDecodesAndPlays() {
+    function test_loopingGifDecodesAndPlays() {
         tryCompare(looping, "ready", true, 5000)
-        compare(looping.frameCount, frameCount)
+        compare(looping.frameCount, gifFrameCount)
         tryVerify(function () { return looping.currentFrame > 0 }, 3000)
         verify(looping.playing)
     }
@@ -161,13 +134,13 @@ TestCase {
     function test_playOnceStopsOnLastFrame() {
         tryCompare(once, "ready", true, 5000)
         tryCompare(once, "playing", false, 5000)
-        compare(once.currentFrame, frameCount - 1)
+        compare(once.currentFrame, gifFrameCount - 1)
     }
 
-    function test_animatedPreviewUsesStrip() {
-        tryCompare(preview, "stripReady", true, 5000)
+    function test_animatedPreviewPlaysGif() {
+        tryCompare(preview, "animatedReady", true, 5000)
         compare(preview.status, Image.Ready)
-        compare(preview.frameCount, frameCount)
+        compare(preview.frameCount, gifFrameCount)
         tryCompare(preview, "playing", true, 3000)
     }
 
@@ -199,7 +172,7 @@ TestCase {
 
     function test_resumeContinuesFromStoppedFrame() {
         tryCompare(looping, "playing", true, 5000)
-        tryVerify(function () { return looping.currentFrame >= resumeMidMin && looping.currentFrame <= resumeMidMax }, 5000)
+        tryVerify(function () { return looping.currentFrame > 0 }, 5000)
         looping.x = 1000
         tryCompare(looping, "playing", false, 5000)
         const culledFrame = looping.currentFrame
@@ -207,7 +180,7 @@ TestCase {
         compare(looping.currentFrame, culledFrame)
         looping.x = 0
         tryCompare(looping, "playing", true, 5000)
-        verify((looping.currentFrame - culledFrame + frameCount) % frameCount <= resumeFrameTolerance)
+        verify((looping.currentFrame - culledFrame + gifFrameCount) % gifFrameCount <= resumeFrameTolerance)
         looping.active = false
         tryCompare(looping, "playing", false, 5000)
         const inactiveFrame = looping.currentFrame
@@ -215,7 +188,7 @@ TestCase {
         compare(looping.currentFrame, inactiveFrame)
         looping.active = true
         tryCompare(looping, "playing", true, 5000)
-        verify((looping.currentFrame - inactiveFrame + frameCount) % frameCount <= resumeFrameTolerance)
+        verify((looping.currentFrame - inactiveFrame + gifFrameCount) % gifFrameCount <= resumeFrameTolerance)
     }
 
     function test_onlyActiveCardsTick() {

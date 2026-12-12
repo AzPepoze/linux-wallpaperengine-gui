@@ -35,14 +35,10 @@ Item {
     property string title: ""
     property string preview: ""
     property bool selected: false
-    property bool previewIsThumb: false
-    required property string poster
-    required property string strip
-    required property int stripFrameWidth
-    required property int stripFrameHeight
-    required property int stripFrameCount
-    required property int stripFrameDurationMs
-    required property int stripLoopCount
+
+    readonly property bool previewIsRemote: root.preview.indexOf("http://") === 0 || root.preview.indexOf("https://") === 0
+    readonly property bool previewIsGif: root.preview.toLowerCase().split(/[?#]/)[0].endsWith(".gif")
+    readonly property bool animatePreview: root.previewIsGif || root.previewIsRemote
 
     // ============================
     // Signals
@@ -100,17 +96,10 @@ Item {
 
             anchors.fill: parent
             source: root.preview
-            posterSource: root.poster
-            stripSource: root.strip
-            stripFrameWidth: root.stripFrameWidth
-            stripFrameHeight: root.stripFrameHeight
-            stripFrameCount: root.stripFrameCount
-            stripFrameDurationMs: root.stripFrameDurationMs
-            stripLoops: root.stripLoopCount
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
-            animate: root.previewIsThumb
-            cache: root.previewIsThumb
+            animate: root.animatePreview
+            cache: root.animatePreview
             sourceSize.width: root.cardSize - 2 * root.frameBorderWidth
             sourceSize.height: root.cardSize - 2 * root.frameBorderWidth
         }

@@ -40,13 +40,6 @@ Item {
     // ============================
     property bool hasContent: false
     property string previewSource: ""
-    property string posterSource: ""
-    property string stripSource: ""
-    property int stripFrameWidth: 0
-    property int stripFrameHeight: 0
-    property int stripFrameCount: 0
-    property int stripFrameDurationMs: 0
-    property int stripLoopCount: 0
     property bool previewAnimated: false
     property string contentKey: ""
     property var tokens: null
@@ -257,7 +250,7 @@ Item {
                         Item {
                             width: parent.width
                             height: width
-                            visible: root.previewSource !== "" || root.posterSource !== "" || root.stripSource !== ""
+                            visible: root.previewSource !== ""
 
                             LoadingSkeleton {
                                 objectName: "sidebarPreviewSkeleton"
@@ -272,16 +265,9 @@ Item {
 
                                 anchors.fill: parent
                                 source: root.previewSource
-                                posterSource: root.posterSource
-                                stripSource: root.stripSource
-                                stripFrameWidth: root.stripFrameWidth
-                                stripFrameHeight: root.stripFrameHeight
-                                stripFrameCount: root.stripFrameCount
-                                stripFrameDurationMs: root.stripFrameDurationMs
-                                stripLoops: root.stripLoopCount
                                 animate: root.previewAnimated
                                 cache: root.previewAnimated
-                                visible: root.previewSource !== "" || root.posterSource !== "" || root.stripSource !== ""
+                                visible: root.previewSource !== ""
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
                                 sourceSize.width: width

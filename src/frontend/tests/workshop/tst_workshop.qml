@@ -790,14 +790,6 @@ TestCase {
             preview: preview,
             approved: false,
             isWorkshop: true,
-            previewIsThumb: false,
-            poster: "",
-            strip: "",
-            stripFrameWidth: 0,
-            stripFrameHeight: 0,
-            stripFrameCount: 0,
-            stripFrameDurationMs: 0,
-            stripLoopCount: 0,
             width: 170,
             height: 170
         }))

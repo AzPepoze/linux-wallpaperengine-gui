@@ -9,7 +9,7 @@ bool QmlFixture::load() {
         return false;
     }
     m_probe = std::make_unique<RequestProbe>(&m_backend);
-    m_wallpapers = std::make_unique<WallpaperModel>(&m_backend.client(), home_fixture::kThumbSize);
+    m_wallpapers = std::make_unique<WallpaperModel>(&m_backend.client());
     m_screens = std::make_unique<ScreenModel>(&m_backend.client());
     m_playlists = std::make_unique<PlaylistModel>(&m_backend.client());
     m_settings = std::make_unique<SettingsStore>(&m_backend.client());

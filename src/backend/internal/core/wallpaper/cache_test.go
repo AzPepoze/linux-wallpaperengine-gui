@@ -3,6 +3,9 @@ package wallpaper
 import (
 	"encoding/json"
 	"fmt"
+	"image"
+	"image/color"
+	"image/gif"
 	"maps"
 	"os"
 	"path/filepath"
@@ -12,7 +15,6 @@ import (
 	"time"
 
 	"linux-wallpaperengine-gui/src/backend/internal/config"
-	"linux-wallpaperengine-gui/src/backend/internal/core/thumbnail"
 	"linux-wallpaperengine-gui/src/backend/internal/platform/process"
 	"linux-wallpaperengine-gui/src/backend/internal/testutil"
 )
@@ -86,6 +88,24 @@ func writeTestProject(t *testing.T, baseDir, folderName, project string) string 
 	return folderPath
 }
 
+func writeTestGIF(t *testing.T, path string) {
+	t.Helper()
+	palette := color.Palette{color.RGBA{0, 0, 255, 255}}
+	src := &gif.GIF{
+		Config: image.Config{Width: 64, Height: 64},
+		Image:  []*image.Paletted{image.NewPaletted(image.Rect(0, 0, 64, 64), palette)},
+		Delay:  []int{10},
+	}
+	file, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = file.Close() }()
+	if err := gif.EncodeAll(file, src); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func loadWallpapersJSON(t *testing.T, service *Service) []byte {
 	t.Helper()
 	result, err := service.LoadWallpapers()
@@ -93,7 +113,7 @@ func loadWallpapersJSON(t *testing.T, service *Service) []byte {
 		t.Fatalf("LoadWallpapers: %v", err)
 	}
 	wallpapers := make(map[string]WallpaperListItem)
-	err = service.StreamWallpapers(110, func(batch map[string]WallpaperData) error {
+	err = service.StreamWallpapers(func(batch map[string]WallpaperData) error {
 		maps.Copy(wallpapers, ListItems(batch))
 		return nil
 	})
@@ -357,18 +377,8 @@ func TestLoadWallpapersMatchesUncached(t *testing.T) {
 	setupWallpaperEnv(t, dir)
 
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
-	job, err := thumbnail.NewJob("gif-scene", filepath.Join(gifDir, "preview.gif"), 110)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(filepath.Dir(job.DstPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(job.DstPath, []byte("thumb"), 0o644); err != nil {
-		t.Fatal(err)
-	}
 
-	service := NewService(process.NewManager(), thumbnail.NewQueue(0, func(thumbnail.Ready) {}))
+	service := NewService(process.NewManager())
 
 	uncached := loadWallpapersJSON(t, service)
 	reloaded := loadWallpapersJSON(t, service)
@@ -393,41 +403,5 @@ func TestLoadWallpapersMatchesUncached(t *testing.T) {
 	changedUncached := loadWallpapersJSON(t, service)
 	if string(changedWithCache) != string(changedUncached) {
 		t.Fatalf("cached load after project change differs from uncached\ncached:   %s\nuncached: %s", changedWithCache, changedUncached)
-	}
-}
-
-func TestAttachThumbnailsUsesCachedThumbInfo(t *testing.T) {
-	dir := t.TempDir()
-	folderPath := writeTestWallpaper(t, dir, "gif", "Gif", "preview.gif")
-	writeTestGIF(t, filepath.Join(folderPath, "preview.gif"))
-	setupWallpaperEnv(t, dir)
-	t.Setenv("XDG_CACHE_HOME", t.TempDir())
-
-	wallpapers, err := GetWallpapers()
-	if err != nil {
-		t.Fatal(err)
-	}
-	service := NewService(nil, thumbnail.NewQueue(0, func(thumbnail.Ready) {}))
-	service.attachThumbnails(wallpapers, 170)
-
-	job, err := thumbnail.NewJob("gif", filepath.Join(folderPath, "preview.gif"), 170)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(filepath.Dir(job.DstPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(job.DstPath, []byte("thumb"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	cached, err := GetWallpapers()
-	if err != nil {
-		t.Fatal(err)
-	}
-	service.attachThumbnails(cached, 170)
-
-	if got, want := cached["gif"].ThumbPath, thumbnail.ProtocolPath(job.DstPath); got != want {
-		t.Fatalf("ThumbPath = %q, want %q", got, want)
 	}
 }

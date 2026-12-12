@@ -2,10 +2,10 @@
 #include "preview_player.h"
 
 #include <QColor>
+#include <QFile>
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonObject>
-#include <QPainter>
 #include <QQmlComponent>
 #include <QQmlContext>
 #include <QQmlEngine>
@@ -25,14 +25,45 @@
 namespace {
 
 constexpr int kCardCount = 196;
-constexpr int kStrippedCount = 160;
-// Newest first in the Home grid, so the strip cards are the ones on screen at the top.
-constexpr int kStrippedDateBase = 1800000000;
+constexpr int kGifCount = 160;
+// Newest first in the Home grid, so the GIF cards are the ones on screen at the top.
+constexpr int kGifDateBase = 1800000000;
 constexpr int kPlainDateBase = 1700000000;
 constexpr int kFrameSizePx = 64;
-constexpr int kStripFrames = 3;
-constexpr int kStripFrameMs = 100;
 constexpr int kWaitMs = 5000;
+// 32x32 gradient GIF: 3 frames, 100 ms each, looping.
+constexpr char kGradientGifBase64[] =
+    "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"
+    "pZpu2imooS76aqmyolrrqrgGBAA7";
 constexpr int kSettleMs = 500;
 constexpr int kScrollTargetY = 3000;
 constexpr int kSampleGrid = 3;
@@ -81,30 +112,29 @@ QImage gradientImage(int seed) {
     return image;
 }
 
-QImage stripImage() {
-    QImage strip(kFrameSizePx * kStripFrames, kFrameSizePx, QImage::Format_ARGB32);
-    QPainter painter(&strip);
-    for (int frame = 0; frame < kStripFrames; ++frame) {
-        painter.drawImage(frame * kFrameSizePx, 0, gradientImage(frame));
+bool writeGif(const QString &path) {
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) {
+        return false;
     }
-    return strip;
+    const QByteArray bytes = QByteArray::fromBase64(kGradientGifBase64);
+    return file.write(bytes) == bytes.size();
 }
 
-QString writePng(const QString &path, const QImage &image) {
-    return image.save(path, "PNG") ? path : QString();
-}
-
-// Replay shape: most entries have thumb, poster and strip; the rest only have a plain preview.
+// Replay shape: most entries preview an animated GIF; the rest only have a plain preview.
 QJsonObject wallpapersFor(const QString &dir) {
-    const QString poster = writePng(dir + QStringLiteral("/poster.png"), gradientImage(0));
-    const QString stripPath = writePng(dir + QStringLiteral("/strip.png"), stripImage());
-    const QString preview = writePng(dir + QStringLiteral("/preview.png"), gradientImage(1));
+    const QString preview = dir + QStringLiteral("/preview.png");
+    const bool previewOk = gradientImage(1).save(preview, "PNG");
+    const QString gif = dir + QStringLiteral("/animated.gif");
+    const bool gifOk = writeGif(gif);
+    Q_ASSERT(previewOk && gifOk);
     QJsonObject wallpapers;
     for (int i = 0; i < kCardCount; ++i) {
+        const QString previewPath = i < kGifCount ? gif : preview;
         QJsonObject entry{
-            {QStringLiteral("previewPath"), QStringLiteral("wallpaper://") + preview},
+            {QStringLiteral("previewPath"), QStringLiteral("wallpaper://") + previewPath},
             {QStringLiteral("folderPath"), QStringLiteral("/canned/%1").arg(i)},
-            {QStringLiteral("installDate"), (i < kStrippedCount ? kStrippedDateBase : kPlainDateBase) + i},
+            {QStringLiteral("installDate"), (i < kGifCount ? kGifDateBase : kPlainDateBase) + i},
             {QStringLiteral("projectData"),
              QJsonObject{
                  {QStringLiteral("title"), QStringLiteral("Title %1").arg(i)},
@@ -115,17 +145,6 @@ QJsonObject wallpapersFor(const QString &dir) {
                  {QStringLiteral("workshopid"), QString()},
              }},
         };
-        if (i < kStrippedCount) {
-            entry.insert(QStringLiteral("thumbPath"), QStringLiteral("wallpaper://") + poster);
-            entry.insert(QStringLiteral("posterPath"), QStringLiteral("wallpaper://") + poster);
-            entry.insert(QStringLiteral("stripPath"), QStringLiteral("wallpaper://") + stripPath);
-            entry.insert(QStringLiteral("stripFrameWidth"), kFrameSizePx);
-            entry.insert(QStringLiteral("stripFrameHeight"), kFrameSizePx);
-            entry.insert(QStringLiteral("stripCols"), kStripFrames);
-            entry.insert(QStringLiteral("stripFrameCount"), kStripFrames);
-            entry.insert(QStringLiteral("stripFrameDurationMs"), kStripFrameMs);
-            entry.insert(QStringLiteral("stripLoopCount"), 0);
-        }
         wallpapers.insert(QStringLiteral("id%1").arg(i), entry);
     }
     return wallpapers;

@@ -1,7 +1,7 @@
 lwpe_gui_test({
     name = "preview-unit",
     files = {
-        "tst_preview_strip.cpp",
+        "tst_preview_animation.cpp",
         "tst_preview_player.cpp",
         "tst_preview_pixels.cpp",
     },

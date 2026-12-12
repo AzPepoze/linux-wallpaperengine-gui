@@ -33,9 +33,9 @@ void registerSingleton(const char *name, QObject *instance) {
 // Main logic
 // ============================
 
-AppServices::AppServices(const QString &socketPath, int thumbSize, std::unique_ptr<lwpe_gui::steam::SteamService> steam)
+AppServices::AppServices(const QString &socketPath, std::unique_ptr<lwpe_gui::steam::SteamService> steam)
     : m_client(socketPath),
-      m_wallpapers(&m_client, thumbSize),
+      m_wallpapers(&m_client),
       m_library(&m_client),
       m_workshopFilters(&m_client, FilterModel::Scope::Workshop),
       m_screens(&m_client),

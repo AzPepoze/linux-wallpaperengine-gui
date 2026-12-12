@@ -79,14 +79,6 @@ TestCase {
                 approved: false,
                 isWorkshop: false,
                 type: "Scene",
-                previewIsThumb: false,
-                poster: "",
-                strip: "",
-                stripFrameWidth: 0,
-                stripFrameHeight: 0,
-                stripFrameCount: 0,
-                stripFrameDurationMs: 0,
-                stripLoopCount: 0
             })
         }
     }
