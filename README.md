@@ -4,9 +4,9 @@
 </h1>
 
 <p align="center">
-  <strong>◈ An app to pick, tweak and play Wallpaper Engine wallpapers on Linux ◈</strong>
+  <strong>◈ A graphical user interface for managing wallpapers for linux-wallpaperengine ◈</strong>
   <br>
-  <strong>◈ Uses <a href="https://github.com/Almamu/linux-wallpaperengine">linux-wallpaperengine</a> to draw them ◈</strong>
+  <strong>◈ Works with <a href="https://github.com/Almamu/linux-wallpaperengine">Almamu's version</a> or <a href="https://github.com/AzPepoze/linux-wallpaperengine">AzPepoze's version</a> ◈</strong>
 </p>
 
 <p align="center">
@@ -44,7 +44,6 @@
 | Feature | Description |
 |---------|-------------|
 | Wallpaper Management | Browse, search, sort and filter wallpapers from your Steam Workshop content |
-| Wallpaper Preview | Hover a wallpaper to preview it |
 | Steam Workshop Integration | Search and download wallpapers directly from Steam Workshop (Steam must be running) |
 | Wallpaper Properties | Adjust individual wallpaper settings |
 | Multi-Monitor Support | Choose which screen to apply wallpapers to, or clone / span one wallpaper |
@@ -73,12 +72,25 @@ You need two things:
 
 Then install this app:
 
-| Distro | How |
-|---|---|
-| Arch Linux | `yay -S linux-wallpaperengine-gui-git` (or `paru -S ...`) |
-| Debian, Ubuntu | Download the `.deb` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest) |
-| Fedora | Download the `.rpm` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest) |
-| Other | [Build it yourself](docs/building.md) |
+### Arch Linux (AUR)
+
+```bash
+yay -S linux-wallpaperengine-gui-git
+```
+
+Or with `paru -S linux-wallpaperengine-gui-git`.
+
+### Debian, Ubuntu
+
+Download the `.deb` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
+
+### Fedora
+
+Download the `.rpm` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
+
+### Other distributions
+
+[Build it yourself](docs/building.md).
 
 > [!TIP]
 > Something not working? Most problems come from a missing system package. See [what the app needs](docs/building.md#what-the-app-needs).
