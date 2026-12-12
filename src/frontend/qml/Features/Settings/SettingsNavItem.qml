@@ -18,6 +18,13 @@ Rectangle {
     readonly property int hoverShift: 4
     readonly property int gap: 14
     readonly property int fontSize: 15
+    readonly property real activeFillAlpha: 0.18
+    readonly property real activeBorderAlpha: 0.5
+    readonly property color accent: Theme.btnPrimaryHoverBg
+    readonly property color activeFill: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, root.activeFillAlpha)
+    readonly property color activeBorder: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, root.activeBorderAlpha)
+    readonly property color hoverFill: hover.hovered ? Theme.bgSurfaceHover : "transparent"
+    readonly property color contentColor: root.active || hover.hovered ? Theme.textColor : Theme.textMuted
 
     // ============================
     // Helpers
@@ -32,9 +39,9 @@ Rectangle {
     width: parent ? parent.width : 0
     height: Math.max(root.iconSize, labelText.implicitHeight) + root.paddingY * 2
     radius: Theme.radiusLg
-    color: root.active ? Theme.bgSurfaceActive : (hover.hovered ? Theme.bgSurfaceHover : "transparent")
+    color: root.active ? root.activeFill : root.hoverFill
     border.width: root.active || activeFocus ? 1 : 0
-    border.color: Theme.borderColorHover
+    border.color: root.active ? root.activeBorder : Theme.borderColorHover
     activeFocusOnTab: true
 
     Behavior on color {
@@ -73,7 +80,7 @@ Rectangle {
         Icon {
             name: root.icon
             size: root.iconSize
-            color: root.active ? Theme.btnPrimaryBg : (hover.hovered ? Theme.textColor : Theme.textMuted)
+            color: root.active ? root.accent : root.contentColor
             anchors.verticalCenter: parent.verticalCenter
 
             Behavior on color {
@@ -89,7 +96,7 @@ Rectangle {
             id: labelText
 
             text: root.label
-            color: root.active ? Theme.btnPrimaryBg : (hover.hovered ? Theme.textColor : Theme.textMuted)
+            color: root.contentColor
             font.family: Theme.fontFamily
             font.pixelSize: root.fontSize
             font.weight: Font.DemiBold

@@ -20,7 +20,7 @@ Item {
     readonly property int shellPaddingY: 5
     readonly property int contentPaddingX: 10
     readonly property int footerPaddingY: 10
-    readonly property color panelColor: "#1e1e1e"
+    readonly property color panelColor: Theme.bgModal
     readonly property color panelOverlay: Qt.rgba(0, 0, 0, 0.3)
     readonly property color staticText: Qt.rgba(1, 1, 1, 0.87)
     readonly property color staticTextMuted: Qt.rgba(1, 1, 1, 0.4)
@@ -32,7 +32,6 @@ Item {
     readonly property int closeInset: 12
     readonly property int closeIconSize: 18
     readonly property int swapMs: 300
-    readonly property int swapMovePx: 8
     readonly property int resizeHandleOffset: 40
     readonly property int hideBelowWidth: 900
 
@@ -53,14 +52,19 @@ Item {
     property var tokens: null
     property bool resizing: false
     property string displayedContentKey: ""
+    property bool displayedHasContent: false
     property string swapPhase: "idle"
     readonly property bool open: !Navigation.sidebarHidden
     readonly property bool windowNarrow: Window.width <= root.hideBelowWidth
     readonly property bool shown: root.open && !root.windowNarrow
 
     onContentKeyChanged: root.requestContentSwap()
+    onHasContentChanged: root.requestContentSwap()
 
-    Component.onCompleted: root.displayedContentKey = root.contentKey
+    Component.onCompleted: {
+        root.displayedContentKey = root.contentKey;
+        root.displayedHasContent = root.hasContent;
+    }
 
     // ============================
     // Helpers
@@ -83,18 +87,18 @@ Item {
     }
 
     function requestContentSwap() {
-        if (root.contentKey === root.displayedContentKey && root.swapPhase === "idle")
+        const unchanged = root.contentKey === root.displayedContentKey && root.hasContent === root.displayedHasContent;
+        if (unchanged && root.swapPhase === "idle")
             return;
         if (swapSequence === undefined) {
-            root.displayedContentKey = root.contentKey;
+            root.applySwapKey();
             return;
         }
-        const needsOut = root.shown && root.hasContent && root.displayedContentKey !== "";
+        const needsOut = root.shown && root.displayedHasContent && root.displayedContentKey !== "";
         if (!needsOut) {
             swapSequence.stop();
+            root.applySwapKey();
             root.swapPhase = "idle";
-            root.displayedContentKey = root.contentKey;
-            swapItem.y = 0;
             if (root.hasContent) {
                 swapItem.opacity = 0;
                 swapIn.start();
@@ -113,7 +117,7 @@ Item {
 
     function applySwapKey() {
         root.displayedContentKey = root.contentKey;
-        swapItem.y = 0;
+        root.displayedHasContent = root.hasContent;
         root.swapPhase = "in";
     }
 
@@ -142,7 +146,7 @@ Item {
         width: Navigation.sidebarWidth
         height: root.height
         radius: root.radius
-        color: root.tokenColor("background", root.panelColor)
+        color: root.displayedHasContent ? root.tokenColor("background", root.panelColor) : root.panelColor
         clip: true
         visible: root.shown
 
@@ -179,7 +183,7 @@ Item {
 
             SidebarEmpty {
                 anchors.fill: parent
-                visible: !root.hasContent
+                visible: !root.displayedHasContent
                 textColor: root.tokenColor("text", root.staticText)
                 mutedColor: root.tokenColor("textMuted", root.staticTextMuted)
             }
@@ -188,7 +192,7 @@ Item {
                 id: scroller
 
                 anchors.fill: parent
-                visible: root.hasContent
+                visible: root.displayedHasContent
                 clip: true
                 contentWidth: width
                 contentHeight: column.height
@@ -214,19 +218,11 @@ Item {
                     SequentialAnimation {
                         id: swapSequence
 
-                        ParallelAnimation {
-                            EasedAnimation {
-                                target: swapItem
-                                property: "opacity"
-                                to: 0
-                                duration: Theme.duration(root.swapMs)
-                            }
-                            EasedAnimation {
-                                target: swapItem
-                                property: "y"
-                                to: root.swapMovePx
-                                duration: Theme.duration(root.swapMs)
-                            }
+                        EasedAnimation {
+                            target: swapItem
+                            property: "opacity"
+                            to: 0
+                            duration: Theme.duration(root.swapMs)
                         }
 
                         ScriptAction {
@@ -324,7 +320,7 @@ Item {
 
             AppScrollBar {
                 flickable: scroller
-                visible: root.hasContent
+                visible: root.displayedHasContent
             }
         }
 
@@ -338,7 +334,8 @@ Item {
             anchors.leftMargin: root.shellPaddingX + root.contentPaddingX
             anchors.rightMargin: root.shellPaddingX + root.contentPaddingX
             height: footerSlot.height + root.footerPaddingY * 2
-            visible: root.hasContent
+            visible: root.displayedHasContent
+            opacity: swapItem.opacity
             color: "transparent"
 
             Column {
@@ -358,7 +355,8 @@ Item {
             width: root.closeSize
             height: root.closeSize
             radius: width / 2
-            visible: root.hasContent
+            visible: root.displayedHasContent
+            opacity: swapItem.opacity
             color: closeHover.hovered ? root.tokenColor("bgSurfaceHover", root.staticSurfaceHover) : root.topBarColor()
 
             Icon {
