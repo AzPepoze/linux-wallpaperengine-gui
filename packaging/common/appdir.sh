@@ -69,6 +69,13 @@ require_binaries() {
 # ============================
 # Main logic
 # ============================
+# Lists the Wayland platform plugins this Qt has (libqwayland.so on Qt 6.8+, -egl/-generic before).
+wayland_platform_plugins() {
+    local plugin_dir
+    plugin_dir="$("$1" -query QT_INSTALL_PLUGINS)/platforms"
+    find "${plugin_dir}" -maxdepth 1 -name 'libqwayland*.so' -printf '%f;'
+}
+
 # Runs linuxdeploy on <appdir>; extra args (e.g. --output appimage) are passed through.
 build_appdir() {
     local appdir="$1"
@@ -84,8 +91,15 @@ build_appdir() {
     # The tray app looks for the UI next to itself (src/backend/internal/ui/launcher).
     install -m 755 "${BACKEND_BIN}" "${UI_BIN}" "${appdir}/usr/bin/"
     install -m 644 "${ICON_FILE}" "${appdir}/usr/bin/icon.png"
+    local qmake wayland_plugins
+    qmake="$(find_qmake6)"
+    wayland_plugins="$(wayland_platform_plugins "${qmake}")"
+    if [[ -z "${wayland_plugins}" ]]; then
+        echo "Qt Wayland platform plugin not found: install the Qt 6 Wayland package" >&2
+        exit 1
+    fi
     # linuxdeploy's bundled strip cannot read newer ELF sections (.relr.dyn) on current distros.
-    QMAKE="$(find_qmake6)" PATH="${TOOLS_DIR}:${PATH}" QML_SOURCES_PATHS="${QML_SOURCES}" APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=1 \
+    QMAKE="${qmake}" EXTRA_PLATFORM_PLUGINS="${wayland_plugins}" EXTRA_QT_MODULES="waylandcompositor" PATH="${TOOLS_DIR}:${PATH}" QML_SOURCES_PATHS="${QML_SOURCES}" APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=1 \
         "${TOOLS_DIR}/linuxdeploy-x86_64.AppImage" \
         --appdir "${appdir}" \
         --executable "${appdir}/usr/bin/${APP_ID}" \
