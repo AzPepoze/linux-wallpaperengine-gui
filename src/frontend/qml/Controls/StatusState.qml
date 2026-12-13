@@ -130,7 +130,7 @@ Item {
                 objectName: "statusSpinner"
 
                 anchors.centerIn: parent
-                visible: root.busy
+                shown: root.busy
             }
         }
 

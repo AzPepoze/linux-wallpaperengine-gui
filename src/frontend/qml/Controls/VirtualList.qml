@@ -34,6 +34,7 @@ Item {
     property bool _enterHasItems: false
     property var _enterItems: []
     readonly property bool transitioning: root._phase !== "idle"
+    property string loadingText: ""
     readonly property bool awaitingData: root._phase === "waiting"
     readonly property bool enterPending: root.transitionEnabled && (root.expectEnter || root._phase === "waiting" || root._phase === "entering")
     property string _viewPhase: "idle"
@@ -406,10 +407,11 @@ Item {
 
     }
 
-    Spinner {
+    LoadingIndicator {
         objectName: "transitionSpinner"
 
         anchors.centerIn: parent
-        visible: root.awaitingData || (root._phase === "entering" && !root._enterHasItems) || root._viewPhase === "waiting" || ((root._viewPhase === "entering" || root._viewPhase === "exiting") && flyLayer.opacity < root.viewSwitchSpinnerThreshold)
+        text: root.loadingText
+        shown: root.awaitingData || (root._phase === "entering" && !root._enterHasItems) || root._viewPhase === "waiting" || ((root._viewPhase === "entering" || root._viewPhase === "exiting") && flyLayer.opacity < root.viewSwitchSpinnerThreshold)
     }
 }

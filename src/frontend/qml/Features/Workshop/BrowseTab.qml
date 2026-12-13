@@ -40,16 +40,12 @@ Item {
     readonly property int loaderGap: 10
     readonly property int loaderIconSize: 20
     readonly property int loaderBorderWidth: 2
-    readonly property int loadingSpinnerSize: 40
-    readonly property int loadingSpinnerBorderWidth: 4
-    readonly property int loadingGap: 16
-    readonly property int loadingTextSize: 16
     readonly property int loaderTextSize: 14
     readonly property int resultsOffsetY: 20
     readonly property int resultsDelay: 100
     readonly property int resultsDuration: 400
     readonly property bool showResults: root.model.count > 0 && !(root.browseLoading && root.currentPage === 0)
-    readonly property bool showLoading: root.browseLoading && (!root.infiniteScroll || root.currentPage === 0) && !(root.activeTransition.awaitingData && root.showResults)
+    readonly property string transitionLoadingText: root.browseLoading ? root.pageLoadingText : ""
     readonly property bool showMoreLoader: root.infiniteScroll && root.browseLoading && root.currentPage > 0
     readonly property bool showPagination: !root.infiniteScroll && (root.model.count > 0 || root.browseLoading || root.totalItems > 0 || root.currentPage > 0)
     readonly property bool showEmpty: !root.browseLoading && root.model.count === 0
@@ -403,6 +399,7 @@ Item {
                 id: gridView
 
                 anchors.fill: parent
+                loadingText: root.transitionLoadingText
                 visible: root.effectiveMode === "grid"
                 model: root.model
                 itemWidth: root.gridItemSize
@@ -450,6 +447,7 @@ Item {
                 id: listView
 
                 anchors.fill: parent
+                loadingText: root.transitionLoadingText
                 visible: root.effectiveMode !== "grid"
                 model: root.model
                 itemHeight: root.listItemHeight
@@ -515,37 +513,15 @@ Item {
             onActionTriggered: root.retryRequested()
         }
 
-        Column {
-            height: childrenRect.height
-            id: loading
-
-            anchors.centerIn: parent
-            visible: root.showLoading
-            spacing: root.loadingGap
-
-            Spinner {
-                anchors.horizontalCenter: parent.horizontalCenter
-                spinnerSize: root.loadingSpinnerSize
-                thickness: root.loadingSpinnerBorderWidth
-            }
-
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: "Page " + (root.currentPage + 1)
-                color: Theme.textMuted
-                font.family: Theme.fontFamily
-                font.pixelSize: root.loadingTextSize
-            }
-        }
-
-        Item {
+        Reveal {
             id: moreLoader
 
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             height: root.loaderHeight
-            visible: root.showMoreLoader
+            hiddenScale: 1
+            shown: root.showMoreLoader
 
             Row {
                 width: childrenRect.width

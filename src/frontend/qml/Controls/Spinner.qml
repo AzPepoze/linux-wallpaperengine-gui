@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import LwpeGui.Theme
 
-Item {
+Reveal {
     id: root
 
     // ============================

@@ -305,7 +305,7 @@ Item {
                 Spinner {
                     objectName: "homeLoadingSpinner"
                     anchors.centerIn: parent
-                    visible: root.wallpapers.loading && root.library.count === 0
+                    shown: root.wallpapers.loading && root.library.count === 0
                 }
 
                 StatusState {

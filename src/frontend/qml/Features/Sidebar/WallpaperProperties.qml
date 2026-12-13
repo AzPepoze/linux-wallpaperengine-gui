@@ -87,7 +87,7 @@ Column {
     Spinner {
         objectName: "propertiesSpinner"
         x: (parent.width - width) / 2
-        visible: root.properties !== null && root.properties.loading
+        shown: root.properties !== null && root.properties.loading
     }
 
     Repeater {
