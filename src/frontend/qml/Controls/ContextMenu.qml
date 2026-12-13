@@ -34,6 +34,7 @@ T.Popup {
     readonly property int openDuration: Theme.durationSlow
     readonly property int closeDuration: Theme.durationBase
     readonly property int hoverDuration: 100
+    readonly property int reopenGuardMs: 250
 
     // ============================
     // State
@@ -41,11 +42,15 @@ T.Popup {
     property string title: ""
     property var items: []
     property int activeSubmenu: -1
+    property double hiddenAt: 0
 
     // ============================
     // Helpers
     // ============================
     function show(x, y, menuItems, menuTitle) {
+        // The right-click that closed the menu by pressing outside must not reopen it.
+        if (Date.now() - root.hiddenAt < root.reopenGuardMs)
+            return
         root.items = menuItems
         root.title = menuTitle ?? ""
         root.activeSubmenu = -1
@@ -69,6 +74,7 @@ T.Popup {
     padding: 0
     modal: false
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
+    onAboutToHide: root.hiddenAt = Date.now()
     transformOrigin: Item.TopLeft
 
     enter: Transition {
