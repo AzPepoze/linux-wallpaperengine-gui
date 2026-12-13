@@ -38,6 +38,12 @@ QtObject {
     // ============================
     readonly property string fontFamily: "Inter"
     readonly property string fontFamilyMono: "monospace"
+    readonly property list<FontLoader> interFonts: [
+        FontLoader { source: "fonts/Inter-Regular.ttf" },
+        FontLoader { source: "fonts/Inter-Medium.ttf" },
+        FontLoader { source: "fonts/Inter-SemiBold.ttf" },
+        FontLoader { source: "fonts/Inter-Bold.ttf" }
+    ]
     readonly property int fontSizeBase: 14
     readonly property int pillPaddingX: 12
 
