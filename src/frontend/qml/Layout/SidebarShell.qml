@@ -34,11 +34,13 @@ Item {
     readonly property int swapMs: 300
     readonly property int resizeHandleOffset: 40
     readonly property int hideBelowWidth: 900
+    readonly property int loadingPadding: 24
 
     // ============================
     // State
     // ============================
     property bool hasContent: false
+    property bool loading: false
     property string previewSource: ""
     property bool previewAnimated: false
     property string contentKey: ""
@@ -295,6 +297,22 @@ Item {
                             id: contentSlot
 
                             width: parent.width
+                        }
+
+                        Item {
+                            id: loadingSlot
+
+                            width: parent.width
+                            visible: root.loading
+                            height: visible ? sidebarLoading.height + root.loadingPadding * 2 : 0
+
+                            LoadingIndicator {
+                                id: sidebarLoading
+
+                                objectName: "sidebarLoadingIndicator"
+                                anchors.centerIn: parent
+                                shown: root.loading
+                            }
                         }
                     }
                 }

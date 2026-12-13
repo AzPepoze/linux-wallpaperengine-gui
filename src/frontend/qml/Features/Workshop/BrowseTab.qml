@@ -595,25 +595,37 @@ Item {
 
             height: parent.height
             hasContent: root.selectedWallpaper !== null
+            loading: workshopActionsLoader.status === Loader.Loading
+                || workshopContentLoader.status === Loader.Loading
+                || applyLoader.status === Loader.Loading
             previewSource: root.displayedWallpaper ? (root.displayedWallpaper.previewUrl || "") : ""
             contentKey: root.selectedItemId
             onClearRequested: root.clearSelection()
             actions: [Loader {
+                id: workshopActionsLoader
+
                 width: parent.width
                 height: item ? item.implicitHeight : 0
                 active: root.displayedWallpaper !== null && root.i18n !== null
+                asynchronous: true
                 sourceComponent: workshopActionsComponent
             }]
             content: [Loader {
+                id: workshopContentLoader
+
                 width: parent.width
                 height: item ? item.implicitHeight : 0
                 active: root.displayedWallpaper !== null && root.i18n !== null
+                asynchronous: true
                 sourceComponent: workshopContentComponent
             }]
             footer: [Loader {
+                id: applyLoader
+
                 width: parent.width
                 height: item ? item.implicitHeight : 0
                 active: root.screens !== null && root.displayedWallpaper !== null && root.i18n !== null
+                asynchronous: true
                 sourceComponent: applyComponent
             }]
         }

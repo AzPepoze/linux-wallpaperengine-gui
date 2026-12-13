@@ -61,6 +61,8 @@ Item {
     onSelectedFolderChanged: {
         root.revealOnPick(root.selectedFolder);
         root.requestFolderSize(root.selectedFolder);
+        if (root.selectedFolder !== "" && root.properties !== null)
+            root.properties.load(root.selectedFolder);
     }
 
     // ============================
@@ -307,6 +309,7 @@ Item {
 
             height: parent.height
             hasContent: root.selectedWallpaper !== null
+            loading: sidebarContent.loading
             previewSource: root.displayedWallpaper ? (root.displayedWallpaper.previewPath || "") : ""
             previewAnimated: root.displayedWallpaper ? !!root.displayedWallpaper.previewAnimated : false
             contentKey: root.selectedFolder
@@ -322,6 +325,8 @@ Item {
                 steamRunning: root.steamRunning
             }]
             content: [SidebarContent {
+                id: sidebarContent
+
                 wallpaper: root.displayedWallpaper
                 tokens: root.sidebarTokens
                 i18n: root.i18n

@@ -4,10 +4,13 @@
 #include "log_categories.h"
 #include "markup_convert.h"
 
+#include <QFutureWatcher>
 #include <QJsonArray>
-#include <algorithm>
 #include <QPointer>
 #include <QRegularExpression>
+#include <QTimer>
+#include <QtConcurrentRun>
+#include <algorithm>
 
 // ============================
 // Config
@@ -27,6 +30,8 @@ constexpr int kLongLabelLength = 30;
 constexpr double kDefaultMin = 0.0;
 constexpr double kDefaultMax = 1.0;
 constexpr double kDefaultStep = 0.01;
+constexpr int kInsertBatchSize = 16;
+constexpr int kInsertBatchIntervalMs = 16;
 
 const QStringList kInlineTypes{QStringLiteral("boolean"), QStringLiteral("combolist")};
 
@@ -241,9 +246,20 @@ void WallpaperPropertyModel::load(const QString &wallpaperId) {
         m_wallpaperId = wallpaperId;
         emit wallpaperIdChanged();
     }
+    m_batchScheduled = false;
+    m_pendingItems.clear();
+    if (!m_items.isEmpty()) {
+        beginResetModel();
+        m_items.clear();
+        endResetModel();
+        emit countChanged();
+    }
+    if (!m_saved.isEmpty()) {
+        m_saved.clear();
+        emit savedChanged();
+    }
     setLoading(true);
     m_pendingReplies = 2;
-    m_pendingItems.clear();
     m_client->call(kGetConfig, {}, [self, request](QJsonValue result, QString error) {
         if (self) {
             self->handleConfig(request, result, error);
@@ -325,10 +341,26 @@ void WallpaperPropertyModel::handleProperties(quint64 request, const QJsonValue 
     const QJsonObject reply = result.toObject();
     if (!error.isEmpty()) {
         reportFailure(kGetProjectData, error);
-    } else if (reply.value(QStringLiteral("success")).toBool()) {
-        m_pendingItems = parseProperties(reply.value(QStringLiteral("properties")).toObject());
+        finishLoad(request);
+        return;
     }
-    finishLoad(request);
+    if (!reply.value(QStringLiteral("success")).toBool()) {
+        finishLoad(request);
+        return;
+    }
+    const QJsonObject rawProperties = reply.value(QStringLiteral("properties")).toObject();
+    QPointer<WallpaperPropertyModel> self(this);
+    auto *watcher = new QFutureWatcher<QList<PropertyItem>>(this);
+    connect(watcher, &QFutureWatcher<QList<PropertyItem>>::finished, this, [self, watcher, request] {
+        const QList<PropertyItem> parsed = watcher->result();
+        watcher->deleteLater();
+        if (!self || request != self->m_requestSeq) {
+            return;
+        }
+        self->m_pendingItems = parsed;
+        self->finishLoad(request);
+    });
+    watcher->setFuture(QtConcurrent::run([rawProperties] { return parseProperties(rawProperties); }));
 }
 
 void WallpaperPropertyModel::finishLoad(quint64 request) {
@@ -338,12 +370,52 @@ void WallpaperPropertyModel::finishLoad(quint64 request) {
     if (--m_pendingReplies > 0) {
         return;
     }
-    beginResetModel();
-    m_items = m_pendingItems;
-    endResetModel();
-    applySaved();
-    emit countChanged();
-    setLoading(false);
+    for (PropertyItem &item : m_pendingItems) {
+        const QString key = item.name;
+        item.hasSaved = m_saved.contains(key);
+        item.savedValue = item.hasSaved ? m_saved.value(key).toString() : QString();
+    }
+    emit savedChanged();
+    insertNextBatch(request);
+}
+
+void WallpaperPropertyModel::insertNextBatch(quint64 request) {
+    if (request != m_requestSeq) {
+        return;
+    }
+    if (m_pendingItems.isEmpty()) {
+        emit countChanged();
+        setLoading(false);
+        return;
+    }
+    const int count = std::min(kInsertBatchSize, static_cast<int>(m_pendingItems.size()));
+    const int startRow = m_items.size();
+    beginInsertRows(QModelIndex(), startRow, startRow + count - 1);
+    for (int i = 0; i < count; ++i) {
+        m_items.append(m_pendingItems.takeFirst());
+    }
+    endInsertRows();
+    if (m_pendingItems.isEmpty()) {
+        emit countChanged();
+        setLoading(false);
+        return;
+    }
+    scheduleNextBatch(request);
+}
+
+void WallpaperPropertyModel::scheduleNextBatch(quint64 request) {
+    if (m_batchScheduled) {
+        return;
+    }
+    m_batchScheduled = true;
+    QPointer<WallpaperPropertyModel> self(this);
+    QTimer::singleShot(kInsertBatchIntervalMs, this, [self, request] {
+        if (!self) {
+            return;
+        }
+        self->m_batchScheduled = false;
+        self->insertNextBatch(request);
+    });
 }
 
 void WallpaperPropertyModel::setLoading(bool loading) {

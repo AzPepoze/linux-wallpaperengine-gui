@@ -87,6 +87,8 @@ class WallpaperPropertyModel : public QAbstractListModel {
     void handleConfig(quint64 request, const QJsonValue &result, const QString &error);
     void handleProperties(quint64 request, const QJsonValue &result, const QString &error);
     void finishLoad(quint64 request);
+    void insertNextBatch(quint64 request);
+    void scheduleNextBatch(quint64 request);
     void setLoading(bool loading);
     void applySaved();
     void reportFailure(const QString &method, const QString &error);
@@ -97,6 +99,7 @@ class WallpaperPropertyModel : public QAbstractListModel {
     QVariantMap m_saved;
     QList<PropertyItem> m_pendingItems;
     bool m_loading = false;
+    bool m_batchScheduled = false;
     quint64 m_requestSeq = 0;
     int m_pendingReplies = 0;
 };

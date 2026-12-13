@@ -38,7 +38,7 @@ Column {
     visible: root.properties !== null
 
     onWallpaperIdChanged: {
-        if (root.wallpaperId !== "" && root.properties !== null)
+        if (root.wallpaperId !== "" && root.properties !== null && root.properties.wallpaperId !== root.wallpaperId)
             root.properties.load(root.wallpaperId)
     }
 

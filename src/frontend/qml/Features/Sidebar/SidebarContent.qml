@@ -15,6 +15,8 @@ Item {
     required property var properties
     property string previewingId: ""
 
+    readonly property bool loading: loader.status === Loader.Loading
+
     signal openFolderRequested(string folderId)
     signal previewToggleRequested(string folderId)
 
@@ -29,6 +31,7 @@ Item {
 
         width: root.width
         active: root.wallpaper !== null
+        asynchronous: true
         sourceComponent: localContent
     }
 

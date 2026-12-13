@@ -84,6 +84,7 @@ class TstSidebarProperties : public QObject {
     void parsesTypesOptionsAndOrder();
     void loadsSavedValuesAndSendsChanges();
     void resetCallsBackend();
+    void batchesLargePropertiesAndCancelsStaleLoad();
 
   private:
     void loadWithBackend(FakeBackend &backend, WallpaperPropertyModel &model, const QJsonObject &saved);
@@ -184,6 +185,50 @@ void TstSidebarProperties::resetCallsBackend() {
     const QJsonObject resetAll = backend.nextRequest();
     QCOMPARE(resetAll.value(QStringLiteral("method")).toString(), QStringLiteral("reset-wallpaper-properties"));
     QCOMPARE(resetAll.value(QStringLiteral("params")).toObject().value(QStringLiteral("id")).toString(), kId);
+}
+
+void TstSidebarProperties::batchesLargePropertiesAndCancelsStaleLoad() {
+    FakeBackend backend;
+    QVERIFY(backend.start());
+    WallpaperPropertyModel model(&backend.client());
+
+    loadWithBackend(backend, model, QJsonObject{});
+    QCOMPARE(model.count(), 4);
+
+    // Loading a new wallpaper clears old rows immediately.
+    model.load(QStringLiteral("local-beta"));
+    QCOMPARE(model.count(), 0);
+    QVERIFY(model.loading());
+
+    const QJsonObject betaConfig = backend.nextRequest();
+    const QJsonObject betaProject = backend.nextRequest();
+
+    // Switching again before beta finishes cancels beta and only applies gamma.
+    model.load(QStringLiteral("local-gamma"));
+    const QJsonObject gammaConfig = backend.nextRequest();
+    const QJsonObject gammaProject = backend.nextRequest();
+
+    backend.reply(betaConfig, QJsonObject{{QStringLiteral("wallpaperProperties"), QJsonObject{}}});
+    backend.reply(betaProject,
+                  QJsonObject{{QStringLiteral("success"), true}, {QStringLiteral("properties"), cannedProperties()}});
+
+    QJsonObject manyProperties;
+    for (int i = 0; i < 20; ++i) {
+        manyProperties.insert(QStringLiteral("prop_%1").arg(i, 2, 10, QLatin1Char('0')),
+                              QJsonObject{
+                                  {QStringLiteral("type"), QStringLiteral("bool")},
+                                  {QStringLiteral("text"), QStringLiteral("Option %1").arg(i)},
+                                  {QStringLiteral("value"), false},
+                                  {QStringLiteral("order"), i},
+                              });
+    }
+    backend.reply(gammaConfig, QJsonObject{{QStringLiteral("wallpaperProperties"), QJsonObject{}}});
+    backend.reply(gammaProject,
+                  QJsonObject{{QStringLiteral("success"), true}, {QStringLiteral("properties"), manyProperties}});
+
+    QVERIFY(QTest::qWaitFor([&model] { return !model.loading(); }, fake_backend::kWaitMs));
+    QCOMPARE(model.wallpaperId(), QStringLiteral("local-gamma"));
+    QCOMPARE(model.count(), 20);
 }
 
 LWPE_GUI_REGISTER_TEST(TstSidebarProperties)
