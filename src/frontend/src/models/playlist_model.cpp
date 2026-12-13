@@ -34,7 +34,6 @@ constexpr qint64 kPermanentFailureCooldownMs = 30000;
 constexpr char kConfigNotFound[] = "Wallpaper Engine configuration not found";
 constexpr char kTypeSuccess[] = "success";
 constexpr char kTypeInfo[] = "info";
-constexpr char kTypeError[] = "error";
 
 } // namespace
 
@@ -327,7 +326,7 @@ void PlaylistModel::mutateThen(const char *method, const QJsonObject &params, co
             return;
         }
         if (!succeeded(method, error)) {
-            emit self->errorOccurred(failure);
+            emit self->errorOccurred(QStringLiteral("%1: %2").arg(failure, error));
             return;
         }
         if (!notice.isEmpty()) {
