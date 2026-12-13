@@ -7,6 +7,7 @@ import LwpeGui.Theme
 import LwpeGui.Features.Sidebar
 import LwpeGui.Layout
 import "../Wallpaper/Strings.js" as Strings
+import "../Wallpaper/WorkshopMenu.js" as WorkshopMenu
 
 Item {
     id: root
@@ -146,6 +147,34 @@ Item {
             root._queuedPage = -1
             root.requestPage(pageNumber)
         }
+    }
+
+    function menuLabel(key, params) {
+        return Strings.tr(root.i18n, key, params);
+    }
+
+    function workshopMenuItems(fileId) {
+        const state = root.store.stateFor(fileId);
+        const items = [];
+        if (state.isDownloaded)
+            items.push({ label: root.menuLabel("sidebar.apply"), icon: "desktop_windows", disabled: !root.screens, action: () => root.screens.apply(fileId) });
+        else if (state.isDownloading)
+            items.push({ label: root.menuLabel("workshop.actions.downloading", {percent: state.percent}), icon: "download", disabled: true });
+        else
+            items.push({ label: root.menuLabel("workshop.actions.subscribe"), icon: "download", action: () => root.store.subscribe(fileId) });
+        items.push(
+            { divider: true },
+            WorkshopMenu.viewPageItem(root.menuLabel("wallpaper.menu.viewWorkshop"), fileId, url => Qt.openUrlExternally(url), true)
+        );
+        if (state.isSubscribed)
+            items.push({ divider: true }, { label: root.menuLabel("workshop.actions.unsubscribe"), icon: "delete", danger: true, action: () => root.store.unsubscribe(fileId) });
+        return items;
+    }
+
+    function openCardMenu(fileId, title, x, y) {
+        if (root.i18n === null)
+            return;
+        Overlays.showContextMenu(x, y, root.workshopMenuItems(fileId), title);
     }
 
     function wallpaperFor(fileId) {
@@ -444,6 +473,7 @@ Item {
                         isDownloading: root.store.stateFor(gridDelegate.fileId).isDownloading
                         percent: root.store.stateFor(gridDelegate.fileId).percent
                         onActivated: root.handleItemSelect(gridDelegate.fileId)
+                        onContextMenuRequested: (index, x, y) => root.openCardMenu(gridDelegate.fileId, gridDelegate.title, x, y)
                         onDownloadRequested: root.store.subscribe(gridDelegate.fileId)
                     }
                 }
@@ -502,6 +532,7 @@ Item {
                         isDownloading: root.store.stateFor(listDelegate.fileId).isDownloading
                         percent: root.store.stateFor(listDelegate.fileId).percent
                         onActivated: root.handleItemSelect(listDelegate.fileId)
+                        onContextMenuRequested: (index, x, y) => root.openCardMenu(listDelegate.fileId, listDelegate.title, x, y)
                         onDownloadRequested: root.store.subscribe(listDelegate.fileId)
                     }
                 }

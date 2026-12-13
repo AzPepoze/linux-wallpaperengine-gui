@@ -9,6 +9,7 @@ import LwpeGui.Features.Wallpaper
 import LwpeGui.Layout
 import LwpeGui.Theme
 import "../Wallpaper/Strings.js" as Strings
+import "../Wallpaper/WorkshopMenu.js" as WorkshopMenu
 
 Item {
     id: root
@@ -17,7 +18,6 @@ Item {
     // Config
     // ============================
     readonly property string defaultWallpaperFile: "scene.pkg"
-    readonly property string workshopPageUrl: "https://steamcommunity.com/sharedfiles/filedetails/?id="
 
     // ============================
     // Inputs
@@ -115,7 +115,7 @@ Item {
         if (isWorkshop)
             items.push(
                 { divider: true },
-                { label: root.menuLabel("wallpaper.menu.viewWorkshop"), icon: "open_in_new", disabled: !root.desktop, action: () => root.desktop.openUrl(root.workshopPageUrl + folderId) },
+                WorkshopMenu.viewPageItem(root.menuLabel("wallpaper.menu.viewWorkshop"), folderId, url => root.desktop.openUrl(url), Boolean(root.desktop)),
                 { label: root.menuLabel("workshop.actions.unsubscribe"), icon: "delete", danger: true, disabled: !root.steam, action: () => root.steam.unsubscribe(folderId) }
             );
         return items;
