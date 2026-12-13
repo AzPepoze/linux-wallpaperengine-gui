@@ -67,7 +67,23 @@ Packaging files live in `packaging/`, one folder per distro:
 | Folder | Builds |
 |---|---|
 | `packaging/debian-fedora` | `.deb` and `.rpm` with [nfpm](https://nfpm.goreleaser.com/) |
+| `packaging/arch` | Arch `.pkg.tar.zst` with `makepkg` (builds from this tree) |
 | `packaging/appimage` | `.AppImage` |
 | `packaging/portable` | Portable `.zip` |
 | `packaging/nix` | Nix development shell |
 | `packaging/common` | Files every package shares (app store info) |
+
+### Arch package from this repo
+
+Builds and installs a package from your working tree, including uncommitted changes:
+
+1. Open a terminal in the repo.
+2. Run the build:
+
+```bash
+cd packaging/arch
+makepkg -si
+```
+
+3. `makepkg` asks for your password to install the package. The result is named `linux-wallpaperengine-gui-<version>-<release>-x86_64.pkg.tar.zst`.
+4. Install `linux-wallpaperengine` separately (AUR), or the wallpapers will not play.

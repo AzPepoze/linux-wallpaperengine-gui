@@ -80,6 +80,13 @@ yay -S linux-wallpaperengine-gui-git
 
 Or with `paru -S linux-wallpaperengine-gui-git`.
 
+Or build a local package from this repo (see [building](docs/building.md#packages)):
+
+```bash
+cd packaging/arch
+makepkg -si
+```
+
 ### Debian, Ubuntu
 
 Download the `.deb` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
