@@ -10,7 +10,8 @@ Item {
     property string searchError: ""
     readonly property string title: "Steam is not running"
     readonly property string description: "The Workshop browser requires Steam to be running in the background to fetch wallpapers."
-    readonly property int retryGap: 12
+    readonly property int buttonGap: 12
+    readonly property url steamLogo: "qrc:/qt/qml/LwpeGui/Layout/icons/steam.svg"
     readonly property string noticeMessage: root.searchError
 
     // ============================
@@ -24,20 +25,25 @@ Item {
 
         anchors.centerIn: parent
         severity: root.noticeMessage !== "" ? "error" : "warn"
+        image: root.steamLogo
         title: root.title
         message: root.noticeMessage !== "" ? root.noticeMessage : root.description
-        actionText: "Launch Steam"
-        onActionTriggered: root.launchRequested()
-    }
+        actions: Row {
+            spacing: root.buttonGap
 
-    Button {
-        objectName: "steamRetryButton"
+            Button {
+                variant: "primary"
+                text: "Launch Steam"
+                onClicked: root.launchRequested()
+            }
 
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: status.bottom
-        anchors.topMargin: root.retryGap
-        variant: "secondary"
-        text: "Retry Connection"
-        onClicked: root.retryRequested()
+            Button {
+                objectName: "steamRetryButton"
+
+                variant: "secondary"
+                text: "Retry Connection"
+                onClicked: root.retryRequested()
+            }
+        }
     }
 }

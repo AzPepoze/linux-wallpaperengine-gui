@@ -12,6 +12,9 @@ Item {
     property string title: ""
     property string message: ""
     property string actionText: ""
+    property url image: ""
+    property Component actions: null
+    readonly property bool hasImage: root.image.toString() !== ""
     property bool busy: false
     readonly property int badgeSize: 64
     readonly property int iconSize: 32
@@ -98,7 +101,7 @@ Item {
             width: root.badgeSize
             height: root.badgeSize
             radius: width / 2
-            color: Qt.alpha(root.severityColor, root.badgeAlpha)
+            color: root.hasImage ? "transparent" : Qt.alpha(root.severityColor, root.badgeAlpha)
 
             Icon {
                 id: statusIcon
@@ -106,10 +109,19 @@ Item {
                 objectName: "statusIcon"
 
                 anchors.centerIn: parent
-                visible: !root.busy
+                visible: !root.busy && !root.hasImage
                 name: root.icon
                 size: root.iconSize
                 color: root.severityColor
+            }
+
+            Image {
+                anchors.fill: parent
+                visible: !root.busy && root.hasImage
+                source: root.image
+                sourceSize.width: root.badgeSize * 2
+                sourceSize.height: root.badgeSize * 2
+                fillMode: Image.PreserveAspectFit
             }
 
             Spinner {
@@ -165,7 +177,15 @@ Item {
 
         Item {
             width: 1
-            height: actionButton.visible ? root.actionGap : 0
+            height: actionButton.visible || actionsLoader.active ? root.actionGap : 0
+        }
+
+        Loader {
+            id: actionsLoader
+
+            anchors.horizontalCenter: parent.horizontalCenter
+            active: root.actions !== null
+            sourceComponent: root.actions
         }
 
         Button {
@@ -174,7 +194,7 @@ Item {
             objectName: "statusActionButton"
 
             anchors.horizontalCenter: parent.horizontalCenter
-            visible: root.actionText !== ""
+            visible: root.actionText !== "" && !actionsLoader.active
             variant: root.severity === "error" ? "danger" : "primary"
             onClicked: root.actionTriggered()
 

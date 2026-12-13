@@ -71,7 +71,14 @@ QtObject {
         target: root.steam
 
         function onAvailabilityChanged() {
+            const wasRunning = root.steamRunning
             root.steamRunning = root.steam.available
+            if (wasRunning || !root.steamRunning)
+                return
+            if (root.initialLoadDone)
+                root.search()
+            else
+                root.maybeSearchInitial()
         }
     }
 
