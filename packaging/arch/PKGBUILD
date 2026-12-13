@@ -1,0 +1,73 @@
+# Builds a pacman package from this working tree: cd packaging/arch && makepkg -si
+# Install the result with: sudo pacman -U linux-wallpaperengine-gui-*.pkg.tar.zst
+
+pkgname=linux-wallpaperengine-gui
+pkgver=0.7.0
+pkgrel=1
+pkgdesc="Manage animated wallpapers with linux-wallpaperengine"
+arch=('x86_64')
+url="https://github.com/AzPepoze/linux-wallpaperengine-gui"
+license=('GPL-3.0-only')
+depends=(
+  'qt6-base'
+  'qt6-declarative'
+  'qt6-svg'
+  'qt6-wayland'
+  'libayatana-appindicator'
+  'xorg-xrandr'
+)
+optdepends=(
+  'linux-wallpaperengine: draws the wallpapers (AUR)'
+  'xorg-xprop: pause the wallpaper when a full-screen app is open'
+  'libnotify: desktop notifications'
+  'psmisc: clean up stuck wallpaper processes (killall)'
+  'zenity: pop-up questions'
+  'kdialog: pop-up questions (KDE)'
+  'xdg-utils: open the config file in your editor'
+)
+makedepends=(
+  'go'
+  'xmake'
+  'qt6-base'
+  'qt6-declarative'
+  'gtk3'
+  'libayatana-appindicator'
+  'pkgconf'
+)
+options=('!strip' '!debug')
+source=()
+sha256sums=()
+
+# ============================
+# Config
+# ============================
+_root="$(cd "${startdir}/../.." && pwd)"
+_lib="/usr/lib/${pkgname}"
+
+# ============================
+# Build
+# ============================
+build() {
+    cd "${_root}"
+    xmake f -y -m release
+    xmake build
+    mkdir -p build/backend
+    cd src/backend
+    go build -o "${_root}/build/backend/${pkgname}" main.go
+}
+
+# ============================
+# Package
+# ============================
+package() {
+    cd "${_root}"
+    install -Dm755 "build/backend/${pkgname}" "${pkgdir}${_lib}/${pkgname}"
+    install -Dm755 "build/linux/x86_64/release/${pkgname}-qt" "${pkgdir}${_lib}/${pkgname}-qt"
+    install -Dm755 "build/third_party/steamworks/linux64/libsteam_api.so" "${pkgdir}${_lib}/libsteam_api.so"
+    install -dm755 "${pkgdir}/usr/bin"
+    ln -s "${_lib}/${pkgname}" "${pkgdir}/usr/bin/${pkgname}"
+    install -Dm644 "packaging/common/${pkgname}.desktop" "${pkgdir}/usr/share/applications/${pkgname}.desktop"
+    install -Dm644 "assets/icons/${pkgname}.png" "${pkgdir}/usr/share/icons/hicolor/512x512/apps/${pkgname}.png"
+    install -Dm644 "packaging/common/io.github.AzPepoze.${pkgname}.metainfo.xml" "${pkgdir}/usr/share/metainfo/io.github.AzPepoze.${pkgname}.metainfo.xml"
+    install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}
