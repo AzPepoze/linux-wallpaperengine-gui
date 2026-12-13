@@ -3,6 +3,7 @@
 #include "wallpaper_model.h"
 
 #include <QHash>
+#include <QSet>
 #include <QSortFilterProxyModel>
 #include <QString>
 #include <QStringList>
@@ -38,6 +39,8 @@ class FilterModel : public QSortFilterProxyModel {
     Q_INVOKABLE void toggleTag(const QString &key, const QString &item);
     Q_INVOKABLE void setTags(const QString &key, const QStringList &items, bool state);
     Q_INVOKABLE void reset();
+    Q_INVOKABLE void setSubscribedIds(const QStringList &ids);
+    Q_INVOKABLE void removeSubscribedId(const QString &id);
 
   signals:
     void countChanged();
@@ -58,6 +61,7 @@ class FilterModel : public QSortFilterProxyModel {
     const WallpaperItem *itemFor(const QModelIndex &sourceIndex) const;
 
     BackendClient *m_client;
+    Scope m_scope;
     QString m_getMethod;
     QString m_saveMethod;
     QVariantMap m_defaults;
@@ -65,4 +69,6 @@ class FilterModel : public QSortFilterProxyModel {
     QHash<QString, QStringList> m_activeTags;
     QString m_searchText;
     QString m_sortMethod;
+    QSet<QString> m_subscribedIds;
+    bool m_subscribedLoaded = false;
 };

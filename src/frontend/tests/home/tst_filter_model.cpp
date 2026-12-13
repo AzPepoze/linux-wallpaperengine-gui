@@ -90,6 +90,12 @@ class TstFilterModel : public QObject {
     void saveSendsFilterObject();
     void loadMergesWorkshopFiltersOverWorkshopDefaults();
     void workshopToggleSavesWorkshopFilters();
+    void workshopItemShownBeforeSubscribedIdsLoaded();
+    void workshopItemShownWhenSubscribed();
+    void workshopItemHiddenWhenNotSubscribed();
+    void removeSubscribedIdHidesWorkshopItem();
+    void localItemsIgnoreSubscribedIds();
+    void workshopScopeIgnoresSubscribedIds();
 };
 
 void TstFilterModel::defaultsHideItemsOutsideEnabledTags() {
@@ -246,6 +252,61 @@ void TstFilterModel::workshopToggleSavesWorkshopFilters() {
     QCOMPARE(sent.value(QStringLiteral("sort")).toString(), QStringLiteral("trend_year"));
     QCOMPARE(sent.value(QStringLiteral("typetags")).toObject().value(QStringLiteral("Application")).toBool(), false);
     QVERIFY(fixture.filters->filters().value(QStringLiteral("tags")).toMap().value(QStringLiteral("Nature")).toBool());
+}
+
+void TstFilterModel::workshopItemShownBeforeSubscribedIdsLoaded() {
+    Fixture fixture;
+    QVERIFY(fixture.load());
+    fixture.filters->setTags(QStringLiteral("ratingtags"), {QStringLiteral("Mature")}, true);
+    QVERIFY(titlesOf(*fixture.filters).contains(QStringLiteral("Beta")));
+}
+
+void TstFilterModel::workshopItemShownWhenSubscribed() {
+    Fixture fixture;
+    QVERIFY(fixture.load());
+    fixture.filters->setTags(QStringLiteral("ratingtags"), {QStringLiteral("Mature")}, true);
+    fixture.filters->setSubscribedIds({QStringLiteral("2001")});
+    QVERIFY(titlesOf(*fixture.filters).contains(QStringLiteral("Beta")));
+}
+
+void TstFilterModel::workshopItemHiddenWhenNotSubscribed() {
+    Fixture fixture;
+    QVERIFY(fixture.load());
+    fixture.filters->setTags(QStringLiteral("ratingtags"), {QStringLiteral("Mature")}, true);
+    fixture.filters->setSubscribedIds({QStringLiteral("999")});
+    QVERIFY(!titlesOf(*fixture.filters).contains(QStringLiteral("Beta")));
+}
+
+void TstFilterModel::removeSubscribedIdHidesWorkshopItem() {
+    Fixture fixture;
+    QVERIFY(fixture.load());
+    fixture.filters->setTags(QStringLiteral("ratingtags"), {QStringLiteral("Mature")}, true);
+    fixture.filters->setSubscribedIds({QStringLiteral("2001")});
+    QVERIFY(titlesOf(*fixture.filters).contains(QStringLiteral("Beta")));
+
+    fixture.filters->removeSubscribedId(QStringLiteral("2001"));
+    QVERIFY(!titlesOf(*fixture.filters).contains(QStringLiteral("Beta")));
+}
+
+void TstFilterModel::localItemsIgnoreSubscribedIds() {
+    Fixture fixture;
+    QVERIFY(fixture.load());
+    fixture.filters->setSubscribedIds({});
+    const QStringList titles = titlesOf(*fixture.filters);
+    QVERIFY(titles.contains(QStringLiteral("Alpha")));
+    QVERIFY(titles.contains(QStringLiteral("Gamma")));
+}
+
+void TstFilterModel::workshopScopeIgnoresSubscribedIds() {
+    Fixture fixture;
+    QVERIFY(fixture.load());
+    fixture.workshopFilters->setTags(QStringLiteral("ratingtags"), {QStringLiteral("Mature")}, true);
+    fixture.workshopFilters->setTags(QStringLiteral("typetags"), {QStringLiteral("Video")}, true);
+    const QStringList before = titlesOf(*fixture.workshopFilters);
+    QVERIFY(before.contains(QStringLiteral("Beta")));
+
+    fixture.workshopFilters->setSubscribedIds({QStringLiteral("999")});
+    QCOMPARE(titlesOf(*fixture.workshopFilters), before);
 }
 
 LWPE_GUI_REGISTER_TEST(TstFilterModel)

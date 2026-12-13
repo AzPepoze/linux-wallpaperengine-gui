@@ -179,6 +179,7 @@ QtObject {
             }
             root.downloaded = root.withEntry(root.downloaded, fileId, false)
             root.subscribed = root.withoutEntry(root.subscribed, fileId)
+            FilterModel.removeSubscribedId(fileId)
         })
     }
 

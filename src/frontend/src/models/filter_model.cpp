@@ -189,6 +189,7 @@ QString sortKeyName(const WallpaperItem &item) {
 FilterModel::FilterModel(BackendClient *client, Scope scope, QObject *parent)
     : QSortFilterProxyModel(parent),
       m_client(client),
+      m_scope(scope),
       m_getMethod(getMethodFor(scope)),
       m_saveMethod(saveMethodFor(scope)),
       m_defaults(defaultFilters(scope)),
@@ -292,6 +293,22 @@ void FilterModel::reset() {
     save();
 }
 
+void FilterModel::setSubscribedIds(const QStringList &ids) {
+    const QSet<QString> next(ids.cbegin(), ids.cend());
+    const bool changed = !m_subscribedLoaded || next != m_subscribedIds;
+    m_subscribedIds = next;
+    m_subscribedLoaded = true;
+    if (changed) {
+        invalidate();
+    }
+}
+
+void FilterModel::removeSubscribedId(const QString &id) {
+    if (m_subscribedIds.remove(id)) {
+        invalidate();
+    }
+}
+
 void FilterModel::setFilters(const QVariantMap &filters) {
     m_filters = filters;
     rebuildActiveTags();
@@ -313,6 +330,10 @@ bool FilterModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParen
     Q_UNUSED(sourceParent);
     const WallpaperItem *item = itemFor(sourceModel()->index(sourceRow, 0));
     if (!item) {
+        return false;
+    }
+    if (m_scope == Scope::Installed && item->isWorkshop && m_subscribedLoaded &&
+        !m_subscribedIds.contains(item->workshopId)) {
         return false;
     }
     return matchesSearch(*item) && matchesFilters(*item);

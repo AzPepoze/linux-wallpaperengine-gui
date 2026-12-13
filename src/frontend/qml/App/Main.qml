@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import LwpeGui.Controls
+import LwpeGui.Features.Workshop
 import LwpeGui.Layout
 import LwpeGui.Theme
 
@@ -18,6 +19,7 @@ Window {
     readonly property int toastWidth: 420
     readonly property int toastGap: 12
     readonly property string previewGeometry: "0x0x1280x720"
+    readonly property int subscribedPollInterval: 5000
 
     // ============================
     // State
@@ -152,6 +154,14 @@ Window {
         topbar.steamRunning = SteamService.available
     }
 
+    function refreshSubscribed() {
+        steamCall.call("subscribedItems", [], (result, error) => {
+            if (error)
+                return
+            FilterModel.setSubscribedIds(result)
+        })
+    }
+
     function refreshPreviewState() {
         Backend.request("is-preview-running", null, (result, error) => {
             if (error === "" && !(result && result.running))
@@ -253,6 +263,8 @@ Window {
 
         function onAvailabilityChanged() {
             root.syncSteamStatus()
+            if (SteamService.available)
+                root.refreshSubscribed()
         }
     }
 
@@ -274,6 +286,21 @@ Window {
             if (!Wallpapers.loading)
                 root.refreshPreviewState()
         }
+    }
+
+    SteamCall {
+        id: steamCall
+
+        steam: SteamService
+    }
+
+    Timer {
+        id: subscribedTimer
+
+        interval: root.subscribedPollInterval
+        repeat: true
+        running: SteamService.available
+        onTriggered: root.refreshSubscribed()
     }
 
     Timer {
@@ -446,6 +473,7 @@ Window {
         if (Backend.initialView !== "")
             Navigation.setView(Backend.initialView)
         root.syncSteamStatus()
+        root.refreshSubscribed()
         if (Backend.connected)
             root.loadBackendInfo()
     }
