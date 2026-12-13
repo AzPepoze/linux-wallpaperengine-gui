@@ -59,6 +59,12 @@ T.Popup {
         root.open()
     }
 
+    function hoverColor(hovered, danger) {
+        if (!hovered)
+            return "transparent"
+        return danger ? Theme.errorBg : Theme.btnPrimaryBg
+    }
+
     function activate(item) {
         if (item.disabled || item.divider || item.subMenu)
             return
@@ -192,9 +198,7 @@ T.Popup {
                             width: parent.width
                             height: parent.height
                             radius: root.itemRadius
-                            color: itemArea.containsMouse && !row.modelData.disabled
-                                ? (row.modelData.danger ? Theme.errorBg : Theme.btnPrimaryBg)
-                                : "transparent"
+                            color: root.hoverColor(itemArea.containsMouse && !row.modelData.disabled, row.modelData.danger)
 
                             Behavior on color {
                                 EasedColorAnimation {
@@ -318,8 +322,8 @@ T.Popup {
                                     Rectangle {
                                         anchors.fill: parent
                                         radius: root.itemRadius
-                                        visible: !subRow.modelData.divider && subArea.containsMouse
-                                        color: subRow.modelData.danger ? Theme.errorBg : Theme.btnPrimaryBg
+                                        visible: !subRow.modelData.divider
+                                        color: root.hoverColor(subArea.containsMouse, subRow.modelData.danger)
                                         z: -1
 
                                         Behavior on color {
