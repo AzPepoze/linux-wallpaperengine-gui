@@ -10,6 +10,8 @@ T.ComboBox {
     // ============================
     // Config
     // ============================
+    readonly property real hoverAlpha: 0.08
+    readonly property real selectedAlpha: 0.14
     property string placeholder: "Select option..."
     property real labelSize: 15
     readonly property real optionSize: 14
@@ -55,9 +57,9 @@ T.ComboBox {
 
     function optionColor(selected, hovered) {
         if (selected)
-            return Theme.bgSurfaceActive
-        // Fade from the hover colour at zero alpha so the tween never passes through black.
-        return hovered ? Theme.bgSurfaceHover : Qt.alpha(Theme.bgSurfaceHover, 0)
+            return Qt.alpha(Theme.textColor, root.selectedAlpha)
+        // Fade from the same colour at zero alpha so the tween never passes through black.
+        return Qt.alpha(Theme.textColor, hovered ? root.hoverAlpha : 0)
     }
 
     // ============================
@@ -179,7 +181,7 @@ T.ComboBox {
             font.family: Theme.fontFamily
             font.pixelSize: root.optionSize
             font.weight: option.highlighted ? Font.Bold : Font.Medium
-            color: option.highlighted ? Theme.btnPrimaryBg : Theme.textColor
+            color: Theme.textColor
             opacity: option.highlighted || option.hovered ? 1 : 0.9
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
@@ -190,8 +192,6 @@ T.ComboBox {
             height: option.height
             radius: Theme.radiusMd
             color: root.optionColor(option.highlighted, option.hovered)
-            border.width: option.highlighted ? root.borderWidth : 0
-            border.color: Theme.bgPrimaryTranslucent
 
             Behavior on color {
                 EasedColorAnimation {
