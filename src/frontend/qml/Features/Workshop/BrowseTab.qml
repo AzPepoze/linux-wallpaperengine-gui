@@ -45,6 +45,12 @@ Item {
     readonly property int resultsDelay: 100
     readonly property int resultsDuration: 400
     readonly property bool showResults: root.model.count > 0 && !(root.browseLoading && root.currentPage === 0)
+    readonly property int loadingSpinnerSize: 40
+    readonly property int loadingSpinnerBorderWidth: 4
+    readonly property int loadingGap: 16
+    readonly property int loadingTextSize: 16
+    readonly property string pageLoadingText: "Page " + (root.currentPage + 1)
+    readonly property bool showLoading: root.browseLoading && (!root.infiniteScroll || root.currentPage === 0) && !(root.activeTransition.awaitingData && root.showResults)
     readonly property string transitionLoadingText: root.browseLoading ? root.pageLoadingText : ""
     readonly property bool showMoreLoader: root.infiniteScroll && root.browseLoading && root.currentPage > 0
     readonly property bool showPagination: !root.infiniteScroll && (root.model.count > 0 || root.browseLoading || root.totalItems > 0 || root.currentPage > 0)
@@ -511,6 +517,16 @@ Item {
             title: root.showError ? root.errorMessage : Strings.tr(root.i18n, "playlist.messages.noItemsFound")
             actionText: root.showError ? "Retry" : ""
             onActionTriggered: root.retryRequested()
+        }
+
+        LoadingIndicator {
+            anchors.centerIn: parent
+            spinnerSize: root.loadingSpinnerSize
+            thickness: root.loadingSpinnerBorderWidth
+            gap: root.loadingGap
+            textSize: root.loadingTextSize
+            text: root.pageLoadingText
+            shown: root.showLoading
         }
 
         Reveal {
