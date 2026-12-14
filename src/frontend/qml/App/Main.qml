@@ -155,6 +155,10 @@ Window {
     }
 
     function refreshSubscribed() {
+        if (!SteamService.available) {
+            FilterModel.clearSubscribedIds()
+            return
+        }
         steamCall.call("subscribedItems", [], (result, error) => {
             if (error)
                 return
@@ -263,8 +267,7 @@ Window {
 
         function onAvailabilityChanged() {
             root.syncSteamStatus()
-            if (SteamService.available)
-                root.refreshSubscribed()
+            root.refreshSubscribed()
         }
     }
 

@@ -303,6 +303,15 @@ void FilterModel::setSubscribedIds(const QStringList &ids) {
     }
 }
 
+void FilterModel::clearSubscribedIds() {
+    if (!m_subscribedLoaded) {
+        return;
+    }
+    m_subscribedIds.clear();
+    m_subscribedLoaded = false;
+    invalidate();
+}
+
 void FilterModel::removeSubscribedId(const QString &id) {
     if (m_subscribedIds.remove(id)) {
         invalidate();

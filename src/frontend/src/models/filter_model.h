@@ -40,6 +40,7 @@ class FilterModel : public QSortFilterProxyModel {
     Q_INVOKABLE void setTags(const QString &key, const QStringList &items, bool state);
     Q_INVOKABLE void reset();
     Q_INVOKABLE void setSubscribedIds(const QStringList &ids);
+    Q_INVOKABLE void clearSubscribedIds();
     Q_INVOKABLE void removeSubscribedId(const QString &id);
 
   signals:
