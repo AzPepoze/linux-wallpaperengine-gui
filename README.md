@@ -78,7 +78,11 @@ Then install this app:
 yay -S linux-wallpaperengine-gui-git
 ```
 
-Or with `paru -S linux-wallpaperengine-gui-git`.
+Or with `paru`:
+
+```bash
+paru -S linux-wallpaperengine-gui-git
+```
 
 Or build a local package from this repo (see [building](docs/building.md#packages)):
 
