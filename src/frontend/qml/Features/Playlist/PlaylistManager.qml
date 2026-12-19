@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import LwpeGui.Controls
 import LwpeGui.Theme
 import LwpeGui.Features.Display
+import LwpeGui.Layout
 import "../Wallpaper/Strings.js" as Strings
 
 Item {
@@ -352,6 +353,7 @@ Item {
         RowLayout {
             id: body
 
+            visible: !root.playlists.configMissing
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -391,6 +393,19 @@ Item {
                 onItemActivated: (path) => root.activateItem(path)
                 onRemoveRequested: (position) => root.removeItem(position)
             }
+        }
+
+        StatusState {
+            objectName: "playlistConfigWarning"
+
+            anchors.centerIn: parent
+            visible: root.playlists.configMissing
+            severity: "error"
+            icon: "warning"
+            title: root.label("warnings.path.weConfigTitle")
+            message: root.label("warnings.path.weConfigDesc")
+            actionText: root.label("warnings.path.weConfigAction")
+            onActionTriggered: Navigation.setView("settings")
         }
     }
 }

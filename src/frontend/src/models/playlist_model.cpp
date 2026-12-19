@@ -123,6 +123,10 @@ int PlaylistModel::count() const {
     return m_playlists.size();
 }
 
+bool PlaylistModel::configMissing() const {
+    return m_permanentFailure;
+}
+
 QVariantMap PlaylistModel::find(const QString &name) const {
     for (const PlaylistItem &playlist : m_playlists) {
         if (playlist.name == name) {
@@ -156,9 +160,17 @@ void PlaylistModel::reload() {
 }
 
 void PlaylistModel::clearPermanentFailure() {
-    m_permanentFailure = false;
+    setPermanentFailure(false);
     m_permanentFailureError.clear();
     m_permanentFailureClock.invalidate();
+}
+
+void PlaylistModel::setPermanentFailure(bool failed) {
+    if (m_permanentFailure == failed) {
+        return;
+    }
+    m_permanentFailure = failed;
+    emit configMissingChanged();
 }
 
 void PlaylistModel::fetchPlaylists() {
@@ -172,7 +184,7 @@ void PlaylistModel::fetchPlaylists() {
                 qCWarning(lcWallpaper) << kGetPlaylists << "failed:" << error;
                 self->m_permanentFailureError = error;
             }
-            self->m_permanentFailure = true;
+            self->setPermanentFailure(true);
             self->m_permanentFailureClock.start();
             self->setPlaylists({});
             return;

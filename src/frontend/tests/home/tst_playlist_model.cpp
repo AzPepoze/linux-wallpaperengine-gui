@@ -36,6 +36,7 @@ class TstPlaylistModel : public QObject {
     void reloadParsesPlaylists();
     void missingWeConfigLeavesPlaylistsEmpty();
     void missingWeConfigDoesNotRetryWithinCooldown();
+    void configMissingTracksLastFetch();
     void successfulMutationRefetchesAfterMissingWeConfig();
     void createReloadsAfterSuccess();
     void toggleAddsWallpaperWhenAbsent();
@@ -86,6 +87,25 @@ void TstPlaylistModel::missingWeConfigDoesNotRetryWithinCooldown() {
 
     model.reload();
     QVERIFY(!backend.hasRequest(300));
+}
+
+void TstPlaylistModel::configMissingTracksLastFetch() {
+    FakeBackend backend;
+    QVERIFY(backend.start());
+    PlaylistModel model(&backend.client());
+    QSignalSpy missingChanged(&model, &PlaylistModel::configMissingChanged);
+    QVERIFY(!model.configMissing());
+
+    model.reload();
+    backend.replyError(backend.nextRequest(), QStringLiteral("Wallpaper Engine configuration not found"));
+    QVERIFY(missingChanged.wait(fake_backend::kWaitMs));
+    QVERIFY(model.configMissing());
+
+    model.create(QStringLiteral("New"));
+    backend.reply(backend.nextRequest(), QJsonObject{{QStringLiteral("success"), true}});
+    backend.reply(backend.nextRequest(), playlistsReply(QJsonArray{}));
+    QVERIFY(QTest::qWaitFor([&] { return !model.configMissing(); }, fake_backend::kWaitMs));
+    QCOMPARE(missingChanged.count(), 2);
 }
 
 void TstPlaylistModel::successfulMutationRefetchesAfterMissingWeConfig() {
