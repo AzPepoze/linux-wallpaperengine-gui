@@ -68,6 +68,9 @@ namespace {
 
     void logItemPoll(const SteamAdapter& adapter, const ItemSnapshot& item)
     {
+        if (!lcSteam().isDebugEnabled()) {
+            return;
+        }
         const QString installed = adapter.installInfo(item.id) ? kLogInstalledYes : kLogInstalledNo;
         const QString line = kLogItemPollFormat.arg(item.id).arg(item.state).arg(downloadText(item.download)).arg(installed);
         qCDebug(lcSteam) << line;
