@@ -146,10 +146,10 @@ jobs:
     container: archlinux:base-devel
 
     steps:
-      - uses: actions/checkout@v7
-
       - name: Install AUR tools
         run: pacman -Syu --noconfirm git openssh pacman-contrib
+
+      - uses: actions/checkout@v7
 
       - name: Check AUR key
         id: aur_key

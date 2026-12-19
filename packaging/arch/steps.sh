@@ -20,6 +20,9 @@ build_app() {
     xmake build
     mkdir -p build/backend
     cd src/backend
+    # Arch Go package guidelines: hardened, reproducible build
+    export CGO_CPPFLAGS="${CPPFLAGS:-}" CGO_CFLAGS="${CFLAGS:-}" CGO_CXXFLAGS="${CXXFLAGS:-}" CGO_LDFLAGS="${LDFLAGS:-}"
+    export GOFLAGS="-buildmode=pie -trimpath -ldflags=-linkmode=external -mod=readonly -modcacherw"
     go build -o "${root}/build/backend/${APP_NAME}" main.go
 }
 
