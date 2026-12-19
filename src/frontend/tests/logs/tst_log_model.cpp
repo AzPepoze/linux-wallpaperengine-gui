@@ -216,6 +216,29 @@ class TstLogModel : public QObject {
         second.setWrapText(true);
     }
 
+    void selectedTextSpansRows() {
+        LogModel model;
+        model.appendText(LogSource::Backend, QStringLiteral("alpha"));
+        model.appendText(LogSource::Backend, QStringLiteral("bravo"));
+        model.appendText(LogSource::Backend, QStringLiteral("charlie"));
+        LogFilterModel filter(&model);
+
+        QCOMPARE(filter.selectedText(0, 2, 2, 4), QStringLiteral("pha\nbravo\nchar"));
+        QCOMPARE(filter.selectedText(1, 1, 1, 4), QStringLiteral("rav"));
+        QCOMPARE(filter.selectedText(2, 4, 0, 2), QStringLiteral("pha\nbravo\nchar"));
+        QCOMPARE(filter.selectedText(-3, 0, 9, 3), QStringLiteral("alpha\nbravo\ncha"));
+        QCOMPARE(filter.selectedText(1, 3, 1, 3), QString());
+    }
+
+    void selectedTextKeepsMarkupCharactersLiteral() {
+        LogModel model;
+        model.appendText(LogSource::Backend, QStringLiteral("a<b>&c"));
+        LogFilterModel filter(&model);
+
+        QCOMPARE(filter.selectedText(0, 0, 0, 6), QStringLiteral("a<b>&c"));
+        QCOMPARE(filter.selectedText(0, 1, 0, 4), QStringLiteral("<b>"));
+    }
+
     void clearAllEmptiesEverySource() {
         LogModel model;
         model.appendText(LogSource::Backend, QStringLiteral("a"));

@@ -51,6 +51,7 @@ Item {
     readonly property int listMarginY: 12
     readonly property int autoScrollThreshold: 50
     readonly property int copyFeedbackMs: 2000
+    readonly property int dragScrollMs: 40
     readonly property int scrollButtonSize: 32
     readonly property int scrollButtonRightInset: 6
     readonly property int scrollButtonBottomInset: 12
@@ -66,9 +67,21 @@ Item {
     property bool autoScroll: true
     property bool copied: false
     property real longestRow: 0
+    property int anchorRow: -1
+    property int anchorPos: 0
+    property int cursorRow: -1
+    property int cursorPos: 0
+    property bool dragging: false
+    property real dragY: 0
 
     readonly property bool allSourcesHidden: !root.logs.showBackend && !root.logs.showFrontend && !root.logs.showWallpaper
     readonly property bool scrollButtonShown: !root.autoScroll && root.logs.count > 0
+    readonly property bool hasSelection: root.anchorRow >= 0 && (root.anchorRow !== root.cursorRow || root.anchorPos !== root.cursorPos)
+    readonly property bool selectionForward: root.anchorRow < root.cursorRow || (root.anchorRow === root.cursorRow && root.anchorPos <= root.cursorPos)
+    readonly property int selectionStartRow: root.selectionForward ? root.anchorRow : root.cursorRow
+    readonly property int selectionStartPos: root.selectionForward ? root.anchorPos : root.cursorPos
+    readonly property int selectionEndRow: root.selectionForward ? root.cursorRow : root.anchorRow
+    readonly property int selectionEndPos: root.selectionForward ? root.cursorPos : root.anchorPos
 
     // ============================
     // Helpers
@@ -96,6 +109,99 @@ Item {
         return list.contentHeight - list.contentY - list.height <= root.autoScrollThreshold
     }
 
+    function clearSelection() {
+        root.anchorRow = -1
+        root.anchorPos = 0
+        root.cursorRow = -1
+        root.cursorPos = 0
+    }
+
+    function delegateAt(row) {
+        for (let i = 0; i < list.contentItem.children.length; ++i) {
+            const item = list.contentItem.children[i]
+            if (item.index === row)
+                return item
+        }
+        return null
+    }
+
+    function rowLength(row) {
+        const item = root.delegateAt(row)
+        return item ? item.messageEdit.length : 0
+    }
+
+    function rowAtY(y) {
+        const visibleY = Math.max(list.contentY, Math.min(y, list.contentY + list.height - 1))
+        const row = list.indexAt(list.leftMargin, visibleY)
+        if (row >= 0)
+            return row
+        return visibleY < list.topMargin ? 0 : list.count - 1
+    }
+
+    function hitAt(x, y) {
+        const row = root.rowAtY(y)
+        const item = root.delegateAt(row)
+        if (!item)
+            return { row: row, pos: 0 }
+        const point = item.messageEdit.mapFromItem(selectArea, x, y)
+        const pos = point.x < 0 ? 0 : item.messageEdit.positionAt(point.x, point.y)
+        return { row: row, pos: pos }
+    }
+
+    function dragScrollDirection() {
+        if (root.dragY < list.contentY)
+            return -1
+        if (root.dragY > list.contentY + list.height)
+            return 1
+        return 0
+    }
+
+    function scrollDragStep() {
+        const direction = root.dragScrollDirection()
+        const row = Math.max(0, Math.min(list.count - 1, root.rowAtY(root.dragY) + direction))
+        list.positionViewAtIndex(row, ListView.Contain)
+        root.cursorRow = row
+        root.cursorPos = direction > 0 ? root.rowLength(row) : 0
+    }
+
+    function beginSelection(mouse) {
+        const hit = root.hitAt(mouse.x, mouse.y)
+        root.dragging = true
+        root.dragY = mouse.y
+        if (!(mouse.modifiers & Qt.ShiftModifier) || root.anchorRow < 0) {
+            root.anchorRow = hit.row
+            root.anchorPos = hit.pos
+        }
+        root.cursorRow = hit.row
+        root.cursorPos = hit.pos
+    }
+
+    function dragSelection(mouse) {
+        if (!root.dragging)
+            return
+        const hit = root.hitAt(mouse.x, mouse.y)
+        root.dragY = mouse.y
+        root.cursorRow = hit.row
+        root.cursorPos = hit.pos
+    }
+
+    function endSelection() {
+        root.dragging = false
+    }
+
+    function selectRowAt(mouse) {
+        const row = root.hitAt(mouse.x, mouse.y).row
+        root.anchorRow = row
+        root.anchorPos = 0
+        root.cursorRow = row
+        root.cursorPos = root.rowLength(row)
+    }
+
+    function copySelection() {
+        const text = root.logs.selectedText(root.selectionStartRow, root.selectionStartPos, root.selectionEndRow, root.selectionEndPos)
+        root.logs.copyText(text)
+    }
+
     function levelOptions() {
         return [
             { label: root.tr("logs.toolbar.allLevels"), value: "all" },
@@ -114,8 +220,12 @@ Item {
     Connections {
         target: root.logs
 
-        function onFiltersChanged() { root.scheduleMeasure() }
+        function onFiltersChanged() {
+            root.scheduleMeasure()
+            root.clearSelection()
+        }
         function onWrapTextChanged() { root.scheduleMeasure() }
+        function onModelReset() { root.clearSelection() }
     }
 
     Rectangle {
@@ -407,6 +517,15 @@ Item {
             onTriggered: root.copied = false
         }
 
+        Timer {
+            id: dragScrollTimer
+
+            interval: root.dragScrollMs
+            repeat: true
+            running: root.dragging && root.dragScrollDirection() !== 0
+            onTriggered: root.scrollDragStep()
+        }
+
         Item {
             id: status
 
@@ -507,7 +626,27 @@ Item {
                 wrapText: root.logs.wrapText
                 searchText: root.logs.searchText
                 viewportWidth: list.viewportWidth
+                selectionStartRow: root.selectionStartRow
+                selectionStartPos: root.selectionStartPos
+                selectionEndRow: root.selectionEndRow
+                selectionEndPos: root.selectionEndPos
                 onNeededWidthChanged: root.scheduleMeasure()
+            }
+
+            MouseArea {
+                id: selectArea
+
+                z: 1
+                width: list.contentWidth
+                height: list.contentHeight
+                acceptedButtons: Qt.LeftButton
+                hoverEnabled: true
+                preventStealing: true
+                cursorShape: Qt.IBeamCursor
+                onPressed: (mouse) => root.beginSelection(mouse)
+                onPositionChanged: (mouse) => root.dragSelection(mouse)
+                onReleased: root.endSelection()
+                onDoubleClicked: (mouse) => root.selectRowAt(mouse)
             }
 
             onCountChanged: {
@@ -609,6 +748,18 @@ Item {
                 color: Theme.textColor
             }
         }
+    }
+
+    Shortcut {
+        sequences: [StandardKey.Copy]
+        enabled: root.hasSelection
+        onActivated: root.copySelection()
+    }
+
+    Shortcut {
+        sequence: "Escape"
+        enabled: root.hasSelection
+        onActivated: root.clearSelection()
     }
 
     FileDialog {

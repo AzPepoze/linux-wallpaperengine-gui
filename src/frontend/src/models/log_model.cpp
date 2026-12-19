@@ -12,7 +12,10 @@
 #include <QRegularExpression>
 #include <QSettings>
 #include <QStringList>
+#include <QTextDocument>
 #include <QTextStream>
+
+#include <algorithm>
 
 // ============================
 // Config
@@ -175,6 +178,13 @@ QString frontendLevel(QtMsgType type) {
 
 QString timestampNow() {
     return QDateTime::currentDateTime().toString(kTimestampFormat);
+}
+
+// Matches the text positions of the QML TextEdit, which renders the message as rich text.
+QString plainMessageText(const QString &message) {
+    QTextDocument document;
+    document.setHtml(message.toHtmlEscaped());
+    return document.toPlainText();
 }
 
 } // namespace
@@ -480,7 +490,34 @@ void LogFilterModel::clearAll() {
 }
 
 void LogFilterModel::copyFiltered() const {
-    QGuiApplication::clipboard()->setText(filteredText());
+    copyText(filteredText());
+}
+
+void LogFilterModel::copyText(const QString &text) const {
+    QGuiApplication::clipboard()->setText(text);
+}
+
+QString LogFilterModel::selectedText(int startRow, int startPos, int endRow, int endPos) const {
+    const int lastRow = rowCount() - 1;
+    if (lastRow < 0) {
+        return {};
+    }
+    if (startRow > endRow || (startRow == endRow && startPos > endPos)) {
+        std::swap(startRow, endRow);
+        std::swap(startPos, endPos);
+    }
+    startRow = std::clamp(startRow, 0, lastRow);
+    endRow = std::clamp(endRow, 0, lastRow);
+
+    QStringList lines;
+    for (int row = startRow; row <= endRow; ++row) {
+        const QString text = plainMessageText(index(row, 0).data(LogModel::MessageRole).toString());
+        const int length = text.length();
+        const int from = row == startRow ? std::clamp(startPos, 0, length) : 0;
+        const int to = row == endRow ? std::clamp(endPos, from, length) : length;
+        lines.append(text.mid(from, to - from));
+    }
+    return lines.join(QLatin1Char('\n'));
 }
 
 bool LogFilterModel::exportFiltered(const QUrl &file) const {

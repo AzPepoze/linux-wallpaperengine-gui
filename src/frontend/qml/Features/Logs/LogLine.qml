@@ -13,6 +13,10 @@ Rectangle {
     property bool wrapText: true
     property string searchText: ""
     property real viewportWidth: 0
+    property int selectionStartRow: -1
+    property int selectionStartPos: 0
+    property int selectionEndRow: -1
+    property int selectionEndPos: 0
 
     required property int index
     required property string timeOnly
@@ -40,6 +44,7 @@ Rectangle {
     readonly property color lineNoDivider: Qt.rgba(1, 1, 1, 0.15)
     readonly property color timeText: Qt.rgba(1, 1, 1, 0.7)
     readonly property color hoverFill: Qt.rgba(1, 1, 1, 0.04)
+    readonly property color selectionFill: Qt.alpha(Theme.primaryRawRgb, 0.35)
     readonly property color successHoverFill: Qt.rgba(1, 1, 1, 0.03)
     readonly property color errorFill: Qt.rgba(220 / 255, 53 / 255, 69 / 255, 0.06)
     readonly property color errorHoverFill: Qt.rgba(220 / 255, 53 / 255, 69 / 255, 0.1)
@@ -56,6 +61,7 @@ Rectangle {
     readonly property real fixedColumnsWidth: lineNoWidth + lineNoDividerWidth + lineNoGap
         + timeWidth + columnGap + prefixWidth + columnGap
     readonly property real neededWidth: contentX + content.implicitWidth + paddingX
+    readonly property alias messageEdit: messageText
 
     // ============================
     // Helpers
@@ -82,6 +88,16 @@ Rectangle {
         return LogText.badgeFill(root.category)
     }
 
+    function updateSelection() {
+        if (root.index < root.selectionStartRow || root.index > root.selectionEndRow) {
+            messageText.deselect()
+            return
+        }
+        const from = root.index === root.selectionStartRow ? root.selectionStartPos : 0
+        const to = root.index === root.selectionEndRow ? root.selectionEndPos : messageText.length
+        messageText.select(from, to)
+    }
+
     function badgeText() {
         return LogText.badgeTextColor(root.category)
     }
@@ -93,6 +109,12 @@ Rectangle {
     width: root.wrapText ? root.viewportWidth : Math.max(root.viewportWidth, root.neededWidth)
     radius: root.rowRadius
     color: root.levelFill(hover.hovered)
+
+    Component.onCompleted: root.updateSelection()
+    onSelectionStartRowChanged: root.updateSelection()
+    onSelectionStartPosChanged: root.updateSelection()
+    onSelectionEndRowChanged: root.updateSelection()
+    onSelectionEndPosChanged: root.updateSelection()
 
     Behavior on color {
         EasedColorAnimation {
@@ -199,16 +221,22 @@ Rectangle {
             }
         }
 
-        Text {
+        TextEdit {
+            id: messageText
+
             width: root.wrapText ? Math.max(0, root.viewportWidth - root.fixedColumnsWidth - root.contentX - root.paddingX) : implicitWidth
             text: LogText.render(root.message, root.searchText, root.levelPalette)
-            textFormat: Text.RichText
-            wrapMode: root.wrapText ? Text.WrapAnywhere : Text.NoWrap
+            textFormat: TextEdit.RichText
+            readOnly: true
+            selectByMouse: false
+            activeFocusOnPress: false
+            selectionColor: root.selectionFill
+            selectedTextColor: Theme.textColor
+            wrapMode: root.wrapText ? TextEdit.WrapAnywhere : TextEdit.NoWrap
             color: Theme.textColor
             font.family: Theme.fontFamilyMono
             font.pixelSize: root.fontSize
-            lineHeight: root.lineHeightRatio
-            lineHeightMode: Text.ProportionalHeight
+            onTextChanged: root.updateSelection()
         }
     }
 }

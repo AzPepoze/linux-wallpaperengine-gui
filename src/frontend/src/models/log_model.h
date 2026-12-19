@@ -116,7 +116,9 @@ class LogFilterModel : public QSortFilterProxyModel {
 
     Q_INVOKABLE void clearAll();
     Q_INVOKABLE void copyFiltered() const;
+    Q_INVOKABLE void copyText(const QString &text) const;
     Q_INVOKABLE bool exportFiltered(const QUrl &file) const;
+    Q_INVOKABLE QString selectedText(int startRow, int startPos, int endRow, int endPos) const;
 
   signals:
     void countChanged();
