@@ -101,6 +101,10 @@ jobs:
         with:
           fetch-depth: 0
 
+      # The checkout belongs to another user than the container's root, which git refuses.
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       # Fedora's golang can be older than go.mod needs.
       - name: Setup Go
         uses: actions/setup-go@v7
