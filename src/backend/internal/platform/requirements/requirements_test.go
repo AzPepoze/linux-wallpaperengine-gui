@@ -28,6 +28,8 @@ func (file fakeFile) IsDir() bool { return false }
 
 type fakeSystem struct {
 	ldconfig    string
+	env         map[string]string
+	osRelease   string
 	resolved    map[string]string
 	existing    map[string]bool
 	directories map[string]bool
@@ -36,9 +38,13 @@ type fakeSystem struct {
 
 func (system fakeSystem) deps() Deps {
 	return Deps{
-		Ldconfig:    func() ([]byte, error) { return []byte(system.ldconfig), nil },
-		LibraryDirs: nil,
-		Glob:        func(string) ([]string, error) { return nil, nil },
+		Ldconfig:      func() ([]byte, error) { return []byte(system.ldconfig), nil },
+		LibraryDirs:   nil,
+		QtPluginRoots: []string{"/qt/plugins"},
+		QMLRoots:      []string{"/qt/qml"},
+		Getenv:        func(name string) string { return system.env[name] },
+		OSRelease:     func() ([]byte, error) { return []byte(system.osRelease), nil },
+		Glob:          func(string) ([]string, error) { return nil, nil },
 		EvalSymlinks: func(path string) (string, error) {
 			if target, ok := system.resolved[path]; ok {
 				return target, nil
@@ -82,11 +88,29 @@ func allQtModules() []string {
 
 func healthySystem() fakeSystem {
 	return fakeSystem{
-		ldconfig:    qtLdconfig("6.12.1", allQtModules()...),
-		resolved:    map[string]string{"/usr/lib/libQt6Core.so.6": "/usr/lib/libQt6Core.so.6.12.1"},
-		existing:    map[string]bool{"/games/engine": true},
-		directories: map[string]bool{"/games/workshop": true, "/games/wallpaper_engine": true},
-		binaries:    map[string]bool{"linux-wallpaperengine": true},
+		ldconfig:  qtLdconfig("6.12.1", allQtModules()...),
+		resolved:  map[string]string{"/usr/lib/libQt6Core.so.6": "/usr/lib/libQt6Core.so.6.12.1"},
+		env:       map[string]string{},
+		osRelease: "ID=arch\n",
+		existing: map[string]bool{
+			"/games/engine":                       true,
+			"/qt/plugins/imageformats/libqgif.so": true,
+			"/qt/plugins/imageformats/libqsvg.so": true,
+		},
+		directories: map[string]bool{
+			"/games/workshop":           true,
+			"/games/wallpaper_engine":   true,
+			"/qt/qml/QtCore":            true,
+			"/qt/qml/QtQuick":           true,
+			"/qt/qml/QtQuick/Controls":  true,
+			"/qt/qml/QtQuick/Dialogs":   true,
+			"/qt/qml/QtQuick/Effects":   true,
+			"/qt/qml/QtQuick/Layouts":   true,
+			"/qt/qml/QtQuick/Shapes":    true,
+			"/qt/qml/QtQuick/Templates": true,
+			"/qt/qml/QtQuick/Window":    true,
+		},
+		binaries: map[string]bool{"linux-wallpaperengine": true},
 	}
 }
 
@@ -118,7 +142,7 @@ func TestCheck(t *testing.T) {
 			},
 			input: healthyInput,
 			messages: []string{
-				"Qt 6 not found (libQt6Core.so.6 not in ldconfig cache or /usr/lib, /usr/lib64, /usr/lib/x86_64-linux-gnu, /usr/lib/aarch64-linux-gnu, /usr/local/lib)",
+				"Missing: Qt 6 Core library (libQt6Core.so.6)",
 			},
 		},
 		{
@@ -158,7 +182,7 @@ func TestCheck(t *testing.T) {
 				return system
 			},
 			input:    healthyInput,
-			messages: []string{"Qt modules not found: libQt6Network.so.6"},
+			messages: []string{"Missing: Qt 6 Network library (libQt6Network.so.6)"},
 		},
 		{
 			name: "custom engine missing",
@@ -208,6 +232,45 @@ func TestCheck(t *testing.T) {
 			messages: []string{
 				"Wallpaper Engine directory not set and not detected",
 			},
+		},
+		{
+			name: "gif plugin missing",
+			system: func() fakeSystem {
+				system := healthySystem()
+				delete(system.existing, "/qt/plugins/imageformats/libqgif.so")
+				return system
+			},
+			input:    healthyInput,
+			messages: []string{"Missing: Workshop previews (GIF) (imageformats/libqgif.so)"},
+		},
+		{
+			name: "wayland plugin missing on a wayland session",
+			system: func() fakeSystem {
+				system := healthySystem()
+				system.env = map[string]string{"XDG_SESSION_TYPE": "wayland"}
+				return system
+			},
+			input:    healthyInput,
+			messages: []string{"Missing: Wayland window support (platforms/libqwayland.so)"},
+		},
+		{
+			name: "wayland plugin not needed on x11",
+			system: func() fakeSystem {
+				system := healthySystem()
+				system.env = map[string]string{"XDG_SESSION_TYPE": "x11"}
+				return system
+			},
+			input: healthyInput,
+		},
+		{
+			name: "qml module missing",
+			system: func() fakeSystem {
+				system := healthySystem()
+				delete(system.directories, "/qt/qml/QtQuick/Controls")
+				return system
+			},
+			input:    healthyInput,
+			messages: []string{"Missing: QML module QtQuick.Controls (QtQuick/Controls)"},
 		},
 	}
 

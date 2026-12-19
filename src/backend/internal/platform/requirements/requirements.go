@@ -22,17 +22,15 @@ const (
 	KindWallpaperEngine = "wallpaperEngine"
 
 	minQtVersion  = "6.5"
-	qtCoreSoname  = "libQt6Core.so.6"
 	engineCommand = "linux-wallpaperengine"
+
+	qtCoreID    = "qt-core"
+	qtWaylandID = "qt-wayland"
+	waylandType = "wayland"
 )
 
-var qtModuleSonames = []string{
-	qtCoreSoname,
-	"libQt6Quick.so.6",
-	"libQt6Qml.so.6",
-	"libQt6QuickControls2.so.6",
-	"libQt6Network.so.6",
-}
+// qtModuleIDs are the Qt libraries the Qt window must load, besides Core (rows of deps.tsv).
+var qtModuleIDs = []string{"qt-quick", "qt-qml", "qt-quickcontrols2", "qt-network"}
 
 var libraryDirs = []string{
 	"/usr/lib",
@@ -42,17 +40,33 @@ var libraryDirs = []string{
 	"/usr/local/lib",
 }
 
+var qtPluginRoots = []string{
+	"/usr/lib/qt6/plugins",
+	"/usr/lib64/qt6/plugins",
+	"/usr/lib/x86_64-linux-gnu/qt6/plugins",
+}
+
+var qmlRoots = []string{
+	"/usr/lib/qt6/qml",
+	"/usr/lib64/qt6/qml",
+	"/usr/lib/x86_64-linux-gnu/qt6/qml",
+}
+
 var qtCoreVersionPattern = regexp.MustCompile(`^libQt6Core\.so\.(\d+(?:\.\d+)+)$`)
 
-// DefaultDeps reads the real system: ldconfig cache, library dirs, PATH and the file system.
+// DefaultDeps reads the real system: ldconfig cache, library dirs, PATH, environment, os-release and the file system.
 func DefaultDeps() Deps {
 	return Deps{
-		Ldconfig:     readLdconfig,
-		LibraryDirs:  libraryDirs,
-		Glob:         filepath.Glob,
-		EvalSymlinks: filepath.EvalSymlinks,
-		LookPath:     exec.LookPath,
-		Stat:         os.Stat,
+		Ldconfig:      readLdconfig,
+		LibraryDirs:   libraryDirs,
+		QtPluginRoots: qtPluginRoots,
+		QMLRoots:      qmlRoots,
+		Glob:          filepath.Glob,
+		EvalSymlinks:  filepath.EvalSymlinks,
+		LookPath:      exec.LookPath,
+		Stat:          os.Stat,
+		Getenv:        os.Getenv,
+		OSRelease:     func() ([]byte, error) { return os.ReadFile("/etc/os-release") },
 	}
 }
 
@@ -76,12 +90,16 @@ type Input struct {
 
 // Deps holds every outside effect the checks use, so tests can replace them.
 type Deps struct {
-	Ldconfig     func() ([]byte, error)
-	LibraryDirs  []string
-	Glob         func(pattern string) ([]string, error)
-	EvalSymlinks func(path string) (string, error)
-	LookPath     func(name string) (string, error)
-	Stat         func(path string) (fs.FileInfo, error)
+	Ldconfig      func() ([]byte, error)
+	LibraryDirs   []string
+	QtPluginRoots []string
+	QMLRoots      []string
+	Glob          func(pattern string) ([]string, error)
+	EvalSymlinks  func(path string) (string, error)
+	LookPath      func(name string) (string, error)
+	Stat          func(path string) (fs.FileInfo, error)
+	Getenv        func(name string) string
+	OSRelease     func() ([]byte, error)
 }
 
 type Checker struct {
@@ -130,6 +148,29 @@ func ldconfigPaths(output, soname string) []string {
 	return paths
 }
 
+// anyRootHas reports whether the path, relative to one of the roots, exists.
+func (checker *Checker) anyRootHas(roots []string, relative string) bool {
+	for _, root := range roots {
+		if _, err := checker.deps.Stat(filepath.Join(root, relative)); err == nil {
+			return true
+		}
+	}
+	return false
+}
+
+// family returns the distro family from os-release, or "" when it cannot be read or is unknown.
+func (checker *Checker) family() string {
+	content, err := checker.deps.OSRelease()
+	if err != nil {
+		return ""
+	}
+	return DetectFamily(string(content))
+}
+
+func (checker *Checker) waylandSession() bool {
+	return checker.deps.Getenv("XDG_SESSION_TYPE") == waylandType || checker.deps.Getenv("WAYLAND_DISPLAY") != ""
+}
+
 // qtVersion reads the version from the real file name behind a libQt6Core.so.6 path, e.g. 6.12.1.
 func (checker *Checker) qtVersion(candidates []string) string {
 	for _, candidate := range candidates {
@@ -175,14 +216,12 @@ func Summary(problems []Problem) string {
 	for _, problem := range problems {
 		lines = append(lines, "- "+problem.Message)
 		if problem.Hint != "" {
-			lines = append(lines, "  "+problem.Hint)
+			for _, hintLine := range strings.Split(problem.Hint, "\n") {
+				lines = append(lines, "  "+hintLine)
+			}
 		}
 	}
 	return strings.Join(lines, "\n")
-}
-
-func libraryDirList() string {
-	return strings.Join(libraryDirs, ", ")
 }
 
 // ============================
@@ -199,15 +238,13 @@ func (checker *Checker) Check(input Input) []Problem {
 	return problems
 }
 
-// QtProblems checks the Qt 6 libraries the Qt UI needs.
+// QtProblems checks the Qt 6 libraries, plugins and QML modules the Qt UI needs.
 func (checker *Checker) QtProblems() []Problem {
-	corePaths := checker.locate(qtCoreSoname)
+	family := checker.family()
+	core := depByID(qtCoreID)
+	corePaths := checker.locate(core.Probe)
 	if len(corePaths) == 0 {
-		return []Problem{{
-			Kind:    KindQt,
-			Message: fmt.Sprintf("Qt 6 not found (%s not in ldconfig cache or %s)", qtCoreSoname, libraryDirList()),
-			Hint:    fmt.Sprintf("Install Qt %s or newer.", minQtVersion),
-		}}
+		return []Problem{missingProblem(KindQt, core, family)}
 	}
 
 	var problems []Problem
@@ -216,29 +253,49 @@ func (checker *Checker) QtProblems() []Problem {
 	case version == "":
 		problems = append(problems, Problem{
 			Kind:    KindQt,
-			Message: fmt.Sprintf("Qt 6 found, but its version could not be read from %s", qtCoreSoname),
-			Hint:    fmt.Sprintf("Install Qt %s or newer.", minQtVersion),
+			Message: fmt.Sprintf("Qt 6 found, but its version could not be read from %s", core.Probe),
+			Hint:    installHint(core, family),
 		})
 	case !versionAtLeast(version, minQtVersion):
 		problems = append(problems, Problem{
 			Kind:    KindQt,
 			Message: fmt.Sprintf("Qt %s found, %s or newer needed", version, minQtVersion),
-			Hint:    fmt.Sprintf("Install Qt %s or newer.", minQtVersion),
+			Hint:    installHint(core, family),
 		})
 	}
 
-	var missing []string
-	for _, soname := range qtModuleSonames {
-		if len(checker.locate(soname)) == 0 {
-			missing = append(missing, soname)
+	for _, id := range qtModuleIDs {
+		module := depByID(id)
+		if len(checker.locate(module.Probe)) == 0 {
+			problems = append(problems, missingProblem(KindQt, module, family))
 		}
 	}
-	if len(missing) > 0 {
-		problems = append(problems, Problem{
-			Kind:    KindQt,
-			Message: "Qt modules not found: " + strings.Join(missing, ", "),
-			Hint:    "Install the Qt 6 Quick, QML, QuickControls2 and Network modules.",
-		})
+	problems = append(problems, checker.pluginProblems(family)...)
+	problems = append(problems, checker.qmlProblems(family)...)
+	return problems
+}
+
+// pluginProblems checks the Qt image format, SVG and (on Wayland) window plugins.
+func (checker *Checker) pluginProblems(family string) []Problem {
+	var problems []Problem
+	for _, plugin := range depsOfKind(kindQtPlugin) {
+		if plugin.ID == qtWaylandID && !checker.waylandSession() {
+			continue
+		}
+		if !checker.anyRootHas(checker.deps.QtPluginRoots, plugin.Probe) {
+			problems = append(problems, missingProblem(KindQt, plugin, family))
+		}
+	}
+	return problems
+}
+
+// qmlProblems checks that every QML module directory exists under a QML root.
+func (checker *Checker) qmlProblems(family string) []Problem {
+	var problems []Problem
+	for _, module := range depsOfKind(kindQML) {
+		if !checker.anyRootHas(checker.deps.QMLRoots, module.Probe) {
+			problems = append(problems, missingProblem(KindQt, module, family))
+		}
 	}
 	return problems
 }
