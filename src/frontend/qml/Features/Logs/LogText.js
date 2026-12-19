@@ -4,6 +4,7 @@ const ERROR_PATTERN = /\b(FATAL|ERROR|Failed|Error)\b/g
 const WARNING_PATTERN = /\b(WARNING|WARN|Warning)\b/g
 const SUCCESS_PATTERN = /\b(SUCCESS|OK|Success|Started|Connected)\b/g
 const REGEX_SPECIAL = /[-\/\\^$*+?.()|[\]{}]/g
+const ENTITY_SOURCE = "&#?[a-zA-Z0-9]+;"
 // Same FNV-1a pastel rule as Logger::categoryColor in src/core/logger.cpp.
 const FNV_OFFSET_BASIS = 2166136261
 const FNV_PRIME = 16777619
@@ -39,10 +40,11 @@ function colorize(message, palette) {
 function highlight(html, query, palette) {
     if (!query)
         return html
-    const escaped = query.replace(REGEX_SPECIAL, "\\$&")
-    const pattern = new RegExp("(" + escaped + ")(?![^<>]*>)", "gi")
+    const escaped = escapeHtml(query).replace(REGEX_SPECIAL, "\\$&")
+    // Entities are consumed whole so a match never splits one; the query is escaped to match the html.
+    const pattern = new RegExp("(" + escaped + ")(?![^<>]*>)|" + ENTITY_SOURCE, "gi")
     const style = "background-color:" + cssColor(palette.highlight) + "; color:" + cssColor(palette.highlightText)
-    return html.replace(pattern, '<span style="' + style + '">$1</span>')
+    return html.replace(pattern, (match, hit) => hit === undefined ? match : '<span style="' + style + '">' + hit + '</span>')
 }
 
 function render(message, query, palette) {

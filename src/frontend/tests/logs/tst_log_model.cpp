@@ -254,6 +254,17 @@ class TstLogModel : public QObject {
         QCOMPARE(filter.selectedText(0, 1, 0, 4), QStringLiteral("<b>"));
     }
 
+    void selectedTextKeepsAnsiAndMarkupLiteral() {
+        const QString shown = QStringLiteral("\u001b[31mError\u001b[0m <b>bold</b> & tab end ");
+        LogModel model;
+        model.appendText(LogSource::Backend, QStringLiteral("\u001b[31mError\u001b[0m <b>bold</b> & tab\tend  "));
+        LogFilterModel filter(&model);
+
+        QCOMPARE(filter.selectedText(0, 0, 0, shown.length()), shown);
+        const int boldStart = shown.indexOf(QStringLiteral("<b>"));
+        QCOMPARE(filter.selectedText(0, boldStart, 0, boldStart + 3), QStringLiteral("<b>"));
+    }
+
     void clearAllEmptiesEverySource() {
         LogModel model;
         model.appendText(LogSource::Backend, QStringLiteral("a"));
