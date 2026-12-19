@@ -33,6 +33,8 @@ jobs:
         uses: xmake-io/github-action-setup-xmake@v1
         with:
           xmake-version: '3.1.3'
+          build-cache: true
+          build-cache-key: ci-ubuntu
 
       - name: Install Qt 6
         run: |
@@ -70,6 +72,8 @@ jobs:
         uses: xmake-io/github-action-setup-xmake@v1
         with:
           xmake-version: '3.1.3'
+          build-cache: true
+          build-cache-key: ci-qt65
 
       - name: Run Qt checks
         run: xmake checks --qt
