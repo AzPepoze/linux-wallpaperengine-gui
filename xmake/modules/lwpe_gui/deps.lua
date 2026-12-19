@@ -1,6 +1,8 @@
 -- Build-time check of the tools the build needs. Reads the build rows of the same deps.tsv the
 -- Go backend and the launcher read, so package names live in one place.
 
+import("detect.sdks.find_qt")
+
 -- ============================
 -- Config
 -- ============================
@@ -8,6 +10,8 @@
 local DEPS_FILE = "src/backend/internal/platform/requirements/deps.tsv"
 local OS_RELEASE_FILE = "/etc/os-release"
 local MIN_QT_VERSION = "6.5"
+-- Where moc can live, in search order. Debian and Ubuntu put moc in libexec, not bin.
+local MOC_DIR_FIELDS = { "bindir_host", "bindir", "libexecdir_host", "libexecdir" }
 local QT_DEV_ID = "qt6-dev"
 local PKG_CONFIG_IDS = { ["gtk-dev"] = true, ["appindicator-dev"] = true }
 local MISSING_PREFIX = "Missing: "
@@ -132,30 +136,12 @@ local function version_at_least(version, minimum)
     return true
 end
 
-local function find_moc(sdk)
-    -- Debian and Ubuntu put moc in libexec, not bin.
-    local candidates = { path.join(sdk, "bin", "moc"), path.join(sdk, "libexec", "moc"), path.join(sdk, "moc") }
-    for _, candidate in ipairs(candidates) do
-        if os.isexec(candidate) then
-            return candidate
-        end
-    end
-    return nil
-end
-
--- Qt version from the SDK's own qmake6 or qtpaths6, or nil when neither can be run.
--- Debian and Ubuntu ship qtpaths6 with the dev tools but qmake6 in a separate package.
-local function qt_version(sdk)
-    local queries = {
-        { tool = path.join(sdk, "bin", "qmake6"), args = { "-query", "QT_VERSION" } },
-        { tool = path.join(sdk, "bin", "qtpaths6"), args = { "--qt-query", "QT_VERSION" } },
-    }
-    for _, query in ipairs(queries) do
-        if os.isexec(query.tool) then
-            local output = os.iorunv(query.tool, query.args)
-            if output then
-                return output:trim()
-            end
+-- moc from the Qt SDK dirs that xmake reads from Qt itself, or nil when there is none.
+local function find_moc(qt)
+    for _, field in ipairs(MOC_DIR_FIELDS) do
+        local dir = qt[field]
+        if dir and os.isexec(path.join(dir, "moc")) then
+            return path.join(dir, "moc")
         end
     end
     return nil
@@ -186,13 +172,14 @@ end
 -- Returns true when the row is satisfied. Otherwise returns false and an optional first line
 -- (a version problem); nil means the row is simply missing.
 local function check_qt_sdk(sdk)
-    if not sdk or not find_moc(sdk) then
+    local qt = sdk and find_qt(sdk)
+    if not qt or not find_moc(qt) then
         return false
     end
-    local version = qt_version(sdk)
-    if not version then
-        return false, "Qt 6 found, but its version could not be read from qmake6 or qtpaths6"
+    if not qt.sdkver then
+        return false, "Qt 6 found, but its version could not be read"
     end
+    local version = tostring(qt.sdkver)
     if not version_at_least(version, MIN_QT_VERSION) then
         return false, "Qt " .. version .. " found, " .. MIN_QT_VERSION .. " or newer needed"
     end
