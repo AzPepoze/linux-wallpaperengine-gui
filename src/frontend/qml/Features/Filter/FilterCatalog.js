@@ -6,7 +6,7 @@
 // Config
 // ============================
 
-// Values from src/frontend-old/shared/filterConstants.ts (FILTER_CATEGORIES).
+// Values from the old Electron app's FILTER_CATEGORIES.
 var CATEGORIES = [
     { name: "Type", internalKey: "typetags", items: ["Application", "Scene", "Video", "Web"] },
     {

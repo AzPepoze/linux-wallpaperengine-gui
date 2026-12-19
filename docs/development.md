@@ -20,7 +20,6 @@ tray app (Go, src/backend)  ──Unix socket──▶  window (Qt 6 + QML, src/
 |---|---|
 | `src/backend` | Go tray app |
 | `src/frontend` | Qt app: `src` (C++), `qml` (UI), `tests` |
-| `src/frontend-old` | Old Svelte/Electron app, kept for reference only |
 | `assets` | Icons and translations |
 | `packaging` | Distro packages, one folder per distro |
 | `xmake` | Build helpers and `xmake` tasks |
