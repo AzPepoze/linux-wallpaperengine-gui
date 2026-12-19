@@ -16,10 +16,10 @@ For coding agents. People start with [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Building
 
 - In a git worktree, plain `xmake` builds the main tree, not the worktree. Run every xmake command with `-P .` from the worktree root. Check with `xmake show -P .`: `projectdir` must be the worktree.
-- One build at a time: a cold build uses every core and several GiB of RAM. Parallel agents share one lock and cap jobs:
+- One build at a time: a cold build uses every core and several GiB of RAM and makes the desktop lag. Parallel agents share one lock, cap jobs and run at the lowest priority:
 
   ```
-  flock <scratch-dir>/xmake.lock xmake build -P . -j 4
+  nice -n 19 ionice -c3 flock <scratch-dir>/xmake.lock xmake build -P . -j 4
   ```
 
 - Trust the `xmake build` output over editor (clangd) errors. clangd often can't find the Qt headers and reports false errors.
