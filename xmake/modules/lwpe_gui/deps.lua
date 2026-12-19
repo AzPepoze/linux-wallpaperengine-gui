@@ -41,7 +41,6 @@ end
 local function build_row(fields)
     return {
         id = fields[1],
-        kind = fields[2],
         probe = fields[3],
         needed_for = fields[4],
         packages = { arch = fields[6], debian = fields[7], fedora = fields[8], opensuse = fields[9] },
