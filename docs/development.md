@@ -31,11 +31,12 @@ tray app (Go, src/backend)  ──Unix socket──▶  window (Qt 6 + QML, src/
 
 | Command | What it does |
 |---|---|
-| `xmake` | Build the app |
+| `xmake` | Build the app. It does not build the test programs or the Gallery |
 | `xmake run` | Run the app |
 | `xmake dev` | Debug build, then run the backend (tray, wallpapers) and let it start the debug app |
 | `xmake dev-ui` | Same, but the app runs under qmlpreview: save a `.qml` file and the window updates |
-| `xmake test` | Run every test (no window opens) |
+| `xmake test` | Build and run every test (no window opens) |
+| `xmake build lwpe-gui-gallery` | Build the Gallery, a QML app with the controls |
 | `xmake test 'home-*/default'` | Run one area's tests (`home`, `sidebar`, `controls`, ...) |
 | `xmake checks` | Build, run every test and every Go check |
 | `xmake lint` | Check code style (Go, C++, QML) |

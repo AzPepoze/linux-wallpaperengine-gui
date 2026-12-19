@@ -279,7 +279,7 @@ rule("lwpe_gui.qml.module")
         local qmldir = path.join(target:scriptdir(), "qmldir")
         local text = qmldir_text(target:values("lwpe_gui.qml.uri"), list(target:values("lwpe_gui.qml.file")),
             list(target:values("lwpe_gui.qml.singleton")), list(target:values("lwpe_gui.qml.depends")))
-        io.writefile(qmldir, text)
+        import("lwpe_gui.files").write_if_changed(qmldir, text)
         target:add("files", qmldir, { rules = "qt.qml.resource" })
     end)
 
@@ -297,8 +297,8 @@ rule("lwpe_gui.package.version")
 rule("lwpe_gui.qrc")
     on_config(function (target)
         local qrc = path.join(target:scriptdir(), target:values("lwpe_gui.qrc.name") .. ".qrc")
-        io.writefile(qrc, qrc_text(target:values("lwpe_gui.qrc.prefix"), target:values("lwpe_gui.qrc.base"),
-            list(target:values("lwpe_gui.qrc.file"))))
+        import("lwpe_gui.files").write_if_changed(qrc, qrc_text(target:values("lwpe_gui.qrc.prefix"),
+            target:values("lwpe_gui.qrc.base"), list(target:values("lwpe_gui.qrc.file"))))
         target:add("files", qrc)
     end)
 
@@ -409,6 +409,7 @@ function lwpe_gui_test(opts)
     local kind = opts.kind or "test"
     target(opts.name)
         set_kind("binary")
+        set_default(false)
         add_rules("qt.console")
         add_deps("lwpe_gui_core", { public = true })
         for _, dep in ipairs(opts.deps or {}) do
