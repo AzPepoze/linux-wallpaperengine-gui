@@ -166,10 +166,6 @@ Item {
     Connections {
         target: root.screens
 
-        function onApplied(id) {
-            root.wallpapers.activeId = id;
-        }
-
         function onErrorOccurred(message) {
             ToastManager.show(message, "error");
         }

@@ -275,6 +275,7 @@ Window {
         target: ScreenModel
 
         function onApplied(id, target) {
+            Wallpapers.activeId = id;
             const title = Wallpapers.titleFor(id);
             ApplyToastManager.show(Strings.t("wallpaper.apply.applied", { title: title, target: target }), "success");
         }
