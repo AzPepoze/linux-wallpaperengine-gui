@@ -52,6 +52,8 @@ Item {
     readonly property int autoScrollThreshold: 50
     readonly property int copyFeedbackMs: 2000
     readonly property int dragScrollMs: 40
+    readonly property int dragScrollMinStep: 4
+    readonly property int dragScrollMaxStep: 40
     readonly property int scrollButtonSize: 32
     readonly property int scrollButtonRightInset: 6
     readonly property int scrollButtonBottomInset: 12
@@ -72,6 +74,7 @@ Item {
     property int cursorRow: -1
     property int cursorPos: 0
     property bool dragging: false
+    property real dragX: 0
     property real dragY: 0
 
     readonly property bool allSourcesHidden: !root.logs.showBackend && !root.logs.showFrontend && !root.logs.showWallpaper
@@ -143,30 +146,41 @@ Item {
         return visibleY < list.topMargin ? 0 : list.count - 1
     }
 
+    function contentPoint(x, y) {
+        return selectArea.mapToItem(list.contentItem, x, y)
+    }
+
     function hitAt(x, y) {
-        const row = root.rowAtY(y)
+        const point = root.contentPoint(x, y)
+        const row = root.rowAtY(point.y)
         const item = root.delegateAt(row)
         if (!item)
             return { row: row, pos: 0 }
-        const point = item.messageEdit.mapFromItem(selectArea, x, y)
-        const pos = point.x < 0 ? 0 : item.messageEdit.positionAt(point.x, point.y)
+        const textPoint = item.messageEdit.mapFromItem(list.contentItem, point.x, point.y)
+        const pos = textPoint.x < 0 ? 0 : item.messageEdit.positionAt(textPoint.x, textPoint.y)
         return { row: row, pos: pos }
     }
 
     function dragScrollDirection() {
-        if (root.dragY < list.contentY)
+        if (root.dragY < 0)
             return -1
-        if (root.dragY > list.contentY + list.height)
+        if (root.dragY > selectArea.height)
             return 1
         return 0
     }
 
     function scrollDragStep() {
         const direction = root.dragScrollDirection()
-        const row = Math.max(0, Math.min(list.count - 1, root.rowAtY(root.dragY) + direction))
-        list.positionViewAtIndex(row, ListView.Contain)
-        root.cursorRow = row
-        root.cursorPos = direction > 0 ? root.rowLength(row) : 0
+        if (direction === 0)
+            return
+        const outside = direction < 0 ? -root.dragY : root.dragY - selectArea.height
+        const step = Math.min(root.dragScrollMaxStep, root.dragScrollMinStep + outside / 2)
+        const minY = list.originY - list.topMargin
+        const maxY = Math.max(minY, list.originY + list.contentHeight + list.bottomMargin - list.height)
+        list.contentY = Math.max(minY, Math.min(maxY, list.contentY + direction * step))
+        const hit = root.hitAt(root.dragX, root.dragY)
+        root.cursorRow = hit.row
+        root.cursorPos = hit.pos
     }
 
     function rowInRange(row, first, last) {
@@ -196,6 +210,7 @@ Item {
     function beginSelection(mouse) {
         const hit = root.hitAt(mouse.x, mouse.y)
         root.dragging = true
+        root.dragX = mouse.x
         root.dragY = mouse.y
         if (!(mouse.modifiers & Qt.ShiftModifier) || root.anchorRow < 0) {
             root.anchorRow = hit.row
@@ -209,6 +224,7 @@ Item {
         if (!root.dragging)
             return
         const hit = root.hitAt(mouse.x, mouse.y)
+        root.dragX = mouse.x
         root.dragY = mouse.y
         root.cursorRow = hit.row
         root.cursorPos = hit.pos
@@ -669,22 +685,6 @@ Item {
                 onNeededWidthChanged: root.scheduleMeasure()
             }
 
-            MouseArea {
-                id: selectArea
-
-                z: 1
-                width: list.contentWidth
-                height: list.contentHeight
-                acceptedButtons: Qt.LeftButton
-                hoverEnabled: true
-                preventStealing: true
-                cursorShape: Qt.IBeamCursor
-                onPressed: (mouse) => root.beginSelection(mouse)
-                onPositionChanged: (mouse) => root.dragSelection(mouse)
-                onReleased: root.endSelection()
-                onDoubleClicked: (mouse) => root.selectRowAt(mouse)
-            }
-
             onCountChanged: {
                 root.scheduleMeasure()
                 if (root.autoScroll)
@@ -695,6 +695,26 @@ Item {
                 root.autoScroll = root.atBottom()
                 root.scheduleMeasure()
             }
+        }
+
+        MouseArea {
+            id: selectArea
+
+            z: 1
+            anchors.top: list.top
+            anchors.left: list.left
+            anchors.bottom: list.bottom
+            anchors.right: list.right
+            anchors.rightMargin: root.logScrollbarSize
+            anchors.bottomMargin: root.logs.wrapText ? 0 : root.logScrollbarSize
+            acceptedButtons: Qt.LeftButton
+            hoverEnabled: true
+            preventStealing: true
+            cursorShape: Qt.IBeamCursor
+            onPressed: (mouse) => root.beginSelection(mouse)
+            onPositionChanged: (mouse) => root.dragSelection(mouse)
+            onReleased: root.endSelection()
+            onDoubleClicked: (mouse) => root.selectRowAt(mouse)
         }
 
         SmoothWheelScroll {
