@@ -76,8 +76,13 @@ Item {
 
     readonly property bool allSourcesHidden: !root.logs.showBackend && !root.logs.showFrontend && !root.logs.showWallpaper
     readonly property bool scrollButtonShown: !root.autoScroll && root.logs.count > 0
-    readonly property bool hasSelection: root.anchorRow >= 0 && (root.anchorRow !== root.cursorRow || root.anchorPos !== root.cursorPos)
-    readonly property bool selectionForward: root.anchorRow < root.cursorRow || (root.anchorRow === root.cursorRow && root.anchorPos <= root.cursorPos)
+    readonly property bool hasAnchor: root.anchorRow >= 0
+    readonly property bool anchorAtCursor: root.anchorRow === root.cursorRow && root.anchorPos === root.cursorPos
+    readonly property bool hasSelection: root.hasAnchor && !root.anchorAtCursor
+    readonly property bool sameRow: root.anchorRow === root.cursorRow
+    readonly property bool anchorRowBeforeCursor: root.anchorRow < root.cursorRow
+    readonly property bool anchorPosNotAfterCursor: root.anchorPos <= root.cursorPos
+    readonly property bool selectionForward: root.anchorRowBeforeCursor || (root.sameRow && root.anchorPosNotAfterCursor)
     readonly property int selectionStartRow: root.selectionForward ? root.anchorRow : root.cursorRow
     readonly property int selectionStartPos: root.selectionForward ? root.anchorPos : root.cursorPos
     readonly property int selectionEndRow: root.selectionForward ? root.cursorRow : root.anchorRow
@@ -222,7 +227,11 @@ Item {
     }
 
     function copySelection() {
-        const text = root.logs.selectedText(root.selectionStartRow, root.selectionStartPos, root.selectionEndRow, root.selectionEndPos)
+        const text = root.logs.selectedText(
+            root.selectionStartRow,
+            root.selectionStartPos,
+            root.selectionEndRow,
+            root.selectionEndPos)
         root.logs.copyText(text)
     }
 
