@@ -74,15 +74,22 @@ Then install this app:
 
 ### Arch Linux (AUR)
 
+Two packages, pick one:
+
+- `linux-wallpaperengine-gui`: the latest release.
+- `linux-wallpaperengine-gui-git`: the newest code, rebuilt from the repo.
+
 ```bash
-yay -S linux-wallpaperengine-gui-git
+yay -S linux-wallpaperengine-gui
 ```
 
 Or with `paru`:
 
 ```bash
-paru -S linux-wallpaperengine-gui-git
+paru -S linux-wallpaperengine-gui
 ```
+
+For the newest code, use `linux-wallpaperengine-gui-git` in the command instead.
 
 Or build a local package from this repo (see [building](docs/building.md#packages)):
 

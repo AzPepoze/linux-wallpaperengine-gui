@@ -65,6 +65,33 @@ The tray menu is drawn by the Go app, so the script also copies its text to `src
 
 The version is in the `VERSION` file. Change it with `utils/set-version.sh`.
 
+## Release to the AUR
+
+Pushing a `v*` tag runs the `aur` job in `.github/workflows/release.yml`. It updates two AUR packages with `packaging/arch/publish.sh`:
+
+| Package | Built from |
+|---|---|
+| `linux-wallpaperengine-gui` | The tag's source tarball (`packaging/arch/aur/linux-wallpaperengine-gui/PKGBUILD`) |
+| `linux-wallpaperengine-gui-git` | The repo's newest code (`packaging/arch/aur/linux-wallpaperengine-gui-git/PKGBUILD`) |
+
+All three PKGBUILDs (these two and `packaging/arch/PKGBUILD`) build through `packaging/arch/steps.sh`, so a build change goes there.
+
+The job needs the repo secret `AUR_SSH_PRIVATE_KEY`: a private SSH key whose public key is on the maintainer's AUR account. Without it the job skips with a notice.
+
+To see what would be published, without a key:
+
+```bash
+bash packaging/arch/publish.sh linux-wallpaperengine-gui-git 0.7.0 --dry-run
+```
+
+Replace `0.7.0` with the version. Add `--skip-checksums` for the release package when its tag does not exist yet.
+
+## Debugging
+
+| Variable | What it does |
+|---|---|
+| `LWPE_GUI_TRACE_IMAGES=1` | Logs one line per image download: URL, cache hit, HTTP status, error, size and time. Shown on the **Logs** page under `lwpe_gui.network`. |
+
 ## More
 
 | Page | Topic |
