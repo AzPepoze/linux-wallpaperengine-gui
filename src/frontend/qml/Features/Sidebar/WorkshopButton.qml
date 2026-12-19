@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Templates as T
 import LwpeGui.Theme
 
@@ -104,55 +105,78 @@ T.Button {
         color: root.fillColor()
         border.width: root.secondary ? 1 : 0
         border.color: root.borderColor()
-        clip: true
 
-        Rectangle {
-            id: fill
+        Item {
+            id: progressLayer
 
+            anchors.fill: parent
             visible: root.progress
-            height: body.height
-            width: body.width * root.percent / 100
-            color: root.tokens.btnPrimaryBg
+            layer.enabled: root.progress
+            layer.effect: MultiEffect {
+                maskEnabled: true
+                maskSource: progressMask
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1
+            }
 
-            Behavior on width {
-                NumberAnimation {
-                    duration: root.fillDuration
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: [0.1, 0.7, 1, 0.1, 1, 1]
+            Rectangle {
+                id: fill
+
+                visible: root.progress
+                height: body.height
+                width: body.width * root.percent / 100
+                color: root.tokens.btnPrimaryBg
+
+                Behavior on width {
+                    NumberAnimation {
+                        duration: root.fillDuration
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: [0.1, 0.7, 1, 0.1, 1, 1]
+                    }
+                }
+
+                Rectangle {
+                    width: root.glowWidth
+                    height: parent.height
+                    x: parent.width - width
+                    color: root.progressText
+                    opacity: root.glowOpacity
                 }
             }
 
             Rectangle {
-                width: root.glowWidth
-                height: parent.height
-                x: parent.width - width
-                color: root.progressText
-                opacity: root.glowOpacity
+                id: shimmer
+
+                visible: root.progress
+                width: body.width
+                height: body.height
+                x: -width
+
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: "transparent" }
+                    GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, root.shimmerOpacity) }
+                    GradientStop { position: 1; color: "transparent" }
+                }
+
+                NumberAnimation on x {
+                    running: root.progress
+                    loops: Animation.Infinite
+                    from: -shimmer.width
+                    to: body.width
+                    duration: root.shimmerDuration
+                }
             }
         }
 
         Rectangle {
-            id: shimmer
+            id: progressMask
 
-            visible: root.progress
-            width: body.width
-            height: body.height
-            x: -width
-
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: "transparent" }
-                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, root.shimmerOpacity) }
-                GradientStop { position: 1; color: "transparent" }
-            }
-
-            NumberAnimation on x {
-                running: root.progress
-                loops: Animation.Infinite
-                from: -shimmer.width
-                to: body.width
-                duration: root.shimmerDuration
-            }
+            anchors.fill: parent
+            visible: false
+            layer.enabled: true
+            radius: root.buttonRadius
+            color: "white"
         }
     }
 }
