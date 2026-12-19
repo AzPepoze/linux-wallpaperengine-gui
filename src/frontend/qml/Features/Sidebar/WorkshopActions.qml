@@ -1,4 +1,6 @@
 import QtQuick
+import LwpeGui.Controls
+import LwpeGui.Theme
 import "../Wallpaper/Strings.js" as Strings
 
 Column {
@@ -29,6 +31,10 @@ Column {
     readonly property bool isSubscribed: root.status.isSubscribed
     readonly property bool isDownloading: root.status.isDownloading
     readonly property string progressLabel: Strings.tr(root.i18n, "workshop.actions.downloading", {percent: root.status.percent})
+    readonly property bool showDownloading: root.isSubscribed && root.isDownloading
+    readonly property bool showUnsubscribe: root.isSubscribed && !root.isDownloading && root.steamRunning
+    readonly property bool showSubscribe: !root.isSubscribed && (root.canSubscribe || root.isDownloading)
+    readonly property bool showStateButton: root.showDownloading || root.showUnsubscribe || root.showSubscribe
 
     // ============================
     // Main logic
@@ -50,33 +56,69 @@ Column {
         onClicked: Qt.openUrlExternally(root.storeUrlPrefix + root.wallpaperId)
     }
 
-    WorkshopButton {
-        visible: root.isSubscribed && root.isDownloading
-        tokens: root.tokens
-        variant: "downloading"
-        progress: true
-        percent: root.status.percent
-        label: root.progressLabel
-    }
+    Item {
+        id: stateButtons
 
-    WorkshopButton {
-        visible: root.isSubscribed && !root.isDownloading && root.steamRunning
-        tokens: root.tokens
-        variant: "primary"
-        glyph: "remove_shopping_cart"
-        label: Strings.tr(root.i18n, "workshop.actions.unsubscribe")
-        onClicked: root.workshop.unsubscribe(root.wallpaperId)
-    }
+        width: parent.width
+        height: root.showStateButton ? subscribeButton.height : 0
+        visible: height > 0
 
-    WorkshopButton {
-        visible: !root.isSubscribed && (root.canSubscribe || root.isDownloading)
-        tokens: root.tokens
-        variant: root.isDownloading ? "downloading" : "primary"
-        progress: root.isDownloading
-        percent: root.status.percent
-        glyph: root.isDownloading ? "" : "download"
-        label: root.isDownloading ? root.progressLabel : Strings.tr(root.i18n, "workshop.actions.subscribe")
-        onClicked: root.workshop.subscribe(root.wallpaperId)
+        Behavior on height {
+            EasedAnimation { duration: Theme.durationSlow }
+        }
+
+        WorkshopButton {
+            id: downloadingButton
+
+            anchors.top: parent.top
+            opacity: root.showDownloading ? 1 : 0
+            visible: opacity > 0
+            tokens: root.tokens
+            variant: "downloading"
+            progress: true
+            percent: root.status.percent
+            label: root.progressLabel
+
+            Behavior on opacity {
+                EasedAnimation { duration: Theme.durationSlow }
+            }
+        }
+
+        WorkshopButton {
+            id: unsubscribeButton
+
+            anchors.top: parent.top
+            opacity: root.showUnsubscribe ? 1 : 0
+            visible: opacity > 0
+            tokens: root.tokens
+            variant: "primary"
+            glyph: "remove_shopping_cart"
+            label: Strings.tr(root.i18n, "workshop.actions.unsubscribe")
+            onClicked: root.workshop.unsubscribe(root.wallpaperId)
+
+            Behavior on opacity {
+                EasedAnimation { duration: Theme.durationSlow }
+            }
+        }
+
+        WorkshopButton {
+            id: subscribeButton
+
+            anchors.top: parent.top
+            opacity: root.showSubscribe ? 1 : 0
+            visible: opacity > 0
+            tokens: root.tokens
+            variant: root.isDownloading ? "downloading" : "primary"
+            progress: root.isDownloading
+            percent: root.status.percent
+            glyph: root.isDownloading ? "" : "download"
+            label: root.isDownloading ? root.progressLabel : Strings.tr(root.i18n, "workshop.actions.subscribe")
+            onClicked: root.workshop.subscribe(root.wallpaperId)
+
+            Behavior on opacity {
+                EasedAnimation { duration: Theme.durationSlow }
+            }
+        }
     }
 
     Item {

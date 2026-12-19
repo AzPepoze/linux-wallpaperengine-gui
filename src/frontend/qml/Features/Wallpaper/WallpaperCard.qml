@@ -45,7 +45,6 @@ Item {
     readonly property color overlayFill: Qt.rgba(0, 0, 0, 0.4)
     readonly property int waveHeight: 20
     readonly property int waveDuration: 3000
-    readonly property int waveDrop: 19
     readonly property int waveTileWidth: 1200
     readonly property int waveTileHeight: 120
     readonly property real backWaveOpacity: 0.5
@@ -384,8 +383,11 @@ Item {
             id: progress
 
             anchors.fill: parent
-            visible: root.showProgress
+            opacity: root.showProgress ? 1 : 0
+            visible: opacity > 0
             color: root.overlayFill
+
+            Behavior on opacity { EasedAnimation { duration: Theme.durationBase } }
             layer.enabled: true
             layer.effect: MultiEffect {
                 maskEnabled: true
@@ -397,6 +399,7 @@ Item {
             Item {
                 id: waveFill
 
+                clip: true
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
@@ -453,7 +456,7 @@ Item {
 
                     reversed: true
                     durationMs: Theme.duration(root.waveDuration * root.backWaveDurationScale)
-                    yOffset: -root.waveDrop - root.backWaveRise
+                    yOffset: 0
                     opacity: root.backWaveOpacity
                 }
 
@@ -462,7 +465,7 @@ Item {
 
                     reversed: false
                     durationMs: Theme.duration(root.waveDuration)
-                    yOffset: -root.waveDrop
+                    yOffset: root.backWaveRise
                 }
             }
 
