@@ -20,7 +20,6 @@ var depsTable string
 const (
 	depsColumns = 9
 
-	kindLib      = "lib"
 	kindQtPlugin = "qtplugin"
 	kindQML      = "qml"
 
