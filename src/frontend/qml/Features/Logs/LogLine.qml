@@ -39,6 +39,8 @@ Rectangle {
     readonly property int prefixFontSize: 11
     readonly property real lineHeightRatio: 1.5
     readonly property int lineHeightPercent: Math.round(root.lineHeightRatio * 100)
+    readonly property real lineBox: root.fontSize * root.lineHeightRatio
+    readonly property real lineExtra: Math.max(0, root.lineBox - metrics.height)
     readonly property int prefixRadius: 3
     readonly property int prefixPaddingX: 6
     readonly property color lineNoText: Qt.rgba(1, 1, 1, 0.5)
@@ -129,6 +131,13 @@ Rectangle {
         }
     }
 
+    FontMetrics {
+        id: metrics
+
+        font.family: Theme.fontFamilyMono
+        font.pixelSize: root.fontSize
+    }
+
     HoverHandler {
         id: hover
     }
@@ -149,7 +158,7 @@ Rectangle {
         id: content
 
         x: root.contentX
-        y: root.paddingY
+        y: root.paddingY + root.lineExtra / 2
 
         Item {
             width: root.lineNoWidth + root.lineNoDividerWidth + root.lineNoGap
@@ -202,13 +211,14 @@ Rectangle {
 
         Item {
             width: root.prefixWidth + root.columnGap
-            height: prefixBadge.height
+            height: metrics.height
 
             Rectangle {
                 id: prefixBadge
 
                 objectName: "logBadge"
                 visible: root.category !== ""
+                anchors.verticalCenter: parent.verticalCenter
                 width: root.prefixWidth
                 height: root.prefixFontSize * root.lineHeightRatio
                 radius: root.prefixRadius

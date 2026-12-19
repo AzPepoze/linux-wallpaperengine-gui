@@ -641,6 +641,7 @@ Item {
             rightMargin: root.listMarginX
             contentWidth: root.logs.wrapText ? width : Math.max(width, root.longestRow + leftMargin + rightMargin)
             boundsBehavior: Flickable.StopAtBounds
+            interactive: false
             flickableDirection: Flickable.HorizontalAndVerticalFlick
 
             ScrollBar.vertical: AppScrollBar {
