@@ -133,7 +133,9 @@ local function version_at_least(version, minimum)
 end
 
 local function find_moc(sdk)
-    for _, candidate in ipairs({ path.join(sdk, "bin", "moc"), path.join(sdk, "moc") }) do
+    -- Debian and Ubuntu put moc in libexec, not bin.
+    local candidates = { path.join(sdk, "bin", "moc"), path.join(sdk, "libexec", "moc"), path.join(sdk, "moc") }
+    for _, candidate in ipairs(candidates) do
         if os.isexec(candidate) then
             return candidate
         end
@@ -141,14 +143,22 @@ local function find_moc(sdk)
     return nil
 end
 
--- Qt version from the SDK's own qmake6, or nil when it cannot be run.
+-- Qt version from the SDK's own qmake6 or qtpaths6, or nil when neither can be run.
+-- Debian and Ubuntu ship qtpaths6 with the dev tools but qmake6 in a separate package.
 local function qt_version(sdk)
-    local qmake = path.join(sdk, "bin", "qmake6")
-    if not os.isexec(qmake) then
-        return nil
+    local queries = {
+        { tool = path.join(sdk, "bin", "qmake6"), args = { "-query", "QT_VERSION" } },
+        { tool = path.join(sdk, "bin", "qtpaths6"), args = { "--qt-query", "QT_VERSION" } },
+    }
+    for _, query in ipairs(queries) do
+        if os.isexec(query.tool) then
+            local output = os.iorunv(query.tool, query.args)
+            if output then
+                return output:trim()
+            end
+        end
     end
-    local output = os.iorunv(qmake, { "-query", "QT_VERSION" })
-    return output and output:trim() or nil
+    return nil
 end
 
 -- True when an executable with this name is in one of the PATH dirs.
@@ -181,7 +191,7 @@ local function check_qt_sdk(sdk)
     end
     local version = qt_version(sdk)
     if not version then
-        return false, "Qt 6 found, but its version could not be read from qmake6"
+        return false, "Qt 6 found, but its version could not be read from qmake6 or qtpaths6"
     end
     if not version_at_least(version, MIN_QT_VERSION) then
         return false, "Qt " .. version .. " found, " .. MIN_QT_VERSION .. " or newer needed"
