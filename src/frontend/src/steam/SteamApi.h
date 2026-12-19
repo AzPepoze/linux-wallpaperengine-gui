@@ -45,6 +45,7 @@ public:
     decltype(&SteamAPI_ISteamUGC_SetSearchText) ugcSetSearchText = nullptr;
     decltype(&SteamAPI_ISteamUGC_SetAllowCachedResponse) ugcSetAllowCachedResponse = nullptr;
     decltype(&SteamAPI_ISteamUGC_SubscribeItem) ugcSubscribeItem = nullptr;
+    decltype(&SteamAPI_ISteamUGC_DownloadItem) ugcDownloadItem = nullptr;
     decltype(&SteamAPI_ISteamUGC_UnsubscribeItem) ugcUnsubscribeItem = nullptr;
     decltype(&SteamAPI_ISteamUGC_GetNumSubscribedItems) ugcGetNumSubscribedItems = nullptr;
     decltype(&SteamAPI_ISteamUGC_GetSubscribedItems) ugcGetSubscribedItems = nullptr;

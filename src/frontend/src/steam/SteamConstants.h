@@ -22,5 +22,10 @@ inline constexpr int kPumpIntervalMs = 100;
 inline constexpr int kDownloadPollTicks = 10;
 inline const QString kNotInitializedError = QStringLiteral("Steamworks client not initialized");
 inline const QString kInvalidItemIdError = QStringLiteral("Invalid Steam item id");
+inline const QString kLogDownloadRequested = QStringLiteral("Workshop download requested id=%1 started");
+inline const QString kLogItemPollFormat = QStringLiteral("Subscribed item id=%1 state=%2 download=%3 installed=%4");
+inline const QString kLogDownloadNone = QStringLiteral("none");
+inline const QString kLogInstalledYes = QStringLiteral("yes");
+inline const QString kLogInstalledNo = QStringLiteral("no");
 
 } // namespace lwpe_gui::steam

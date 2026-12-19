@@ -26,6 +26,7 @@ public:
     virtual void getAllItems(const SteamQuery& query, ResultCallback<SteamPage> done) = 0;
     virtual void subscribe(quint64 id, ResultCallback<bool> done) = 0;
     virtual void unsubscribe(quint64 id, ResultCallback<bool> done) = 0;
+    virtual bool downloadItem(quint64 id) = 0;
 
     virtual QList<quint64> subscribedItems() const = 0;
     virtual quint32 itemState(quint64 id) const = 0;

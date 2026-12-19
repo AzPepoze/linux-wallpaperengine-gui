@@ -425,6 +425,15 @@ void SteamworksAdapter::unsubscribe(quint64 id, ResultCallback<bool> done)
                   }));
 }
 
+bool SteamworksAdapter::downloadItem(quint64 id)
+{
+    Impl& impl = *m_impl;
+    if (!impl.ready || !impl.api.ugcDownloadItem) {
+        return false;
+    }
+    return impl.api.ugcDownloadItem(impl.ugc, id, true);
+}
+
 QList<quint64> SteamworksAdapter::subscribedItems() const
 {
     const Impl& impl = *m_impl;

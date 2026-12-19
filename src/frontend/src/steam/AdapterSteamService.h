@@ -44,6 +44,7 @@ private:
     void endRequest(int requestId, const QVariant& result, const QString& error);
     template <typename T, typename Mapper>
     ResultCallback<T> replyWith(int requestId, Mapper toVariant);
+    void requestDownload(quint64 id);
     void startDownloadWatch();
     void updatePump();
     void onPumpTick();

@@ -21,6 +21,7 @@ public:
     void getAllItems(const SteamQuery& query, ResultCallback<SteamPage> done) override;
     void subscribe(quint64 id, ResultCallback<bool> done) override;
     void unsubscribe(quint64 id, ResultCallback<bool> done) override;
+    bool downloadItem(quint64 id) override;
     QList<quint64> subscribedItems() const override;
     quint32 itemState(quint64 id) const override;
     std::optional<SteamDownloadInfo> downloadInfo(quint64 id) const override;

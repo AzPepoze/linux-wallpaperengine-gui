@@ -72,6 +72,30 @@ class TstSteamService : public QObject {
         QTRY_VERIFY_WITH_TIMEOUT(!service.isPumping(), kIdleTimeoutMs);
     }
 
+    void subscribeStartsDownloadOnSuccess() {
+        auto adapter = std::make_unique<FakeAdapter>(QByteArray(kCannedJson));
+        FakeAdapter *raw = adapter.get();
+        AdapterSteamService service(std::move(adapter));
+        QTRY_VERIFY_WITH_TIMEOUT(service.available(), kIdleTimeoutMs);
+
+        service.subscribe(QStringLiteral("42"));
+
+        QCOMPARE(raw->downloadRequests().size(), 1);
+        QCOMPARE(raw->downloadRequests().first(), quint64(42));
+    }
+
+    void subscribeFailureSkipsDownload() {
+        auto adapter = std::make_unique<FakeAdapter>(QByteArray(kCannedJson));
+        FakeAdapter *raw = adapter.get();
+        raw->setSubscribeFailure(QStringLiteral("subscribe refused"));
+        AdapterSteamService service(std::move(adapter));
+        QTRY_VERIFY_WITH_TIMEOUT(service.available(), kIdleTimeoutMs);
+
+        service.subscribe(QStringLiteral("42"));
+
+        QVERIFY(raw->downloadRequests().isEmpty());
+    }
+
     void missingLibraryReportsUnavailable() {
         auto adapter = std::make_unique<FakeAdapter>(QByteArray(kCannedJson));
         adapter->setInitFailure(QString::fromLatin1(kMissingLibReason));

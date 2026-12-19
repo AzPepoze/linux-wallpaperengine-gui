@@ -21,26 +21,56 @@ namespace {
         quint32 state = 0;
     };
 
+    struct ItemSnapshot {
+        quint64 id = 0;
+        quint32 state = 0;
+        std::optional<SteamDownloadInfo> download;
+    };
+
     // ============================
     // Helpers
     // ============================
 
     bool isDownloading(quint32 state) { return (state & (kStateDownloading | kStateDownloadPending)) != 0; }
 
-    QList<DownloadEntry> collectDownloads(const SteamAdapter& adapter)
+    QList<ItemSnapshot> readSubscribed(const SteamAdapter& adapter)
     {
-        QList<DownloadEntry> entries;
+        QList<ItemSnapshot> items;
         for (const quint64 id : adapter.subscribedItems()) {
             const quint32 state = adapter.itemState(id);
-            if (!isDownloading(state)) {
-                continue;
+            std::optional<SteamDownloadInfo> download;
+            if (isDownloading(state)) {
+                download = adapter.downloadInfo(id);
             }
-            const std::optional<SteamDownloadInfo> info = adapter.downloadInfo(id);
-            if (info) {
-                entries.append(DownloadEntry {id, *info, state});
+            items.append(ItemSnapshot {id, state, download});
+        }
+        return items;
+    }
+
+    QList<DownloadEntry> downloadsOf(const QList<ItemSnapshot>& items)
+    {
+        QList<DownloadEntry> entries;
+        for (const ItemSnapshot& item : items) {
+            if (isDownloading(item.state) && item.download) {
+                entries.append(DownloadEntry {item.id, *item.download, item.state});
             }
         }
         return entries;
+    }
+
+    QString downloadText(const std::optional<SteamDownloadInfo>& download)
+    {
+        if (!download) {
+            return kLogDownloadNone;
+        }
+        return QStringLiteral("%1/%2").arg(download->current).arg(download->total);
+    }
+
+    void logItemPoll(const SteamAdapter& adapter, const ItemSnapshot& item)
+    {
+        const QString installed = adapter.installInfo(item.id) ? kLogInstalledYes : kLogInstalledNo;
+        const QString line = kLogItemPollFormat.arg(item.id).arg(item.state).arg(downloadText(item.download)).arg(installed);
+        qCDebug(lcSteam) << line;
     }
 
     QVariant downloadEntryMap(const DownloadEntry& entry)
@@ -185,8 +215,20 @@ int AdapterSteamService::subscribe(const QString& fileId)
     }
     startDownloadWatch();
     const int requestId = beginRequest();
-    m_adapter->subscribe(*id, replyWith<bool>(requestId, successReply));
+    const ResultCallback<bool> reply = replyWith<bool>(requestId, successReply);
+    m_adapter->subscribe(*id, [self = QPointer(this), id, reply](SteamResult<bool> result) {
+        if (self && result.ok()) {
+            self->requestDownload(*id);
+        }
+        reply(result);
+    });
     return requestId;
+}
+
+void AdapterSteamService::requestDownload(quint64 id)
+{
+    const bool started = m_adapter->downloadItem(id);
+    qCInfo(lcSteam) << kLogDownloadRequested.arg(id) << started;
 }
 
 int AdapterSteamService::unsubscribe(const QString& fileId)
@@ -240,7 +282,7 @@ int AdapterSteamService::downloadingItems()
         return completeNow(QVariantList());
     }
     QVariantList list;
-    for (const DownloadEntry& entry : collectDownloads(*m_adapter)) {
+    for (const DownloadEntry& entry : downloadsOf(readSubscribed(*m_adapter))) {
         list.append(downloadEntryMap(entry));
     }
     return completeNow(list);
@@ -311,9 +353,13 @@ void AdapterSteamService::onPumpTick()
 
 void AdapterSteamService::pollDownloads()
 {
-    const QList<DownloadEntry> entries = collectDownloads(*m_adapter);
+    const QList<ItemSnapshot> items = readSubscribed(*m_adapter);
+    const QList<DownloadEntry> entries = downloadsOf(items);
     for (const DownloadEntry& entry : entries) {
         emit downloadProgress(QString::number(entry.id), entry.info.current, entry.info.total);
+    }
+    for (const ItemSnapshot& item : items) {
+        logItemPoll(*m_adapter, item);
     }
     if (entries.isEmpty()) {
         m_watchingDownloads = false;

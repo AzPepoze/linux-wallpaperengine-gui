@@ -82,6 +82,8 @@ FakeAdapter::FakeAdapter(const QByteArray& cannedJson)
 
 void FakeAdapter::setInitFailure(const QString& reason) { m_initFailure = reason; }
 
+void FakeAdapter::setSubscribeFailure(const QString& reason) { m_subscribeFailure = reason; }
+
 void FakeAdapter::setDeferred(bool deferred) { m_deferred = deferred; }
 
 void FakeAdapter::setQueryDelayMs(int delayMs) { m_queryDelayMs = qMax(0, delayMs); }
@@ -106,6 +108,8 @@ void FakeAdapter::flush()
 }
 
 const QStringList& FakeAdapter::callLog() const { return m_callLog; }
+
+const QList<quint64>& FakeAdapter::downloadRequests() const { return m_downloadRequests; }
 
 bool FakeAdapter::initialize(quint32) { return m_initFailure.isEmpty(); }
 
@@ -163,6 +167,10 @@ void FakeAdapter::getAllItems(const SteamQuery& query, ResultCallback<SteamPage>
 void FakeAdapter::subscribe(quint64 id, ResultCallback<bool> done)
 {
     log(QStringLiteral("subscribe %1").arg(id));
+    if (!m_subscribeFailure.isEmpty()) {
+        defer([done, reason = m_subscribeFailure] { done(failedResult<bool>(reason)); });
+        return;
+    }
     if (!findSubscription(id)) {
         m_subscriptions.append(FakeSubscription {id, 1, std::nullopt});
     }
@@ -174,6 +182,13 @@ void FakeAdapter::unsubscribe(quint64 id, ResultCallback<bool> done)
     log(QStringLiteral("unsubscribe %1").arg(id));
     m_subscriptions.removeIf([id](const FakeSubscription& s) { return s.id == id; });
     defer([done] { done(okResult(true)); });
+}
+
+bool FakeAdapter::downloadItem(quint64 id)
+{
+    log(QStringLiteral("downloadItem %1").arg(id));
+    m_downloadRequests.append(id);
+    return true;
 }
 
 QList<quint64> FakeAdapter::subscribedItems() const
