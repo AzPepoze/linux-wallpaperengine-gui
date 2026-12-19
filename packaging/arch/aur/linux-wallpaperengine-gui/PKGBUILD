@@ -1,0 +1,54 @@
+# Maintainer: AzPepoze
+
+pkgname=linux-wallpaperengine-gui
+pkgver=0.7.0
+pkgrel=1
+pkgdesc="Manage animated wallpapers with linux-wallpaperengine"
+arch=('x86_64')
+url="https://github.com/AzPepoze/linux-wallpaperengine-gui"
+license=('GPL-3.0-only')
+depends=(
+  'qt6-base'
+  'qt6-declarative'
+  'qt6-svg'
+  'qt6-wayland'
+  'libayatana-appindicator'
+  'gtk3'
+  'xorg-xrandr'
+)
+optdepends=(
+  'linux-wallpaperengine: draws the wallpapers (AUR)'
+  'xorg-xprop: pause the wallpaper when a full-screen app is open'
+  'libnotify: desktop notifications'
+  'psmisc: clean up stuck wallpaper processes (killall)'
+  'zenity: pop-up questions'
+  'kdialog: pop-up questions (KDE)'
+  'xdg-utils: open the config file in your editor'
+)
+makedepends=(
+  'go'
+  'xmake'
+  'qt6-base'
+  'qt6-declarative'
+  'gtk3'
+  'libayatana-appindicator'
+  'pkgconf'
+)
+conflicts=('linux-wallpaperengine-gui-git')
+options=('!strip' '!debug')
+source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+# ============================
+# Build
+# ============================
+build() {
+    bash "${srcdir}/${pkgname}-${pkgver}/packaging/arch/steps.sh" build "${srcdir}/${pkgname}-${pkgver}"
+}
+
+# ============================
+# Package
+# ============================
+package() {
+    bash "${srcdir}/${pkgname}-${pkgver}/packaging/arch/steps.sh" package "${srcdir}/${pkgname}-${pkgver}" "${pkgdir}"
+}
