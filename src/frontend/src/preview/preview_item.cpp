@@ -1,6 +1,7 @@
 #include "preview_item.h"
 
 #include "preview_player.h"
+#include "../core/network_trace.h"
 
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -373,7 +374,9 @@ void PreviewItem::startGifLoad() {
         m_gifFailedSource = source;
         return;
     }
-    QNetworkReply *reply = manager->get(QNetworkRequest(source));
+    QNetworkRequest request(source);
+    request.setAttribute(kRequesterAttribute, QString::fromLatin1(kRequesterPreview));
+    QNetworkReply *reply = manager->get(request);
     m_gifReply = reply;
     connect(reply, &QNetworkReply::finished, this, [this, reply, source] {
         if (m_gifReply != reply) {

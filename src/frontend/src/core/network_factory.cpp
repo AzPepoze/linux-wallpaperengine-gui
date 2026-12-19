@@ -1,6 +1,7 @@
 #include "network_factory.h"
 
 #include "log_categories.h"
+#include "network_trace.h"
 
 #include <QDir>
 #include <QNetworkAccessManager>
@@ -34,7 +35,17 @@ QNetworkDiskCache *createDiskCache(QObject *parent) {
     cache->setCacheDirectory(diskCacheDirectory());
     cache->setMaximumCacheSize(kDiskCacheMaxBytes);
     qCDebug(lcNetwork) << "Image disk cache at" << cache->cacheDirectory();
+    if (imageTraceEnabled()) {
+        traceDiskCache(cache);
+    }
     return cache;
+}
+
+QNetworkAccessManager *createManager(QObject *parent) {
+    if (imageTraceEnabled()) {
+        return new TraceNetworkAccessManager(parent);
+    }
+    return new QNetworkAccessManager(parent);
 }
 
 } // namespace
@@ -44,7 +55,7 @@ QNetworkDiskCache *createDiskCache(QObject *parent) {
 // ============================
 
 QNetworkAccessManager *NetworkFactory::create(QObject *parent) {
-    auto *manager = new QNetworkAccessManager(parent);
+    QNetworkAccessManager *manager = createManager(parent);
     manager->setCache(createDiskCache(manager));
     return manager;
 }
