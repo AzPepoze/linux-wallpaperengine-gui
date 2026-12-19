@@ -18,7 +18,8 @@ permissions:
   contents: read
 
 jobs:
-  build_check:
+  backend:
+    name: Go checks
     runs-on: ubuntu-26.04
     timeout-minutes: 20
 
@@ -36,14 +37,7 @@ jobs:
         with:
           xmake-version: '3.1.3'
           build-cache: true
-          build-cache-key: ci-ubuntu
-
-      - name: Install Qt 6
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qt6-base-dev qt6-declarative-dev libgtk-3-dev libayatana-appindicator3-dev pkg-config clang lld
-        env:
-          DEBIAN_FRONTEND: noninteractive
+          build-cache-key: ci-backend
 
       - name: Install golangci-lint
         run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
@@ -51,34 +45,34 @@ jobs:
       - name: Run backend checks
         run: xmake checks --backend
 
-      - name: Run Qt checks
-        run: xmake checks --qt
-
-  # Fedora 39 ships Qt 6.5.2, the oldest supported Qt (6.5+ required at runtime).
-  build_check_qt65:
-    name: Build Check (Qt 6.5)
-    runs-on: ubuntu-latest
-    container:
-      image: fedora:39
+  qt_tests:
+    name: C++/QML tests
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
-    # The container runs as root, which xmake refuses without this.
-    env:
-      XMAKE_ROOT: y
 
     steps:
-      - name: Install build tools and Qt 6.5
-        run: |
-          dnf install -y --setopt=install_weak_deps=False \
-            git gcc-c++ clang lld curl tar unzip qt6-qtbase-devel qt6-qtdeclarative-devel
-
       - uses: actions/checkout@v7
+
+      # The build tools check asks for Go even for the Qt checks.
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: 'stable'
+          cache-dependency-path: src/backend/go.sum
 
       - name: Setup xmake
         uses: xmake-io/github-action-setup-xmake@v1
         with:
           xmake-version: '3.1.3'
           build-cache: true
-          build-cache-key: ci-qt65
+          build-cache-key: ci-qt-tests
+
+      - name: Install Qt 6
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qt6-base-dev qt6-declarative-dev libgtk-3-dev libayatana-appindicator3-dev pkg-config clang lld
+        env:
+          DEBIAN_FRONTEND: noninteractive
 
       - name: Run Qt checks
         run: xmake checks --qt

@@ -17,7 +17,7 @@ permissions:
   contents: write
 
 jobs:
-  build_release:
+  deb:
     runs-on: ubuntu-26.04
     timeout-minutes: 30
 
@@ -39,7 +39,7 @@ jobs:
           xmake-version: '3.1.3'
           actions-cache-folder: '.xmake-cache'
           build-cache: true
-          build-cache-key: release
+          build-cache-key: release-deb
 
       - name: Set version
         env:
@@ -69,11 +69,136 @@ jobs:
           xmake f -y -m release
           xmake build linux-wallpaperengine-gui-qt
 
-      - name: Package deb and rpm
+      - name: Package deb
         run: |
           mkdir -p dist
           nfpm package --packager deb --config packaging/debian-fedora/nfpm.yaml --target dist
+
+      - name: Upload deb
+        uses: actions/upload-artifact@v7
+        with:
+          name: deb
+          path: dist/*.deb
+
+  rpm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: fedora:latest
+    # The container runs as root, which xmake refuses without this.
+    env:
+      XMAKE_ROOT: y
+
+    steps:
+      - name: Install build tools and Qt 6
+        run: |
+          dnf install -y --setopt=install_weak_deps=False \
+            git gcc-c++ clang lld curl tar unzip \
+            qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtwayland \
+            gtk3-devel libayatana-appindicator-gtk3-devel pkgconf-pkg-config
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Fedora's golang can be older than go.mod needs.
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: 'stable'
+          cache: true
+          cache-dependency-path: src/backend/go.sum
+
+      - name: Setup xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: '3.1.3'
+          actions-cache-folder: '.xmake-cache'
+          build-cache: true
+          build-cache-key: release-rpm
+
+      - name: Set version
+        env:
+          VERSION_MODE: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || 'main' }}
+        run: |
+          bash utils/set-version.sh --mode="${VERSION_MODE}"
+          echo "LWPE_GUI_VERSION=$(cat VERSION)" >> "$GITHUB_ENV"
+
+      - name: Install nfpm
+        run: |
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest
+          echo "$HOME/go/bin" >> "$GITHUB_PATH"
+
+      - name: Build backend
+        run: |
+          mkdir -p build/backend
+          cd src/backend
+          go build -o ../../build/backend/linux-wallpaperengine-gui main.go
+
+      - name: Build Qt UI
+        run: |
+          xmake f -y -m release
+          xmake build linux-wallpaperengine-gui-qt
+
+      - name: Package rpm
+        run: |
+          mkdir -p dist
           nfpm package --packager rpm --config packaging/debian-fedora/nfpm.yaml --target dist
+
+      - name: Upload rpm
+        uses: actions/upload-artifact@v7
+        with:
+          name: rpm
+          path: dist/*.rpm
+
+  appimage:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: 'stable'
+          cache: true
+          cache-dependency-path: src/backend/go.sum
+
+      - name: Setup xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: '3.1.3'
+          actions-cache-folder: '.xmake-cache'
+          build-cache: true
+          build-cache-key: release-appimage
+
+      - name: Set version
+        env:
+          VERSION_MODE: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || 'main' }}
+        run: |
+          bash utils/set-version.sh --mode="${VERSION_MODE}"
+          echo "LWPE_GUI_VERSION=$(cat VERSION)" >> "$GITHUB_ENV"
+
+      - name: Install Qt 6
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qt6-base-dev qt6-declarative-dev qt6-wayland libgtk-3-dev libayatana-appindicator3-dev pkg-config clang lld
+        env:
+          DEBIAN_FRONTEND: noninteractive
+
+      - name: Build backend
+        run: |
+          mkdir -p build/backend
+          cd src/backend
+          go build -o ../../build/backend/linux-wallpaperengine-gui main.go
+
+      - name: Build Qt UI
+        run: |
+          xmake f -y -m release
+          xmake build linux-wallpaperengine-gui-qt
 
       - name: Package AppImage and zip
         env:
@@ -83,15 +208,59 @@ jobs:
           packaging/appimage/build.sh
           packaging/portable/build.sh
 
-      - name: Upload packages
+      - name: Upload AppImage and zip
         uses: actions/upload-artifact@v7
         with:
-          name: linux-wallpaperengine-gui-${{ env.LWPE_GUI_VERSION }}
+          name: appimage
           path: |
-            dist/*.deb
-            dist/*.rpm
             dist/*.AppImage
             dist/*.zip
+
+  arch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: archlinux:base-devel
+
+    steps:
+      - name: Install git and sudo
+        run: pacman -Syu --noconfirm git sudo
+
+      - uses: actions/checkout@v7
+
+      # makepkg refuses to run as root, so the build runs as this user.
+      - name: Create build user
+        run: |
+          useradd --create-home builder
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+          chown -R builder:builder "${GITHUB_WORKSPACE}"
+
+      - name: Build and package with makepkg
+        run: |
+          runuser -u builder -- env HOME=/home/builder GITHUB_WORKSPACE="${GITHUB_WORKSPACE}" \
+            bash -c 'cd "${GITHUB_WORKSPACE}/packaging/arch" && makepkg -s --noconfirm --needed'
+
+      - name: Upload Arch package
+        uses: actions/upload-artifact@v7
+        with:
+          name: arch
+          path: packaging/arch/*.pkg.tar.zst
+
+  publish:
+    needs: [deb, rpm, appimage, arch]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Download packages
+        uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
 
       - name: Upload Release Assets
         if: startsWith(github.ref, 'refs/tags/v')
@@ -103,6 +272,7 @@ jobs:
             dist/*.rpm
             dist/*.AppImage
             dist/*.zip
+            dist/*.pkg.tar.zst
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -141,7 +311,7 @@ jobs:
           git push origin HEAD:dev
 
   aur:
-    needs: build_release
+    needs: publish
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 30
