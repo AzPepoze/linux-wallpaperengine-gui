@@ -47,7 +47,7 @@ Rectangle {
     readonly property color lineNoDivider: Qt.rgba(1, 1, 1, 0.15)
     readonly property color timeText: Qt.rgba(1, 1, 1, 0.7)
     readonly property color hoverFill: Qt.rgba(1, 1, 1, 0.04)
-    readonly property color selectionFill: Qt.alpha(Theme.primaryRawRgb, 0.35)
+    readonly property color selectionFill: Theme.textColor
     readonly property color successHoverFill: Qt.rgba(1, 1, 1, 0.03)
     readonly property color errorFill: Qt.rgba(220 / 255, 53 / 255, 69 / 255, 0.06)
     readonly property color errorHoverFill: Qt.rgba(220 / 255, 53 / 255, 69 / 255, 0.1)
@@ -248,7 +248,7 @@ Rectangle {
             selectByMouse: false
             activeFocusOnPress: false
             selectionColor: root.selectionFill
-            selectedTextColor: Theme.textColor
+            selectedTextColor: Theme.textInverse
             wrapMode: root.wrapText ? TextEdit.WrapAnywhere : TextEdit.NoWrap
             color: Theme.textColor
             font.family: Theme.fontFamilyMono
