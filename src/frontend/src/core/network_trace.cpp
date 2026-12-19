@@ -15,19 +15,6 @@
 #include <memory>
 
 // ============================
-// Config
-// ============================
-
-namespace {
-
-constexpr char kReplyWord[] = "reply";
-constexpr char kAbortedWord[] = "aborted";
-constexpr char kEmptyValue[] = "-";
-constexpr char kErrorStringKey[] = "error_string";
-
-} // namespace
-
-// ============================
 // Types
 // ============================
 
@@ -114,22 +101,22 @@ QString formatReplyTraceLine(const NetworkReplyTrace &fields) {
     QStringList parts{fields.requester, QString::fromLatin1(kReplyWord)};
     if (fields.aborted) {
         parts << QString::fromLatin1(kAbortedWord);
-        parts << keyValue(QStringLiteral("url"), fields.url);
-        parts << keyValue(QStringLiteral("bytes"), QString::number(fields.bytes));
-        parts << keyValue(QStringLiteral("ms"), QString::number(fields.elapsedMs));
+        parts << keyValue(QString::fromLatin1(kUrlKey), fields.url);
+        parts << keyValue(QString::fromLatin1(kBytesKey), QString::number(fields.bytes));
+        parts << keyValue(QString::fromLatin1(kMsKey), QString::number(fields.elapsedMs));
         return parts.join(QLatin1Char(' '));
     }
-    parts << keyValue(QStringLiteral("url"), fields.url);
-    parts << keyValue(QStringLiteral("from_cache"), fields.fromCache ? QStringLiteral("1") : QStringLiteral("0"));
-    parts << keyValue(QStringLiteral("http"), QString::number(fields.httpStatus));
-    parts << keyValue(QStringLiteral("error"), QString::number(fields.networkError));
+    parts << keyValue(QString::fromLatin1(kUrlKey), fields.url);
+    parts << keyValue(QString::fromLatin1(kFromCacheKey), fields.fromCache ? QStringLiteral("1") : QStringLiteral("0"));
+    parts << keyValue(QString::fromLatin1(kHttpKey), QString::number(fields.httpStatus));
+    parts << keyValue(QString::fromLatin1(kErrorKey), QString::number(fields.networkError));
     if (fields.networkError != 0) {
         parts << keyValue(QString::fromLatin1(kErrorStringKey), QStringLiteral("\"%1\"").arg(fields.errorString));
     }
-    parts << keyValue(QStringLiteral("content_length"), numberOrDash(fields.contentLength));
-    parts << keyValue(QStringLiteral("bytes"), QString::number(fields.bytes));
-    parts << keyValue(QStringLiteral("content_type"), valueOrDash(fields.contentType));
-    parts << keyValue(QStringLiteral("ms"), QString::number(fields.elapsedMs));
+    parts << keyValue(QString::fromLatin1(kContentLengthKey), numberOrDash(fields.contentLength));
+    parts << keyValue(QString::fromLatin1(kBytesKey), QString::number(fields.bytes));
+    parts << keyValue(QString::fromLatin1(kContentTypeKey), valueOrDash(fields.contentType));
+    parts << keyValue(QString::fromLatin1(kMsKey), QString::number(fields.elapsedMs));
     return parts.join(QLatin1Char(' '));
 }
 

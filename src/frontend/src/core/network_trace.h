@@ -15,6 +15,18 @@ constexpr char kTraceOnValue[] = "1";
 constexpr char kRequesterImage[] = "image";
 constexpr char kRequesterPreview[] = "preview";
 constexpr auto kRequesterAttribute = static_cast<QNetworkRequest::Attribute>(QNetworkRequest::User + 1);
+constexpr char kReplyWord[] = "reply";
+constexpr char kAbortedWord[] = "aborted";
+constexpr char kEmptyValue[] = "-";
+constexpr char kUrlKey[] = "url";
+constexpr char kFromCacheKey[] = "from_cache";
+constexpr char kHttpKey[] = "http";
+constexpr char kErrorKey[] = "error";
+constexpr char kErrorStringKey[] = "error_string";
+constexpr char kContentLengthKey[] = "content_length";
+constexpr char kBytesKey[] = "bytes";
+constexpr char kContentTypeKey[] = "content_type";
+constexpr char kMsKey[] = "ms";
 
 // ============================
 // Types
