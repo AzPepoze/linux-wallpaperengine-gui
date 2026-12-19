@@ -272,6 +272,23 @@ Window {
     }
 
     Connections {
+        target: ScreenModel
+
+        function onApplied(id, target) {
+            const title = Wallpapers.titleFor(id);
+            ApplyToastManager.show(Strings.t("wallpaper.apply.applied", { title: title, target: target }), "success");
+        }
+
+        function onApplyFailed(id, target, error) {
+            const title = Wallpapers.titleFor(id);
+            const message = target === ""
+                ? Strings.t("wallpaper.apply.noDisplay", { title: title })
+                : Strings.t("wallpaper.apply.applyFailed", { title: title, error: error });
+            ApplyToastManager.show(message, "error");
+        }
+    }
+
+    Connections {
         target: SettingsStore
 
         function onValueChanged(key, value) {

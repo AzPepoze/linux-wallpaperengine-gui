@@ -101,27 +101,59 @@ Item {
         border.width: root.borderWidth
         border.color: Theme.borderColor
         clip: true
-        opacity: root.shown ? 1 : 0
-        y: root.shown ? 0 : root.slideOffset
+        opacity: 0
         visible: opacity > 0
+
+        states: State {
+            name: "shown"
+            when: root.shown
+
+            PropertyChanges {
+                target: pill
+                opacity: 1
+            }
+        }
+
+        transitions: [
+            Transition {
+                to: "shown"
+
+                PropertyAction {
+                    property: "y"
+                    value: root.slideOffset
+                }
+                ParallelAnimation {
+                    NumberAnimation {
+                        property: "opacity"
+                        to: 1
+                        duration: Theme.duration(root.showDuration)
+                        easing.type: Easing.OutCubic
+                    }
+                    NumberAnimation {
+                        property: "y"
+                        to: 0
+                        duration: Theme.duration(root.showDuration)
+                        easing.type: Easing.OutCubic
+                    }
+                }
+            },
+            Transition {
+                from: "shown"
+
+                NumberAnimation {
+                    property: "opacity"
+                    to: 0
+                    duration: Theme.duration(root.hideDuration)
+                    easing.type: Easing.Linear
+                }
+            }
+        ]
 
         Behavior on width {
             NumberAnimation {
                 duration: Theme.duration(root.widthDuration)
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: [0.2, 0.8, 0.2, 1, 1, 1]
-            }
-        }
-        Behavior on opacity {
-            EasedAnimation {
-                duration: Theme.duration(root.hideDuration)
-            }
-        }
-        Behavior on y {
-            NumberAnimation {
-                duration: Theme.duration(root.showDuration)
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.bezierCurve
             }
         }
 

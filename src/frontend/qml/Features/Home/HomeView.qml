@@ -166,18 +166,8 @@ Item {
     Connections {
         target: root.screens
 
-        function onApplied(id, target) {
+        function onApplied(id) {
             root.wallpapers.activeId = id;
-            const title = root.wallpapers.titleFor(id);
-            ApplyToastManager.show(Strings.t("wallpaper.apply.applied", { title: title, target: target }), "success");
-        }
-
-        function onApplyFailed(id, target, error) {
-            const title = root.wallpapers.titleFor(id);
-            const message = target === ""
-                ? Strings.t("wallpaper.apply.noDisplay", { title: title })
-                : Strings.t("wallpaper.apply.applyFailed", { title: title, error: error });
-            ApplyToastManager.show(message, "error");
         }
 
         function onErrorOccurred(message) {

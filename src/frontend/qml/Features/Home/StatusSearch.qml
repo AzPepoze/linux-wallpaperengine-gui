@@ -25,6 +25,9 @@ Item {
     readonly property int iconSizeInput: 17
     readonly property int clearSize: 15
     readonly property int focusRingWidth: 3
+    readonly property int titleSlideOffset: 10
+    readonly property int titleFlyDuration: 300
+    readonly property int titleEnterDelay: 100
 
     // ============================
     // Inputs
@@ -41,12 +44,42 @@ Item {
     property bool hovered: false
     readonly property bool pinned: input.activeFocus || root.searchText.trim().length > 0
     readonly property bool showSearch: root.hovered || root.pinned
+    property var slotTitles: ["", ""]
+    property int frontSlot: 0
+
+    // ============================
+    // Helpers
+    // ============================
+    function setSlotTitle(slot, title) {
+        const titles = root.slotTitles.slice()
+        titles[slot] = title
+        root.slotTitles = titles
+    }
+
+    function showTitle(title) {
+        const outgoing = root.frontSlot
+        const incoming = 1 - outgoing
+        const hadTitle = root.slotTitles[outgoing] !== ""
+        root.setSlotTitle(incoming, title)
+        root.frontSlot = incoming
+        const incomingText = titleRepeater.itemAt(incoming)
+        if (!hadTitle) {
+            incomingText.showNow()
+            return
+        }
+        titleRepeater.itemAt(outgoing).leave()
+        incomingText.enter()
+    }
 
     // ============================
     // Main logic
     // ============================
     implicitWidth: 240
     implicitHeight: root.barHeight
+
+    Component.onCompleted: root.showTitle(root.activeTitle)
+
+    onActiveTitleChanged: root.showTitle(root.activeTitle)
 
     onSearchTextChanged: {
         if (root.searchText === "" && input.text !== "") {
@@ -134,16 +167,103 @@ Item {
                 font.weight: Font.DemiBold
             }
 
-            Text {
+            Item {
+                id: titleSlot
+
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(0, statusLayer.width - x - hintIcon.width - root.layerSpacing * 2)
-                text: root.activeTitle
-                elide: Text.ElideRight
-                color: Theme.btnPrimaryBg
-                font.family: Theme.fontFamily
-                font.pixelSize: root.valueSize
-                font.weight: Font.Bold
-                font.capitalization: Font.AllUppercase
+
+                Repeater {
+                    id: titleRepeater
+
+                    model: 2
+
+                    delegate: Text {
+                        id: titleText
+
+                        required property int index
+
+                        function showNow() {
+                            enterAnimation.stop()
+                            leaveAnimation.stop()
+                            titleShift.y = 0
+                            titleText.opacity = 1
+                        }
+
+                        function enter() {
+                            leaveAnimation.stop()
+                            titleShift.y = root.titleSlideOffset
+                            titleText.opacity = 0
+                            enterAnimation.restart()
+                        }
+
+                        function leave() {
+                            enterAnimation.stop()
+                            leaveAnimation.restart()
+                        }
+
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.slotTitles[titleText.index]
+                        elide: Text.ElideRight
+                        color: Theme.btnPrimaryBg
+                        font.family: Theme.fontFamily
+                        font.pixelSize: root.valueSize
+                        font.weight: Font.Bold
+                        font.capitalization: Font.AllUppercase
+                        opacity: 0
+
+                        transform: Translate {
+                            id: titleShift
+
+                            y: 0
+                        }
+
+                        SequentialAnimation {
+                            id: enterAnimation
+
+                            PauseAnimation {
+                                duration: Theme.duration(root.titleEnterDelay)
+                            }
+                            ParallelAnimation {
+                                NumberAnimation {
+                                    target: titleShift
+                                    property: "y"
+                                    to: 0
+                                    duration: Theme.duration(root.titleFlyDuration)
+                                    easing.type: Easing.OutCubic
+                                }
+                                NumberAnimation {
+                                    target: titleText
+                                    property: "opacity"
+                                    to: 1
+                                    duration: Theme.duration(root.titleFlyDuration)
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
+                        }
+
+                        ParallelAnimation {
+                            id: leaveAnimation
+
+                            NumberAnimation {
+                                target: titleShift
+                                property: "y"
+                                to: -root.titleSlideOffset
+                                duration: Theme.duration(root.titleFlyDuration)
+                                easing.type: Easing.OutCubic
+                            }
+                            NumberAnimation {
+                                target: titleText
+                                property: "opacity"
+                                to: 0
+                                duration: Theme.duration(root.titleFlyDuration)
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                    }
+                }
             }
 
             Icon {
