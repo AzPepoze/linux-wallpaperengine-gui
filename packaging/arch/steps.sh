@@ -34,8 +34,10 @@ install_binaries() {
     install -Dm755 "build/backend/${APP_NAME}" "${pkgdir}${LIB_DIR}/${APP_NAME}"
     install -Dm755 "build/linux/x86_64/release/${APP_NAME}-qt" "${pkgdir}${LIB_DIR}/${APP_NAME}-qt"
     install -Dm755 "build/third_party/steamworks/linux64/libsteam_api.so" "${pkgdir}${LIB_DIR}/libsteam_api.so"
+    install -Dm755 "packaging/common/launch.sh" "${pkgdir}${LIB_DIR}/launch.sh"
+    install -Dm644 "src/backend/internal/platform/requirements/deps.tsv" "${pkgdir}${LIB_DIR}/deps.tsv"
     install -dm755 "${pkgdir}/usr/bin"
-    ln -s "${LIB_DIR}/${APP_NAME}" "${pkgdir}/usr/bin/${APP_NAME}"
+    ln -s "${LIB_DIR}/launch.sh" "${pkgdir}/usr/bin/${APP_NAME}"
 }
 
 install_desktop_files() {

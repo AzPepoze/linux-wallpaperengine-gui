@@ -45,7 +45,16 @@ contents:
     dst: /usr/lib/linux-wallpaperengine-gui/linux-wallpaperengine-gui-qt
   - src: build/third_party/steamworks/linux64/libsteam_api.so
     dst: /usr/lib/linux-wallpaperengine-gui/libsteam_api.so
-  - src: /usr/lib/linux-wallpaperengine-gui/linux-wallpaperengine-gui
+  # The launcher checks the libraries and Qt parts, then starts the backend. deps.tsv is its table.
+  - src: packaging/common/launch.sh
+    dst: /usr/lib/linux-wallpaperengine-gui/launch.sh
+    file_info:
+      mode: 0755
+  - src: src/backend/internal/platform/requirements/deps.tsv
+    dst: /usr/lib/linux-wallpaperengine-gui/deps.tsv
+    file_info:
+      mode: 0644
+  - src: /usr/lib/linux-wallpaperengine-gui/launch.sh
     dst: /usr/bin/linux-wallpaperengine-gui
     type: symlink
   - src: packaging/common/linux-wallpaperengine-gui.desktop
