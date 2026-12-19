@@ -30,6 +30,95 @@ Item {
     readonly property int titleEnterDelay: 100
 
     // ============================
+    // Types
+    // ============================
+    component TitleSlot: Text {
+        id: titleText
+
+        required property int index
+
+        function showNow() {
+            enterAnimation.stop()
+            leaveAnimation.stop()
+            titleShift.y = 0
+            titleText.opacity = 1
+        }
+
+        function enter() {
+            leaveAnimation.stop()
+            titleShift.y = root.titleSlideOffset
+            titleText.opacity = 0
+            enterAnimation.restart()
+        }
+
+        function leave() {
+            enterAnimation.stop()
+            leaveAnimation.restart()
+        }
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        text: root.slotTitles[titleText.index]
+        elide: Text.ElideRight
+        color: Theme.btnPrimaryBg
+        font.family: Theme.fontFamily
+        font.pixelSize: root.valueSize
+        font.weight: Font.Bold
+        font.capitalization: Font.AllUppercase
+        opacity: 0
+
+        transform: Translate {
+            id: titleShift
+
+            y: 0
+        }
+
+        SequentialAnimation {
+            id: enterAnimation
+
+            PauseAnimation {
+                duration: Theme.duration(root.titleEnterDelay)
+            }
+            ParallelAnimation {
+                NumberAnimation {
+                    target: titleShift
+                    property: "y"
+                    to: 0
+                    duration: Theme.duration(root.titleFlyDuration)
+                    easing.type: Easing.OutCubic
+                }
+                NumberAnimation {
+                    target: titleText
+                    property: "opacity"
+                    to: 1
+                    duration: Theme.duration(root.titleFlyDuration)
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
+
+        ParallelAnimation {
+            id: leaveAnimation
+
+            NumberAnimation {
+                target: titleShift
+                property: "y"
+                to: -root.titleSlideOffset
+                duration: Theme.duration(root.titleFlyDuration)
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                target: titleText
+                property: "opacity"
+                to: 0
+                duration: Theme.duration(root.titleFlyDuration)
+                easing.type: Easing.OutCubic
+            }
+        }
+    }
+
+    // ============================
     // Inputs
     // ============================
     required property var i18n
@@ -62,13 +151,14 @@ Item {
         const hadTitle = root.slotTitles[outgoing] !== ""
         root.setSlotTitle(incoming, title)
         root.frontSlot = incoming
-        const incomingText = titleRepeater.itemAt(incoming)
+        const incomingSlot = titleRepeater.itemAt(incoming) as TitleSlot
         if (!hadTitle) {
-            incomingText.showNow()
+            incomingSlot.showNow()
             return
         }
-        titleRepeater.itemAt(outgoing).leave()
-        incomingText.enter()
+        const outgoingSlot = titleRepeater.itemAt(outgoing) as TitleSlot
+        outgoingSlot.leave()
+        incomingSlot.enter()
     }
 
     // ============================
@@ -178,91 +268,7 @@ Item {
 
                     model: 2
 
-                    delegate: Text {
-                        id: titleText
-
-                        required property int index
-
-                        function showNow() {
-                            enterAnimation.stop()
-                            leaveAnimation.stop()
-                            titleShift.y = 0
-                            titleText.opacity = 1
-                        }
-
-                        function enter() {
-                            leaveAnimation.stop()
-                            titleShift.y = root.titleSlideOffset
-                            titleText.opacity = 0
-                            enterAnimation.restart()
-                        }
-
-                        function leave() {
-                            enterAnimation.stop()
-                            leaveAnimation.restart()
-                        }
-
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.slotTitles[titleText.index]
-                        elide: Text.ElideRight
-                        color: Theme.btnPrimaryBg
-                        font.family: Theme.fontFamily
-                        font.pixelSize: root.valueSize
-                        font.weight: Font.Bold
-                        font.capitalization: Font.AllUppercase
-                        opacity: 0
-
-                        transform: Translate {
-                            id: titleShift
-
-                            y: 0
-                        }
-
-                        SequentialAnimation {
-                            id: enterAnimation
-
-                            PauseAnimation {
-                                duration: Theme.duration(root.titleEnterDelay)
-                            }
-                            ParallelAnimation {
-                                NumberAnimation {
-                                    target: titleShift
-                                    property: "y"
-                                    to: 0
-                                    duration: Theme.duration(root.titleFlyDuration)
-                                    easing.type: Easing.OutCubic
-                                }
-                                NumberAnimation {
-                                    target: titleText
-                                    property: "opacity"
-                                    to: 1
-                                    duration: Theme.duration(root.titleFlyDuration)
-                                    easing.type: Easing.OutCubic
-                                }
-                            }
-                        }
-
-                        ParallelAnimation {
-                            id: leaveAnimation
-
-                            NumberAnimation {
-                                target: titleShift
-                                property: "y"
-                                to: -root.titleSlideOffset
-                                duration: Theme.duration(root.titleFlyDuration)
-                                easing.type: Easing.OutCubic
-                            }
-                            NumberAnimation {
-                                target: titleText
-                                property: "opacity"
-                                to: 0
-                                duration: Theme.duration(root.titleFlyDuration)
-                                easing.type: Easing.OutCubic
-                            }
-                        }
-                    }
+                    delegate: TitleSlot {}
                 }
             }
 

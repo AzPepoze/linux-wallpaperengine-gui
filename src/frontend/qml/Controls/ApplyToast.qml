@@ -109,8 +109,7 @@ Item {
             when: root.shown
 
             PropertyChanges {
-                target: pill
-                opacity: 1
+                pill.opacity: 1
             }
         }
 
