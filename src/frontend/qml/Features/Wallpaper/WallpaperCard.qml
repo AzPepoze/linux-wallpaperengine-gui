@@ -88,7 +88,7 @@ Item {
     // ============================
     // State
     // ============================
-    readonly property bool hovered: hover.containsMouse
+    readonly property bool hovered: hover.containsMouse || downloadArea.containsMouse
     readonly property bool showDownloaded: root.isWorkshop && root.isDownloaded && root.isSubscribed
     readonly property bool showProgress: root.isWorkshop && root.isDownloading && !root.isDownloaded
     readonly property bool showDownloadButton: root.showDownload && !root.isSubscribed && !root.isDownloading
@@ -515,42 +515,6 @@ Item {
         }
 
         Rectangle {
-            id: downloadButton
-
-            x: parent.width - width - root.downloadButtonInset
-            y: root.downloadButtonInset + (root.hovered || downloadArea.containsMouse ? 0 : root.downloadButtonIdleOffsetY)
-            width: root.downloadButtonSize
-            height: root.downloadButtonSize
-            radius: width / 2
-            visible: root.showDownloadButton
-            opacity: root.hovered ? 1 : 0
-            scale: downloadArea.pressed ? root.subscribePressScale : (downloadArea.containsMouse ? root.subscribeHoverScale : (root.hovered ? 1 : root.subscribeIdleScale))
-            color: downloadArea.containsMouse ? Theme.btnPrimaryBg : Qt.rgba(0, 0, 0, 0.85)
-            border.width: 1
-            border.color: downloadArea.containsMouse ? Theme.btnPrimaryHoverBg : Qt.rgba(1, 1, 1, 0.15)
-
-            Behavior on opacity { NumberAnimation { duration: Theme.duration(root.subscribeDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springCurve } }
-            Behavior on scale { NumberAnimation { duration: Theme.duration(root.subscribeDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springCurve } }
-            Behavior on y { NumberAnimation { duration: Theme.duration(root.subscribeDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springCurve } }
-
-            Icon {
-                anchors.centerIn: parent
-                name: "download"
-                size: root.downloadIconSize
-                color: Theme.colorWhite
-            }
-
-            MouseArea {
-                id: downloadArea
-
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.downloadRequested()
-            }
-        }
-
-        Rectangle {
             id: titlePill
 
             anchors.horizontalCenter: parent.horizontalCenter
@@ -599,6 +563,43 @@ Item {
         onDoubleClicked: (mouse) => {
             if (mouse.button === Qt.LeftButton)
                 root.doubleActivated()
+        }
+    }
+
+    // Above the card-wide hover area, so its clicks reach the button.
+    Rectangle {
+        id: downloadButton
+
+        x: parent.width - width - root.downloadButtonInset
+        y: root.downloadButtonInset + (root.hovered || downloadArea.containsMouse ? 0 : root.downloadButtonIdleOffsetY)
+        width: root.downloadButtonSize
+        height: root.downloadButtonSize
+        radius: width / 2
+        visible: root.showDownloadButton
+        opacity: root.hovered ? 1 : 0
+        scale: downloadArea.pressed ? root.subscribePressScale : (downloadArea.containsMouse ? root.subscribeHoverScale : (root.hovered ? 1 : root.subscribeIdleScale))
+        color: downloadArea.containsMouse ? Theme.btnPrimaryBg : Qt.rgba(0, 0, 0, 0.85)
+        border.width: 1
+        border.color: downloadArea.containsMouse ? Theme.btnPrimaryHoverBg : Qt.rgba(1, 1, 1, 0.15)
+
+        Behavior on opacity { NumberAnimation { duration: Theme.duration(root.subscribeDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springCurve } }
+        Behavior on scale { NumberAnimation { duration: Theme.duration(root.subscribeDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springCurve } }
+        Behavior on y { NumberAnimation { duration: Theme.duration(root.subscribeDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springCurve } }
+
+        Icon {
+            anchors.centerIn: parent
+            name: "download"
+            size: root.downloadIconSize
+            color: Theme.colorWhite
+        }
+
+        MouseArea {
+            id: downloadArea
+
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.downloadRequested()
         }
     }
 }
