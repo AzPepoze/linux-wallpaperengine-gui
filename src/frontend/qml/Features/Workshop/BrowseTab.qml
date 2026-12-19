@@ -630,6 +630,7 @@ Item {
                 || workshopContentLoader.status === Loader.Loading
                 || applyLoader.status === Loader.Loading
             previewSource: root.displayedWallpaper ? (root.displayedWallpaper.previewUrl || "") : ""
+            previewAnimated: root.displayedWallpaper !== null
             contentKey: root.selectedItemId
             onClearRequested: root.clearSelection()
             actions: [Loader {
