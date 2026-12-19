@@ -137,3 +137,40 @@ jobs:
           git commit -m "chore: update AppStream releases for ${GITHUB_REF_NAME}"
           git pull --rebase origin dev
           git push origin HEAD:dev
+
+  aur:
+    needs: build_release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: archlinux:base-devel
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install AUR tools
+        run: pacman -Syu --noconfirm git openssh pacman-contrib
+
+      - name: Check AUR key
+        id: aur_key
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+        run: |
+          if [ -z "${AUR_SSH_PRIVATE_KEY}" ]; then
+            echo "::notice::AUR_SSH_PRIVATE_KEY is not set, skipping the AUR publish"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish linux-wallpaperengine-gui to AUR
+        if: steps.aur_key.outputs.skip == 'false'
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+        run: bash packaging/arch/publish.sh linux-wallpaperengine-gui "${GITHUB_REF_NAME#v}"
+
+      - name: Publish linux-wallpaperengine-gui-git to AUR
+        if: steps.aur_key.outputs.skip == 'false'
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+        run: bash packaging/arch/publish.sh linux-wallpaperengine-gui-git "${GITHUB_REF_NAME#v}"
