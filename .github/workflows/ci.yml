@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - dev
+      - qml
   pull_request:
     branches:
       - dev
