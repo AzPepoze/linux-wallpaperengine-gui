@@ -61,6 +61,9 @@ jobs:
     container:
       image: fedora:39
     timeout-minutes: 20
+    # The container runs as root, which xmake refuses without this.
+    env:
+      XMAKE_ROOT: y
 
     steps:
       - name: Install build tools and Qt 6.5
