@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds dist/linux-wallpaperengine-gui-x86_64.zip: unzip it and run ./AppRun.
+# Builds dist/linux-wallpaperengine-gui-x86_64.tar.gz: extract it and run ./AppRun.
 set -euo pipefail
 
 # ============================
@@ -8,7 +8,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../common/appdir.sh"
 readonly STAGE_DIR="${ROOT_DIR}/build/portable"
 readonly APPDIR="${STAGE_DIR}/${APP_ID}"
-readonly OUTPUT="${DIST_DIR}/${APP_ID}-x86_64.zip"
+readonly OUTPUT="${DIST_DIR}/${APP_ID}-x86_64.tar.gz"
 
 # ============================
 # Entry point
@@ -16,5 +16,5 @@ readonly OUTPUT="${DIST_DIR}/${APP_ID}-x86_64.zip"
 start=${SECONDS}
 build_appdir "${APPDIR}"
 rm -f "${OUTPUT}"
-(cd "${STAGE_DIR}" && zip -qry "${OUTPUT}" "${APP_ID}")
+tar -czf "${OUTPUT}" -C "${STAGE_DIR}" "${APP_ID}"
 echo "Built ${OUTPUT} in $((SECONDS - start))s"

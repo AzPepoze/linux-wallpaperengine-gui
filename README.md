@@ -126,10 +126,16 @@ chmod +x linux-wallpaperengine-gui*.AppImage
 ./linux-wallpaperengine-gui*.AppImage
 ```
 
-### Any distro: portable zip
+### Any distro: portable tar
 
-1. Download the `.zip` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
-2. Unzip it and run `./AppRun` inside the folder.
+1. Download the `.tar.gz` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
+2. Extract it and start it:
+
+```bash
+tar -xzf linux-wallpaperengine-gui*.tar.gz
+cd linux-wallpaperengine-gui
+./AppRun
+```
 
 ### Build from source
 
