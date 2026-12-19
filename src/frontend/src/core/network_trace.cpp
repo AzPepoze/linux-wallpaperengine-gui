@@ -2,6 +2,8 @@
 
 #include "log_categories.h"
 
+#include <algorithm>
+
 #include <QElapsedTimer>
 #include <QNetworkDiskCache>
 #include <QNetworkReply>
@@ -75,7 +77,8 @@ NetworkReplyTrace traceFieldsOf(const QNetworkReply *reply, const QString &reque
     fields.httpStatus = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     fields.errorString = reply->errorString();
     fields.contentLength = contentLengthOf(reply);
-    fields.bytes = watch.bytes;
+    // cache hits may emit no downloadProgress; the unread body is still in the reply
+    fields.bytes = std::max(watch.bytes, reply->bytesAvailable());
     fields.contentType = reply->header(QNetworkRequest::ContentTypeHeader).toString();
     fields.elapsedMs = watch.timer.elapsed();
     return fields;
