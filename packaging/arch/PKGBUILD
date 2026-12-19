@@ -27,6 +27,8 @@ optdepends=(
   'xdg-utils: open the config file in your editor'
 )
 makedepends=(
+  'clang'
+  'lld'
   'go'
   'xmake'
   'qt6-base'

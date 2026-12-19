@@ -43,6 +43,8 @@ tray app (Go, src/backend)  ──Unix socket──▶  window (Qt 6 + QML, src/
 | `xmake fmt` | Fix code style (Go, C++) |
 | `xmake qmllint` | Check only the QML files |
 
+Builds use Clang. Release links with lld and ThinLTO (cache in `build/.lto_cache`). Debug links with mold.
+
 ### Tests
 
 Each folder in `src/frontend/tests/` is one area and builds one `<area>-unit` program with all C++ tests of that area.

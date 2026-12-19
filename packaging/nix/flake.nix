@@ -23,6 +23,8 @@
             go
             xmake
             gcc
+            clang
+            lld
 
             pkg-config
             qt6.qtbase

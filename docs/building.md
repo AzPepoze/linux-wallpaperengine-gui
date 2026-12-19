@@ -35,14 +35,16 @@ These are optional. Without them, one feature stops working:
 On Debian or Ubuntu:
 
 ```bash
-sudo apt install qt6-base-dev qt6-declarative-dev libgtk-3-dev libayatana-appindicator3-dev pkg-config
+sudo apt install qt6-base-dev qt6-declarative-dev libgtk-3-dev libayatana-appindicator3-dev pkg-config clang lld mold
 ```
 
 On Arch:
 
 ```bash
-sudo pacman -S --needed go xmake qt6-base qt6-declarative qt6-svg gtk3 libayatana-appindicator pkgconf
+sudo pacman -S --needed go xmake qt6-base qt6-declarative qt6-svg gtk3 libayatana-appindicator pkgconf clang lld mold
 ```
+
+Builds use Clang. Release links with lld and ThinLTO (cache in `build/.lto_cache`). Debug links with mold (`xmake dev`, `xmake f -m debug`), so `mold` is only needed for debug builds.
 
 On other distros, run `xmake f -y -m release` from [Build](#build). If a build tool is missing, it stops and lists each missing tool with the package to install on your distro.
 
