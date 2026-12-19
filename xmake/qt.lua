@@ -135,14 +135,15 @@ rule("qt.moc")
         import("lib.detect.find_file")
         import("utils", { rootdir = path.join(os.programdir(), "rules/qt/moc"), alias = "qt_moc_utils" })
 
-        local qt = assert(target:data("qt"), "Qt not found!")
+        import("lwpe_gui.deps")
+        deps.check_build()
+        local qt = target:data("qt")
         local search_dirs = {}
         if qt.bindir_host then table.insert(search_dirs, qt.bindir_host) end
         if qt.bindir then table.insert(search_dirs, qt.bindir) end
         if qt.libexecdir_host then table.insert(search_dirs, qt.libexecdir_host) end
         if qt.libexecdir then table.insert(search_dirs, qt.libexecdir) end
         local moc = find_file(is_host("windows") and "moc.exe" or "moc", search_dirs)
-        assert(moc and os.isexec(moc), "moc not found!")
         target:data_set("qt.moc", moc)
 
         if target:policy("build.qt.automoc") then
@@ -445,3 +446,11 @@ function lwpe_gui_test(opts)
             add_tests("default", { runargs = args })
         end
 end
+
+-- Checks the build tools (Qt SDK, moc, go, gtk and appindicator pkg-config files) when the project
+-- is configured. Raises one error that lists every missing item.
+target("lwpe-gui-build-deps")
+    set_kind("phony")
+    on_load(function ()
+        import("lwpe_gui.deps").check_build()
+    end)
