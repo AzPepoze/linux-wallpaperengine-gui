@@ -31,6 +31,6 @@ For coding agents. People start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Code conventions
 
-- User-visible text: a translation key in `assets/i18n/locales/<language>/`, read through the helper the file already uses (`Strings.t(...)` or a local `tr(...)`; the C++ side is `I18n::t`). Never hard-code text. Follow the translation steps in docs/development.md.
+- User-visible text: a translation key in `assets/i18n/locales/<language>/`, read through the helper the file already uses (`Strings.t(...)` or a local `tr(...)`; the C++ side is `I18n::t`). Never hard-code text. Add new text in `en` only, then run `utils/i18n-generate.sh` so other languages get the `[NYT_<LANG>]` mark. Never write translations yourself.
 - Animations: wrap every duration in `Theme.duration(ms)` (0 in performance mode). Reuse `Controls/EasedAnimation.qml` and the curves in `Theme/Theme.qml`.
 - Logging: Qt logging categories in `src/frontend/src/core/log_categories.*` (`lwpe_gui.*`).
