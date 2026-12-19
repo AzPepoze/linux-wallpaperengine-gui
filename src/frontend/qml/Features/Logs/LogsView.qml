@@ -164,6 +164,30 @@ Item {
         root.cursorPos = direction > 0 ? root.rowLength(row) : 0
     }
 
+    function rowInRange(row, first, last) {
+        return row >= first && row <= last
+    }
+
+    function shiftSelectionForInsert(first, last) {
+        const count = last - first + 1
+        if (root.anchorRow >= first)
+            root.anchorRow += count
+        if (root.cursorRow >= first)
+            root.cursorRow += count
+    }
+
+    function shiftSelectionForRemove(first, last) {
+        const count = last - first + 1
+        if (root.rowInRange(root.anchorRow, first, last) || root.rowInRange(root.cursorRow, first, last)) {
+            root.clearSelection()
+            return
+        }
+        if (root.anchorRow > last)
+            root.anchorRow -= count
+        if (root.cursorRow > last)
+            root.cursorRow -= count
+    }
+
     function beginSelection(mouse) {
         const hit = root.hitAt(mouse.x, mouse.y)
         root.dragging = true
@@ -226,6 +250,8 @@ Item {
         }
         function onWrapTextChanged() { root.scheduleMeasure() }
         function onModelReset() { root.clearSelection() }
+        function onRowsInserted(modelIndex, first, last) { root.shiftSelectionForInsert(first, last) }
+        function onRowsRemoved(modelIndex, first, last) { root.shiftSelectionForRemove(first, last) }
     }
 
     Rectangle {

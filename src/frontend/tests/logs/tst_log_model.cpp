@@ -8,6 +8,9 @@
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTextBlock>
+#include <QTextBlockFormat>
+#include <QTextDocument>
 
 #include <memory>
 #include "../test_main.h"
@@ -228,6 +231,18 @@ class TstLogModel : public QObject {
         QCOMPARE(filter.selectedText(2, 4, 0, 2), QStringLiteral("pha\nbravo\nchar"));
         QCOMPARE(filter.selectedText(-3, 0, 9, 3), QStringLiteral("alpha\nbravo\ncha"));
         QCOMPARE(filter.selectedText(1, 3, 1, 3), QString());
+    }
+
+    void lineHeightWrapperKeepsPlainText() {
+        const QString message = QStringLiteral("wrapped line<with>&markup");
+        QTextDocument document;
+        document.setHtml(QStringLiteral("<div style=\"line-height:150%\">") + message.toHtmlEscaped()
+                         + QStringLiteral("</div>"));
+
+        QCOMPARE(document.toPlainText(), message);
+        const QTextBlockFormat format = document.firstBlock().blockFormat();
+        QCOMPARE(format.lineHeightType(), QTextBlockFormat::ProportionalHeight);
+        QCOMPARE(format.lineHeight(), 150.0);
     }
 
     void selectedTextKeepsMarkupCharactersLiteral() {

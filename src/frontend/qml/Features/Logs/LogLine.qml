@@ -38,6 +38,7 @@ Rectangle {
     readonly property real fontSize: 12
     readonly property int prefixFontSize: 11
     readonly property real lineHeightRatio: 1.5
+    readonly property int lineHeightPercent: Math.round(root.lineHeightRatio * 100)
     readonly property int prefixRadius: 3
     readonly property int prefixPaddingX: 6
     readonly property color lineNoText: Qt.rgba(1, 1, 1, 0.5)
@@ -88,6 +89,11 @@ Rectangle {
         return LogText.badgeFill(root.category)
     }
 
+    function messageHtml() {
+        const html = LogText.render(root.message, root.searchText, root.levelPalette)
+        return '<div style="line-height:' + root.lineHeightPercent + '%">' + html + '</div>'
+    }
+
     function updateSelection() {
         if (root.index < root.selectionStartRow || root.index > root.selectionEndRow) {
             messageText.deselect()
@@ -115,6 +121,7 @@ Rectangle {
     onSelectionStartPosChanged: root.updateSelection()
     onSelectionEndRowChanged: root.updateSelection()
     onSelectionEndPosChanged: root.updateSelection()
+    onIndexChanged: root.updateSelection()
 
     Behavior on color {
         EasedColorAnimation {
@@ -225,7 +232,7 @@ Rectangle {
             id: messageText
 
             width: root.wrapText ? Math.max(0, root.viewportWidth - root.fixedColumnsWidth - root.contentX - root.paddingX) : implicitWidth
-            text: LogText.render(root.message, root.searchText, root.levelPalette)
+            text: root.messageHtml()
             textFormat: TextEdit.RichText
             readOnly: true
             selectByMouse: false
