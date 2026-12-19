@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds a self-contained AppDir (both binaries + bundled Qt) shared by the AppImage and tar packages.
+# Builds a self-contained AppDir (both binaries + bundled Qt) shared by the AppImage and tarball packages.
 # Source it, then call build_appdir <appdir>.
 
 # ============================

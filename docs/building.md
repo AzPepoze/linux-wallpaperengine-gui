@@ -78,7 +78,7 @@ Packaging files live in `packaging/`, one folder per distro:
 | `packaging/debian-fedora` | `.deb` and `.rpm` with [nfpm](https://nfpm.goreleaser.com/) |
 | `packaging/arch` | Arch `.pkg.tar.zst` with `makepkg` (builds from this tree) |
 | `packaging/appimage` | `.AppImage` |
-| `packaging/portable` | Portable `.tar.gz` |
+| `packaging/tarball` | Portable `.tar.gz` |
 | `packaging/nix` | Nix development shell |
 | `packaging/common` | Files every package shares (app store info) |
 
