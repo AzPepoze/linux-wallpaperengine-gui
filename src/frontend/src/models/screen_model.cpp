@@ -81,7 +81,7 @@ QJsonObject withGlobalWallpaper(QJsonObject params, const QVariant &globalWallpa
 // ============================
 
 ScreenModel::ScreenModel(BackendClient *client, QObject *parent) : QAbstractListModel(parent), m_client(client) {
-    connect(m_client, &BackendClient::event, this, [this](const QString &method, const QJsonValue &) {
+    connect(m_client, &BackendClient::backendEvent, this, [this](const QString &method, const QJsonValue &) {
         if (method == QLatin1String(kScreensChanged)) {
             refresh();
         }

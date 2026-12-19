@@ -114,7 +114,7 @@ QList<WallpaperItem> parseWallpapers(const QJsonObject &wallpapers) {
 // ============================
 
 WallpaperModel::WallpaperModel(BackendClient *client, QObject *parent) : QAbstractListModel(parent), m_client(client) {
-    connect(m_client, &BackendClient::event, this, &WallpaperModel::handleEvent);
+    connect(m_client, &BackendClient::backendEvent, this, &WallpaperModel::handleEvent);
 }
 
 int WallpaperModel::rowCount(const QModelIndex &parent) const {

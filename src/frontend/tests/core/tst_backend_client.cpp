@@ -89,7 +89,7 @@ void TstBackendClient::emitsEventForLineWithoutId() {
 
     QString method;
     bool fired = false;
-    QObject::connect(&client, &BackendClient::event, &client, [&](QString eventMethod, QJsonValue) {
+    QObject::connect(&client, &BackendClient::backendEvent, &client, [&](QString eventMethod, QJsonValue) {
         method = eventMethod;
         fired = true;
     });

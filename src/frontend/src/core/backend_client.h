@@ -37,7 +37,7 @@ class BackendClient : public QObject {
 
   signals:
     void connectedChanged();
-    void event(QString method, QJsonValue params);
+    void backendEvent(QString method, QJsonValue params);
 
   private:
     void send(const QString &method, const QJsonValue &params, Callback callback);

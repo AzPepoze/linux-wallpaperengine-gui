@@ -195,7 +195,7 @@ QString plainMessageText(const QString &message) {
 
 LogModel::LogModel(BackendClient *client, QObject *parent) : QAbstractListModel(parent) {
     if (client) {
-        connect(client, &BackendClient::event, this, &LogModel::handleEvent);
+        connect(client, &BackendClient::backendEvent, this, &LogModel::handleEvent);
     }
     installFrontendSink();
 }

@@ -162,7 +162,7 @@ void BackendClient::processLine(const QByteArray &line) {
     if (!message.contains(QStringLiteral("id"))) {
         const QString method = message.value(QStringLiteral("method")).toString();
         if (!method.isEmpty()) {
-            emit event(method, message.value(QStringLiteral("params")));
+            emit backendEvent(method, message.value(QStringLiteral("params")));
         }
         return;
     }

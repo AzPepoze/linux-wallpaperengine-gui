@@ -256,7 +256,7 @@ Window {
                 root.loadBackendInfo()
         }
 
-        function onEvent(method, params) {
+        function onBackendEvent(method, params) {
             if (method === "open-settings")
                 Navigation.setView("settings")
         }
