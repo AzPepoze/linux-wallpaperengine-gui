@@ -58,7 +58,10 @@ void WallpaperFolderWatcher::setPath(const QString &path) {
 }
 
 void WallpaperFolderWatcher::rewatch() {
-    m_watcher.removePaths(m_watcher.directories());
+    const QStringList watched = m_watcher.directories();
+    if (!watched.isEmpty()) {
+        m_watcher.removePaths(watched);
+    }
     if (!m_path.isEmpty() && QDir(m_path).exists()) {
         m_existenceTimer.stop();
         m_watcher.addPath(m_path);
@@ -77,5 +80,8 @@ void WallpaperFolderWatcher::onCollected() {
     if (m_collectingPath != m_path) {
         return;
     }
-    m_watcher.addPaths(m_collect.result());
+    const QStringList subdirectories = m_collect.result();
+    if (!subdirectories.isEmpty()) {
+        m_watcher.addPaths(subdirectories);
+    }
 }
