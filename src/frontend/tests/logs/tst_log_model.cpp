@@ -122,24 +122,24 @@ class TstLogModel : public QObject {
         BackendClient client(kMissingSocket);
         LogModel model(&client);
 
-        emit client.event(QStringLiteral("log"), QJsonObject{{QStringLiteral("type"), QStringLiteral("wallpaper")},
+        emit client.backendEvent(QStringLiteral("log"), QJsonObject{{QStringLiteral("type"), QStringLiteral("wallpaper")},
                                                              {QStringLiteral("message"), QStringLiteral("hi")}});
         QCOMPARE(model.wallpaperCount(), 1);
         QVERIFY(rawAt(model, 0).endsWith(QStringLiteral("[Wallpaper] hi")));
 
-        emit client.event(QStringLiteral("log"), QJsonObject{{QStringLiteral("type"), QStringLiteral("backend")},
+        emit client.backendEvent(QStringLiteral("log"), QJsonObject{{QStringLiteral("type"), QStringLiteral("backend")},
                                                              {QStringLiteral("message"), QStringLiteral("up")}});
         QCOMPARE(model.backendCount(), 1);
         QVERIFY(rawAt(model, 1).endsWith(QStringLiteral("[Backend] up")));
 
-        emit client.event(QStringLiteral("log"), QJsonObject{{QStringLiteral("type"), QStringLiteral("error")},
+        emit client.backendEvent(QStringLiteral("log"), QJsonObject{{QStringLiteral("type"), QStringLiteral("error")},
                                                              {QStringLiteral("message"), QStringLiteral("bad")}});
         QCOMPARE(model.backendCount(), 2);
         QVERIFY(rawAt(model, 2).endsWith(QStringLiteral("[Backend] ERROR: bad")));
         QCOMPARE(model.index(2, 0).data(LogModel::CategoryRole).toString(), QStringLiteral("Backend"));
         QCOMPARE(model.index(2, 0).data(LogModel::LevelRole).toString(), QStringLiteral("error"));
 
-        emit client.event(QStringLiteral("log"), QJsonObject{{QStringLiteral("type"), QStringLiteral("warn")},
+        emit client.backendEvent(QStringLiteral("log"), QJsonObject{{QStringLiteral("type"), QStringLiteral("warn")},
                                                              {QStringLiteral("message"), QStringLiteral("careful")}});
         QCOMPARE(model.backendCount(), 3);
         QCOMPARE(model.index(3, 0).data(LogModel::CategoryRole).toString(), QStringLiteral("Backend"));
@@ -151,7 +151,7 @@ class TstLogModel : public QObject {
         BackendClient client(kMissingSocket);
         LogModel model(&client);
 
-        emit client.event(QStringLiteral("log"), QJsonObject{{QStringLiteral("type"), QStringLiteral("backend")},
+        emit client.backendEvent(QStringLiteral("log"), QJsonObject{{QStringLiteral("type"), QStringLiteral("backend")},
                                                              {QStringLiteral("category"), QStringLiteral("Steam")},
                                                              {QStringLiteral("level"), QStringLiteral("warning")},
                                                              {QStringLiteral("message"), QStringLiteral("slow")}});
@@ -178,7 +178,7 @@ class TstLogModel : public QObject {
         BackendClient client(kMissingSocket);
         LogModel model(&client);
 
-        emit client.event(QStringLiteral("status"), QJsonObject{{QStringLiteral("type"), QStringLiteral("log")}});
+        emit client.backendEvent(QStringLiteral("status"), QJsonObject{{QStringLiteral("type"), QStringLiteral("log")}});
         QCOMPARE(model.rowCount(), 0);
     }
 
