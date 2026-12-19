@@ -4,7 +4,7 @@ Build and run the app yourself. Back to the [README](../README.md).
 
 ## What the app needs
 
-These must be installed for the app to run:
+These must be installed for the app to run. If one is missing, the app stops before it opens and lists what is missing and the package to install on your distro:
 
 | Package | Why | If missing |
 |---|---|---|
@@ -12,6 +12,7 @@ These must be installed for the app to run:
 | Qt 6.5 or newer (Core, Gui, Network, Qml, Quick, Quick Controls 2, Quick Dialogs 2, Quick Layouts, Svg) | The window | The window does not open |
 | `xrandr` | Finds your screens | No wallpaper is set |
 | `libayatana-appindicator3` | Tray icon | The app does not start |
+| GTK 3 | Tray icon | The app does not start |
 
 These are optional. Without them, one feature stops working:
 
@@ -37,7 +38,13 @@ On Debian or Ubuntu:
 sudo apt install qt6-base-dev qt6-declarative-dev libgtk-3-dev libayatana-appindicator3-dev pkg-config
 ```
 
-On other distros, install the packages that give `pkg-config` the names `gtk+-3.0` and `ayatana-appindicator3-0.1`.
+On Arch:
+
+```bash
+sudo pacman -S --needed go xmake qt6-base qt6-declarative qt6-svg gtk3 libayatana-appindicator pkgconf
+```
+
+On other distros, run `xmake f -y -m release` from [Build](#build). If a build tool is missing, it stops and lists each missing tool with the package to install on your distro.
 
 > [!TIP]
 > Using Nix? `nix develop ./packaging/nix` opens a shell with every build tool. With direnv, run `direnv allow` once and it loads by itself.
@@ -87,3 +94,13 @@ makepkg -si
 
 3. `makepkg` asks for your password to install the package. The result is named `linux-wallpaperengine-gui-<version>-<release>-x86_64.pkg.tar.zst`.
 4. Install `linux-wallpaperengine` separately (AUR), or the wallpapers will not play.
+
+## Stuck?
+
+| Problem | What to do |
+|---|---|
+| The app shows "Missing: …" and does not open | Install the packages on each "Install:" line, then start the app again. |
+| `xmake f` stops with "Missing: …" | Install the packages it lists, then run `xmake f -y -m release` again. |
+| The check is wrong for your system and blocks the app | Start it with `LWPE_GUI_SKIP_DEPS_CHECK=1 linux-wallpaperengine-gui`, and open an issue with the message. |
+
+The list of what is checked, with the package names per distro, is `src/backend/internal/platform/requirements/deps.tsv`. Packages, the app and the build all read this one file.
