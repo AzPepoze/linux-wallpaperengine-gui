@@ -20,7 +20,6 @@ constexpr char kGetWorkshopFilters[] = "get-workshop-filters";
 constexpr char kSaveWorkshopFilters[] = "save-workshop-filters";
 constexpr char kUnspecifiedTag[] = "unspecified";
 constexpr char kSortDateDesc[] = "date-desc";
-constexpr char kSortDateAsc[] = "date-asc";
 constexpr char kSortNameDesc[] = "name-desc";
 constexpr char kLocalTag[] = "local";
 constexpr char kWorkshopTag[] = "workshop";
