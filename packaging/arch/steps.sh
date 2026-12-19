@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Shared build and package steps for every Arch PKGBUILD.
+# Usage: steps.sh build <srcroot> | steps.sh package <srcroot> <pkgdir>
+set -euo pipefail
+
+# ============================
+# Config
+# ============================
+APP_NAME=linux-wallpaperengine-gui
+LIB_DIR="/usr/lib/${APP_NAME}"
+
+# ============================
+# Build
+# ============================
+build_app() {
+    local root
+    root="$(cd "$1" && pwd)"
+    cd "${root}"
+    xmake f -y -m release
+    xmake build
+    mkdir -p build/backend
+    cd src/backend
+    go build -o "${root}/build/backend/${APP_NAME}" main.go
+}
+
+# ============================
+# Package
+# ============================
+install_binaries() {
+    local pkgdir="$1"
+    install -Dm755 "build/backend/${APP_NAME}" "${pkgdir}${LIB_DIR}/${APP_NAME}"
+    install -Dm755 "build/linux/x86_64/release/${APP_NAME}-qt" "${pkgdir}${LIB_DIR}/${APP_NAME}-qt"
+    install -Dm755 "build/third_party/steamworks/linux64/libsteam_api.so" "${pkgdir}${LIB_DIR}/libsteam_api.so"
+    install -dm755 "${pkgdir}/usr/bin"
+    ln -s "${LIB_DIR}/${APP_NAME}" "${pkgdir}/usr/bin/${APP_NAME}"
+}
+
+install_desktop_files() {
+    local pkgdir="$1"
+    install -Dm644 "packaging/common/${APP_NAME}.desktop" "${pkgdir}/usr/share/applications/${APP_NAME}.desktop"
+    install -Dm644 "assets/icons/${APP_NAME}.png" "${pkgdir}/usr/share/icons/hicolor/512x512/apps/${APP_NAME}.png"
+    install -Dm644 "packaging/common/io.github.AzPepoze.${APP_NAME}.metainfo.xml" "${pkgdir}/usr/share/metainfo/io.github.AzPepoze.${APP_NAME}.metainfo.xml"
+}
+
+install_license() {
+    local pkgdir="$1"
+    install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${APP_NAME}/LICENSE"
+}
+
+package_app() {
+    local root pkgdir
+    root="$(cd "$1" && pwd)"
+    pkgdir="$2"
+    cd "${root}"
+    install_binaries "${pkgdir}"
+    install_desktop_files "${pkgdir}"
+    install_license "${pkgdir}"
+}
+
+# ============================
+# Entry point
+# ============================
+main() {
+    local command="${1:-}"
+    case "${command}" in
+        build) build_app "${2:?usage: steps.sh build <srcroot>}" ;;
+        package) package_app "${2:?usage: steps.sh package <srcroot> <pkgdir>}" "${3:?usage: steps.sh package <srcroot> <pkgdir>}" ;;
+        *)
+            echo "usage: steps.sh build <srcroot> | steps.sh package <srcroot> <pkgdir>" >&2
+            exit 2
+            ;;
+    esac
+}
+
+main "$@"
