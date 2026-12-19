@@ -26,6 +26,27 @@ overrides:
       - libqt6quickcontrols2-6 (>= 6.5) | libqt6quickcontrols2-6t64 (>= 6.5)
       - libqt6quickdialogs2-6 (>= 6.5) | libqt6quickdialogs2-6t64 (>= 6.5)
       - libqt6quicklayouts6 (>= 6.5) | libqt6quicklayouts6t64 (>= 6.5)
+      - libqt6svg6
+      - qt6-svg-plugins
+      - libqt6waylandclient6
+      - libayatana-appindicator3-1
+      - libgtk-3-0t64 | libgtk-3-0
+      - x11-xserver-utils
+      - qml6-module-qtquick
+      - qml6-module-qtquick-controls
+      - qml6-module-qtquick-layouts
+      - qml6-module-qtquick-dialogs
+      - qml6-module-qtquick-effects
+      - qml6-module-qtquick-shapes
+      - qml6-module-qtquick-templates
+      - qml6-module-qtquick-window
+      - qml6-module-qtcore
+    recommends:
+      - zenity
+      - libnotify-bin
+      - x11-utils
+      - psmisc
+      - xdg-utils
   rpm:
     depends:
       - libQt6Core.so.6()(64bit)
@@ -36,6 +57,16 @@ overrides:
       - libQt6QuickControls2.so.6()(64bit)
       - libQt6QuickDialogs2.so.6()(64bit)
       - libQt6QuickLayouts.so.6()(64bit)
+      - libQt6Svg.so.6()(64bit)
+      - libayatana-appindicator3.so.1()(64bit)
+      - libgtk-3.so.0()(64bit)
+      - (qt6-qtdeclarative or qt6-declarative-imports)
+      - (qt6-qtbase-gui or libQt6Gui6)
+      - (qt6-qtsvg or libQt6Svg6)
+      - (xrandr)
+    recommends:
+      - zenity
+      - libnotify
 
 contents:
   # The tray app finds the UI next to itself, so both live in one folder.
