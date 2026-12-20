@@ -22,6 +22,7 @@ tray app (Go, src/backend)  ──Unix socket──▶  window (Qt 6 + QML, src/
 | `src/frontend` | Qt app: `src` (C++), `qml` (UI), `tests` |
 | `assets` | Icons and translations |
 | `packaging` | Distro packages, one folder per distro |
+| `install` | The one-command installer (`install/install.sh`): shared steps in `common.sh`, one folder per distro |
 | `xmake` | Build helpers and `xmake` tasks |
 | `utils` | Scripts: translations, version, Steam files |
 | `docs` | These pages |
@@ -87,6 +88,29 @@ bash packaging/arch/publish.sh linux-wallpaperengine-gui-git 0.7.0 --dry-run
 ```
 
 Replace `0.7.0` with the version. Add `--skip-checksums` for the release package when its tag does not exist yet.
+
+## Installer
+
+The README's one command downloads `install/install.sh` from `main`, which then downloads the rest from `main` too:
+
+1. `install/common.sh`, `packaging/common/launch.sh` and `deps.tsv`.
+2. `launch.sh --family` names the distro (arch, debian, fedora, opensuse, or empty).
+3. `install/<distro>/install.sh` sets the package file ending and the package manager commands. An unknown distro gets the portable tar.
+4. `launch.sh --list-missing` prints the missing packages from `deps.tsv`; the installer asks before it installs them. Add `--bundled-qt` to skip the Qt plugins and QML modules that the tar ships itself.
+
+A new runtime library goes in `deps.tsv` only: the launcher and the installer both read it.
+
+To try a local change without pushing:
+
+| Variable | What it does |
+|---|---|
+| `LWPE_GUI_INSTALL_BASE_URL` | Where the scripts come from, instead of `main` on GitHub. `file:///path/to/repo` works. |
+| `LWPE_GUI_INSTALL_RELEASE_API` | The release JSON to read the download links from, instead of the latest GitHub release. |
+| `LWPE_GUI_INSTALL_YES=1` | Answers yes to every question. |
+
+```bash
+LWPE_GUI_INSTALL_BASE_URL=file://$PWD bash install/install.sh
+```
 
 ## Debugging
 
