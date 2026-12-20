@@ -91,17 +91,17 @@ It does not install linux-wallpaperengine. It tells you if it is missing.
 
 Two packages, pick one:
 
-- `linux-wallpaperengine-gui`: the latest release.
+- `linux-wallpaperengine-gui-bin`: the latest release, ready-built (no build on your machine).
 - `linux-wallpaperengine-gui-git`: the newest code, rebuilt from the repo.
 
 ```bash
-yay -S linux-wallpaperengine-gui
+yay -S linux-wallpaperengine-gui-bin
 ```
 
 Or with `paru`:
 
 ```bash
-paru -S linux-wallpaperengine-gui
+paru -S linux-wallpaperengine-gui-bin
 ```
 
 For the newest code, use `linux-wallpaperengine-gui-git` in the command instead.

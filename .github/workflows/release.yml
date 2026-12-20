@@ -389,11 +389,11 @@ jobs:
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Publish linux-wallpaperengine-gui to AUR
+      - name: Publish linux-wallpaperengine-gui-bin to AUR
         if: steps.aur_key.outputs.skip == 'false'
         env:
           AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
-        run: bash packaging/arch/publish.sh linux-wallpaperengine-gui "${GITHUB_REF_NAME#v}"
+        run: bash packaging/arch/publish.sh linux-wallpaperengine-gui-bin "${GITHUB_REF_NAME#v}"
 
       - name: Publish linux-wallpaperengine-gui-git to AUR
         if: steps.aur_key.outputs.skip == 'false'

@@ -10,7 +10,6 @@ SECONDS=0
 AUR_HOST=aur.archlinux.org
 AUR_BRANCH=master
 BUILDER_USER=builder
-VERSIONED_PACKAGE=linux-wallpaperengine-gui
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 AUR_DIR="${SCRIPT_DIR}/aur"
 
@@ -141,7 +140,7 @@ write_srcinfo() {
 prepare_release_files() {
     copy_pkgbuild
     prepare_builder_user
-    if [[ "${PACKAGE_NAME}" == "${VERSIONED_PACKAGE}" ]]; then
+    if [[ "${PACKAGE_NAME}" != *-git ]]; then
         set_version
         update_checksums
     fi

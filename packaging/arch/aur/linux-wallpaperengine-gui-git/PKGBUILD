@@ -39,7 +39,7 @@ makedepends=(
   'pkgconf'
 )
 provides=('linux-wallpaperengine-gui')
-conflicts=('linux-wallpaperengine-gui')
+conflicts=('linux-wallpaperengine-gui' 'linux-wallpaperengine-gui-bin')
 options=('!strip' '!debug')
 source=("${_pkgname}::git+${url}.git")
 sha256sums=('SKIP')
