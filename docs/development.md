@@ -70,7 +70,7 @@ The version is in the `VERSION` file. Change it with `utils/set-version.sh`.
 
 ## Release to the AUR
 
-Pushing a `v*` tag runs the `aur` job in `.github/workflows/release.yml`. It updates two AUR packages with `packaging/arch/publish.sh`:
+Pushing a `v*` tag runs the `aur` job, defined in `.github/workflows/release-aur.yml` and called from `.github/workflows/release.yml`. It updates two AUR packages with `packaging/arch/publish.sh`:
 
 | Package | Built from |
 |---|---|
