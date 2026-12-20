@@ -35,8 +35,10 @@ package() {
     local appdir="${srcdir}/linux-wallpaperengine-gui"
     install -dm755 "${pkgdir}/opt"
     cp -a "${appdir}" "${pkgdir}/opt/linux-wallpaperengine-gui"
+    # AppRun finds its folder from $0 without resolving links, so a symlink to it breaks; call it by full path.
     install -dm755 "${pkgdir}/usr/bin"
-    ln -s /opt/linux-wallpaperengine-gui/AppRun "${pkgdir}/usr/bin/linux-wallpaperengine-gui"
+    printf '#!/bin/sh\nexec /opt/linux-wallpaperengine-gui/AppRun "$@"\n' > "${pkgdir}/usr/bin/linux-wallpaperengine-gui"
+    chmod 755 "${pkgdir}/usr/bin/linux-wallpaperengine-gui"
     install -Dm644 "${appdir}/${_appid}.desktop" "${pkgdir}/usr/share/applications/${_appid}.desktop"
     install -Dm644 "${appdir}/${_appid}.png" "${pkgdir}/usr/share/icons/hicolor/512x512/apps/${_appid}.png"
 }

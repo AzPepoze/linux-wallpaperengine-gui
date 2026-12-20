@@ -12,8 +12,8 @@ APP_NAME="linux-wallpaperengine-gui"
 APP_ID="io.github.AzPepoze.linux-wallpaperengine-gui"
 INSTALL_ROOT="${HOME}/.local/opt"
 INSTALL_DIR="${INSTALL_ROOT}/${APP_NAME}"
-BIN_LINK_DIR="${HOME}/.local/bin"
-BIN_LINK="${BIN_LINK_DIR}/${APP_NAME}"
+BIN_DIR="${HOME}/.local/bin"
+LAUNCHER="${BIN_DIR}/${APP_NAME}"
 DESKTOP_DIR="${HOME}/.local/share/applications"
 ICON_DIR="${HOME}/.local/share/icons/hicolor/512x512/apps"
 LOG_PREFIX="lwpe-gui-install:"
@@ -226,7 +226,7 @@ install_tarball() {
     rm -rf "$INSTALL_DIR"
     mkdir -p "$INSTALL_ROOT"
     tar -xzf "$archive" -C "$INSTALL_ROOT"
-    link_tarball_binary
+    write_launcher
     install_desktop_entry
     install_icon
     LWPE_GUI_BIN_DIR="${INSTALL_DIR}/usr/bin" offer_missing_packages --bundled-qt
@@ -234,14 +234,17 @@ install_tarball() {
     log_info "Installed to ${INSTALL_DIR}"
 }
 
-link_tarball_binary() {
-    mkdir -p "$BIN_LINK_DIR"
-    ln -sf "${INSTALL_DIR}/AppRun" "$BIN_LINK"
+# AppRun finds its folder from $0 without resolving links, so a symlink to it breaks; call it by full path.
+write_launcher() {
+    mkdir -p "$BIN_DIR"
+    rm -f "$LAUNCHER"
+    printf '#!/bin/sh\nexec "%s/AppRun" "$@"\n' "$INSTALL_DIR" > "$LAUNCHER"
+    chmod 755 "$LAUNCHER"
 }
 
 install_desktop_entry() {
     mkdir -p "$DESKTOP_DIR"
-    sed "s|^Exec=[^ ]*|Exec=${BIN_LINK}|" "${INSTALL_DIR}/${APP_ID}.desktop" > "${DESKTOP_DIR}/${APP_ID}.desktop"
+    sed "s|^Exec=[^ ]*|Exec=${LAUNCHER}|" "${INSTALL_DIR}/${APP_ID}.desktop" > "${DESKTOP_DIR}/${APP_ID}.desktop"
 }
 
 install_icon() {
@@ -251,8 +254,8 @@ install_icon() {
 
 warn_if_bin_dir_not_in_path() {
     case ":${PATH}:" in
-        *":${BIN_LINK_DIR}:"*) ;;
-        *) log_warn "${BIN_LINK_DIR} is not in PATH. Add it to your shell profile to start the app from a terminal." ;;
+        *":${BIN_DIR}:"*) ;;
+        *) log_warn "${BIN_DIR} is not in PATH. Add it to your shell profile to start the app from a terminal." ;;
     esac
 }
 
