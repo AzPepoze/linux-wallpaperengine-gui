@@ -17,7 +17,7 @@ func ToggleAutostart(enabled bool) error {
 Name=Linux Wallpaper Engine GUI
 Comment=Manage wallpapers for linux-wallpaperengine
 Exec=linux-wallpaperengine-gui --minimized
-Icon=linux-wallpaperengine-gui
+Icon=io.github.AzPepoze.linux-wallpaperengine-gui
 Terminal=false
 Type=Application
 Categories=Utility;

@@ -77,7 +77,7 @@ contents:
   - src: build/third_party/steamworks/linux64/libsteam_api.so
     dst: /usr/lib/linux-wallpaperengine-gui/libsteam_api.so
   # The launcher checks the libraries and Qt parts, then starts the backend. deps.tsv is its table.
-  - src: packaging/common/launch.sh
+  - src: packaging/shared/lib/launch.sh
     dst: /usr/lib/linux-wallpaperengine-gui/launch.sh
     file_info:
       mode: 0755
@@ -88,9 +88,9 @@ contents:
   - src: /usr/lib/linux-wallpaperengine-gui/launch.sh
     dst: /usr/bin/linux-wallpaperengine-gui
     type: symlink
-  - src: packaging/common/linux-wallpaperengine-gui.desktop
-    dst: /usr/share/applications/linux-wallpaperengine-gui.desktop
-  - src: assets/icons/linux-wallpaperengine-gui.png
-    dst: /usr/share/icons/hicolor/512x512/apps/linux-wallpaperengine-gui.png
-  - src: packaging/common/io.github.AzPepoze.linux-wallpaperengine-gui.metainfo.xml
+  - src: packaging/shared/assets/io.github.AzPepoze.linux-wallpaperengine-gui.desktop
+    dst: /usr/share/applications/io.github.AzPepoze.linux-wallpaperengine-gui.desktop
+  - src: packaging/shared/assets/io.github.AzPepoze.linux-wallpaperengine-gui.png
+    dst: /usr/share/icons/hicolor/512x512/apps/io.github.AzPepoze.linux-wallpaperengine-gui.png
+  - src: packaging/shared/assets/io.github.AzPepoze.linux-wallpaperengine-gui.metainfo.xml
     dst: /usr/share/metainfo/io.github.AzPepoze.linux-wallpaperengine-gui.metainfo.xml

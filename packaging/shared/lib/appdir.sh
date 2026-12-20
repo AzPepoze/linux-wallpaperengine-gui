@@ -5,14 +5,16 @@
 # ============================
 # Config
 # ============================
-readonly ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+readonly ROOT_DIR
 readonly APP_ID="linux-wallpaperengine-gui"
+readonly DESKTOP_ID="io.github.AzPepoze.linux-wallpaperengine-gui"
 readonly BACKEND_BIN="${ROOT_DIR}/build/backend/${APP_ID}"
 readonly UI_BIN="${ROOT_DIR}/build/linux/x86_64/release/${APP_ID}-qt"
 # Fetched by the steam target during xmake build; the app loads it from next to itself.
 readonly STEAM_LIB="${ROOT_DIR}/build/third_party/steamworks/linux64/libsteam_api.so"
-readonly DESKTOP_FILE="${ROOT_DIR}/packaging/common/${APP_ID}.desktop"
-readonly ICON_FILE="${ROOT_DIR}/assets/icons/${APP_ID}.png"
+readonly DESKTOP_FILE="${ROOT_DIR}/packaging/shared/assets/${DESKTOP_ID}.desktop"
+readonly ICON_FILE="${ROOT_DIR}/packaging/shared/assets/${DESKTOP_ID}.png"
 readonly QML_SOURCES="${ROOT_DIR}/src/frontend/qml"
 readonly TOOLS_DIR="${ROOT_DIR}/build/tools"
 readonly DIST_DIR="${ROOT_DIR}/dist"

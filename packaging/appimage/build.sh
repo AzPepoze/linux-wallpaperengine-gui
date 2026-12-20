@@ -5,7 +5,8 @@ set -euo pipefail
 # ============================
 # Config
 # ============================
-source "$(dirname "${BASH_SOURCE[0]}")/../common/appdir.sh"
+# shellcheck source=packaging/shared/lib/appdir.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../shared/lib/appdir.sh"
 readonly APPDIR="${ROOT_DIR}/build/appimage/AppDir"
 readonly OUTPUT="${DIST_DIR}/${APP_ID}-x86_64.AppImage"
 

@@ -5,8 +5,9 @@ set -euo pipefail
 # Config
 # ============================
 
-readonly ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-readonly METADATA_REL="packaging/common/io.github.AzPepoze.linux-wallpaperengine-gui.metainfo.xml"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+readonly ROOT_DIR
+readonly METADATA_REL="packaging/shared/assets/io.github.AzPepoze.linux-wallpaperengine-gui.metainfo.xml"
 readonly METADATA_PATH="${ROOT_DIR}/${METADATA_REL}"
 readonly MAX_RELEASES=3
 

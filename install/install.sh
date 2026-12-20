@@ -52,7 +52,7 @@ fetch_file() {
 
 fetch_installer_files() {
     fetch_file "${BASE_URL}/install/common.sh" "${TMP_DIR}/common.sh"
-    fetch_file "${BASE_URL}/packaging/common/launch.sh" "${TMP_DIR}/launch.sh"
+    fetch_file "${BASE_URL}/packaging/shared/lib/launch.sh" "${TMP_DIR}/launch.sh"
     fetch_file "${BASE_URL}/src/backend/internal/platform/requirements/deps.tsv" "${TMP_DIR}/deps.tsv"
 }
 

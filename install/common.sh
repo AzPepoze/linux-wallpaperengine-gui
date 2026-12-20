@@ -9,6 +9,7 @@ RELEASE_API="${LWPE_GUI_INSTALL_RELEASE_API:-https://api.github.com/repos/AzPepo
 RELEASES_PAGE="https://github.com/AzPepoze/linux-wallpaperengine-gui/releases"
 TARBALL_SUFFIX="x86_64.tar.gz"
 APP_NAME="linux-wallpaperengine-gui"
+APP_ID="io.github.AzPepoze.linux-wallpaperengine-gui"
 INSTALL_ROOT="${HOME}/.local/opt"
 INSTALL_DIR="${INSTALL_ROOT}/${APP_NAME}"
 BIN_LINK_DIR="${HOME}/.local/bin"
@@ -240,12 +241,12 @@ link_tarball_binary() {
 
 install_desktop_entry() {
     mkdir -p "$DESKTOP_DIR"
-    sed "s|^Exec=[^ ]*|Exec=${BIN_LINK}|" "${INSTALL_DIR}/${APP_NAME}.desktop" > "${DESKTOP_DIR}/${APP_NAME}.desktop"
+    sed "s|^Exec=[^ ]*|Exec=${BIN_LINK}|" "${INSTALL_DIR}/${APP_ID}.desktop" > "${DESKTOP_DIR}/${APP_ID}.desktop"
 }
 
 install_icon() {
     mkdir -p "$ICON_DIR"
-    cp -L "${INSTALL_DIR}/${APP_NAME}.png" "$ICON_DIR/"
+    cp -L "${INSTALL_DIR}/${APP_ID}.png" "$ICON_DIR/${APP_ID}.png"
 }
 
 warn_if_bin_dir_not_in_path() {

@@ -34,7 +34,7 @@ install_binaries() {
     install -Dm755 "build/backend/${APP_NAME}" "${pkgdir}${LIB_DIR}/${APP_NAME}"
     install -Dm755 "build/linux/x86_64/release/${APP_NAME}-qt" "${pkgdir}${LIB_DIR}/${APP_NAME}-qt"
     install -Dm755 "build/third_party/steamworks/linux64/libsteam_api.so" "${pkgdir}${LIB_DIR}/libsteam_api.so"
-    install -Dm755 "packaging/common/launch.sh" "${pkgdir}${LIB_DIR}/launch.sh"
+    install -Dm755 "packaging/shared/lib/launch.sh" "${pkgdir}${LIB_DIR}/launch.sh"
     install -Dm644 "src/backend/internal/platform/requirements/deps.tsv" "${pkgdir}${LIB_DIR}/deps.tsv"
     install -dm755 "${pkgdir}/usr/bin"
     ln -s "${LIB_DIR}/launch.sh" "${pkgdir}/usr/bin/${APP_NAME}"
@@ -42,9 +42,9 @@ install_binaries() {
 
 install_desktop_files() {
     local pkgdir="$1"
-    install -Dm644 "packaging/common/${APP_NAME}.desktop" "${pkgdir}/usr/share/applications/${APP_NAME}.desktop"
-    install -Dm644 "assets/icons/${APP_NAME}.png" "${pkgdir}/usr/share/icons/hicolor/512x512/apps/${APP_NAME}.png"
-    install -Dm644 "packaging/common/io.github.AzPepoze.${APP_NAME}.metainfo.xml" "${pkgdir}/usr/share/metainfo/io.github.AzPepoze.${APP_NAME}.metainfo.xml"
+    install -Dm644 "packaging/shared/assets/io.github.AzPepoze.linux-wallpaperengine-gui.desktop" "${pkgdir}/usr/share/applications/io.github.AzPepoze.linux-wallpaperengine-gui.desktop"
+    install -Dm644 "packaging/shared/assets/io.github.AzPepoze.linux-wallpaperengine-gui.png" "${pkgdir}/usr/share/icons/hicolor/512x512/apps/io.github.AzPepoze.linux-wallpaperengine-gui.png"
+    install -Dm644 "packaging/shared/assets/io.github.AzPepoze.${APP_NAME}.metainfo.xml" "${pkgdir}/usr/share/metainfo/io.github.AzPepoze.${APP_NAME}.metainfo.xml"
 }
 
 install_license() {

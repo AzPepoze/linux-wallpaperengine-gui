@@ -55,7 +55,7 @@
     </p>
   </description>
 
-  <launchable type="desktop-id">linux-wallpaperengine-gui.desktop</launchable>
+  <launchable type="desktop-id">io.github.AzPepoze.linux-wallpaperengine-gui.desktop</launchable>
 
   <categories>
     <category>Utility</category>
