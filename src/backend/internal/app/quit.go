@@ -62,7 +62,7 @@ func sendQuit(socketPath string, wait time.Duration) error {
 	dialer := net.Dialer{Timeout: wait}
 	connection, err := dialer.Dial("unix", socketPath)
 	if err != nil {
-		if os.IsNotExist(err) || errors.Is(err, syscall.ECONNREFUSED) {
+		if errors.Is(err, os.ErrNotExist) || errors.Is(err, syscall.ECONNREFUSED) {
 			return errNoInstance
 		}
 		return err
