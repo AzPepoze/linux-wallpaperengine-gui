@@ -70,6 +70,8 @@ You need two things:
 1. **Wallpaper Engine** bought on Steam, so your wallpapers are on disk.
 2. **linux-wallpaperengine**, the program that draws the wallpapers: [Almamu's version](https://github.com/Almamu/linux-wallpaperengine), or [AzPepoze's version](https://github.com/AzPepoze/linux-wallpaperengine) (newer, still missing some features).
 
+You can use Steam from your distro or Flatpak Steam. If both are running, the app uses the one from your distro. Flatpak Steam support is new and has not been tested with a signed-in account yet.
+
 Then install this app:
 
 ### One command (Arch, Debian, Ubuntu, Fedora, openSUSE)

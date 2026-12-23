@@ -2,7 +2,10 @@
 
 #include "SteamApi.h"
 #include "SteamConstants.h"
+#include "SteamHomeLookup.h"
+#include "SteamLogging.h"
 
+#include <QSettings>
 #include <QStringList>
 
 #include <cstring>
@@ -46,6 +49,32 @@ namespace {
     {
         return QString::fromUtf8(data, qstrnlen(data, static_cast<qsizetype>(size)));
     }
+
+    // libsteam_api.so only finds Steam through HOME, so HOME is swapped for the length of one scope.
+    class ScopedHome {
+    public:
+        explicit ScopedHome(const QByteArray& home)
+            : m_previous(qgetenv("HOME")), m_changed(home != m_previous)
+        {
+            if (m_changed) {
+                qputenv("HOME", home);
+            }
+        }
+
+        ~ScopedHome()
+        {
+            if (m_changed) {
+                qputenv("HOME", m_previous);
+            }
+        }
+
+        ScopedHome(const ScopedHome&) = delete;
+        ScopedHome& operator=(const ScopedHome&) = delete;
+
+    private:
+        QByteArray m_previous;
+        bool m_changed;
+    };
 
     template <typename Result>
     Result copyFrom(const void* data)
@@ -299,7 +328,11 @@ struct SteamworksAdapter::Impl {
 // Main logic
 // ============================
 
-SteamworksAdapter::SteamworksAdapter() : m_impl(std::make_unique<Impl>()) {}
+SteamworksAdapter::SteamworksAdapter() : m_impl(std::make_unique<Impl>())
+{
+    // Qt remembers the settings folder on first use; make that happen before HOME can change.
+    QSettings().fileName();
+}
 
 SteamworksAdapter::~SteamworksAdapter() = default;
 
@@ -322,7 +355,17 @@ bool SteamworksAdapter::initialize(quint32 appId)
     qputenv("SteamGameId", appIdText);
 
     SteamErrMsg message {};
-    if (impl.api.initFlat(&message) != k_ESteamAPIInitResult_OK) {
+    const QString realHome = QString::fromUtf8(qgetenv("HOME"));
+    const QString steamHome = findSteamHome(realHome, isSteamProcess);
+    if (steamHome != realHome) {
+        qCDebug(lcSteam) << "Using Flatpak Steam";
+    }
+    bool initialized = false;
+    {
+        ScopedHome scopedHome(steamHome.toUtf8());
+        initialized = impl.api.initFlat(&message) == k_ESteamAPIInitResult_OK;
+    }
+    if (!initialized) {
         impl.reason = QString::fromUtf8(message);
         return false;
     }
