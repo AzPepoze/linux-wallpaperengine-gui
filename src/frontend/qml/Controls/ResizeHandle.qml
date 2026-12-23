@@ -43,12 +43,24 @@ Rectangle {
     color: root.hovered || root.resizing ? Theme.btnPrimaryBg : "transparent"
     z: 10
 
+    Behavior on width {
+        EasedAnimation { duration: Theme.durationBase }
+    }
+
+    Behavior on color {
+        EasedColorAnimation { duration: Theme.durationBase }
+    }
+
     Rectangle {
         width: root.edgeLineWidth
         height: parent.height
         x: root.position === "right" ? 0 : parent.width - width
         color: Theme.borderColor
-        visible: !root.hovered && !root.resizing
+        opacity: root.hovered || root.resizing ? 0 : 1
+
+        Behavior on opacity {
+            EasedAnimation { duration: Theme.durationBase }
+        }
     }
 
     HoverHandler {

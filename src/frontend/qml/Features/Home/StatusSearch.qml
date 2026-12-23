@@ -358,11 +358,19 @@ Item {
                 radius: width / 2
                 color: clearArea.containsMouse ? Theme.bgSurfaceActive : "transparent"
 
+                Behavior on color {
+                    EasedColorAnimation { duration: Theme.durationBase }
+                }
+
                 Icon {
                     anchors.centerIn: parent
                     name: "close"
                     size: root.clearSize
                     color: clearArea.containsMouse ? Theme.textColor : Theme.textMuted
+
+                    Behavior on color {
+                        EasedColorAnimation { duration: Theme.durationBase }
+                    }
                 }
 
                 MouseArea {

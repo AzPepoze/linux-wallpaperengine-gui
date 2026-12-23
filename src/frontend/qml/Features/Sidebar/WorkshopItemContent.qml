@@ -263,6 +263,10 @@ Column {
 
                     transform: Translate {
                         y: cardHover.hovered ? -root.statHoverLift : 0
+
+                        Behavior on y {
+                            EasedAnimation { duration: Theme.durationBase }
+                        }
                     }
 
                     Column {

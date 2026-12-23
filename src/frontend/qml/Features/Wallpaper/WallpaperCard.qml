@@ -568,6 +568,14 @@ Item {
         border.width: 1
         border.color: downloadArea.containsMouse ? Theme.btnPrimaryHoverBg : Qt.rgba(1, 1, 1, 0.15)
 
+        Behavior on color {
+            EasedColorAnimation { duration: Theme.durationBase }
+        }
+
+        Behavior on border.color {
+            EasedColorAnimation { duration: Theme.durationBase }
+        }
+
         Behavior on opacity { NumberAnimation { duration: Theme.duration(root.subscribeDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springCurve } }
         Behavior on scale { NumberAnimation { duration: Theme.duration(root.subscribeDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springCurve } }
         Behavior on y { NumberAnimation { duration: Theme.duration(root.subscribeDuration); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springCurve } }

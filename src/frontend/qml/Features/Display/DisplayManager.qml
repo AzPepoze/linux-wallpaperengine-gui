@@ -192,6 +192,12 @@ Item {
 
                             transform: Translate {
                                 y: hover.hovered ? -root.hoverLift : 0
+
+                                Behavior on y {
+                                    EasedAnimation {
+                                        duration: Theme.durationBase
+                                    }
+                                }
                             }
 
                             HoverHandler {

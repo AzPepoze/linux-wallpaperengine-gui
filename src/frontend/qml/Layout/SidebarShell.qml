@@ -374,6 +374,10 @@ Item {
             opacity: swapItem.opacity
             color: closeHover.hovered ? root.tokenColor("bgSurfaceHover", root.staticSurfaceHover) : root.topBarColor()
 
+            Behavior on color {
+                EasedColorAnimation { duration: Theme.durationBase }
+            }
+
             Icon {
                 anchors.centerIn: parent
                 name: "close"

@@ -745,6 +745,11 @@ Item {
             opacity: root.scrollButtonShown ? 1 : 0
             visible: opacity > 0
             color: scrollBottomArea.containsMouse ? Theme.btnPrimaryHoverBg : Theme.btnPrimaryBg
+
+            Behavior on color {
+                EasedColorAnimation { duration: Theme.durationBase }
+            }
+
             border.width: 1
             border.color: root.scrollButtonBorder
             activeFocusOnTab: true

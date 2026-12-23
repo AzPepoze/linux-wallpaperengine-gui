@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import LwpeGui.Controls
+import LwpeGui.Theme
 
 Column {
     id: root
@@ -268,6 +269,10 @@ Column {
                     anchors.fill: parent
                     radius: root.resetRadius
                     color: resetHover.hovered ? root.tokens.bgSurfaceHover : "transparent"
+
+                    Behavior on color {
+                        EasedColorAnimation { duration: Theme.durationBase }
+                    }
                 }
 
                 SidebarIcon {
@@ -275,6 +280,10 @@ Column {
                     glyph: "restart_alt"
                     size: root.resetIconSize
                     iconColor: resetHover.hovered ? root.tokens.text : root.tokens.textMuted
+
+                    Behavior on iconColor {
+                        EasedColorAnimation { duration: Theme.durationBase }
+                    }
                 }
 
                 HoverHandler {

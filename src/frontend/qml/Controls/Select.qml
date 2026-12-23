@@ -157,6 +157,10 @@ T.ComboBox {
         border.width: root.borderWidth
         border.color: root.open ? Theme.btnPrimaryBg : (root.hovered ? Theme.borderColorHover : Theme.borderColor)
 
+        Behavior on y {
+            EasedAnimation { duration: Theme.durationBase }
+        }
+
         Behavior on color {
             EasedColorAnimation { duration: Theme.durationBase }
         }

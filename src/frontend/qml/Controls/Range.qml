@@ -96,6 +96,14 @@ Row {
             border.width: slider.pressed ? root.pressRingWidth : (slider.hovered ? root.ringWidth : 0)
             border.color: slider.pressed ? Theme.shadowPrimary : Theme.tintStrongest
 
+            Behavior on border.width {
+                EasedAnimation { duration: Theme.durationBase }
+            }
+
+            Behavior on border.color {
+                EasedColorAnimation { duration: Theme.durationBase }
+            }
+
             Behavior on scale {
                 NumberAnimation {
                     duration: Theme.duration(250)
