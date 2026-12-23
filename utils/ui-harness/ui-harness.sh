@@ -48,6 +48,7 @@ START_BACKEND=""
 START_APP=""
 START_SIZE="$DEFAULT_SIZE"
 START_NO_WINDOW=0
+START_STEAM=0
 START_CONFIG=()
 ISO_ENV=()
 GEO_W=""
@@ -205,11 +206,29 @@ build_home() {
     mkdir -p "$HOME_DIR/.config" "$HOME_DIR/.cache" "$HOME_DIR/.local/share" "$STATE/tmp"
     mkdir -p "$RUNTIME_DIR"
     chmod 700 "$RUNTIME_DIR"
-    link_real_steam
+    if [ "$START_STEAM" = 1 ]; then
+        link_real_steam
+    fi
+}
+
+write_bus_config() { # A bus with no service folders cannot start the desktop portal, which would open links in the real session.
+    cat > "$STATE/bus.conf" <<BUS
+<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <type>session</type>
+  <listen>unix:dir=$STATE/tmp</listen>
+  <policy context="default">
+    <allow send_destination="*" eavesdrop="true"/>
+    <allow eavesdrop="true"/>
+    <allow own="*"/>
+  </policy>
+</busconfig>
+BUS
 }
 
 build_layout() {
     build_home
+    write_bus_config
     write_shims
     build_engine_dir
 }
@@ -287,7 +306,7 @@ start_backend() {
         args+=(--minimized)
     fi
     env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u DBUS_SESSION_BUS_ADDRESS "${ISO_ENV[@]}" \
-        setsid dbus-run-session -- "$START_BACKEND" "${args[@]}" >> "$STATE/backend.log" 2>&1 &
+        setsid dbus-run-session --config-file="$STATE/bus.conf" -- "$START_BACKEND" "${args[@]}" >> "$STATE/backend.log" 2>&1 &
     record_process backend "$!" group
 }
 
@@ -394,6 +413,7 @@ parse_start_args() {
             --size) START_SIZE="$2"; shift 2 ;;
             --config) START_CONFIG+=("$2"); shift 2 ;;
             --no-window) START_NO_WINDOW=1; shift ;;
+            --steam) START_STEAM=1; shift ;;
             *) die "unknown start option: $1" ;;
         esac
     done

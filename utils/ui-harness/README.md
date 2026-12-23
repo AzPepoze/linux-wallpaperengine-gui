@@ -4,8 +4,8 @@ Starts the real Go backend and the Qt window on a private Xvfb display, drives t
 
 ## Isolation
 
-- Own Xvfb display (first free number from `:99`), own private D-Bus session (`dbus-run-session`), no window manager (none is installed).
-- `HOME`, `XDG_*` and `TMPDIR` point into the state dir. Real `~/.steam` and `~/.local/share/Steam` are symlinked in so the Steam API can connect.
+- Own Xvfb display (first free number from `:99`), own private D-Bus session that cannot start services, so links go to the logging `xdg-open` and never to the real desktop, no window manager (none is installed).
+- `HOME`, `XDG_*` and `TMPDIR` point into the state dir. With `--steam`, the real `~/.steam` and `~/.local/share/Steam` are symlinked in so the Steam API can connect. Without it the app sees Steam as off.
 - `PATH` starts with the state dir's `bin/`: a logging `killall`, `xdg-open`, `notify-send`, and a fake `linux-wallpaperengine` that answers `--whoareyou` and sleeps.
 - Wallpaper Engine dir is a copy of `config.json` with links to `assets`. The workshop dir is read only.
 - Only processes the harness started are stopped (checked by their environment).
@@ -16,7 +16,7 @@ Set `LWPE_GUI_HARNESS_DIR` to the state dir that `start` prints. If Wallpaper En
 
 | Command | What it does |
 |---|---|
-| `start [--build-dir DIR] [--backend B] [--app A] [--size WxH] [--config key=json ...] [--no-window]` | Starts Xvfb, the backend and the window. Waits until the window is mapped and two shots 0.2 s apart are not blank. `--no-window` starts the backend minimized and waits for a `ping` reply instead. |
+| `start [--build-dir DIR] [--backend B] [--app A] [--size WxH] [--config key=json ...] [--no-window] [--steam]` | Starts Xvfb, the backend and the window. Waits until the window is mapped and two shots 0.2 s apart are not blank. `--no-window` starts the backend minimized and waits for a `ping` reply instead. |
 | `click X Y [button]`, `move X Y`, `scroll X Y N` | Mouse, in screen coordinates. `N` > 0 scrolls up. |
 | `type TEXT`, `key KEY` | Keyboard, sent to the app window. |
 | `shot OUT.png [WxH+X+Y] [--zoom N]` | Screenshot of the screen or a part of it. |
