@@ -42,6 +42,10 @@ Rectangle {
     color: root.active ? root.activeFill : root.hoverFill
     border.width: root.active || activeFocus ? 1 : 0
     border.color: root.active ? root.activeBorder : Theme.borderColorHover
+
+    Behavior on border.color {
+        EasedColorAnimation { duration: Theme.durationBase }
+    }
     activeFocusOnTab: true
 
     Behavior on color {

@@ -25,12 +25,20 @@ T.AbstractButton {
         color: root.checked
             ? (root.hovered ? Theme.btnPrimaryHoverBg : Theme.btnPrimaryBg)
             : (root.hovered ? Theme.bgSurfaceHover : "transparent")
+
+        Behavior on color {
+            EasedColorAnimation { duration: Theme.durationBase }
+        }
     }
 
     contentItem: Icon {
         name: "view_sidebar"
         size: root.iconSize
         color: root.checked ? Theme.colorWhite : Theme.textMuted
+
+        Behavior on color {
+            EasedColorAnimation { duration: Theme.durationBase }
+        }
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
     }

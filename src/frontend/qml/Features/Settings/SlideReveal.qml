@@ -9,7 +9,7 @@ Item {
     // ============================
 
     property bool shown: false
-    readonly property int duration: 300
+    readonly property int duration: Theme.duration(300)
     default property alias content: column.data
 
     // ============================

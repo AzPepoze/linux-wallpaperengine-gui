@@ -190,6 +190,10 @@ T.Popup {
                         height: row.modelData.divider ? root.dividerHeight + root.dividerMargin * 2 : root.itemPaddingY * 2 + root.itemSize * 1.2
                         opacity: row.modelData.disabled ? root.disabledOpacity : 1
 
+                        Behavior on opacity {
+                            EasedAnimation { duration: Theme.durationBase }
+                        }
+
                         Rectangle {
                             visible: Boolean(row.modelData.divider)
                             anchors.verticalCenter: parent.verticalCenter
@@ -273,7 +277,9 @@ T.Popup {
                         Rectangle {
                             id: submenu
 
-                            visible: root.activeSubmenu === row.index && Boolean(row.modelData.subMenu)
+                            enabled: root.activeSubmenu === row.index && Boolean(row.modelData.subMenu)
+                            opacity: submenu.enabled ? 1 : 0
+                            visible: opacity > 0
                             x: row.width + root.submenuGap
                             y: -root.menuPadding
                             width: root.menuWidth
@@ -282,6 +288,10 @@ T.Popup {
                             color: Qt.alpha(Theme.bgOverlay, 1)
                             border.width: 1
                             border.color: Theme.borderColor
+
+                            Behavior on opacity {
+                                EasedAnimation { duration: Theme.durationBase }
+                            }
 
                             Column {
                                 id: subColumn

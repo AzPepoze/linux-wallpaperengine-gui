@@ -4,6 +4,7 @@ import QtQuick
 import "../Wallpaper/Format.js" as Format
 import "../Wallpaper/Strings.js" as Strings
 import "SidebarFormat.js" as SidebarFormat
+import LwpeGui.Controls
 import LwpeGui.Theme
 
 Column {
@@ -183,6 +184,10 @@ Column {
 
                     radius: root.tagRadius
                     color: chipHover.hovered ? root.tokens.btnPrimaryBg : root.tokens.bgSurfaceHover
+
+                    Behavior on color {
+                        EasedColorAnimation { duration: Theme.durationBase }
+                    }
                     border.width: 1
                     border.color: root.tokens.btnPrimaryBg
                     implicitWidth: chipText.implicitWidth + root.tagPaddingX * 2
@@ -197,6 +202,10 @@ Column {
                         font.pixelSize: root.tagSize
                         font.weight: Font.Medium
                         color: chipHover.hovered ? root.tokens.btnText : root.tokens.text
+
+                        Behavior on color {
+                            EasedColorAnimation { duration: Theme.durationBase }
+                        }
                     }
 
                     HoverHandler {
@@ -247,6 +256,10 @@ Column {
                     color: root.tokens.bgSurfaceHover
                     border.width: 1
                     border.color: cardHover.hovered ? root.tokens.btnPrimaryBg : root.tokens.borderColor
+
+                    Behavior on border.color {
+                        EasedColorAnimation { duration: Theme.durationBase }
+                    }
 
                     transform: Translate {
                         y: cardHover.hovered ? -root.statHoverLift : 0

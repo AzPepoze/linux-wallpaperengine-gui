@@ -41,13 +41,13 @@ Rectangle {
 
     Behavior on color {
         EasedColorAnimation {
-            duration: 150
+            duration: Theme.duration(150)
         }
     }
 
     Behavior on border.color {
         EasedColorAnimation {
-            duration: 150
+            duration: Theme.duration(150)
         }
     }
 
@@ -71,7 +71,7 @@ Rectangle {
 
         Behavior on color {
             EasedColorAnimation {
-                duration: 150
+                duration: Theme.duration(150)
             }
         }
     }

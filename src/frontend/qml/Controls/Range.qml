@@ -120,6 +120,14 @@ Row {
         border.width: root.boxBorderWidth
         border.color: numberField.activeFocus ? Theme.btnPrimaryBg : (boxHover.hovered ? Theme.tintStrong : Theme.tintSoft)
 
+        Behavior on color {
+            EasedColorAnimation { duration: Theme.durationBase }
+        }
+
+        Behavior on border.color {
+            EasedColorAnimation { duration: Theme.durationBase }
+        }
+
         HoverHandler {
             id: boxHover
         }
@@ -131,7 +139,12 @@ Row {
             color: "transparent"
             border.width: 2
             border.color: Theme.focusRingLight
-            visible: numberField.activeFocus
+            opacity: numberField.activeFocus ? 1 : 0
+            visible: opacity > 0
+
+            Behavior on opacity {
+                EasedAnimation { duration: Theme.durationBase }
+            }
         }
 
         TextInput {

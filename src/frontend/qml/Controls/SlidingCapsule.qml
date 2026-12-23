@@ -151,12 +151,21 @@ Rectangle {
                         name: item.modelData.icon ?? ""
                         size: root.itemIconSize
                         color: item.contentColor
+
+                        Behavior on color {
+                            EasedColorAnimation { duration: Theme.durationBase }
+                        }
                     }
 
                     Text {
                         visible: Boolean(item.modelData.label)
                         text: item.modelData.label ?? ""
                         color: item.contentColor
+
+                        Behavior on color {
+                            EasedColorAnimation { duration: Theme.durationBase }
+                        }
+
                         font.family: Theme.fontFamily
                         font.pixelSize: root.itemSize
                         font.weight: Font.Medium

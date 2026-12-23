@@ -459,7 +459,7 @@ Window {
             displaced: Transition {
                 NumberAnimation {
                     properties: "y"
-                    duration: Theme.performanceMode ? 0 : 300
+                    duration: Theme.duration(300)
                     easing.type: Easing.OutCubic
                 }
             }

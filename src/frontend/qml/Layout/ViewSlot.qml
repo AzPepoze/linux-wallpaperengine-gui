@@ -1,5 +1,6 @@
 import QtQuick
 import LwpeGui.Controls
+import LwpeGui.Theme
 
 Item {
     id: root
@@ -40,7 +41,7 @@ Item {
         id: enterAnimation
 
         PauseAnimation {
-            duration: root.enterDelayMs
+            duration: Theme.duration(root.enterDelayMs)
         }
 
         ParallelAnimation {
@@ -49,7 +50,7 @@ Item {
                 property: "opacity"
                 from: 0
                 to: 1
-                duration: root.durationMs
+                duration: Theme.duration(root.durationMs)
                 easing.type: Easing.OutCubic
             }
             NumberAnimation {
@@ -57,7 +58,7 @@ Item {
                 property: "scale"
                 from: root.hiddenScale
                 to: 1
-                duration: root.durationMs
+                duration: Theme.duration(root.durationMs)
                 easing.type: Easing.OutCubic
             }
         }
@@ -70,14 +71,14 @@ Item {
             target: root
             property: "opacity"
             to: 0
-            duration: root.durationMs
+            duration: Theme.duration(root.durationMs)
             easing.type: Easing.OutCubic
         }
         NumberAnimation {
             target: root
             property: "scale"
             to: root.hiddenScale
-            duration: root.durationMs
+            duration: Theme.duration(root.durationMs)
             easing.type: Easing.OutCubic
         }
 

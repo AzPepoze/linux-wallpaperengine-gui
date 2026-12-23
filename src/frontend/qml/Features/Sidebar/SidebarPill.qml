@@ -1,4 +1,5 @@
 import QtQuick
+import LwpeGui.Controls
 import LwpeGui.Theme
 
 Rectangle {
@@ -38,8 +39,14 @@ Rectangle {
     implicitHeight: content.implicitHeight + root.paddingY * 2
     radius: height / 2
     color: root.active ? root.tokens.danger : (hover.hovered ? root.tokens.bgSurfaceHover : (root.muted ? "transparent" : root.tokens.bgSurface))
+    Behavior on color {
+        EasedColorAnimation { duration: Theme.durationBase }
+    }
     border.width: root.borderWidth
     border.color: root.active ? root.tokens.danger : (hover.hovered ? root.tokens.borderColorHover : root.tokens.borderColor)
+    Behavior on border.color {
+        EasedColorAnimation { duration: Theme.durationBase }
+    }
 
     Row {
         id: content
@@ -52,6 +59,10 @@ Rectangle {
             glyph: root.glyph
             size: root.iconSize
             iconColor: root.textColor
+
+            Behavior on iconColor {
+                EasedColorAnimation { duration: Theme.durationBase }
+            }
         }
 
         Text {
@@ -61,6 +72,10 @@ Rectangle {
             font.pixelSize: root.textSize
             font.weight: Font.Medium
             color: root.textColor
+
+            Behavior on color {
+                EasedColorAnimation { duration: Theme.durationBase }
+            }
         }
     }
 

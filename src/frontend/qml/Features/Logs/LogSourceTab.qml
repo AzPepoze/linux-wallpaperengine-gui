@@ -149,6 +149,10 @@ Rectangle {
                 anchors.centerIn: parent
                 text: root.count
                 color: root.contentColor
+
+                Behavior on color {
+                    EasedColorAnimation { duration: Theme.durationBase }
+                }
                 font.family: Theme.fontFamily
                 font.pixelSize: root.badgeSize
             }

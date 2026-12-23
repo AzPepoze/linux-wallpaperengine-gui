@@ -127,7 +127,7 @@ Rectangle {
 
     Behavior on color {
         EasedColorAnimation {
-            duration: 100
+            duration: Theme.duration(100)
         }
     }
 
@@ -149,7 +149,7 @@ Rectangle {
 
         Behavior on color {
             EasedColorAnimation {
-                duration: 100
+                duration: Theme.duration(100)
             }
         }
     }

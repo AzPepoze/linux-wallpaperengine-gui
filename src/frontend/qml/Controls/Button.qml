@@ -57,6 +57,9 @@ T.Button {
     scale: root.pressed && root.enabled ? root.pressedScale : 1
 
     Behavior on labelColor { EasedColorAnimation { duration: Theme.durationBase } }
+    Behavior on opacity {
+        EasedAnimation { duration: Theme.durationBase }
+    }
     Behavior on scale {
         NumberAnimation {
             duration: Theme.durationBase
@@ -85,6 +88,10 @@ T.Button {
         color: root.backgroundFor(root.variant, root.hovered)
         border.width: root.variant === "ghost" ? root.ghostBorderWidth : 0
         border.color: root.hovered ? Theme.borderColorHover : Theme.borderColor
+
+        Behavior on border.color {
+            EasedColorAnimation { duration: Theme.durationBase }
+        }
 
         Behavior on color {
             ColorAnimation {

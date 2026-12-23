@@ -109,19 +109,29 @@ Item {
                 objectName: "statusIcon"
 
                 anchors.centerIn: parent
-                visible: !root.busy && !root.hasImage
+                opacity: !root.busy && !root.hasImage ? 1 : 0
+                visible: opacity > 0
                 name: root.icon
                 size: root.iconSize
                 color: root.severityColor
+
+                Behavior on opacity {
+                    EasedAnimation { duration: Theme.durationBase }
+                }
             }
 
             Image {
                 anchors.fill: parent
-                visible: !root.busy && root.hasImage
+                opacity: !root.busy && root.hasImage ? 1 : 0
+                visible: opacity > 0
                 source: root.image
                 sourceSize.width: root.badgeSize * 2
                 sourceSize.height: root.badgeSize * 2
                 fillMode: Image.PreserveAspectFit
+
+                Behavior on opacity {
+                    EasedAnimation { duration: Theme.durationBase }
+                }
             }
 
             Spinner {

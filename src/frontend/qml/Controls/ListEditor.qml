@@ -161,6 +161,14 @@ Column {
                 border.width: 1
                 border.color: row.editing ? Theme.btnPrimaryBg : (rowHover.hovered ? Theme.borderColorHover : Theme.borderColor)
 
+                Behavior on color {
+                    EasedColorAnimation { duration: Theme.durationBase }
+                }
+
+                Behavior on border.color {
+                    EasedColorAnimation { duration: Theme.durationBase }
+                }
+
                 HoverHandler {
                     id: rowHover
                 }

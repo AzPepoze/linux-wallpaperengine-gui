@@ -35,7 +35,6 @@ Item {
     readonly property int enterDuration: 300
     readonly property int enterFadeDuration: 200
     readonly property int exitDuration: 200
-    readonly property int exitFadeDuration: 150
     readonly property int shadowBlurMax: 24
     readonly property int shadowOffset: 8
     readonly property color shadowColor: Qt.rgba(0, 0, 0, 0.3)
@@ -150,7 +149,7 @@ Item {
         property: "opacity"
         from: 0
         to: 1
-        duration: root.enterFadeDuration
+        duration: Theme.duration(root.enterFadeDuration)
     }
 
     NumberAnimation {
@@ -159,7 +158,7 @@ Item {
         target: root
         property: "x"
         to: root.enterOffset
-        duration: root.exitDuration
+        duration: Theme.duration(root.exitDuration)
         easing.type: Easing.InCubic
     }
 
@@ -169,7 +168,7 @@ Item {
         target: root
         property: "opacity"
         to: 0
-        duration: Theme.performanceMode ? root.exitFadeDuration : root.exitDuration
+        duration: Theme.duration(root.exitDuration)
         easing.type: Easing.InCubic
         onFinished: ToastManager.finish(root.toastId)
     }
@@ -245,6 +244,10 @@ Item {
         border.color: root.borderColor
         clip: true
 
+        Behavior on border.color {
+            EasedColorAnimation { duration: Theme.durationBase }
+        }
+
         HoverHandler {
             id: hoverHandler
 
@@ -296,6 +299,10 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 color: closeArea.containsMouse ? Theme.tintMedium : "transparent"
 
+                Behavior on color {
+                    EasedColorAnimation { duration: Theme.durationBase }
+                }
+
                 Accessible.name: "Close"
 
                 Icon {
@@ -303,6 +310,10 @@ Item {
                     name: "close"
                     size: root.closeSize
                     color: closeArea.containsMouse ? Theme.textColor : Theme.textMuted
+
+                    Behavior on color {
+                        EasedColorAnimation { duration: Theme.durationBase }
+                    }
                 }
 
                 MouseArea {

@@ -58,11 +58,19 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
         color: copyArea.containsMouse ? Theme.bgSurfaceHover : "transparent"
 
+        Behavior on color {
+            EasedColorAnimation { duration: Theme.durationBase }
+        }
+
         Icon {
             anchors.centerIn: parent
             name: "content_copy"
             size: root.copyIconSize
             color: copyArea.containsMouse ? Theme.textColor : Theme.textMuted
+
+            Behavior on color {
+                EasedColorAnimation { duration: Theme.durationBase }
+            }
         }
 
         MouseArea {

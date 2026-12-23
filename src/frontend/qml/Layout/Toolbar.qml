@@ -83,6 +83,10 @@ Rectangle {
                 anchors.fill: parent
                 radius: width / 2
                 color: refreshHover.hovered ? Theme.bgSurfaceHover : "transparent"
+
+                Behavior on color {
+                    EasedColorAnimation { duration: Theme.durationBase }
+                }
             }
 
             Icon {
@@ -92,6 +96,10 @@ Rectangle {
                 name: "refresh"
                 size: root.refreshIconSize
                 color: refreshHover.hovered ? Theme.btnPrimaryBg : Theme.textMuted
+
+                Behavior on color {
+                    EasedColorAnimation { duration: Theme.durationBase }
+                }
             }
 
             HoverHandler {

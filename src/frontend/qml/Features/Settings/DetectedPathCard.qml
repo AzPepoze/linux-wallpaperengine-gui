@@ -44,8 +44,17 @@ Rectangle {
     height: content.implicitHeight + root.padding * 2
     radius: Theme.radiusLg
     color: root.valid ? Qt.alpha(Theme.primaryRawRgb, hover.hovered ? 0.05 : 0.03) : root.invalidCardFill
+
+    Behavior on color {
+        EasedColorAnimation { duration: Theme.durationBase }
+    }
+
     border.width: 1
     border.color: root.valid ? (hover.hovered ? Theme.borderColorHover : Theme.borderColor) : root.invalidCardBorder
+
+    Behavior on border.color {
+        EasedColorAnimation { duration: Theme.durationBase }
+    }
 
     HoverHandler {
         id: hover
@@ -72,8 +81,17 @@ Rectangle {
                 implicitHeight: badgeRow.implicitHeight + root.badgePaddingY * 2
                 radius: Theme.radiusSm
                 color: root.valid ? root.validFill : root.invalidFill
+
+                Behavior on color {
+                    EasedColorAnimation { duration: Theme.durationBase }
+                }
+
                 border.width: 1
                 border.color: root.valid ? root.validBorder : root.invalidBorder
+
+                Behavior on border.color {
+                    EasedColorAnimation { duration: Theme.durationBase }
+                }
 
                 Row {
                     id: badgeRow
@@ -86,11 +104,19 @@ Rectangle {
                         name: root.valid ? "check_circle" : "error"
                         size: root.iconSize
                         color: root.valid ? root.validColor : root.invalidColor
+
+                        Behavior on color {
+                            EasedColorAnimation { duration: Theme.durationBase }
+                        }
                     }
 
                     Text {
                         text: root.tr(root.valid ? "settings.executable.currentlyActive" : "settings.executable.notDetected")
                         color: root.valid ? root.validColor : root.invalidColor
+
+                        Behavior on color {
+                            EasedColorAnimation { duration: Theme.durationBase }
+                        }
                         font.family: Theme.fontFamily
                         font.pixelSize: root.textSize
                         font.weight: Font.Medium

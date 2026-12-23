@@ -15,7 +15,7 @@ Column {
     readonly property int titleSize: 26
     readonly property real titleSpacing: -0.51
     readonly property int contentSpacing: 16
-    readonly property int enterDuration: 400
+    readonly property int enterDuration: Theme.duration(400)
     readonly property int enterOffset: 20
     default property alias content: body.data
 

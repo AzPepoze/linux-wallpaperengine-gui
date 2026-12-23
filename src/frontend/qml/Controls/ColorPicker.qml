@@ -86,6 +86,10 @@ Column {
         border.width: 1
         border.color: hexInput.activeFocus ? Theme.btnPrimaryBg : (hover.hovered ? Theme.borderColorHover : Theme.borderColor)
 
+        Behavior on border.color {
+            EasedColorAnimation { duration: Theme.durationBase }
+        }
+
         HoverHandler {
             id: hover
         }
@@ -170,6 +174,10 @@ Column {
                         color: Qt.rgba(chip.modelData[0] / 255, chip.modelData[1] / 255, chip.modelData[2] / 255, 1)
                         border.width: root.chipBorderWidth
                         border.color: chipArea.containsMouse ? Theme.textColor : Theme.borderColor
+
+                        Behavior on border.color {
+                            EasedColorAnimation { duration: Theme.durationBase }
+                        }
 
                         MouseArea {
                             id: chipArea

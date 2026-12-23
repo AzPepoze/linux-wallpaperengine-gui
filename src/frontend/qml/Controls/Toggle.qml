@@ -70,7 +70,12 @@ T.Switch {
             color: "transparent"
             border.width: root.focusRingWidth
             border.color: Theme.focusRing
-            visible: root.visualFocus
+            opacity: root.visualFocus ? 1 : 0
+            visible: opacity > 0
+
+            Behavior on opacity {
+                EasedAnimation { duration: Theme.durationBase }
+            }
         }
     }
 

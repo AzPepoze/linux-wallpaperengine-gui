@@ -137,6 +137,10 @@ T.ComboBox {
         rotation: root.open ? 180 : 0
         visible: root.count > 0
 
+        Behavior on color {
+            EasedColorAnimation { duration: Theme.durationBase }
+        }
+
         Behavior on rotation {
             NumberAnimation {
                 duration: Theme.durationSlow
@@ -153,6 +157,14 @@ T.ComboBox {
         border.width: root.borderWidth
         border.color: root.open ? Theme.btnPrimaryBg : (root.hovered ? Theme.borderColorHover : Theme.borderColor)
 
+        Behavior on color {
+            EasedColorAnimation { duration: Theme.durationBase }
+        }
+
+        Behavior on border.color {
+            EasedColorAnimation { duration: Theme.durationBase }
+        }
+
         Rectangle {
             anchors.fill: parent
             anchors.margins: -root.focusRingWidth
@@ -160,7 +172,12 @@ T.ComboBox {
             color: "transparent"
             border.width: root.focusRingWidth
             border.color: Theme.focusRingLight
-            visible: root.open
+            opacity: root.open ? 1 : 0
+            visible: opacity > 0
+
+            Behavior on opacity {
+                EasedAnimation { duration: Theme.durationBase }
+            }
         }
     }
 
@@ -183,6 +200,10 @@ T.ComboBox {
             font.weight: option.highlighted ? Font.Bold : Font.Medium
             color: Theme.textColor
             opacity: option.highlighted || option.hovered ? 1 : 0.9
+
+            Behavior on opacity {
+                EasedAnimation { duration: Theme.durationBase }
+            }
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
         }
@@ -209,13 +230,18 @@ T.ComboBox {
         }
 
         Icon {
-            visible: option.highlighted
+            opacity: option.highlighted ? 1 : 0
+            visible: opacity > 0
             name: "check"
             size: root.checkSize
             color: Theme.btnPrimaryBg
             anchors.right: parent.right
             anchors.rightMargin: root.optionPaddingX
             anchors.verticalCenter: parent.verticalCenter
+
+            Behavior on opacity {
+                EasedAnimation { duration: Theme.durationBase }
+            }
         }
 
         implicitHeight: root.optionSize * 1.5 + root.optionPaddingY * 2

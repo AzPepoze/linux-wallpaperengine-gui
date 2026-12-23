@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Templates as T
+import LwpeGui.Controls
 import LwpeGui.Theme
 import "../Wallpaper/Strings.js" as Strings
 
@@ -64,6 +65,9 @@ Column {
         height: root.buttonHeight
         enabled: root.installed
         opacity: enabled ? 1 : root.disabledOpacity
+        Behavior on opacity {
+            EasedAnimation { duration: Theme.durationBase }
+        }
         font.family: Theme.fontFamily
         font.pixelSize: root.labelSize
         font.weight: Font.Bold
@@ -97,6 +101,10 @@ Column {
         background: Rectangle {
             radius: root.buttonRadius
             color: applyBtn.hovered ? root.tokens.btnPrimaryHoverBg : root.tokens.btnPrimaryBg
+
+            Behavior on color {
+                EasedColorAnimation { duration: Theme.durationBase }
+            }
         }
     }
 

@@ -62,8 +62,17 @@ Item {
         height: root.controlHeight
         radius: root.fieldRadius
         color: input.activeFocus ? root.fieldFocusFill : root.fieldIdleFill
+
+        Behavior on color {
+            EasedColorAnimation { duration: Theme.durationBase }
+        }
+
         border.width: root.fieldBorderWidth
         border.color: input.activeFocus ? Theme.btnPrimaryBg : root.fieldIdleBorder
+
+        Behavior on border.color {
+            EasedColorAnimation { duration: Theme.durationBase }
+        }
 
         Rectangle {
             anchors.fill: parent
@@ -72,7 +81,12 @@ Item {
             color: "transparent"
             border.width: root.focusRingWidth
             border.color: root.focusRing
-            visible: input.activeFocus
+            opacity: input.activeFocus ? 1 : 0
+            visible: opacity > 0
+
+            Behavior on opacity {
+                EasedAnimation { duration: Theme.durationBase }
+            }
         }
 
         Icon {
@@ -126,6 +140,10 @@ Item {
                 anchors.fill: parent
                 radius: width / 2
                 color: clearHover.hovered ? Qt.rgba(1, 1, 1, 0.1) : "transparent"
+
+                Behavior on color {
+                    EasedColorAnimation { duration: Theme.durationBase }
+                }
             }
 
             Icon {
@@ -133,6 +151,10 @@ Item {
                 name: "close"
                 size: root.clearIconSize
                 color: clearHover.hovered ? Theme.textColor : Theme.textMuted
+
+                Behavior on color {
+                    EasedColorAnimation { duration: Theme.durationBase }
+                }
             }
 
             HoverHandler {
@@ -165,8 +187,17 @@ Item {
         background: Rectangle {
             radius: root.selectRadius
             color: select.open ? root.selectHoverFill : (select.hovered ? root.selectHoverFill : root.selectIdleFill)
+
+            Behavior on color {
+                EasedColorAnimation { duration: Theme.durationBase }
+            }
+
             border.width: 1
             border.color: select.open ? Theme.btnPrimaryBg : root.selectIdleBorder
+
+            Behavior on border.color {
+                EasedColorAnimation { duration: Theme.durationBase }
+            }
         }
 
         contentItem: Text {
@@ -186,6 +217,10 @@ Item {
             name: "expand_more"
             size: root.selectChevronSize
             color: select.open ? Theme.btnPrimaryBg : Theme.textMuted
+
+            Behavior on color {
+                EasedColorAnimation { duration: Theme.durationBase }
+            }
             rotation: select.open ? 180 : 0
             visible: select.count > 0
 
@@ -216,7 +251,16 @@ Item {
                 font.pixelSize: root.selectLabelSize
                 font.weight: compactOption.highlighted ? Font.Bold : Font.Medium
                 color: compactOption.highlighted ? Theme.btnPrimaryBg : Theme.textColor
+
+                Behavior on color {
+                    EasedColorAnimation { duration: Theme.durationBase }
+                }
+
                 opacity: compactOption.highlighted ? 1 : 0.85
+
+                Behavior on opacity {
+                    EasedAnimation { duration: Theme.durationBase }
+                }
                 verticalAlignment: Text.AlignVCenter
                 elide: Text.ElideRight
             }
@@ -224,17 +268,26 @@ Item {
             background: Rectangle {
                 radius: root.optionRadius
                 color: compactOption.highlighted ? Theme.bgSurfaceActive : (compactOption.hovered ? Theme.bgSurfaceHover : "transparent")
+
+                Behavior on color {
+                    EasedColorAnimation { duration: Theme.durationBase }
+                }
                 border.width: compactOption.highlighted ? 1 : 0
                 border.color: Theme.bgPrimaryTranslucent
             }
 
             Icon {
-                visible: compactOption.highlighted
+                opacity: compactOption.highlighted ? 1 : 0
+                visible: opacity > 0
                 name: "check"
                 size: root.optionCheckSize
                 color: Theme.btnPrimaryBg
                 x: compactOption.width - width - root.optionPaddingX
                 y: (compactOption.height - height) / 2
+
+                Behavior on opacity {
+                    EasedAnimation { duration: Theme.durationBase }
+                }
             }
 
             implicitHeight: root.selectLabelSize * 1.5 + root.optionPaddingY * 2

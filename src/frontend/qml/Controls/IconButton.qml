@@ -47,11 +47,19 @@ Rectangle {
     border.width: root.borderWidth
     border.color: Theme.borderColor
 
+    Behavior on color {
+        EasedColorAnimation { duration: Theme.durationBase }
+    }
+
     Icon {
         anchors.centerIn: parent
         name: root.icon
         size: root.iconSize
         color: root.textFor(area.containsMouse)
+
+        Behavior on color {
+            EasedColorAnimation { duration: Theme.durationBase }
+        }
     }
 
     MouseArea {

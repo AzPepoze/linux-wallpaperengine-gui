@@ -79,6 +79,10 @@ Item {
                 sourceSize.width: root.steamIconSize * 2
                 sourceSize.height: root.steamIconSize * 2
                 glowColor: root.steamRunning ? Theme.successBg : Theme.errorBg
+
+                Behavior on glowColor {
+                    EasedColorAnimation { duration: Theme.durationBase }
+                }
             }
 
             Text {
@@ -146,10 +150,16 @@ Item {
                         name: navButton.modelData.icon
                         size: 20
                         opacity: navButton.active || hover.hovered ? 1 : root.navOpacity
+
+                        Behavior on opacity {
+                            EasedAnimation { duration: Theme.durationBase }
+                        }
                     }
 
                     HoverHandler {
                         id: hover
+
+                        cursorShape: Qt.PointingHandCursor
                     }
 
                     TapHandler {

@@ -136,7 +136,7 @@ Item {
 
                     target: strip
                     property: "contentX"
-                    duration: 200
+                    duration: Theme.duration(200)
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: [0.42, 0, 0.58, 1, 1, 1]
                 }
@@ -210,6 +210,10 @@ Item {
                                 color: Theme.btnSecondaryBg
                                 border.width: root.cardBorderWidth
                                 border.color: card.selected ? Theme.btnPrimaryBg : "transparent"
+
+                                Behavior on border.color {
+                                    EasedColorAnimation { duration: Theme.durationBase }
+                                }
                                 layer.enabled: true
                                 layer.effect: MultiEffect {
                                     shadowEnabled: true
@@ -228,7 +232,12 @@ Item {
                                 color: "transparent"
                                 border.width: root.cardBorderWidth
                                 border.color: Theme.shadowPrimary
-                                visible: card.selected
+                                opacity: card.selected ? 1 : 0
+                                visible: opacity > 0
+
+                                Behavior on opacity {
+                                    EasedAnimation { duration: Theme.durationBase }
+                                }
                             }
 
                             Column {

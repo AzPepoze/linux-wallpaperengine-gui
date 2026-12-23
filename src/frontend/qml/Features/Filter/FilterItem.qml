@@ -60,8 +60,17 @@ Rectangle {
     height: root.implicitHeight
     radius: Theme.radiusMd
     color: root.tintFor()
+
+    Behavior on color {
+        EasedColorAnimation { duration: Theme.durationBase }
+    }
+
     border.width: 1
     border.color: root.active ? Theme.btnPrimaryBg : "transparent"
+
+    Behavior on border.color {
+        EasedColorAnimation { duration: Theme.durationBase }
+    }
     clip: true
     scale: hover.hovered ? root.hoverScale : 1
 
@@ -89,15 +98,29 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             radius: root.checkboxRadius
             color: root.checkboxFill()
+
+            Behavior on color {
+                EasedColorAnimation { duration: Theme.durationBase }
+            }
+
             border.width: root.checkboxBorderWidth
             border.color: root.checkboxBorder()
 
+            Behavior on border.color {
+                EasedColorAnimation { duration: Theme.durationBase }
+            }
+
             Icon {
                 anchors.centerIn: parent
-                visible: root.active
+                opacity: root.active ? 1 : 0
+                visible: opacity > 0
                 name: "check"
                 size: root.checkIconSize
                 color: Theme.colorWhite
+
+                Behavior on opacity {
+                    EasedAnimation { duration: Theme.durationBase }
+                }
             }
         }
 
@@ -106,6 +129,10 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: root.label
             color: root.labelColor()
+
+            Behavior on color {
+                EasedColorAnimation { duration: Theme.durationBase }
+            }
             elide: Text.ElideRight
             font.family: Theme.fontFamily
             font.pixelSize: root.labelSize
