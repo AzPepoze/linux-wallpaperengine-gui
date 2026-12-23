@@ -7,6 +7,12 @@
 		"steamRequired": "[NYT_ZH] Start Steam and log in to unsubscribe.",
 		"downloading": "下载中 {percent}%"
 	},
+	"steamOffline": {
+		"title": "[NYT_ZH] Steam is not running",
+		"description": "[NYT_ZH] The Workshop browser requires Steam to be running in the background to fetch wallpapers.",
+		"launch": "[NYT_ZH] Launch Steam",
+		"retry": "[NYT_ZH] Retry Connection"
+	},
 	"controls": {
 		"filter": "筛选",
 		"search": "搜索",

@@ -7,6 +7,12 @@
 		"steamRequired": "[NYT_RU] Start Steam and log in to unsubscribe.",
 		"downloading": "Загрузка {percent}%"
 	},
+	"steamOffline": {
+		"title": "[NYT_RU] Steam is not running",
+		"description": "[NYT_RU] The Workshop browser requires Steam to be running in the background to fetch wallpapers.",
+		"launch": "[NYT_RU] Launch Steam",
+		"retry": "[NYT_RU] Retry Connection"
+	},
 	"controls": {
 		"filter": "Фильтр",
 		"search": "Поиск",

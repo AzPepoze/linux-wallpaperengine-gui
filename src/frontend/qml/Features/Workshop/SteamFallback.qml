@@ -1,5 +1,6 @@
 import QtQuick
 import LwpeGui.Controls
+import "../Wallpaper/Strings.js" as Strings
 
 Item {
     id: root
@@ -7,9 +8,10 @@ Item {
     // ============================
     // Config
     // ============================
+    required property var i18n
     property string searchError: ""
-    readonly property string title: "Steam is not running"
-    readonly property string description: "The Workshop browser requires Steam to be running in the background to fetch wallpapers."
+    readonly property string title: Strings.tr(root.i18n, "workshop.steamOffline.title")
+    readonly property string description: Strings.tr(root.i18n, "workshop.steamOffline.description")
     readonly property int buttonGap: 12
     readonly property url steamLogo: "qrc:/qt/qml/LwpeGui/Layout/icons/steam.svg"
     readonly property string noticeMessage: root.searchError
@@ -33,7 +35,7 @@ Item {
 
             Button {
                 variant: "primary"
-                text: "Launch Steam"
+                text: Strings.tr(root.i18n, "workshop.steamOffline.launch")
                 onClicked: root.launchRequested()
             }
 
@@ -41,7 +43,7 @@ Item {
                 objectName: "steamRetryButton"
 
                 variant: "secondary"
-                text: "Retry Connection"
+                text: Strings.tr(root.i18n, "workshop.steamOffline.retry")
                 onClicked: root.retryRequested()
             }
         }

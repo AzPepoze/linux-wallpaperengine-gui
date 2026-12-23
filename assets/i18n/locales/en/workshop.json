@@ -7,6 +7,12 @@
 		"steamRequired": "Start Steam and log in to unsubscribe.",
 		"downloading": "Downloading {percent}%"
 	},
+	"steamOffline": {
+		"title": "Steam is not running",
+		"description": "The Workshop browser requires Steam to be running in the background to fetch wallpapers.",
+		"launch": "Launch Steam",
+		"retry": "Retry Connection"
+	},
 	"controls": {
 		"filter": "Filter",
 		"search": "Search",

@@ -95,6 +95,7 @@ Item {
             id: steamFallback
 
             anchors.fill: parent
+            i18n: root.i18n
             visible: !workshopController.steamRunning
             searchError: workshopController.searchError
             onLaunchRequested: workshopController.launchSteam()

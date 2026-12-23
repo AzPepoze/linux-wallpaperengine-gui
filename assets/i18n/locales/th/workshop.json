@@ -7,6 +7,12 @@
 		"steamRequired": "[NYT_TH] Start Steam and log in to unsubscribe.",
 		"downloading": "กำลังดาวน์โหลด {percent}%"
 	},
+	"steamOffline": {
+		"title": "[NYT_TH] Steam is not running",
+		"description": "[NYT_TH] The Workshop browser requires Steam to be running in the background to fetch wallpapers.",
+		"launch": "[NYT_TH] Launch Steam",
+		"retry": "[NYT_TH] Retry Connection"
+	},
 	"controls": {
 		"filter": "ตัวกรอง",
 		"search": "ค้นหา",
