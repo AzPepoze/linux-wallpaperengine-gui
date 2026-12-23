@@ -30,7 +30,7 @@ Item {
     readonly property int sectionGap: 64
     readonly property int scrollMaskTop: 60
     readonly property real scrollMaskBottom: 0.05
-    readonly property real visibilityRatio: 0.5
+    readonly property real readingLineRatio: 0.3
     readonly property int loadingSpinnerSize: 40
     readonly property int loadingSpinnerThickness: 3
     readonly property real wrapperWidth: Math.min(Schema.contentMaxWidth, scroller.width)
@@ -97,16 +97,18 @@ Item {
         scrollAnimation.restart()
     }
 
+    // The active section is the last one that starts above the reading line; at the end of the page it is the last one.
     function updateActiveSection() {
-        if (!contentLoader.item)
+        if (!contentLoader.item || scrollAnimation.running)
             return
+        const atEnd = scroller.contentY >= scroller.contentHeight - scroller.height - 1
+        const readingLine = scroller.contentY + scroller.height * root.readingLineRatio
+        let current = root.activeId
         for (const section of root.sectionItems) {
-            const top = contentLoader.y + section.y - scroller.contentY
-            const visible = Math.min(top + section.height, scroller.height) - Math.max(top, 0)
-            if (visible >= section.height * root.visibilityRatio) {
-                root.activeId = section.sectionId
-            }
+            if (atEnd || contentLoader.y + section.y <= readingLine)
+                current = section.sectionId
         }
+        root.activeId = current
     }
 
     // ============================
