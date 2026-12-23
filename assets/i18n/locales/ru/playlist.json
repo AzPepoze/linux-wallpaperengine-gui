@@ -1,15 +1,29 @@
 {
+	"view": {
+		"title": "[NYT_RU] Playlists",
+		"newPlaylist": "[NYT_RU] New playlist",
+		"library": "[NYT_RU] Library",
+		"play": "[NYT_RU] Play",
+		"stop": "[NYT_RU] Stop",
+		"edit": "[NYT_RU] Edit",
+		"every": "[NYT_RU] every",
+		"minutes": "[NYT_RU] min",
+		"count": "[NYT_RU] {count} wallpapers",
+		"countOne": "[NYT_RU] 1 wallpaper",
+		"allWallpapers": "[NYT_RU] All wallpapers",
+		"playing": "[NYT_RU] playing",
+		"emptyTitle": "[NYT_RU] No wallpapers in this playlist",
+		"emptyText": "[NYT_RU] Click a wallpaper in the library to add it.",
+		"randomText": "[NYT_RU] Plays every wallpaper in random order. Nothing to add.",
+		"nothingPicked": "[NYT_RU] Nothing picked yet. Click a wallpaper to add it."
+	},
 	"settings": {
-		"title": "Настройка плейлиста",
 		"namePlaceholder": "Название плейлиста",
 		"save": "Сохранить",
 		"cancel": "Отмена",
-		"new": "Создать",
 		"rename": "Переименовать",
 		"delete": "Удалить",
-		"dynamicPlaylist": "Динамический плейлист",
 		"interval": "Интервал (мин.):",
-		"none": "Нет",
 		"randomAll": "Случайные из всех (динамический)"
 	},
 	"messages": {

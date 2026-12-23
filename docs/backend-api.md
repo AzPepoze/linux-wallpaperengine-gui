@@ -100,6 +100,8 @@ These change the config, then (except `update-config`) re-apply wallpapers.
 | `update-playlist-interval` | `{"playlistName": string, "intervalMinutes": number, "screenName"?: string}` | `{"success": true}` |
 | `get-playlist-status` | none | `{"success": true, "status": ...}` |
 
+The app's `playlistInterval` setting and the running cycle change only when `playlistName` is the playing playlist (`playlist` setting). The playlist's own saved interval always changes.
+
 ## Events
 
 Events have no `id`. Any connected client receives them.

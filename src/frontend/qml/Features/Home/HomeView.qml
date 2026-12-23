@@ -163,6 +163,17 @@ Item {
         }
     }
 
+    PlaylistController {
+        id: playlistController
+
+        i18n: root.i18n
+        playlists: root.playlists
+        settings: root.settings
+        screens: root.screens
+        wallpapers: root.wallpapers
+        onWallpaperSelected: (folder) => root.selectedFolder = folder
+    }
+
     Connections {
         target: root.screens
 
@@ -231,51 +242,15 @@ Item {
                     }
                 }
 
-                Item {
-                    id: playlistSection
-
-                    width: parent.width
-                    height: Navigation.showPlaylistManager ? playlistManager.implicitHeight : 0
-                    clip: true
-                    opacity: Navigation.showPlaylistManager ? 1 : 0
-                    visible: height > 0
-
-                    Behavior on height {
-                        EasedAnimation {
-                            duration: Theme.duration(root.slideMs)
-                        }
-                    }
-
-                    Behavior on opacity {
-                        EasedAnimation {
-                            duration: Theme.duration(root.slideFadeMs)
-                        }
-                    }
-
-                    PlaylistManager {
-                        id: playlistManager
-
-                        width: parent.width
-                        height: implicitHeight
-                        i18n: root.i18n
-                        playlists: root.playlists
-                        settings: root.settings
-                        screens: root.screens
-                        wallpapers: root.wallpapers
-                        selectedFolder: root.selectedFolder
-                        shown: Navigation.showPlaylistManager
-                        onWallpaperSelected: (folder) => root.selectedFolder = folder
-                    }
-                }
-
                 WallpaperContainer {
                     width: parent.width
-                    height: parent.height - displaySection.height - playlistSection.height
+                    height: parent.height - displaySection.height
                     i18n: root.i18n
                     settings: root.settings
                     library: root.library
                     wallpapers: root.wallpapers
                     playlists: root.playlists
+                    playlistController: playlistController
                     steam: root.steam
                     desktop: root.desktop
                     viewMode: root.viewMode
@@ -285,7 +260,6 @@ Item {
                     onViewModeRequested: (mode) => root.viewMode = mode
                     onFolderSelected: (folder) => root.selectedFolder = folder
                     onApplyRequested: (folder) => root.screens.apply(folder)
-                    onPlaylistAddRequested: (folder) => playlistManager.addWallpaper(folder)
                 }
             }
         }

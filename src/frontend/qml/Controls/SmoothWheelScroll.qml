@@ -14,6 +14,8 @@ WheelHandler {
     property int orientation: Qt.Vertical
     property real wheelScale: Theme.wheelScale
 
+    signal scrollStarted()
+
     readonly property bool _horizontal: handler.orientation === Qt.Horizontal
     readonly property real _epsilon: 0.01
     readonly property real _notchDelta: 120
@@ -187,6 +189,7 @@ WheelHandler {
     }
 
     function handleWheel(event) {
+        handler.scrollStarted()
         const isTouchpad = handler.isTouchpadEvent(event)
         console.debug(handler.wheelLog, "angle", event.angleDelta.y, "pixel", event.pixelDelta.y, "phase", event.phase, "device", event.device ? event.device.type : -1, "touchpad", isTouchpad, "scale", handler.wheelScale)
         handler.flickable.cancelFlick()

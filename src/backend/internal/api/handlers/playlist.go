@@ -129,11 +129,11 @@ func (handler *Handler) HandlePlaylist(request models.Request) models.Response {
 			if err := playlist.UpdatePlaylistIntervalConfig(parameters.PlaylistName, parameters.IntervalMinutes); err != nil {
 				response.Error = err.Error()
 			} else {
-				if appConfig, err := config.ReadConfig(); err == nil {
+				if appConfig, err := config.ReadConfig(); err == nil && appConfig.Playlist == parameters.PlaylistName {
 					appConfig.PlaylistInterval = parameters.IntervalMinutes
 					_ = config.WriteConfig(appConfig)
+					_ = handler.playlistService.UpdatePlaylistInterval(screenName, parameters.IntervalMinutes)
 				}
-				_ = handler.playlistService.UpdatePlaylistInterval(screenName, parameters.IntervalMinutes)
 				response.Result = map[string]bool{"success": true}
 			}
 		}

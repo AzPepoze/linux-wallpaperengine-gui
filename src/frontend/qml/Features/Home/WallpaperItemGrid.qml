@@ -18,6 +18,7 @@ Item {
     property bool warpEnabled: false
     property bool transitionEnabled: false
     property bool performanceMode: false
+    property real headerSpace: 0
 
     signal viewExitFinished()
     signal viewEnterFinished()
@@ -28,6 +29,16 @@ Item {
 
     function beginViewEnter() {
         virtual.beginViewEnter()
+    }
+
+    readonly property real scrolled: virtual.scrolled
+
+    function scrollToTop() {
+        virtual.scrollToTop()
+    }
+
+    function forwardWheel(event) {
+        virtual.forwardWheel(event)
     }
 
     // ============================
@@ -45,6 +56,7 @@ Item {
         itemHeight: root.itemSize
         gap: root.gap
         warpEnabled: root.warpEnabled && !root.performanceMode
+        headerSpace: root.headerSpace
         transitionEnabled: root.transitionEnabled
         viewSwitchEnabled: true
         delegate: root.delegateFactory

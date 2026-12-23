@@ -12,6 +12,7 @@ Item {
     property real itemHeight: 56
     property real gap: 8
     property real padding: 20
+    property real headerSpace: 0
     property bool reuseItems: true
     property bool transitionEnabled: false
     property bool expectEnter: false
@@ -22,6 +23,7 @@ Item {
     readonly property int viewSwitchEnterDelay: Theme.delayViewSwitchEnter
     readonly property real cellHeight: root.itemHeight + root.gap
     readonly property int transitionDuration: Theme.durationSlow
+    readonly property int topScrollMs: 400
     readonly property int transitionStaggerSlots: 10
     readonly property int transitionStaggerStep: Theme.performanceMode ? 0 : 20
     readonly property real transitionExitScale: 0.95
@@ -39,6 +41,9 @@ Item {
     readonly property bool enterPending: root.transitionEnabled && (root.expectEnter || root._phase === "waiting" || root._phase === "entering")
     property string _viewPhase: "idle"
     readonly property bool viewSwitching: root._viewPhase !== "idle"
+    property real _previousHeaderSpace: 0
+    property real scrolled: 0
+    property bool _adjusting: false
 
     signal exitFinished()
     signal viewExitFinished()
@@ -47,6 +52,37 @@ Item {
     // ============================
     // Helpers
     // ============================
+    // A header that grows or shrinks keeps the library where it was, unless the header was on screen.
+    onHeaderSpaceChanged: {
+        const remembered = root.scrolled;
+        const oldSpace = root._previousHeaderSpace;
+        root._previousHeaderSpace = root.headerSpace;
+        root._adjusting = true;
+        root.list.topMargin = root.padding + root.headerSpace;
+        if (remembered <= oldSpace) {
+            const minY = root.list.originY - root.list.topMargin;
+            const maxY = Math.max(minY, root.list.originY + root.list.contentHeight + root.list.bottomMargin - root.list.height);
+            root.list.contentY = Math.min(Math.max(minY + remembered, minY), maxY);
+        }
+        root._adjusting = false;
+        root._updateScrolled();
+    }
+
+    function _updateScrolled() {
+        if (root._adjusting)
+            return;
+        root.scrolled = root.list.contentY - root.list.originY + root.list.topMargin;
+    }
+
+    function scrollToTop() {
+        topScrollAnimation.to = root.list.originY - root.list.topMargin;
+        topScrollAnimation.restart();
+    }
+
+    function forwardWheel(event) {
+        wheelScroll.handleWheel(event);
+    }
+
     function _liveDelegates() {
         const items = [];
         const children = root.list.contentItem.children;
@@ -201,6 +237,16 @@ Item {
     // ============================
     readonly property alias list: list
 
+    NumberAnimation {
+        id: topScrollAnimation
+
+        target: root.list
+        property: "contentY"
+        duration: Theme.duration(root.topScrollMs)
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.bezierCurve
+    }
+
     implicitWidth: 320
     implicitHeight: root.cellHeight
 
@@ -317,6 +363,8 @@ Item {
     }
 
     Component.onCompleted: {
+        root.list.topMargin = root.padding + root.headerSpace;
+        root._updateScrolled();
         if (root.viewSwitchEnabled) {
             root._viewPhase = "waiting";
             flyLayer.opacity = 0;
@@ -391,11 +439,18 @@ Item {
         model: root.model
         delegate: root.delegate
         boundsBehavior: Flickable.StopAtBounds
+        onContentYChanged: root._updateScrolled()
+        onMovementStarted: topScrollAnimation.stop()
+        onOriginYChanged: root._updateScrolled()
+        onTopMarginChanged: root._updateScrolled()
 
     }
 
     SmoothWheelScroll {
+        id: wheelScroll
+
         flickable: list
+        onScrollStarted: topScrollAnimation.stop()
     }
 
     AppScrollBar {

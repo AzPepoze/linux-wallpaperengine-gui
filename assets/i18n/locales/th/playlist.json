@@ -1,15 +1,29 @@
 {
+	"view": {
+		"title": "[NYT_TH] Playlists",
+		"newPlaylist": "[NYT_TH] New playlist",
+		"library": "[NYT_TH] Library",
+		"play": "[NYT_TH] Play",
+		"stop": "[NYT_TH] Stop",
+		"edit": "[NYT_TH] Edit",
+		"every": "[NYT_TH] every",
+		"minutes": "[NYT_TH] min",
+		"count": "[NYT_TH] {count} wallpapers",
+		"countOne": "[NYT_TH] 1 wallpaper",
+		"allWallpapers": "[NYT_TH] All wallpapers",
+		"playing": "[NYT_TH] playing",
+		"emptyTitle": "[NYT_TH] No wallpapers in this playlist",
+		"emptyText": "[NYT_TH] Click a wallpaper in the library to add it.",
+		"randomText": "[NYT_TH] Plays every wallpaper in random order. Nothing to add.",
+		"nothingPicked": "[NYT_TH] Nothing picked yet. Click a wallpaper to add it."
+	},
 	"settings": {
-		"title": "การตั้งค่าเพลย์ลิสต์",
 		"namePlaceholder": "ชื่อเพลย์ลิสต์",
 		"save": "บันทึก",
 		"cancel": "ยกเลิก",
-		"new": "ใหม่",
 		"rename": "เปลี่ยนชื่อ",
 		"delete": "ลบ",
-		"dynamicPlaylist": "เพลย์ลิสต์แบบไดนามิก",
 		"interval": "ช่วงเวลา (นาที):",
-		"none": "ไม่มี",
 		"randomAll": "สุ่มจากทั้งหมด (ไดนามิก)"
 	},
 	"messages": {

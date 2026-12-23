@@ -27,6 +27,7 @@ Item {
     required property var library
     required property var wallpapers
     required property var playlists
+    required property var playlistController
     required property string viewMode
     required property string selectedFolder
     property bool sidebarOpen: false
@@ -37,16 +38,18 @@ Item {
     signal viewModeRequested(string mode)
     signal folderSelected(string folder)
     signal applyRequested(string folder)
-    signal playlistAddRequested(string folder)
 
     // ============================
     // State
     // ============================
     property bool showFilterPanel: false
-    property int playlistRevision: 0
     readonly property bool hasQuery: library.searchText.trim().length > 0
     readonly property bool showEmpty: !wallpapers.loading && !wallpapers.error && library.count === 0
-    readonly property var activePlaylist: PlaylistState.findActive(root.playlists, String(root.settings.value(PlaylistState.keyPlaylist) || ""), root.playlistRevision)
+    readonly property bool playlistOpen: Navigation.showPlaylistManager && !root.playlists.configMissing
+    readonly property string ringName: root.playlistOpen ? root.playlistController.openName : root.playlistController.playingName
+    readonly property var ringPlaylist: PlaylistState.findActive(root.playlists, root.ringName, root.playlistController.playlistRevision)
+    readonly property real libraryScrolled: wallpaperGrid.item === null ? 0 : wallpaperGrid.item.scrolled
+    readonly property real headerSpace: root.playlistOpen ? playlistHeader.height : 0
     property string displayedMode: ""
     property string pendingMode: ""
     property bool viewSwitching: false
@@ -60,8 +63,8 @@ Item {
     }
 
     function activateFolder(folder) {
-        if (Navigation.showPlaylistManager) {
-            root.playlistAddRequested(folder);
+        if (root.playlistOpen) {
+            root.playlistController.addWallpaper(folder);
             return;
         }
         root.selectFolder(folder);
@@ -70,9 +73,19 @@ Item {
     }
 
     function inActivePlaylist(folderId) {
-        if (root.activePlaylist === null)
+        if (root.ringPlaylist === null)
             return false;
-        return root.playlistIncludes(root.activePlaylist, folderId);
+        return root.playlistIncludes(root.ringPlaylist, folderId);
+    }
+
+    function forwardWheel(event) {
+        if (wallpaperGrid.item !== null)
+            wallpaperGrid.item.forwardWheel(event);
+    }
+
+    function scrollLibraryToTop() {
+        if (wallpaperGrid.item !== null)
+            wallpaperGrid.item.scrollToTop();
     }
 
     function openSettings() {
@@ -212,27 +225,6 @@ Item {
         }
     }
 
-    Connections {
-        target: root.playlists
-
-        function onPlaylistsChanged() {
-            root.playlistRevision += 1;
-        }
-    }
-
-    Connections {
-        target: root.settings
-
-        function onValueChanged(key, value) {
-            if (key === root.keyPlaylist)
-                root.playlistRevision += 1;
-        }
-
-        function onLoaded() {
-            root.playlistRevision += 1;
-        }
-    }
-
     ColumnLayout {
         anchors.fill: parent
         spacing: 15
@@ -277,9 +269,20 @@ Item {
                 onCloseRequested: root.showFilterPanel = false
             }
 
-            Item {
-                width: parent.width - filterPanel.width
+            PlaylistSideList {
+                id: sideList
+
                 height: parent.height
+                controller: root.playlistController
+                shown: root.playlistOpen
+            }
+
+            Item {
+                id: content
+
+                width: parent.width - filterPanel.width - sideList.width
+                height: parent.height
+                clip: true
 
                 StatusState {
                     anchors.centerIn: parent
@@ -362,6 +365,27 @@ Item {
                     fadeBottomRatio: 0.03
                 }
 
+                PlaylistHeader {
+                    id: playlistHeader
+
+                    controller: root.playlistController
+                    shown: root.playlistOpen
+                    scrolled: root.libraryScrolled
+                    selectedFolder: root.selectedFolder
+                    y: -Math.min(root.libraryScrolled, playlistHeader.height)
+                    onWheeled: (event) => root.forwardWheel(event)
+                }
+
+                PlaylistStickyBar {
+                    id: stickyBar
+
+                    controller: root.playlistController
+                    shown: root.playlistOpen
+                    scrolled: root.libraryScrolled
+                    onEditRequested: root.scrollLibraryToTop()
+                    onWheeled: (event) => root.forwardWheel(event)
+                }
+
                 Component {
                     id: gridView
 
@@ -370,6 +394,7 @@ Item {
                         delegateFactory: gridDelegate
                         performanceMode: Theme.performanceMode
                         warpEnabled: root.settings.enableGridWarpAnimation
+                        headerSpace: root.headerSpace
                     }
                 }
 
@@ -379,6 +404,7 @@ Item {
                     WallpaperItemList {
                         model: root.library
                         delegateFactory: listDelegate
+                        headerSpace: root.headerSpace
                     }
                 }
 

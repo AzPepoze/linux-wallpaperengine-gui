@@ -17,6 +17,8 @@ Item {
     required property var model
     required property var delegateFactory
     property bool transitionEnabled: false
+    property real headerSpace: 0
+
 
     signal viewExitFinished()
     signal viewEnterFinished()
@@ -27,6 +29,16 @@ Item {
 
     function beginViewEnter() {
         virtual.beginViewEnter()
+    }
+
+    readonly property real scrolled: virtual.scrolled
+
+    function scrollToTop() {
+        virtual.scrollToTop()
+    }
+
+    function forwardWheel(event) {
+        virtual.forwardWheel(event)
     }
 
     // ============================
@@ -43,6 +55,7 @@ Item {
         itemHeight: root.itemHeight
         gap: root.gap
         padding: root.padding
+        headerSpace: root.headerSpace
         transitionEnabled: root.transitionEnabled
         viewSwitchEnabled: true
         delegate: root.delegateFactory

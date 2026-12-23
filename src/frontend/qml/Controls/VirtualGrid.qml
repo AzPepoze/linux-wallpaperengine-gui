@@ -13,6 +13,7 @@ Item {
     property real itemHeight: 120
     property real gap: 10
     property real padding: 10
+    property real headerSpace: 0
     property bool reuseItems: true
     property bool warpEnabled: false
     property bool edgeFade: false
@@ -27,6 +28,7 @@ Item {
     readonly property real cellHeight: root.itemHeight + root.gap
     readonly property int columns: Math.max(1, Math.floor((root.width - 2 * root.padding + root.gap) / root.cellWidth))
     readonly property int warpDuration: 300
+    readonly property int topScrollMs: 400
     readonly property int transitionDuration: Theme.durationSlow
     readonly property int transitionStaggerSlots: 10
     readonly property int transitionStaggerStep: Theme.performanceMode ? 0 : 20
@@ -37,6 +39,9 @@ Item {
     // ============================
     property int _anchorIndex: 0
     property real _anchorOffset: 0
+    property real _previousHeaderSpace: 0
+    property real scrolled: 0
+    property bool _adjusting: false
     property string _phase: "idle"
     property bool _dataReady: false
     property bool _enterHasItems: false
@@ -61,6 +66,10 @@ Item {
     }
 
     function _captureAnchor() {
+        if (root.grid.contentY < root.grid.originY) {
+            root._anchorIndex = 0;
+            return;
+        }
         const index = root._firstVisibleIndex();
         const item = index >= 0 ? root.grid.itemAtIndex(index) : null;
         if (item === null)
@@ -82,6 +91,37 @@ Item {
     }
 
     onColumnsChanged: Qt.callLater(root._restoreAnchor)
+
+    // A header that grows or shrinks keeps the library where it was, unless the header was on screen.
+    onHeaderSpaceChanged: {
+        const remembered = root.scrolled;
+        const oldSpace = root._previousHeaderSpace;
+        root._previousHeaderSpace = root.headerSpace;
+        root._adjusting = true;
+        root.grid.topMargin = root.padding + root.headerSpace;
+        if (remembered <= oldSpace) {
+            const minY = root.grid.originY - root.grid.topMargin;
+            const maxY = Math.max(minY, root.grid.originY + root.grid.contentHeight + root.grid.bottomMargin - root.grid.height);
+            root.grid.contentY = Math.min(Math.max(minY + remembered, minY), maxY);
+        }
+        root._adjusting = false;
+        root._updateScrolled();
+    }
+
+    function _updateScrolled() {
+        if (root._adjusting)
+            return;
+        root.scrolled = root.grid.contentY - root.grid.originY + root.grid.topMargin;
+    }
+
+    function scrollToTop() {
+        topScrollAnimation.to = root.grid.originY - root.grid.topMargin;
+        topScrollAnimation.restart();
+    }
+
+    function forwardWheel(event) {
+        wheelScroll.handleWheel(event);
+    }
 
     function _liveDelegates() {
         const items = [];
@@ -237,6 +277,16 @@ Item {
     // ============================
     readonly property alias grid: grid
 
+    NumberAnimation {
+        id: topScrollAnimation
+
+        target: root.grid
+        property: "contentY"
+        duration: Theme.duration(root.topScrollMs)
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.bezierCurve
+    }
+
     Connections {
         target: root.model
 
@@ -353,6 +403,8 @@ Item {
     implicitHeight: root.cellHeight
 
     Component.onCompleted: {
+        root.grid.topMargin = root.padding + root.headerSpace;
+        root._updateScrolled();
         if (root.viewSwitchEnabled) {
             root._viewPhase = "waiting";
             flyLayer.opacity = 0;
@@ -432,8 +484,12 @@ Item {
         readonly property bool warpActive: root.warpEnabled
 
         onContentYChanged: {
+            root._updateScrolled();
             root._captureAnchor();
         }
+        onMovementStarted: topScrollAnimation.stop()
+        onOriginYChanged: root._updateScrolled()
+        onTopMarginChanged: root._updateScrolled()
 
         move: Transition {
             enabled: root.warpEnabled
@@ -458,7 +514,10 @@ Item {
 
 
     SmoothWheelScroll {
+        id: wheelScroll
+
         flickable: grid
+        onScrollStarted: topScrollAnimation.stop()
     }
 
     AppScrollBar {

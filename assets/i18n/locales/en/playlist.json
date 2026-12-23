@@ -1,15 +1,29 @@
 {
+	"view": {
+		"title": "Playlists",
+		"newPlaylist": "New playlist",
+		"library": "Library",
+		"play": "Play",
+		"stop": "Stop",
+		"edit": "Edit",
+		"every": "every",
+		"minutes": "min",
+		"count": "{count} wallpapers",
+		"countOne": "1 wallpaper",
+		"allWallpapers": "All wallpapers",
+		"playing": "playing",
+		"emptyTitle": "No wallpapers in this playlist",
+		"emptyText": "Click a wallpaper in the library to add it.",
+		"randomText": "Plays every wallpaper in random order. Nothing to add.",
+		"nothingPicked": "Nothing picked yet. Click a wallpaper to add it."
+	},
 	"settings": {
-		"title": "Playlist Settings",
 		"namePlaceholder": "Playlist Name",
 		"save": "Save",
 		"cancel": "Cancel",
-		"new": "New",
 		"rename": "Rename",
 		"delete": "Delete",
-		"dynamicPlaylist": "Dynamic Playlist",
 		"interval": "Interval (minute):",
-		"none": "None",
 		"randomAll": "Random All (Dynamic)"
 	},
 	"messages": {

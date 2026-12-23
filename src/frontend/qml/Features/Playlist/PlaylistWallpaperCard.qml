@@ -10,7 +10,6 @@ Item {
     // ============================
     // Config
     // ============================
-    readonly property int cardSize: 140
     readonly property int cardRadius: 12
     readonly property int frameBorderWidth: 3
     readonly property int hoverLift: 5
@@ -27,13 +26,16 @@ Item {
     readonly property int glowRadius: 15
     readonly property int iconSize: 16
     readonly property int animMs: 200
+    readonly property int previewSize: 180
 
     // ============================
     // Inputs
     // ============================
     property string title: ""
     property string preview: ""
+    property int size: 140
     property bool selected: false
+    property bool onScreen: true
 
     readonly property bool highlighted: hover.hovered || root.selected
     readonly property bool previewIsRemote: root.preview.indexOf("http://") === 0 || root.preview.indexOf("https://") === 0
@@ -43,14 +45,13 @@ Item {
     // ============================
     // Signals
     // ============================
-    signal activated()
     signal removeRequested()
 
     // ============================
     // Main logic
     // ============================
-    width: root.cardSize
-    height: root.cardSize
+    width: root.size
+    height: root.size
     transform: Translate {
         y: hover.hovered ? -root.hoverLift : 0
 
@@ -98,10 +99,10 @@ Item {
                 source: root.preview
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
-                animate: root.animatePreview
+                animate: root.animatePreview && root.onScreen
                 cache: root.animatePreview
-                sourceSize.width: root.cardSize
-                sourceSize.height: root.cardSize
+                sourceSize.width: root.previewSize
+                sourceSize.height: root.previewSize
                 opacity: previewImage.status === Image.Ready ? 1 : 0
 
                 Behavior on opacity { EasedAnimation { duration: Theme.duration(root.animMs) } }
@@ -113,11 +114,6 @@ Item {
             ringColor: Theme.playlistHighlightBorder
             radius: root.cardRadius
             ringWidth: root.frameBorderWidth
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            onClicked: root.activated()
         }
 
         Rectangle {
