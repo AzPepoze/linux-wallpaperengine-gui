@@ -329,6 +329,10 @@ Item {
             }
 
             AppScrollBar {
+                anchors.top: scroller.top
+                anchors.bottom: scroller.bottom
+                anchors.right: scroller.right
+                anchors.rightMargin: -root.contentPaddingX
                 flickable: scroller
                 visible: root.displayedHasContent
             }

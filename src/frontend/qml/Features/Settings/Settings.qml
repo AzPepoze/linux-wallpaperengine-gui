@@ -22,6 +22,7 @@ Item {
     readonly property int headerPaddingX: 20
     readonly property int headerPaddingBottom: 40
     readonly property int navGap: 20
+    readonly property int navScrollBarGap: 14
     readonly property int actionPaddingTop: 24
     readonly property int actionPaddingX: 8
     readonly property int actionPaddingY: 14
@@ -196,6 +197,10 @@ Item {
         }
 
         AppScrollBar {
+            anchors.top: navScroll.top
+            anchors.bottom: navScroll.bottom
+            anchors.right: navScroll.right
+            anchors.rightMargin: -root.navScrollBarGap
             flickable: navScroll
         }
 
@@ -436,6 +441,9 @@ Item {
         }
 
         AppScrollBar {
+            anchors.top: scroller.top
+            anchors.bottom: scroller.bottom
+            anchors.right: scroller.right
             flickable: scroller
         }
 

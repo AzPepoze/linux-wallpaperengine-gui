@@ -22,6 +22,8 @@ T.ScrollBar {
     // ============================
     // Main logic
     // ============================
+    implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
+    implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
     orientation: Qt.Vertical
     policy: T.ScrollBar.AsNeeded
     padding: 0
@@ -58,5 +60,11 @@ T.ScrollBar {
         radius: bar.thickness / 2
         color: bar.hovered || bar.pressed ? bar.thumbHoverColor : bar.thumbColor
         opacity: bar.size < 1 ? 1 : 0
+        Behavior on color {
+            EasedColorAnimation { duration: Theme.durationBase }
+        }
+        Behavior on opacity {
+            EasedAnimation { duration: Theme.durationBase }
+        }
     }
 }
