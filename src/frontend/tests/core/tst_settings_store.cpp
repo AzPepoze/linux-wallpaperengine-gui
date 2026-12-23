@@ -1,8 +1,11 @@
 #include "backend_client.h"
 #include "settings_store.h"
 
+#include <QJSEngine>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QStringList>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QSignalSpy>
@@ -79,6 +82,7 @@ class TstSettingsStore : public QObject {
   private slots:
     void defaultsMatchBackendConfig();
     void setValueSendsUpdateConfig();
+    void setValueSendsListFromQml();
     void scrollSpeedSetterSendsUpdateConfig();
     void scrollSpeedClampsStoredValues();
     void loadAppliesConfigOverDefaults();
@@ -120,6 +124,52 @@ void TstSettingsStore::setValueSendsUpdateConfig() {
     backend.reply(request, QJsonObject{{QStringLiteral("success"), true}});
     QVERIFY(store.performanceMode());
     QCOMPARE(changed.count(), 1);
+}
+
+void TstSettingsStore::setValueSendsListFromQml() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    FakeBackend backend;
+    QVERIFY(backend.listen(dir.filePath(QStringLiteral("backend.sock"))));
+
+    BackendClient client(backend.fullServerName());
+    QVERIFY(QTest::qWaitFor([&] { return client.isConnected(); }, kWaitMs));
+    QVERIFY(backend.acceptPeer());
+
+    SettingsStore store(&client);
+    QJSEngine engine;
+    QJSEngine::setObjectOwnership(&store, QJSEngine::CppOwnership);
+    engine.globalObject().setProperty(QStringLiteral("store"), engine.newQObject(&store));
+
+    const QJSValue listResult = engine.evaluate(QStringLiteral("store.setValue(\"steamPaths\", [\"/a\", \"/b\"])"));
+    QVERIFY2(!listResult.isError(), qPrintable(listResult.toString()));
+    const QJsonObject listRequest = backend.readRequest();
+    QCOMPARE(listRequest.value(QStringLiteral("method")).toString(), QStringLiteral("update-config"));
+    const QJsonObject listParams = listRequest.value(QStringLiteral("params")).toObject();
+    QCOMPARE(listParams.size(), 1);
+    QCOMPARE(listParams.value(QStringLiteral("steamPaths")).toArray(),
+             QJsonArray({QStringLiteral("/a"), QStringLiteral("/b")}));
+    backend.reply(listRequest, QJsonObject{{QStringLiteral("success"), true}});
+    QCOMPARE(store.value(QStringLiteral("steamPaths")).toStringList(),
+             QStringList({QStringLiteral("/a"), QStringLiteral("/b")}));
+
+    const QJSValue objectResult = engine.evaluate(QStringLiteral("store.setValue(\"fullscreenIgnore\", {a: 1})"));
+    QVERIFY2(!objectResult.isError(), qPrintable(objectResult.toString()));
+    const QJsonObject objectRequest = backend.readRequest();
+    const QJsonObject objectParams = objectRequest.value(QStringLiteral("params")).toObject();
+    QCOMPARE(objectParams.size(), 1);
+    const QJsonObject expectedObject{{QStringLiteral("a"), 1}};
+    QCOMPARE(objectParams.value(QStringLiteral("fullscreenIgnore")).toObject(), expectedObject);
+    backend.reply(objectRequest, QJsonObject{{QStringLiteral("success"), true}});
+
+    const QJSValue numberResult = engine.evaluate(QStringLiteral("store.setValue(\"uiTransparency\", 42)"));
+    QVERIFY2(!numberResult.isError(), qPrintable(numberResult.toString()));
+    const QJsonObject numberRequest = backend.readRequest();
+    const QJsonObject numberParams = numberRequest.value(QStringLiteral("params")).toObject();
+    QCOMPARE(numberParams.size(), 1);
+    QCOMPARE(numberParams.value(QStringLiteral("uiTransparency")).toInt(), 42);
+    backend.reply(numberRequest, QJsonObject{{QStringLiteral("success"), true}});
+    QCOMPARE(store.uiTransparency(), 42);
 }
 
 void TstSettingsStore::scrollSpeedSetterSendsUpdateConfig() {

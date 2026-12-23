@@ -87,6 +87,13 @@ QVariantMap defaultValues() {
     };
 }
 
+QVariant plainValue(const QVariant &value) {
+    if (value.typeId() == qMetaTypeId<QJSValue>()) {
+        return value.value<QJSValue>().toVariant();
+    }
+    return value;
+}
+
 } // namespace
 
 // ============================
@@ -115,10 +122,11 @@ QVariant SettingsStore::value(const QString &key) const {
 }
 
 void SettingsStore::setValue(const QString &key, const QVariant &value) {
-    storeLocal(key, value);
-    sendUpdate(key, value);
+    const QVariant plain = plainValue(value);
+    storeLocal(key, plain);
+    sendUpdate(key, plain);
     if (key == kLanguage) {
-        sendLanguage(value.toString());
+        sendLanguage(plain.toString());
     }
 }
 

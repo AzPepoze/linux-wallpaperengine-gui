@@ -33,7 +33,7 @@ Column {
     readonly property int emptySize: 12
     readonly property int emptyPadding: 12
     readonly property color pathListFill: Qt.rgba(0, 0, 0, 0.2)
-    readonly property string emptyText: root.pathMode ? "No search paths added." : "No items added."
+    readonly property string emptyText: root.pathMode ? "No folders added." : "No items added."
 
     // ============================
     // State
