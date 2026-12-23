@@ -183,7 +183,12 @@ Item {
 
     Component.onCompleted: enterTimer.restart()
 
-    GridView.onReused: root.resetItemState()
+    // A card recycled in the middle of its slide would stay on screen until it is used again.
+    GridView.onPooled: root.visible = false
+    GridView.onReused: {
+        root.visible = true
+        root.resetItemState()
+    }
 
     ParallelAnimation {
         id: warpAnimation

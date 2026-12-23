@@ -459,6 +459,9 @@ Item {
                     width: root.gridItemSize
                     height: root.gridItemSize
 
+                    GridView.onPooled: gridDelegate.visible = false
+                    GridView.onReused: gridDelegate.visible = true
+
                     WallpaperCard {
                         index: gridDelegate.index
                         folderId: gridDelegate.fileId
