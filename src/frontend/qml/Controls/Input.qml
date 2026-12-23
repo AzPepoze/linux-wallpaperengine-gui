@@ -12,7 +12,6 @@ T.TextField {
     readonly property real fontSize: 15
     readonly property int paddingX: 16
     readonly property int paddingY: 12
-    readonly property int focusRingWidth: 4
     readonly property real placeholderOpacity: 0.6
     readonly property int numberPadding: 6
 
@@ -51,21 +50,9 @@ T.TextField {
         id: numberValidator
     }
 
-    background: Rectangle {
-        radius: Theme.radiusLg
-        color: root.activeFocus ? Theme.bgSurfaceActive : (root.hovered ? Theme.bgSurfaceHover : Theme.bgSurface)
-        border.width: 1
-        border.color: root.activeFocus ? Theme.btnPrimaryBg : (root.hovered ? Theme.borderColorHover : Theme.borderColor)
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: -root.focusRingWidth
-            radius: Theme.radiusLg + root.focusRingWidth
-            color: "transparent"
-            border.width: root.focusRingWidth
-            border.color: Theme.focusRingLight
-            visible: root.activeFocus
-        }
+    background: FieldBackground {
+        focused: root.activeFocus
+        hovered: root.hovered
     }
 
     Text {

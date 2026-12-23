@@ -56,6 +56,7 @@ Column {
     readonly property bool isSelect: root.type === "combolist"
     readonly property bool isColor: root.type === "color"
     readonly property bool isTextInput: !root.isSlider && !root.isToggle && !root.isSelect && !root.isColor
+    readonly property bool ownLine: root.stacked || root.isTextInput
     readonly property bool checked: root.value === "1" || root.value === "true"
     readonly property bool hasHeader: !root.isNote && root.header !== ""
     readonly property bool hasRow: !root.isNote && root.showRow
@@ -65,6 +66,8 @@ Column {
             return picker.height
         if (root.isSelect)
             return Math.max(root.controlHeight, select.implicitHeight)
+        if (root.isTextInput)
+            return input.implicitHeight
         return root.controlHeight
     }
 
@@ -124,8 +127,8 @@ Column {
 
             y: root.rowPadding
             width: rowBox.width
-            columns: root.stacked ? 2 : 3
-            columnSpacing: root.stacked ? root.stackedColumnGap : root.inlineGap
+            columns: root.ownLine ? 2 : 3
+            columnSpacing: root.ownLine ? root.stackedColumnGap : root.inlineGap
             rowSpacing: root.stackedRowGap
 
             SidebarMarkdown {
@@ -133,7 +136,7 @@ Column {
 
                 Layout.row: 0
                 Layout.column: 0
-                Layout.columnSpan: root.stacked ? 2 : 1
+                Layout.columnSpan: root.ownLine ? 2 : 1
                 Layout.fillWidth: true
                 markdown: root.label
                 tokens: root.tokens
@@ -143,9 +146,9 @@ Column {
             Item {
                 id: slot
 
-                Layout.row: root.stacked ? 1 : 0
-                Layout.column: root.stacked ? 0 : 1
-                Layout.fillWidth: root.stacked
+                Layout.row: root.ownLine ? 1 : 0
+                Layout.column: root.ownLine ? 0 : 1
+                Layout.fillWidth: root.ownLine
                 implicitWidth: root.isToggle ? toggle.implicitWidth : root.controlWidth
                 implicitHeight: root.slotHeight
 
@@ -230,7 +233,7 @@ Column {
                     when: picker.visible
                 }
 
-                Input {
+                TextArea {
                     id: input
 
                     visible: root.isTextInput
@@ -254,8 +257,8 @@ Column {
 
                 objectName: "reset-" + root.name
 
-                Layout.row: root.stacked ? 1 : 0
-                Layout.column: root.stacked ? 1 : 2
+                Layout.row: root.ownLine ? 1 : 0
+                Layout.column: root.ownLine ? 1 : 2
                 implicitWidth: root.resetSize
                 implicitHeight: root.resetSize
                 opacity: root.hasSaved ? 1 : 0
