@@ -326,7 +326,7 @@ Column {
         Text {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: "Built with Svelte, Electron, and Go."
+            text: "Built with Qt and Go."
             color: Theme.textMuted
             font.family: Theme.fontFamily
             font.pixelSize: 14
