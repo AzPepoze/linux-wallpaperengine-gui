@@ -25,7 +25,8 @@ Each message is one JSON object. Requests and responses share the same connectio
 |---|---|---|
 | `ping` | none | `"pong"` |
 | `quit` | none | `"ok"`, then the backend exits |
-| `open-ui` | none | `{"status": "starting"}` or `{"status": "already_running"}` |
+| `open-ui` | none | `{"status": "starting"}` when no window runs and the UI was started; `{"status": "reopening"}` when the window is closing and the UI starts again on its own once the old one exits; `{"status": "already_running"}` when the window is open (the `show-window` event is sent) |
+| `ui-closing` | none | `{"success": true}`. The window tells the backend it is closing to the tray, so the next `open-ui` reopens it. |
 | `restart-ui` | none | `"ok"`, then the UI is restarted |
 | `set-language` | language code (string) | `{"success": true}` |
 
@@ -109,6 +110,7 @@ Events have no `id`. Any connected client receives them.
 | `wallpapers-batch` | `{"streamId": number, "wallpapers": {...}, "done": bool, "error": string (optional)}` | Sent to the connection that called `load-wallpapers`, never broadcast. Up to 50 wallpapers per event; the last one has `done: true` and may carry none. `projectData` holds only the list keys (`title`, `description`, `file`, `type`, `tags`, `version`, `workshopid`, `contentrating`, `approved`). Use `get-wallpaper-details` for the rest. |
 | `screens-changed` | none | The display layout changed. Wallpapers were re-applied. |
 | `open-settings` | none | The startup-problems dialog's "Open Settings" button was picked. Switch to the Settings view. |
+| `show-window` | none | A window open was asked while the window is already running. Show, raise and activate it. |
 
 ## Related
 

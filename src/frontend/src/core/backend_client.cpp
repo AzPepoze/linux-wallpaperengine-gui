@@ -88,6 +88,11 @@ void BackendClient::request(const QString &method, const QJSValue &params, const
          });
 }
 
+void BackendClient::notifyClosing() {
+    send(QStringLiteral("ui-closing"), QJsonValue(), [](QJsonValue, QString) {});
+    m_socket.flush();
+}
+
 void BackendClient::send(const QString &method, const QJsonValue &params, Callback callback) {
     if (!m_connected) {
         callback(QJsonValue(), QStringLiteral("Socket client not connected"));

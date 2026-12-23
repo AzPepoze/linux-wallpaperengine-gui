@@ -27,12 +27,10 @@ func (handler *Handler) HandleSystem(request models.Request, encoder *models.Syn
 		handler.cleanupFunc()
 		os.Exit(0)
 	case "open-ui":
-		if !launcher.IsRunning() {
-			go launcher.Start()
-			response.Result = map[string]string{"status": "starting"}
-		} else {
-			response.Result = map[string]string{"status": "already_running"}
-		}
+		response.Result = map[string]string{"status": launcher.Open("")}
+	case "ui-closing":
+		launcher.MarkClosing()
+		response.Result = map[string]bool{"success": true}
 	case "restart-ui":
 		response.Result = "ok"
 		if err := encoder.Encode(response); err != nil {

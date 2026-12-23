@@ -224,8 +224,10 @@ Window {
     color: SettingsStore.transparentUi ? "transparent" : Theme.bgApp
 
     onVisibleChanged: {
-        if (!root.visible)
+        if (!root.visible) {
+            Backend.notifyClosing()
             Qt.quit()
+        }
     }
 
     onPreviewToggleRequested: (folderId) => root.togglePreview(folderId)
@@ -259,6 +261,11 @@ Window {
         function onBackendEvent(method, params) {
             if (method === "open-settings")
                 Navigation.setView("settings")
+            else if (method === "show-window") {
+                root.show()
+                root.raise()
+                root.requestActivate()
+            }
         }
     }
 

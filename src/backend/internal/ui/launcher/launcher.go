@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"linux-wallpaperengine-gui/src/backend/internal/config"
 	"linux-wallpaperengine-gui/src/backend/internal/logger"
@@ -39,13 +40,22 @@ type target struct {
 // State
 // ============================
 
-var uiProcess *os.Process
+// mu guards every variable below.
+var (
+	mu         sync.Mutex
+	uiProcess  *os.Process
+	closing    bool
+	reopenView *string
+	showWindow func()
+)
 
 // ============================
 // Helpers
 // ============================
 
 func IsRunning() bool {
+	mu.Lock()
+	defer mu.Unlock()
 	return uiProcess != nil
 }
 
@@ -135,12 +145,33 @@ func run(launch target) {
 
 	go pipeLines(stdout, launch.log)
 	go pipeLines(stderr, launch.log)
+	go waitForExit(cmd)
+}
 
-	go func() {
-		err := cmd.Wait()
-		logger.Printf("UI process exited: %v", err)
-		uiProcess = nil
-	}()
+// waitForExit runs in its own goroutine. When the UI it started exits, it
+// clears the state and starts again if a reopen was asked meanwhile.
+func waitForExit(cmd *exec.Cmd) {
+	err := cmd.Wait()
+	logger.Printf("UI process exited: %v", err)
+	reopen := clearExited(cmd.Process)
+	if reopen != nil {
+		StartWithView(*reopen)
+	}
+}
+
+// clearExited forgets exited when it is still the current UI process. It
+// returns the view to reopen, or nil.
+func clearExited(exited *os.Process) *string {
+	mu.Lock()
+	defer mu.Unlock()
+	if uiProcess != exited {
+		return nil
+	}
+	uiProcess = nil
+	closing = false
+	reopen := reopenView
+	reopenView = nil
+	return reopen
 }
 
 func pipeLines(reader io.Reader, log func(string)) {
@@ -153,6 +184,49 @@ func pipeLines(reader io.Reader, log func(string)) {
 // ============================
 // Main logic
 // ============================
+
+// Open shows the UI window. It starts the UI when none runs ("starting"), asks
+// a closing UI to open again on view ("reopening"), or shows the running window
+// ("already_running").
+func Open(view string) string {
+	mu.Lock()
+	status, show := openLocked(view)
+	mu.Unlock()
+	if show != nil {
+		show()
+	}
+	return status
+}
+
+// openLocked needs mu held. It returns the status and the window callback to
+// call after mu is released.
+func openLocked(view string) (string, func()) {
+	if uiProcess == nil {
+		startLocked(view)
+		return "starting", nil
+	}
+	if closing {
+		reopenView = &view
+		return "reopening", nil
+	}
+	return "already_running", showWindow
+}
+
+// MarkClosing records that the running UI is closing to the tray.
+func MarkClosing() {
+	mu.Lock()
+	defer mu.Unlock()
+	if uiProcess != nil {
+		closing = true
+	}
+}
+
+// SetShowWindow sets the function that shows the running window.
+func SetShowWindow(show func()) {
+	mu.Lock()
+	defer mu.Unlock()
+	showWindow = show
+}
 
 // Start launches the Qt UI. When Qt cannot start, nothing is launched and the
 // backend/tray keep running; the same problem is reported through the startup
@@ -167,6 +241,13 @@ func StartWithView(view string) {
 }
 
 func start(view string) {
+	mu.Lock()
+	defer mu.Unlock()
+	startLocked(view)
+}
+
+// startLocked needs mu held.
+func startLocked(view string) {
 	if uiProcess != nil {
 		return
 	}
@@ -186,11 +267,15 @@ func start(view string) {
 }
 
 func Stop() {
+	mu.Lock()
+	defer mu.Unlock()
 	if uiProcess != nil {
 		logger.Println("Stopping UI process...")
 		if err := uiProcess.Kill(); err != nil {
 			logger.Printf("Error killing UI process: %v", err)
 		}
-		uiProcess = nil
 	}
+	uiProcess = nil
+	closing = false
+	reopenView = nil
 }

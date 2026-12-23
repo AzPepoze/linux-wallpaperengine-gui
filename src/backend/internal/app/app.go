@@ -94,6 +94,8 @@ func (application *App) Run() {
 	)
 	go api.StartServer(application.socketPath, apiHandler)
 
+	launcher.SetShowWindow(func() { api.BroadcastEvent("show-window", nil) })
+
 	// Start UI if not minimized
 	if !application.options.Minimized {
 		go launcher.Start()
@@ -146,11 +148,9 @@ func (application *App) checkStartupRequirements() {
 }
 
 func (application *App) openSettings() {
-	if launcher.IsRunning() {
+	if launcher.Open("settings") == "already_running" {
 		api.BroadcastEvent("open-settings", nil)
-		return
 	}
-	launcher.StartWithView("settings")
 }
 
 func (application *App) handleSingleInstance() bool {
@@ -223,9 +223,7 @@ func (application *App) applyInitialWallpapers() {
 func (application *App) setupTray() {
 	tray.RegisterCallbacks(
 		func() { // Open callback
-			if !launcher.IsRunning() {
-				go launcher.Start()
-			}
+			go launcher.Open("")
 		},
 		func() { // Close callback
 			if launcher.IsRunning() {

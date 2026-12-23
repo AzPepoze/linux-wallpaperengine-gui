@@ -32,7 +32,7 @@ func NewHandler(
 
 func (handler *Handler) HandleIPC(request models.Request, encoder *models.SyncEncoder) models.Response {
 	switch request.Method {
-	case "ping", "quit", "open-ui", "restart-ui", "set-language":
+	case "ping", "quit", "open-ui", "ui-closing", "restart-ui", "set-language":
 		return handler.HandleSystem(request, encoder)
 
 	case "get-config", "write-config", "open-config-editor", "toggle-autostart":

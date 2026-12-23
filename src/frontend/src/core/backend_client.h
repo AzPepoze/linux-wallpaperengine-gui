@@ -34,6 +34,7 @@ class BackendClient : public QObject {
     void setScriptEngine(QJSEngine *engine);
 
     Q_INVOKABLE void request(const QString &method, const QJSValue &params, const QJSValue &callback);
+    Q_INVOKABLE void notifyClosing();
 
   signals:
     void connectedChanged();
