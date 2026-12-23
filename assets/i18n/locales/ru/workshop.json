@@ -5,7 +5,8 @@
 		"unsubscribe": "Отписаться",
 		"unsubscribeNeedsSteam": "[NYT_RU] Unsubscribe (Steam required)",
 		"steamRequired": "[NYT_RU] Start Steam and log in to unsubscribe.",
-		"downloading": "Загрузка {percent}%"
+		"downloading": "Загрузка {percent}%",
+		"cancelDownload": "[NYT_RU] Cancel download"
 	},
 	"steamOffline": {
 		"title": "[NYT_RU] Steam is not running",

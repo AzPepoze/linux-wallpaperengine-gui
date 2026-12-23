@@ -5,7 +5,8 @@
 		"unsubscribe": "Unsubscribe",
 		"unsubscribeNeedsSteam": "Unsubscribe (Steam required)",
 		"steamRequired": "Start Steam and log in to unsubscribe.",
-		"downloading": "Downloading {percent}%"
+		"downloading": "Downloading {percent}%",
+		"cancelDownload": "Cancel download"
 	},
 	"steamOffline": {
 		"title": "Steam is not running",

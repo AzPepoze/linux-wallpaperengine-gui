@@ -33,10 +33,20 @@ Column {
     readonly property bool isDownloading: root.status.isDownloading
     readonly property bool needsSteam: !root.steamRunning
     readonly property string progressLabel: Strings.tr(root.i18n, "workshop.actions.downloading", {percent: root.status.percent})
+    readonly property string cancelLabel: root.needsSteam ? "" : Strings.tr(root.i18n, "workshop.actions.cancelDownload")
     readonly property bool showDownloading: root.isSubscribed && root.isDownloading
     readonly property bool showUnsubscribe: !root.isDownloading && (root.isSubscribed || (root.needsSteam && root.installed))
     readonly property bool showSubscribe: !root.isSubscribed && (root.canSubscribe || root.isDownloading)
     readonly property bool showStateButton: root.showDownloading || root.showUnsubscribe || root.showSubscribe
+
+    // ============================
+    // Helpers
+    // ============================
+    // Steam has no call to stop one download: unsubscribing drops it.
+    function cancelDownload() {
+        if (!root.needsSteam)
+            root.workshop.unsubscribe(root.wallpaperId);
+    }
 
     // ============================
     // Main logic
@@ -80,6 +90,8 @@ Column {
             progress: true
             percent: root.status.percent
             label: root.progressLabel
+            cancelLabel: root.cancelLabel
+            onClicked: root.cancelDownload()
 
             Behavior on opacity {
                 EasedAnimation { duration: Theme.durationSlow }
@@ -115,7 +127,8 @@ Column {
             percent: root.status.percent
             glyph: root.isDownloading ? "" : "download"
             label: root.isDownloading ? root.progressLabel : Strings.tr(root.i18n, "workshop.actions.subscribe")
-            onClicked: root.workshop.subscribe(root.wallpaperId)
+            cancelLabel: root.cancelLabel
+            onClicked: root.isDownloading ? root.cancelDownload() : root.workshop.subscribe(root.wallpaperId)
 
             Behavior on opacity {
                 EasedAnimation { duration: Theme.durationSlow }

@@ -5,7 +5,8 @@
 		"unsubscribe": "取消订阅",
 		"unsubscribeNeedsSteam": "[NYT_ZH] Unsubscribe (Steam required)",
 		"steamRequired": "[NYT_ZH] Start Steam and log in to unsubscribe.",
-		"downloading": "下载中 {percent}%"
+		"downloading": "下载中 {percent}%",
+		"cancelDownload": "[NYT_ZH] Cancel download"
 	},
 	"steamOffline": {
 		"title": "[NYT_ZH] Steam is not running",

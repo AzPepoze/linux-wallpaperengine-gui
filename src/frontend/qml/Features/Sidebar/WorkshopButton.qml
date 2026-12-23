@@ -27,7 +27,7 @@ T.Button {
     readonly property real secondaryBorderAlpha: 0.2
     readonly property real mutedFillAlpha: 0.08
     readonly property real mutedTextAlpha: 0.45
-    readonly property color progressText: "#ffffff"
+    readonly property color glowColor: Theme.colorWhite
 
     // ============================
     // Inputs
@@ -36,6 +36,8 @@ T.Button {
     property string variant: "primary"
     property string glyph: ""
     property string label: ""
+    // Shown instead of the progress while a running download is hovered.
+    property string cancelLabel: ""
     property bool progress: false
     property real percent: 0
 
@@ -45,7 +47,8 @@ T.Button {
     readonly property bool secondary: root.variant === "secondary"
     readonly property bool downloading: root.variant === "downloading"
     readonly property bool muted: root.variant === "muted"
-    readonly property color textColor: root.muted ? root.textAlpha(root.mutedTextAlpha) : (root.secondary ? root.tokens.text : (root.progress || root.downloading ? root.progressText : root.tokens.btnText))
+    readonly property bool cancelShown: root.downloading && root.hovered && root.cancelLabel !== ""
+    readonly property color textColor: root.muted ? root.textAlpha(root.mutedTextAlpha) : (root.secondary ? root.tokens.text : root.tokens.btnText)
 
     // ============================
     // Helpers
@@ -74,6 +77,13 @@ T.Button {
     // ============================
     // Main logic
     // ============================
+    component ProgressLabel: Text {
+        x: (body.width - width) / 2
+        anchors.verticalCenter: parent.verticalCenter
+        text: root.label
+        font: root.font
+    }
+
     width: parent ? parent.width : 0
     height: root.buttonHeight
     font.family: Theme.fontFamily
@@ -85,6 +95,7 @@ T.Button {
     }
 
     contentItem: Item {
+        visible: !root.progress
         implicitWidth: row.implicitWidth
         implicitHeight: row.implicitHeight
 
@@ -95,7 +106,7 @@ T.Button {
             spacing: root.contentGap
 
             SidebarIcon {
-                visible: root.glyph !== "" && !root.progress
+                visible: root.glyph !== ""
                 glyph: root.glyph
                 size: root.iconSize
                 iconColor: root.textColor
@@ -166,7 +177,7 @@ T.Button {
                     width: root.glowWidth
                     height: parent.height
                     x: parent.width - width
-                    color: root.progressText
+                    color: root.glowColor
                     opacity: root.glowOpacity
                 }
             }
@@ -192,6 +203,57 @@ T.Button {
                     from: -shimmer.width
                     to: body.width
                     duration: root.shimmerDuration
+                }
+            }
+
+            // The label twice, each half in the color that reads on its side of the fill's edge.
+            Item {
+                width: fill.width
+                height: body.height
+                clip: true
+
+                ProgressLabel {
+                    color: root.tokens.btnText
+                }
+            }
+
+            Item {
+                x: fill.width
+                width: body.width - fill.width
+                height: body.height
+                clip: true
+
+                ProgressLabel {
+                    x: (body.width - width) / 2 - fill.width
+                    color: root.tokens.text
+                }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                color: Theme.errorBg
+                opacity: root.cancelShown ? 1 : 0
+                visible: opacity > 0
+
+                Behavior on opacity {
+                    EasedAnimation { duration: root.colorDuration }
+                }
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: root.contentGap
+
+                    SidebarIcon {
+                        glyph: "close"
+                        size: root.iconSize
+                        iconColor: Theme.colorWhite
+                    }
+
+                    Text {
+                        text: root.cancelLabel
+                        font: root.font
+                        color: Theme.colorWhite
+                    }
                 }
             }
         }

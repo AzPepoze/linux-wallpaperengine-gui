@@ -180,6 +180,7 @@ QtObject {
             }
             root.downloaded = root.withEntry(root.downloaded, fileId, false)
             root.subscribed = root.withoutEntry(root.subscribed, fileId)
+            root.progress = root.withoutEntry(root.progress, fileId)
             FilterModel.removeSubscribedId(fileId)
         })
     }

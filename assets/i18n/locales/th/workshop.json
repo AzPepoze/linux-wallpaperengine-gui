@@ -5,7 +5,8 @@
 		"unsubscribe": "เลิกติดตาม",
 		"unsubscribeNeedsSteam": "[NYT_TH] Unsubscribe (Steam required)",
 		"steamRequired": "[NYT_TH] Start Steam and log in to unsubscribe.",
-		"downloading": "กำลังดาวน์โหลด {percent}%"
+		"downloading": "กำลังดาวน์โหลด {percent}%",
+		"cancelDownload": "[NYT_TH] Cancel download"
 	},
 	"steamOffline": {
 		"title": "[NYT_TH] Steam is not running",
