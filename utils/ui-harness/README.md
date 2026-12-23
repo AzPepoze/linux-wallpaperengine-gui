@@ -22,6 +22,7 @@ Set `LWPE_GUI_HARNESS_DIR` to the state dir that `start` prints. If Wallpaper En
 | `shot OUT.png [WxH+X+Y] [--zoom N]` | Screenshot of the screen or a part of it. |
 | `record OUTDIR SECONDS [WxH+X+Y] [--fps N] -- <command...>` | Records the screen, runs the command after 0.3 s, writes `frame-NNNN.png` and `contact-sheet.png` (max 40 frames, evenly picked). |
 | `rpc METHOD [JSON params]` | One request to the isolated socket; prints the reply. |
+| `run-backend [ARGS...]` | Runs the isolated backend once with ARGS (for example `--quit`) in the same environment as `start`, with the logging `killall` first in PATH; prints its `TMPDIR` and `killall` path first, returns its exit code. Works with or without a running harness. |
 | `logs`, `engine-log`, `config` | Backend log, fake engine calls, isolated `config.json`. |
 | `windows` | `WM_CLASS`, `_GTK_APPLICATION_ID` and first `_NET_WM_ICON` size of the app window. |
 | `close-window` | Asks the app window to close (`WM_DELETE_WINDOW`). |

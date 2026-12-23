@@ -659,12 +659,26 @@ cmd_close_window() {
     xdotool windowquit "$id"
 }
 
+# Runs the isolated backend once with the given arguments (for example --quit) and returns its exit code.
+# Works with or without a running harness; it uses the same isolated env as start, so the PATH shims apply.
+cmd_run_backend() {
+    load_state
+    [ -d "$BIN_DIR" ] || die "no harness layout in $STATE (run start first)"
+    require_file "$DEFAULT_BACKEND"
+    local display=""
+    [ -f "$STATE/display" ] && display="$(cat "$STATE/display")"
+    set_isolated_env "${display:-$DISPLAY_FIRST}"
+    env "${ISO_ENV[@]}" sh -c 'printf "TMPDIR=%s\nkillall=%s\n" "$TMPDIR" "$(command -v killall)"'
+    env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u DBUS_SESSION_BUS_ADDRESS "${ISO_ENV[@]}" \
+        "$DEFAULT_BACKEND" "$@"
+}
+
 # ============================
 # Entry point
 # ============================
 
 usage() {
-    die "usage: ui-harness.sh start|stop|click|move|scroll|type|key|shot|record|rpc|logs|engine-log|config|windows|close-window (see README.md)"
+    die "usage: ui-harness.sh start|stop|click|move|scroll|type|key|shot|record|rpc|run-backend|logs|engine-log|config|windows|close-window (see README.md)"
 }
 
 main() {
@@ -686,6 +700,7 @@ main() {
         config) cmd_config ;;
         windows) cmd_windows ;;
         close-window) cmd_close_window ;;
+        run-backend) cmd_run_backend "$@" ;;
         *) usage ;;
     esac
 }
