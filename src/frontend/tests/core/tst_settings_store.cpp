@@ -113,6 +113,7 @@ void TstSettingsStore::setValueSendsUpdateConfig() {
 
     SettingsStore store(&client);
     QSignalSpy changed(&store, &SettingsStore::performanceModeChanged);
+    QSignalSpy saved(&store, &SettingsStore::valueSaved);
     store.setPerformanceMode(true);
 
     const QJsonObject request = backend.readRequest();
@@ -121,7 +122,10 @@ void TstSettingsStore::setValueSendsUpdateConfig() {
     QCOMPARE(params.value(QStringLiteral("performanceMode")).toBool(), true);
     QCOMPARE(params.size(), 1);
 
+    QCOMPARE(saved.count(), 0);
     backend.reply(request, QJsonObject{{QStringLiteral("success"), true}});
+    QVERIFY(saved.wait(kWaitMs));
+    QCOMPARE(saved.first().first().toString(), QStringLiteral("performanceMode"));
     QVERIFY(store.performanceMode());
     QCOMPARE(changed.count(), 1);
 }

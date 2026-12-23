@@ -158,6 +158,9 @@ void SettingsStore::sendUpdate(const QString &key, const QVariant &value) {
     m_client->call(kUpdateConfig, params, [self, key](QJsonValue result, QString error) {
         const bool succeeded = result.toObject().value(kSuccessKey).toBool(true);
         if (error.isEmpty() && succeeded) {
+            if (self) {
+                emit self->valueSaved(key);
+            }
             return;
         }
         const QString reason = error.isEmpty() ? QStringLiteral("rejected") : error;

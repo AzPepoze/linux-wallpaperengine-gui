@@ -301,11 +301,13 @@ Window {
     Connections {
         target: SettingsStore
 
-        function onValueChanged(key, value) {
-            void value;
+        function onValueChanged() {
+            applyTimer.restart()
+        }
+
+        function onValueSaved(key) {
             if (root.pathSettingKeys.indexOf(key) !== -1)
                 Wallpapers.reload();
-            applyTimer.restart()
         }
     }
 
