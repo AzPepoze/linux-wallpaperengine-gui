@@ -23,6 +23,7 @@ Column {
     required property bool isWorkshop
     required property bool canSubscribe
     required property bool steamRunning
+    property bool installed: false
 
     // ============================
     // State
@@ -30,9 +31,10 @@ Column {
     readonly property var status: root.workshop.stateFor(root.wallpaperId)
     readonly property bool isSubscribed: root.status.isSubscribed
     readonly property bool isDownloading: root.status.isDownloading
+    readonly property bool needsSteam: !root.steamRunning
     readonly property string progressLabel: Strings.tr(root.i18n, "workshop.actions.downloading", {percent: root.status.percent})
     readonly property bool showDownloading: root.isSubscribed && root.isDownloading
-    readonly property bool showUnsubscribe: root.isSubscribed && !root.isDownloading && root.steamRunning
+    readonly property bool showUnsubscribe: !root.isDownloading && (root.isSubscribed || (root.needsSteam && root.installed))
     readonly property bool showSubscribe: !root.isSubscribed && (root.canSubscribe || root.isDownloading)
     readonly property bool showStateButton: root.showDownloading || root.showUnsubscribe || root.showSubscribe
 
@@ -91,10 +93,10 @@ Column {
             opacity: root.showUnsubscribe ? 1 : 0
             visible: opacity > 0
             tokens: root.tokens
-            variant: "primary"
+            variant: root.needsSteam ? "muted" : "primary"
             glyph: "remove_shopping_cart"
-            label: Strings.tr(root.i18n, "workshop.actions.unsubscribe")
-            onClicked: root.workshop.unsubscribe(root.wallpaperId)
+            label: root.needsSteam ? Strings.tr(root.i18n, "workshop.actions.unsubscribeNeedsSteam") : Strings.tr(root.i18n, "workshop.actions.unsubscribe")
+            onClicked: root.needsSteam ? ToastManager.show(Strings.tr(root.i18n, "workshop.actions.steamRequired"), "info") : root.workshop.unsubscribe(root.wallpaperId)
 
             Behavior on opacity {
                 EasedAnimation { duration: Theme.durationSlow }

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Templates as T
+import LwpeGui.Controls
 import LwpeGui.Theme
 
 T.Button {
@@ -18,11 +19,14 @@ T.Button {
     readonly property int glowWidth: 4
     readonly property real glowOpacity: 0.8
     readonly property real shimmerOpacity: 0.2
-    readonly property int shimmerDuration: 1500
-    readonly property int fillDuration: 400
+    readonly property int shimmerDuration: Theme.duration(1500)
+    readonly property int fillDuration: Theme.duration(400)
+    readonly property int colorDuration: Theme.duration(Theme.durationBase)
     readonly property real secondaryFillAlpha: 0.08
     readonly property real secondaryHoverAlpha: 0.15
     readonly property real secondaryBorderAlpha: 0.2
+    readonly property real mutedFillAlpha: 0.08
+    readonly property real mutedTextAlpha: 0.45
     readonly property color progressText: "#ffffff"
 
     // ============================
@@ -40,7 +44,8 @@ T.Button {
     // ============================
     readonly property bool secondary: root.variant === "secondary"
     readonly property bool downloading: root.variant === "downloading"
-    readonly property color textColor: root.secondary ? root.tokens.text : (root.progress || root.downloading ? root.progressText : root.tokens.btnText)
+    readonly property bool muted: root.variant === "muted"
+    readonly property color textColor: root.muted ? root.textAlpha(root.mutedTextAlpha) : (root.secondary ? root.tokens.text : (root.progress || root.downloading ? root.progressText : root.tokens.btnText))
 
     // ============================
     // Helpers
@@ -51,6 +56,8 @@ T.Button {
     }
 
     function fillColor() {
+        if (root.muted)
+            return root.textAlpha(root.mutedFillAlpha)
         if (root.downloading)
             return root.tokens.btnSecondaryBg
         if (root.secondary)
@@ -73,6 +80,10 @@ T.Button {
     font.pixelSize: root.labelSize
     font.weight: Font.Bold
 
+    HoverHandler {
+        cursorShape: root.muted ? Qt.ForbiddenCursor : Qt.PointingHandCursor
+    }
+
     contentItem: Item {
         implicitWidth: row.implicitWidth
         implicitHeight: row.implicitHeight
@@ -88,12 +99,20 @@ T.Button {
                 glyph: root.glyph
                 size: root.iconSize
                 iconColor: root.textColor
+
+                Behavior on iconColor {
+                    EasedColorAnimation { duration: root.colorDuration }
+                }
             }
 
             Text {
                 text: root.label
                 font: root.font
                 color: root.textColor
+
+                Behavior on color {
+                    EasedColorAnimation { duration: root.colorDuration }
+                }
             }
         }
     }
@@ -105,6 +124,14 @@ T.Button {
         color: root.fillColor()
         border.width: root.secondary ? 1 : 0
         border.color: root.borderColor()
+
+        Behavior on color {
+            EasedColorAnimation { duration: root.colorDuration }
+        }
+
+        Behavior on border.color {
+            EasedColorAnimation { duration: root.colorDuration }
+        }
 
         Item {
             id: progressLayer
@@ -160,7 +187,7 @@ T.Button {
                 }
 
                 NumberAnimation on x {
-                    running: root.progress
+                    running: root.progress && root.shimmerDuration > 0
                     loops: Animation.Infinite
                     from: -shimmer.width
                     to: body.width

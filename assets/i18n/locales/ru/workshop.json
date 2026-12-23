@@ -3,6 +3,8 @@
 		"viewOnWorkshop": "Открыть в Мастерской",
 		"subscribe": "Подписаться",
 		"unsubscribe": "Отписаться",
+		"unsubscribeNeedsSteam": "[NYT_RU] Unsubscribe (Steam required)",
+		"steamRequired": "[NYT_RU] Start Steam and log in to unsubscribe.",
 		"downloading": "Загрузка {percent}%"
 	},
 	"controls": {

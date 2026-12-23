@@ -3,6 +3,8 @@
 		"viewOnWorkshop": "在创意工坊查看",
 		"subscribe": "订阅",
 		"unsubscribe": "取消订阅",
+		"unsubscribeNeedsSteam": "[NYT_ZH] Unsubscribe (Steam required)",
+		"steamRequired": "[NYT_ZH] Start Steam and log in to unsubscribe.",
 		"downloading": "下载中 {percent}%"
 	},
 	"controls": {

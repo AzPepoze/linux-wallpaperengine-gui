@@ -281,6 +281,7 @@ Item {
                 workshop: root.effectiveWorkshop
                 wallpaperId: sidebar.displayedContentKey
                 isWorkshop: root.displayedWallpaper !== null && root.displayedWallpaper.isWorkshop
+                installed: root.displayedWallpaper !== null && root.displayedWallpaper.isWorkshop
                 canSubscribe: false
                 steamRunning: root.steamRunning
             }]

@@ -3,6 +3,8 @@
 		"viewOnWorkshop": "View on Workshop",
 		"subscribe": "Subscribe",
 		"unsubscribe": "Unsubscribe",
+		"unsubscribeNeedsSteam": "Unsubscribe (Steam required)",
+		"steamRequired": "Start Steam and log in to unsubscribe.",
 		"downloading": "Downloading {percent}%"
 	},
 	"controls": {

@@ -3,6 +3,8 @@
 		"viewOnWorkshop": "ดูบน Steam Workshop",
 		"subscribe": "ติดตาม",
 		"unsubscribe": "เลิกติดตาม",
+		"unsubscribeNeedsSteam": "[NYT_TH] Unsubscribe (Steam required)",
+		"steamRequired": "[NYT_TH] Start Steam and log in to unsubscribe.",
 		"downloading": "กำลังดาวน์โหลด {percent}%"
 	},
 	"controls": {
