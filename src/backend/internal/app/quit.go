@@ -67,7 +67,7 @@ func sendQuit(socketPath string, wait time.Duration) error {
 		}
 		return err
 	}
-	defer connection.Close()
+	defer func() { _ = connection.Close() }()
 
 	if err := connection.SetDeadline(time.Now().Add(wait)); err != nil {
 		return err

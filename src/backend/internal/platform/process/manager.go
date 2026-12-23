@@ -113,9 +113,10 @@ func (manager *Manager) handoffWallpaper(screen string, owner *ActiveWallpaper, 
 // watchHandoffCandidate resolves the handoff without blocking: a quick exit means
 // the crossfade ran, outliving the window means the candidate is the new owner.
 func (manager *Manager) watchHandoffCandidate(screen string, owner *ActiveWallpaper, candidate *exec.Cmd, fullCommand string) {
-	exited := make(chan error, 1)
+	exited := make(chan struct{})
 	go func() {
-		exited <- candidate.Wait()
+		_ = candidate.Wait()
+		close(exited)
 	}()
 
 	select {
