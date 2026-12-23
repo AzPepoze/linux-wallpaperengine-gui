@@ -115,6 +115,9 @@ QList<WallpaperItem> parseWallpapers(const QJsonObject &wallpapers) {
 
 WallpaperModel::WallpaperModel(BackendClient *client, QObject *parent) : QAbstractListModel(parent), m_client(client) {
     connect(m_client, &BackendClient::backendEvent, this, &WallpaperModel::handleEvent);
+    connect(this, &WallpaperModel::activeIdChanged, this, &WallpaperModel::refreshActiveTitle);
+    connect(this, &WallpaperModel::countChanged, this, &WallpaperModel::refreshActiveTitle);
+    connect(this, &WallpaperModel::loadingChanged, this, &WallpaperModel::refreshActiveTitle);
 }
 
 int WallpaperModel::rowCount(const QModelIndex &parent) const {
@@ -211,6 +214,10 @@ void WallpaperModel::setActiveId(const QString &id) {
     emit activeIdChanged();
 }
 
+QString WallpaperModel::activeTitle() const {
+    return m_activeTitle;
+}
+
 bool WallpaperModel::workshopPathValid() const {
     return m_workshopPathValid;
 }
@@ -287,17 +294,40 @@ void WallpaperModel::applyFolderSize(const QString &id, qint64 size) {
 }
 
 QString WallpaperModel::titleFor(const QString &id) const {
+    const WallpaperItem *item = findItem(id);
+    return item ? item->title : id;
+}
+
+const WallpaperItem *WallpaperModel::findItem(const QString &id) const {
     for (const WallpaperItem &item : m_items) {
         if (item.id == id) {
-            return item.title;
+            return &item;
         }
     }
     for (const WallpaperItem &item : m_pendingItems) {
         if (item.id == id) {
-            return item.title;
+            return &item;
         }
     }
-    return id;
+    return nullptr;
+}
+
+void WallpaperModel::refreshActiveTitle() {
+    const WallpaperItem *item = findItem(m_activeId);
+    QString title;
+    if (item) {
+        title = item->title;
+    } else if (m_loading) {
+        // The selected row may still be streaming in; show nothing until it arrives.
+        title = QString();
+    } else {
+        title = m_activeId;
+    }
+    if (title == m_activeTitle) {
+        return;
+    }
+    m_activeTitle = title;
+    emit activeTitleChanged();
 }
 
 void WallpaperModel::resetStream() {

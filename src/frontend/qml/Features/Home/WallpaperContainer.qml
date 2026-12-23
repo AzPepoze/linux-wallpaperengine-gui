@@ -238,7 +238,7 @@ Item {
             onSearchSubmitted: (text) => root.library.searchText = text
             onSortRequested: (method) => root.library.sortMethod = method
             onViewModeRequested: (mode) => root.viewModeRequested(mode)
-            activeTitle: root.wallpapers.titleFor(root.wallpapers.activeId)
+            activeTitle: root.wallpapers.activeTitle
             showFilterPanel: root.showFilterPanel
             showPlaylistManager: Navigation.showPlaylistManager
             showDisplayManager: Navigation.showDisplayManager

@@ -61,6 +61,7 @@ class TstWallpaperModel : public QObject {
     void staleReloadReplyDoesNotOverwritePathValidity();
     void streamedBatchesFillListUntilDone();
     void refreshKeepsRowsUntilStreamDone();
+    void activeTitleWaitsForSelectedRowThenFallsBackToId();
 };
 
 void TstWallpaperModel::reloadSendsNoParamsAndUsesPreviewPath() {
@@ -449,6 +450,65 @@ void TstWallpaperModel::refreshKeepsRowsUntilStreamDone() {
     QCOMPARE(model.data(model.index(0), WallpaperModel::IdRole).toString(), QStringLiteral("gamma"));
     QCOMPARE(model.data(model.index(1), WallpaperModel::IdRole).toString(), QStringLiteral("delta"));
     QCOMPARE(model.data(model.index(2), WallpaperModel::IdRole).toString(), QStringLiteral("epsilon"));
+}
+
+void TstWallpaperModel::activeTitleWaitsForSelectedRowThenFallsBackToId() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QLocalServer server;
+    QVERIFY(server.listen(dir.filePath(QStringLiteral("backend.sock"))));
+
+    BackendClient client(server.fullServerName());
+    WallpaperModel model(&client);
+    QVERIFY(QTest::qWaitFor([&] { return client.isConnected(); }, kWaitMs));
+    QVERIFY(server.waitForNewConnection(kWaitMs));
+    QLocalSocket *peer = server.nextPendingConnection();
+    QVERIFY(peer);
+
+    const auto folder = [](const QString &name, const QString &title) {
+        return QJsonObject{
+            {name, QJsonObject{{QStringLiteral("projectData"), QJsonObject{{QStringLiteral("title"), title}}}}}};
+    };
+    const auto selectedMetadata = [](const QString &name) {
+        return QJsonObject{{QStringLiteral("selectedWallpaper"), QJsonObject{{QStringLiteral("folderName"), name}}}};
+    };
+
+    // The load reply names the selected wallpaper before its row has arrived.
+    QSignalSpy titleChanged(&model, &WallpaperModel::activeTitleChanged);
+    model.reload();
+    QVERIFY(QTest::qWaitFor([&] { return peer->canReadLine(); }, kWaitMs));
+    const QJsonObject request = QJsonDocument::fromJson(peer->readLine()).object();
+    constexpr int kStreamId = 7;
+    QJsonObject reply = selectedMetadata(QStringLiteral("alpha"));
+    reply.insert(QStringLiteral("wallpapers"), QJsonObject{});
+    reply.insert(QStringLiteral("streamId"), kStreamId);
+    writeLine(peer, QJsonObject{
+                        {QStringLiteral("id"), request.value(QStringLiteral("id")).toInt()},
+                        {QStringLiteral("result"), reply},
+                    });
+    QVERIFY(QTest::qWaitFor([&] { return model.activeId() == QStringLiteral("alpha"); }, kWaitMs));
+    QVERIFY(model.loading());
+    QVERIFY(model.activeTitle().isEmpty());
+    QCOMPARE(titleChanged.count(), 0);
+
+    // Its row arrives while the list is still loading: the title shows and the signal fires once.
+    writeLine(peer, wallpaperBatchEvent(kStreamId, folder(QStringLiteral("alpha"), QStringLiteral("Alpha")), false));
+    QVERIFY(QTest::qWaitFor([&] { return model.activeTitle() == QStringLiteral("Alpha"); }, kWaitMs));
+    QCOMPARE(titleChanged.count(), 1);
+    writeLine(peer, wallpaperBatchEvent(kStreamId, QJsonObject{}, true));
+    QVERIFY(QTest::qWaitFor([&] { return !model.loading(); }, kWaitMs));
+    QCOMPARE(model.activeTitle(), QStringLiteral("Alpha"));
+    QCOMPARE(titleChanged.count(), 1);
+
+    // A selected id that is not in the finished list shows the raw id.
+    model.reload();
+    QVERIFY(QTest::qWaitFor([&] { return peer->canReadLine(); }, kWaitMs));
+    const QJsonObject ghostRequest = QJsonDocument::fromJson(peer->readLine()).object();
+    writeWallpaperStream(peer, ghostRequest.value(QStringLiteral("id")).toInt(),
+                         folder(QStringLiteral("beta"), QStringLiteral("Beta")),
+                         selectedMetadata(QStringLiteral("ghost")), 8);
+    QVERIFY(QTest::qWaitFor([&] { return !model.loading() && model.activeTitle() == QStringLiteral("ghost"); }, kWaitMs));
+    QCOMPARE(model.activeId(), QStringLiteral("ghost"));
 }
 
 LWPE_GUI_REGISTER_TEST(TstWallpaperModel)

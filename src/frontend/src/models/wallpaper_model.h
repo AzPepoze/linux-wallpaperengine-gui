@@ -31,6 +31,7 @@ class WallpaperModel : public QAbstractListModel {
     Q_OBJECT
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     Q_PROPERTY(QString activeId READ activeId WRITE setActiveId NOTIFY activeIdChanged)
+    Q_PROPERTY(QString activeTitle READ activeTitle NOTIFY activeTitleChanged)
     Q_PROPERTY(bool workshopPathValid READ workshopPathValid NOTIFY pathsChanged)
     Q_PROPERTY(bool wallpaperEnginePathValid READ wallpaperEnginePathValid NOTIFY pathsChanged)
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
@@ -66,6 +67,7 @@ class WallpaperModel : public QAbstractListModel {
     const WallpaperItem *itemAt(int row) const;
     QString activeId() const;
     void setActiveId(const QString &id);
+    QString activeTitle() const;
     bool workshopPathValid() const;
     bool wallpaperEnginePathValid() const;
     bool loading() const;
@@ -78,6 +80,7 @@ class WallpaperModel : public QAbstractListModel {
   signals:
     void countChanged();
     void activeIdChanged();
+    void activeTitleChanged();
     void pathsChanged();
     void loadingChanged();
 
@@ -90,6 +93,8 @@ class WallpaperModel : public QAbstractListModel {
     void handleWallpapersBatch(const QJsonObject &payload);
     void applyFolderSize(const QString &id, qint64 size);
     void setLoadState(bool loading, const QString &error);
+    const WallpaperItem *findItem(const QString &id) const;
+    void refreshActiveTitle();
 
     BackendClient *m_client;
     QList<WallpaperItem> m_items;
@@ -103,6 +108,7 @@ class WallpaperModel : public QAbstractListModel {
     bool m_refreshing = false;
     QString m_streamError;
     QString m_activeId;
+    QString m_activeTitle;
     bool m_workshopPathValid = true;
     bool m_wallpaperEnginePathValid = true;
     bool m_loading = true;

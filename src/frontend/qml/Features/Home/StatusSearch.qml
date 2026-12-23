@@ -247,6 +247,8 @@ Item {
             Behavior on opacity { EasedAnimation { duration: Theme.duration(root.fadeDuration) } }
 
             Text {
+                id: statusLabel
+
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, Math.max(0, statusLayer.width - hintIcon.width - root.layerSpacing * 2))
                 text: Strings.tr(root.i18n, "wallpaper.toolbar.currentlyUsing")
@@ -261,6 +263,7 @@ Item {
                 id: titleSlot
 
                 anchors.verticalCenter: parent.verticalCenter
+                height: statusLabel.height
                 width: Math.max(0, statusLayer.width - x - hintIcon.width - root.layerSpacing * 2)
 
                 Repeater {
