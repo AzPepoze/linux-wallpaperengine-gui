@@ -17,7 +17,7 @@ T.Button {
     readonly property int ghostBorderWidth: 1
     readonly property real pressedScale: 0.95
     readonly property real disabledOpacity: 0.5
-    readonly property color labelColor: labelFor(root.variant)
+    property color labelColor: labelFor(root.variant, root.hovered)
 
     // ============================
     // Helpers
@@ -29,14 +29,14 @@ T.Button {
         case "ghost":
             return hovered ? Theme.bgSurface : "transparent"
         case "danger":
-            return hovered ? Theme.mix(Theme.errorBg, Theme.colorBlack, 0.1) : Theme.errorBg
+            return hovered ? Theme.errorBg : Theme.errorBgTranslucent
         default:
             return hovered ? Theme.btnPrimaryHoverBg : Theme.btnPrimaryBg
         }
     }
 
-    function labelFor(name) {
-        return name === "danger" ? Theme.errorColor : Theme.btnPrimaryText
+    function labelFor(name, hovered) {
+        return name === "danger" && !hovered ? Theme.errorColor : Theme.btnPrimaryText
     }
 
     // ============================
@@ -56,6 +56,7 @@ T.Button {
     opacity: root.enabled ? 1 : root.disabledOpacity
     scale: root.pressed && root.enabled ? root.pressedScale : 1
 
+    Behavior on labelColor { EasedColorAnimation { duration: Theme.durationBase } }
     Behavior on scale {
         NumberAnimation {
             duration: Theme.durationBase

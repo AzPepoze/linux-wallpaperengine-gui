@@ -21,6 +21,7 @@ Item {
     readonly property int borderWidth: 1
     readonly property int formSpacing: 10
     readonly property int controlSpacing: 8
+    readonly property int buttonPaddingX: 12
     readonly property int intervalSpacing: 10
     readonly property real buttonLabelSize: 14
     readonly property real intervalLabelSize: 16
@@ -213,12 +214,14 @@ Item {
                 onChanged: (value) => root.playlistSelected(value)
             }
 
-            RowLayout {
+            WrapRow {
                 width: parent.width
                 spacing: root.controlSpacing
 
                 Button {
                     variant: "secondary"
+                    leftPadding: root.buttonPaddingX
+                    rightPadding: root.buttonPaddingX
                     onClicked: root.startCreating()
 
                     Icon {
@@ -237,6 +240,8 @@ Item {
 
                 Button {
                     variant: "secondary"
+                    leftPadding: root.buttonPaddingX
+                    rightPadding: root.buttonPaddingX
                     visible: root.hasActive
                     onClicked: root.startRenaming()
 
@@ -255,18 +260,22 @@ Item {
                 }
 
                 Button {
+                    id: deleteButton
+
                     variant: "danger"
+                    leftPadding: root.buttonPaddingX
+                    rightPadding: root.buttonPaddingX
                     visible: root.hasActive
                     onClicked: root.deleteRequested()
 
                     Icon {
                         name: "delete"
                         size: root.iconSize
-                        color: Theme.errorColor
+                        color: deleteButton.labelColor
                     }
                     Text {
                         text: root.label("playlist.settings.delete")
-                        color: Theme.errorColor
+                        color: deleteButton.labelColor
                         font.family: Theme.fontFamily
                         font.pixelSize: root.buttonLabelSize
                         font.weight: Font.DemiBold

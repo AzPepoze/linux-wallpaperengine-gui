@@ -200,7 +200,7 @@ Item {
 
             Text {
                 text: root.actionText
-                color: Theme.btnPrimaryText
+                color: actionButton.labelColor
                 font.family: Theme.fontFamily
                 font.pixelSize: root.actionLabelSize
                 font.weight: Font.DemiBold

@@ -48,6 +48,7 @@ Item {
     readonly property int waveTileWidth: 1200
     readonly property int waveTileHeight: 120
     readonly property real backWaveOpacity: 0.5
+    readonly property real fillOpacity: 0.8
     readonly property int backWaveRise: 6
     readonly property real backWaveDurationScale: 1.5
     readonly property int fillDuration: 400
@@ -106,6 +107,8 @@ Item {
     property bool _snapReveal: false
     property bool entered: false
     property bool _snapEnter: false
+    readonly property bool highlighted: root.selected || root.inPlaylist
+    readonly property color highlightColor: root.selected ? Theme.btnPrimaryBg : Theme.playlistHighlightBorder
     readonly property bool showSkeleton: !root.revealed && !root.imageFailed
 
     // ============================
@@ -203,29 +206,13 @@ Item {
         }
     }
 
-    Item {
-        id: glow
-
-        anchors.fill: parent
-        anchors.margins: -root.glowRadius
-        visible: root.selected || root.inPlaylist
-        layer.enabled: visible
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: root.selected ? Theme.shadowPrimaryGlow : Theme.playlistHighlight
-            shadowBlur: 1.0
-            blurMax: root.glowRadius
-            shadowOpacity: 1
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: root.glowRadius
-            radius: root.cardRadius
-            color: "transparent"
-            border.width: root.borderWidth
-            border.color: root.selected ? Theme.btnPrimaryBg : Theme.playlistHighlightBorder
-        }
+    CardHighlight {
+        shown: root.highlighted
+        ringColor: root.highlightColor
+        glowColor: root.selected ? Theme.shadowPrimaryGlow : Theme.playlistHighlight
+        glowRadius: root.glowRadius
+        radius: root.cardRadius
+        ringWidth: root.borderWidth
     }
 
     Rectangle {
@@ -234,15 +221,15 @@ Item {
         anchors.fill: parent
         radius: root.cardRadius
         color: Theme.itemBgTranslucent
-        border.width: root.inPlaylist ? 2 : root.borderWidth
-        border.color: root.selected ? Theme.btnPrimaryBg : (root.inPlaylist ? Theme.playlistHighlightBorder : "transparent")
         clip: true
 
         Rectangle {
             anchors.fill: parent
             color: Theme.playlistHighlight
             opacity: root.inPlaylist ? root.playlistTintAlpha : 0
-            visible: root.inPlaylist
+            visible: opacity > 0
+
+            Behavior on opacity { EasedAnimation { duration: Theme.duration(root.hoverDuration) } }
         }
 
         LoadingSkeleton {
@@ -257,19 +244,11 @@ Item {
             Behavior on opacity { EasedAnimation { duration: Theme.duration(root.revealDuration) } }
         }
 
-        Item {
-            id: imageFrame
-
+        RoundedClip {
             anchors.fill: parent
             anchors.margins: root.borderWidth
             visible: root.preview.length > 0
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                maskEnabled: true
-                maskSource: mask
-                maskThresholdMin: 0.5
-                maskSpreadAtMin: 1
-            }
+            radius: root.imageRadius
 
             AnimatedPreviewImage {
                 id: image
@@ -304,16 +283,6 @@ Item {
                 }
             }
 
-        }
-
-        Rectangle {
-            id: mask
-
-            anchors.fill: imageFrame
-            visible: false
-            layer.enabled: true
-            radius: root.imageRadius
-            color: "white"
         }
 
         Timer {
@@ -400,6 +369,8 @@ Item {
                 id: waveFill
 
                 clip: true
+                opacity: root.fillOpacity
+                layer.enabled: true
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
@@ -411,10 +382,11 @@ Item {
                     }
                 }
 
+                // Starts under the waves: a fill behind them would hide their edge.
                 Rectangle {
                     anchors.fill: parent
+                    anchors.topMargin: root.waveHeight + root.backWaveRise - 1
                     color: Theme.downloadProgress
-                    opacity: 0.8
                 }
 
                 component WaveLayer: Shape {
@@ -543,6 +515,13 @@ Item {
                 font.pixelSize: root.titleFontSize
                 elide: Text.ElideRight
             }
+        }
+
+        CardHighlight {
+            shown: root.highlighted
+            ringColor: root.highlightColor
+            radius: root.cardRadius
+            ringWidth: root.borderWidth
         }
     }
 

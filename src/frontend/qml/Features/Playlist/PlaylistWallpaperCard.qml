@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import LwpeGui.Controls
 import LwpeGui.Theme
 
@@ -36,6 +35,7 @@ Item {
     property string preview: ""
     property bool selected: false
 
+    readonly property bool highlighted: hover.hovered || root.selected
     readonly property bool previewIsRemote: root.preview.indexOf("http://") === 0 || root.preview.indexOf("https://") === 0
     readonly property bool previewIsGif: root.preview.toLowerCase().split(/[?#]/)[0].endsWith(".gif")
     readonly property bool animatePreview: root.previewIsGif || root.previewIsRemote
@@ -65,43 +65,54 @@ Item {
         id: hover
     }
 
-    Rectangle {
-        id: frame
+    CardHighlight {
+        shown: root.highlighted
+        ringColor: Theme.playlistHighlightBorder
+        glowColor: Theme.playlistHighlight
+        glowRadius: root.glowRadius
+        radius: root.cardRadius
+        ringWidth: root.frameBorderWidth
+    }
 
+    Rectangle {
         anchors.fill: parent
         radius: root.cardRadius
         color: Qt.rgba(0, 0, 0, 0.3)
-        clip: true
-        border.width: root.frameBorderWidth
-        border.color: hover.hovered || root.selected ? Theme.playlistHighlightBorder : "transparent"
-        layer.enabled: hover.hovered || root.selected
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: Theme.playlistHighlight
-            shadowBlur: 1
-            blurMax: root.glowRadius
-            shadowOpacity: 1
-        }
 
-        LoadingSkeleton {
-            objectName: "cardSkeleton"
-
+        RoundedClip {
             anchors.fill: parent
             radius: root.cardRadius
-            visible: root.preview.length > 0 && previewImage.status !== Image.Ready && previewImage.status !== Image.Error
+
+            LoadingSkeleton {
+                objectName: "cardSkeleton"
+
+                anchors.fill: parent
+                radius: root.cardRadius
+                visible: root.preview.length > 0 && previewImage.status !== Image.Ready && previewImage.status !== Image.Error
+            }
+
+            AnimatedPreviewImage {
+                id: previewImage
+
+                anchors.fill: parent
+                source: root.preview
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                animate: root.animatePreview
+                cache: root.animatePreview
+                sourceSize.width: root.cardSize
+                sourceSize.height: root.cardSize
+                opacity: previewImage.status === Image.Ready ? 1 : 0
+
+                Behavior on opacity { EasedAnimation { duration: Theme.duration(root.animMs) } }
+            }
         }
 
-        AnimatedPreviewImage {
-            id: previewImage
-
-            anchors.fill: parent
-            source: root.preview
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            animate: root.animatePreview
-            cache: root.animatePreview
-            sourceSize.width: root.cardSize - 2 * root.frameBorderWidth
-            sourceSize.height: root.cardSize - 2 * root.frameBorderWidth
+        CardHighlight {
+            shown: root.highlighted
+            ringColor: Theme.playlistHighlightBorder
+            radius: root.cardRadius
+            ringWidth: root.frameBorderWidth
         }
 
         MouseArea {
@@ -165,6 +176,8 @@ Item {
         opacity: hover.hovered || removeArea.containsMouse ? 1 : 0
         scale: removeArea.containsMouse ? root.removeHoverScale : 1
 
+        Behavior on color { EasedColorAnimation { duration: Theme.duration(root.animMs) } }
+        Behavior on scale { EasedAnimation { duration: Theme.duration(root.animMs) } }
         Behavior on opacity {
             EasedAnimation {
                 duration: Theme.duration(root.animMs)
