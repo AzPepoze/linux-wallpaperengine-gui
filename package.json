@@ -1,6 +1,6 @@
 {
 	"name": "linux-wallpaperengine-gui",
-	"version": "0.6.3",
+	"version": "0.6.3-dev.341a23d",
 	"type": "module",
 	"description": "A graphical user interface for managing wallpapers on Linux, powered by Go(Backend) Electron(Frontend) and linux-wallpaperengine.",
 	"author": {
