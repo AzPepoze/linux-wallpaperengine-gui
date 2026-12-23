@@ -41,6 +41,7 @@ Item {
     // ============================
     property string viewMode: "grid"
     property string selectedFolder: ""
+    property bool startupSelectionDone: false
     readonly property string previewingId: root.previewState ? root.previewState.previewingId : ""
     property bool steamRunning: true
     readonly property var sidebarTokens: {
@@ -80,6 +81,14 @@ Item {
             root.wallpapers.loadFolderSize(folder);
     }
 
+    function selectCurrentAtStartup() {
+        if (root.startupSelectionDone || root.wallpapers.activeId === "")
+            return;
+        root.startupSelectionDone = true;
+        if (root.selectedFolder === "")
+            root.selectedFolder = root.wallpapers.activeId;
+    }
+
     function wallpaperFor(id) {
         if (!id)
             return null;
@@ -117,13 +126,20 @@ Item {
     anchors.fill: parent
     anchors.margins: root.pagePadding
 
-    Component.onCompleted: root.steamRunning = root.steam ? root.steam.available : true
+    Component.onCompleted: {
+        root.steamRunning = root.steam ? root.steam.available : true;
+        root.selectCurrentAtStartup();
+    }
 
     Connections {
         target: root.wallpapers
 
         function onCountChanged() {
             root.requestFolderSize(root.selectedFolder);
+        }
+
+        function onActiveIdChanged() {
+            root.selectCurrentAtStartup();
         }
     }
 
