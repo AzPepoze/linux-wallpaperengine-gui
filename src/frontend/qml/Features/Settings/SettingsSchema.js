@@ -57,6 +57,7 @@ var keys = {
     transparentUi: "transparentUi",
     uiTransparency: "uiTransparency",
     steamPaths: "steamPaths",
+    extraWallpaperDirs: "extraWallpaperDirs",
     enableScrollMask: "enableScrollMask",
     scrollSpeed: "scrollSpeed",
     hookEnabled: "hookEnabled",

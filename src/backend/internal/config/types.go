@@ -73,6 +73,7 @@ type AppConfig struct {
 	TransparentUi            bool           `json:"transparentUi"`
 	UiTransparency           int            `json:"uiTransparency,omitempty"`
 	SteamPaths               []string       `json:"steamPaths,omitempty"`
+	ExtraWallpaperDirs       []string       `json:"extraWallpaperDirs,omitempty"`
 	EnableScrollMask         bool           `json:"enableScrollMask"`
 	ScrollSpeed              float64        `json:"scrollSpeed"`
 	HookEnabled              bool           `json:"hookEnabled"`

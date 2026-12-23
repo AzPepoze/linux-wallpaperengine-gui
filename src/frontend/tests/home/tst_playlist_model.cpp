@@ -43,6 +43,7 @@ class TstPlaylistModel : public QObject {
     void toggleRemovesWallpaperWhenPresent();
     void toggleResolvesBaseWhenFolderPathMissing();
     void startUsesGlobalScreenInCloneMode();
+    void wallpaperIdFromItemReadsEachRoot();
 };
 
 void TstPlaylistModel::reloadParsesPlaylists() {
@@ -209,6 +210,25 @@ void TstPlaylistModel::startUsesGlobalScreenInCloneMode() {
     QCOMPARE(request.value(QStringLiteral("method")).toString(), QStringLiteral("start-playlist"));
     QCOMPARE(paramsOf(request).value(QStringLiteral("intervalMinutes")).toInt(), 5);
     QCOMPARE(paramsOf(request).value(QStringLiteral("screenName")).toString(), QStringLiteral("Global"));
+}
+
+void TstPlaylistModel::wallpaperIdFromItemReadsEachRoot() {
+    FakeBackend backend;
+    QVERIFY(backend.start());
+    PlaylistModel model(&backend.client());
+
+    QCOMPARE(model.wallpaperIdFromItem(QStringLiteral("Z:/data/walls/My Wall/scene.pkg")), QStringLiteral("My Wall"));
+    QCOMPARE(model.wallpaperIdFromItem(QStringLiteral("Z:/steam/steamapps/workshop/content/431960/123/scene.pkg")),
+             QStringLiteral("123"));
+    QCOMPARE(model.wallpaperIdFromItem(QStringLiteral("Z:/WE/projects/defaultprojects/abc/scene.pkg")),
+             QStringLiteral("abc"));
+    QCOMPARE(model.wallpaperIdFromItem(QStringLiteral("Z:/WE/projects/myprojects/def/scene.pkg")),
+             QStringLiteral("def"));
+    QCOMPARE(model.wallpaperIdFromItem(QStringLiteral("Z:\\data\\walls\\My Wall\\scene.pkg")),
+             QStringLiteral("My Wall"));
+    QCOMPARE(model.wallpaperIdFromItem(QStringLiteral("Z:\\steam\\content\\431960\\123\\scene.pkg")),
+             QStringLiteral("123"));
+    QCOMPARE(model.wallpaperIdFromItem(QStringLiteral("scene.pkg")), QString());
 }
 
 LWPE_GUI_REGISTER_TEST(TstPlaylistModel)

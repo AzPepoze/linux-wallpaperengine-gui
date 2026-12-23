@@ -29,6 +29,7 @@ constexpr char kGetBasePath[] = "get-wallpaper-base-path";
 constexpr char kGlobalScreen[] = "Global";
 constexpr char kWallpaperEngineAppId[] = "431960";
 constexpr char kBuiltinFolder[] = "defaultprojects";
+constexpr char kEditorFolder[] = "myprojects";
 constexpr double kSecondsPerMinute = 60.0;
 constexpr qint64 kPermanentFailureCooldownMs = 30000;
 constexpr char kConfigNotFound[] = "Wallpaper Engine configuration not found";
@@ -63,9 +64,14 @@ QString screenKey(bool cloneMode, const QString &screen) {
     return cloneMode ? QString::fromLatin1(kGlobalScreen) : screen;
 }
 
-QRegularExpression itemIdPattern() {
-    return QRegularExpression(QStringLiteral("(?:%1|%2)[\\\\/]([^\\\\/]+)[\\\\/]")
-                                  .arg(QLatin1String(kWallpaperEngineAppId), QLatin1String(kBuiltinFolder)));
+QRegularExpression knownRootPattern() {
+    return QRegularExpression(
+        QStringLiteral("(?:%1|%2|%3)[\\\\/]([^\\\\/]+)[\\\\/]")
+            .arg(QLatin1String(kWallpaperEngineAppId), QLatin1String(kBuiltinFolder), QLatin1String(kEditorFolder)));
+}
+
+QRegularExpression parentFolderPattern() {
+    return QRegularExpression(QStringLiteral("([^\\\\/]+)[\\\\/][^\\\\/]+$"));
 }
 
 QString withoutTrailingSlashes(QString path) {
@@ -139,7 +145,12 @@ QVariantMap PlaylistModel::find(const QString &name) const {
 }
 
 QString PlaylistModel::wallpaperIdFromItem(const QString &itemPath) const {
-    return itemIdPattern().match(itemPath).captured(1);
+    const QRegularExpressionMatch known = knownRootPattern().match(itemPath);
+    if (known.hasMatch()) {
+        return known.captured(1);
+    }
+    // In a folder the user added, the wallpaper is the file's own folder.
+    return parentFolderPattern().match(itemPath).captured(1);
 }
 
 QVariantList PlaylistModel::summaries() const {

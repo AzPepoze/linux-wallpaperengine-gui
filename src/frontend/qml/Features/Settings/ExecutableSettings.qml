@@ -159,4 +159,13 @@ Column {
         description: root.tr("settings.executable.steamSearchPathsDesc")
         placeholder: root.tr("settings.executable.steamPathsPlaceholder")
     }
+
+    ListSetting {
+        settings: root.settings
+        settingKey: Schema.keys.extraWallpaperDirs
+        pathMode: true
+        label: root.tr("settings.executable.extraWallpaperDirs")
+        description: root.tr("settings.executable.extraWallpaperDirsDesc")
+        placeholder: root.tr("settings.executable.extraWallpaperDirsPlaceholder")
+    }
 }

@@ -72,7 +72,7 @@ Window {
         restart: "restart-ui",
         openConfig: "open-config-editor"
     })
-    readonly property var pathSettingKeys: ["steamPaths", "workshopDir", "wallpaperEngineDir"]
+    readonly property var pathSettingKeys: ["steamPaths", "extraWallpaperDirs", "workshopDir", "wallpaperEngineDir"]
 
     readonly property var filterCategories: ["tags", "typetags", "ratingtags", "resolutiontags", "categorytags",
                                              "sourcetags", "utilitytags"]

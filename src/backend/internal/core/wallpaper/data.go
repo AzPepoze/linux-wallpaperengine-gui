@@ -12,6 +12,7 @@ import (
 	"syscall"
 
 	"linux-wallpaperengine-gui/src/backend/internal/config"
+	"linux-wallpaperengine-gui/src/backend/internal/logger"
 )
 
 var errWallpaperNotFound = errors.New("wallpaper not found")
@@ -38,14 +39,10 @@ func ScanWallpapers(emit func(batch map[string]WallpaperData) error) error {
 		return err
 	}
 
-	workshopPath, _ := config.ResolvedPaths()
-	folders, err := listWallpaperFolders(workshopPath, make(map[string]bool))
+	folders, err := listAllWallpaperFolders()
 	if err != nil {
 		return err
 	}
-	// Built-in wallpapers never override a Workshop item with the same folder name.
-	builtIn, _ := listWallpaperFolders(BuiltInWallpaperDir(), folderNames(folders))
-	folders = append(folders, builtIn...)
 
 	cache := loadMetadataCache()
 	state := &scanState{entries: make(map[string]cachedWallpaper)}
@@ -87,29 +84,38 @@ func ScanWallpapers(emit func(batch map[string]WallpaperData) error) error {
 
 // BuiltInWallpaperDir returns the folder holding the wallpapers bundled with Wallpaper Engine.
 func BuiltInWallpaperDir() string {
+	return projectsDir("defaultprojects")
+}
+
+// projectsDir returns a folder inside Wallpaper Engine's projects folder.
+func projectsDir(name string) string {
 	_, wallpaperEnginePath := config.ResolvedPaths()
 	if wallpaperEnginePath == "" {
 		return ""
 	}
-	return filepath.Join(wallpaperEnginePath, "projects", "defaultprojects")
+	return filepath.Join(wallpaperEnginePath, "projects", name)
 }
 
-// ResolveWallpaperDir returns the folder of a wallpaper, checking Workshop first, then built-in.
-func ResolveWallpaperDir(folderName string) string {
+// wallpaperRoots lists the folders that hold wallpapers. On equal folder names the earlier root wins.
+func wallpaperRoots() []string {
 	workshopPath, _ := config.ResolvedPaths()
-	workshopDir := filepath.Join(workshopPath, folderName)
-	if isWallpaperDir(workshopDir) {
-		return workshopDir
-	}
+	roots := []string{workshopPath, BuiltInWallpaperDir(), projectsDir("myprojects")}
+	return append(roots, config.ResolvedExtraWallpaperPaths()...)
+}
 
-	if builtInDir := BuiltInWallpaperDir(); builtInDir != "" {
-		builtInItemDir := filepath.Join(builtInDir, folderName)
-		if isWallpaperDir(builtInItemDir) {
-			return builtInItemDir
+// ResolveWallpaperDir returns the folder of a wallpaper from the first root that has it.
+func ResolveWallpaperDir(folderName string) string {
+	for _, root := range wallpaperRoots() {
+		if root == "" {
+			continue
+		}
+		if dir := filepath.Join(root, folderName); isWallpaperDir(dir) {
+			return dir
 		}
 	}
 
-	return workshopDir
+	workshopPath, _ := config.ResolvedPaths()
+	return filepath.Join(workshopPath, folderName)
 }
 
 // FolderSize returns the total size in bytes of every file in a wallpaper folder.
@@ -214,12 +220,25 @@ func listWallpaperFolders(basePath string, skip map[string]bool) ([]scanFolder, 
 	return folders, nil
 }
 
-func folderNames(folders []scanFolder) map[string]bool {
-	names := make(map[string]bool, len(folders))
-	for _, folder := range folders {
-		names[folder.name] = true
+// listAllWallpaperFolders lists every root. Only an unreadable Workshop folder is an error; other roots are skipped.
+func listAllWallpaperFolders() ([]scanFolder, error) {
+	var all []scanFolder
+	seen := make(map[string]bool)
+	for index, root := range wallpaperRoots() {
+		folders, err := listWallpaperFolders(root, seen)
+		if err != nil {
+			if index == 0 {
+				return nil, err
+			}
+			logger.Printf("Skipping wallpaper folder: %v", err)
+			continue
+		}
+		for _, folder := range folders {
+			seen[folder.name] = true
+		}
+		all = append(all, folders...)
 	}
-	return names
+	return all, nil
 }
 
 // cachedResult returns the cached entry when project.json still has the size and mtime it was read with.

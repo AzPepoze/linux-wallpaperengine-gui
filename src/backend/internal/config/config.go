@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -16,6 +17,7 @@ var (
 	AutostartPath       string
 	WorkshopPath        string
 	WallpaperEnginePath string
+	ExtraWallpaperPaths []string
 
 	pathsMu sync.Mutex
 
@@ -34,6 +36,13 @@ func ResolvedPaths() (workshopPath string, wallpaperEnginePath string) {
 	pathsMu.Lock()
 	defer pathsMu.Unlock()
 	return WorkshopPath, WallpaperEnginePath
+}
+
+// ResolvedExtraWallpaperPaths returns the wallpaper folders the user added.
+func ResolvedExtraWallpaperPaths() []string {
+	pathsMu.Lock()
+	defer pathsMu.Unlock()
+	return slices.Clone(ExtraWallpaperPaths)
 }
 
 func init() {
@@ -269,9 +278,17 @@ func EnsureInitialized() error {
 		}
 	}
 
+	extraWallpaperPaths := make([]string, 0, len(conf.ExtraWallpaperDirs))
+	for _, dir := range conf.ExtraWallpaperDirs {
+		if resolved := resolvePath(dir); resolved != "" {
+			extraWallpaperPaths = append(extraWallpaperPaths, resolved)
+		}
+	}
+
 	pathsMu.Lock()
 	WorkshopPath = workshopPath
 	WallpaperEnginePath = wallpaperEnginePath
+	ExtraWallpaperPaths = extraWallpaperPaths
 	pathsMu.Unlock()
 
 	return nil

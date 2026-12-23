@@ -12,6 +12,11 @@ import (
 	"linux-wallpaperengine-gui/src/backend/internal/logger"
 )
 
+var (
+	knownRootPattern    = regexp.MustCompile(`(?:431960|defaultprojects|myprojects)[/\\]([^/\\]+)[/\\]`)
+	parentFolderPattern = regexp.MustCompile(`([^/\\]+)[/\\][^/\\]+$`)
+)
+
 type Session struct {
 	Timer      *time.Ticker
 	StopChan   chan bool
@@ -240,17 +245,22 @@ func (service *Service) UpdatePlaylistInterval(screenName string, intervalMinute
 
 func (service *Service) extractWallpaperIDs(items []string) []string {
 	var ids []string
-	// Workshop items live under 431960/<id>, built-in ones under defaultprojects/<name>.
-	regex := regexp.MustCompile(`(?:431960|defaultprojects)[/\\]([^/\\]+)[/\\]`)
-
 	for _, item := range items {
-		matches := regex.FindStringSubmatch(item)
-		if len(matches) > 1 {
-			ids = append(ids, matches[1])
+		if id := wallpaperIDFromItem(item); id != "" {
+			ids = append(ids, id)
 		}
 	}
-
 	return ids
+}
+
+// wallpaperIDFromItem returns the wallpaper's folder name. In a folder the user added, that is the file's own folder.
+func wallpaperIDFromItem(item string) string {
+	for _, pattern := range []*regexp.Regexp{knownRootPattern, parentFolderPattern} {
+		if matches := pattern.FindStringSubmatch(item); matches != nil {
+			return matches[1]
+		}
+	}
+	return ""
 }
 
 func (service *Service) applyRandomPlaylistWallpaper(appConfig config.AppConfig, session *Session, screenName string) error {
