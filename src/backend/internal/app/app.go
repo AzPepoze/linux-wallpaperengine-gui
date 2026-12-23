@@ -55,6 +55,11 @@ func NewApp(options Options) *App {
 }
 
 func (application *App) Run() {
+	if application.options.Quit {
+		application.quitRunningInstance()
+		return
+	}
+
 	// Detect and log Wayland session
 	if launcher.IsWaylandSession() {
 		logger.Println("⚠️  Wayland session detected")

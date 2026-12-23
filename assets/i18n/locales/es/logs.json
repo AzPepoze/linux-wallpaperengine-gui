@@ -1,0 +1,35 @@
+{
+	"viewer": {
+		"systemLogs": "Registros del sistema",
+		"backgroundLogs": "Registros en segundo plano",
+		"uiLogs": "Registros de la interfaz",
+		"wallpaperLogs": "Registros de los fondos",
+		"clearAll": "Borrar todo",
+		"allHidden": "Todas las columnas están ocultas",
+		"allHiddenDesc": "Activa al menos una categoría de registros en el selector de arriba para verlos.",
+		"noFilterMatch": "[NYT_ES] No logs match filters.",
+		"noFilterMatchHint": "[NYT_ES] Try adjusting source pills, level or search."
+	},
+	"toolbar": {
+		"searchPlaceholder": "Buscar en los registros...",
+		"allLevels": "Todos los niveles",
+		"info": "Información",
+		"success": "Éxito",
+		"warning": "Advertencia",
+		"error": "Error",
+		"toggleBackground": "[NYT_ES] Toggle Background logs",
+		"toggleUi": "[NYT_ES] Toggle UI logs",
+		"toggleWallpaper": "[NYT_ES] Toggle Wallpaper logs",
+		"wrapText": "[NYT_ES] Wrap Text",
+		"clearAllLogs": "[NYT_ES] Clear all logs",
+		"copyFiltered": "[NYT_ES] Copy filtered logs",
+		"exportFiltered": "[NYT_ES] Export filtered logs",
+		"scrollToBottom": "[NYT_ES] Scroll to Bottom"
+	},
+	"status": {
+		"entries": "[NYT_ES] {count} entries",
+		"filteredBySource": "[NYT_ES] · filtered by source",
+		"level": "[NYT_ES] · level: {level}",
+		"search": "[NYT_ES] · search: “{text}”"
+	}
+}

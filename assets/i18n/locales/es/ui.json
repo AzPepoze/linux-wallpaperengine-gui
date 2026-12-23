@@ -1,0 +1,17 @@
+{
+	"copiedToClipboard": "¡Copiado al portapapeles!",
+	"failedToCopyText": "No se ha podido copiar el texto.",
+	"copy": "Copiar",
+	"add": "[NYT_ES] Add",
+	"browse": "[NYT_ES] Browse",
+	"close": "[NYT_ES] Close",
+	"retry": "[NYT_ES] Retry",
+	"unknown": "[NYT_ES] Unknown",
+	"grid": "[NYT_ES] Grid",
+	"list": "[NYT_ES] List",
+	"addItem": "[NYT_ES] Add new item...",
+	"addPath": "[NYT_ES] Add new path...",
+	"noItems": "[NYT_ES] No items added.",
+	"noFolders": "[NYT_ES] No folders added.",
+	"selectOption": "[NYT_ES] Select option..."
+}

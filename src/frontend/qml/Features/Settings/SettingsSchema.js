@@ -155,7 +155,8 @@ var languageOptions = [
     { value: "en", label: "English" },
     { value: "ru", label: "Русский" },
     { value: "th", label: "ไทย" },
-    { value: "zh", label: "中文" }
+    { value: "zh", label: "中文" },
+    { value: "es", label: "Español" }
 ]
 
 // ============================

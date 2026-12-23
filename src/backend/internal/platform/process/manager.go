@@ -113,14 +113,14 @@ func (manager *Manager) handoffWallpaper(screen string, owner *ActiveWallpaper, 
 // watchHandoffCandidate resolves the handoff without blocking: a quick exit means
 // the crossfade ran, outliving the window means the candidate is the new owner.
 func (manager *Manager) watchHandoffCandidate(screen string, owner *ActiveWallpaper, candidate *exec.Cmd, fullCommand string) {
-	exited := make(chan error, 1)
+	exited := make(chan struct{})
 	go func() {
-		exited <- candidate.Wait()
+		_ = candidate.Wait()
+		close(exited)
 	}()
 
 	select {
-	case err := <-exited:
-		_ = err
+	case <-exited:
 		manager.mutex.Lock()
 		if current, exists := manager.activeWallpapers[screen]; exists && current == owner {
 			current.Command = fullCommand
@@ -135,9 +135,7 @@ func (manager *Manager) watchHandoffCandidate(screen string, owner *ActiveWallpa
 			// Owner changed mid-handoff; this candidate is stale.
 			manager.mutex.Unlock()
 			terminateProcess(candidate)
-			if waitErr := <-exited; waitErr != nil {
-				logger.Printf("Stale handoff candidate exited with error: %v", waitErr)
-			}
+			<-exited
 			logger.Printf("Discarded stale handoff candidate for %s", screen)
 			return
 		}
@@ -148,9 +146,7 @@ func (manager *Manager) watchHandoffCandidate(screen string, owner *ActiveWallpa
 		logger.Printf("Handoff candidate for %s is still running; promoted it to owner", screen)
 
 		// Untrack the promoted candidate once it exits.
-		if waitErr := <-exited; waitErr != nil {
-			logger.Printf("Promoted handoff candidate exited with error: %v", waitErr)
-		}
+		<-exited
 		manager.mutex.Lock()
 		if tracked, ok := manager.activeWallpapers[screen]; ok && tracked.Cmd == candidate {
 			delete(manager.activeWallpapers, screen)
@@ -264,7 +260,7 @@ func (manager *Manager) KillAll() {
 	for screen := range manager.activeWallpapers {
 		manager.killWallpaperInternal(screen)
 	}
-	if err := exec.Command("killall", "-e", "linux-wallpaperengine").Run(); err != nil {
+	if _, err := StopEngines(); err != nil {
 		logger.Printf("killall linux-wallpaperengine failed: %v", err)
 	}
 }

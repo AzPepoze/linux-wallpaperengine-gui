@@ -1,0 +1,17 @@
+{
+	"tray": {
+		"menu": {
+			"show": "Mostrar",
+			"showTooltip": "Abrir la ventana de la aplicación",
+			"hide": "Ocultar",
+			"hideTooltip": "Ocultar la ventana en la bandeja del sistema",
+			"restartWallpaper": "Reiniciar fondo",
+			"restartWallpaperTooltip": "Reiniciar los fondos actuales",
+			"quit": "Salir",
+			"quitTooltip": "Cerrar la aplicación por completo",
+			"problems": "[NYT_ES] Problems found",
+			"openSettings": "[NYT_ES] Open Settings",
+			"ok": "[NYT_ES] OK"
+		}
+	}
+}

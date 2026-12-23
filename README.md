@@ -53,7 +53,7 @@
 | Auto-Run | Start on login and apply the last used wallpaper |
 | Native Wayland Support | Optional native Wayland mode for fixing scaling issues |
 | System Tray | Minimize to tray for seamless background operation |
-| Languages | English, Russian, Thai and Chinese |
+| Languages | English, Russian, Thai, Chinese and Spanish |
 
 > [!NOTE]
 > Which wallpaper types play (scene, video, web) depends on [linux-wallpaperengine](https://github.com/Almamu/linux-wallpaperengine).
@@ -172,6 +172,7 @@ linux-wallpaperengine-gui
 | Option | What it does |
 |---|---|
 | `--minimized` | Start in the system tray, with no window. |
+| `--quit` | Quits the running application and stops all linux-wallpaperengine processes. |
 | `--native-wayland` | Use Wayland directly. Try this if the window looks blurry with screen scaling. |
 
 Closing the window keeps your wallpaper playing. The app stays in the tray, and the window uses no memory while it's closed.
