@@ -240,7 +240,7 @@ Item {
 
         anchors.fill: parent
         radius: root.radius
-        color: Theme.bgOverlay
+        color: Qt.alpha(Theme.bgOverlay, 1)
         border.width: root.borderWidth
         border.color: root.borderColor
         clip: true

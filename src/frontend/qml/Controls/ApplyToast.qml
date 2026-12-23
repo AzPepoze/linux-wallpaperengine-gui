@@ -97,7 +97,7 @@ Item {
         width: root.expanded ? root.expandedWidth : root.collapsedWidth
         height: root.pillHeight
         radius: Theme.radiusFull
-        color: Theme.bgOverlay
+        color: Qt.alpha(Theme.bgOverlay, 1)
         border.width: root.borderWidth
         border.color: Theme.borderColor
         clip: true
