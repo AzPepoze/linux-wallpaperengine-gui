@@ -132,3 +132,28 @@ func TestScrollSpeedDefaultAndRoundTrip(t *testing.T) {
 		t.Fatalf("ScrollSpeed round trip = %v, want 4.5", reloaded.ScrollSpeed)
 	}
 }
+
+func TestZeroValuesSurviveSaving(t *testing.T) {
+	originalConfigPath := ConfigPath
+	t.Cleanup(func() { ConfigPath = originalConfigPath })
+	ConfigPath = filepath.Join(t.TempDir(), "config.json")
+
+	conf := NewDefaultConfig()
+	if !conf.EnableGridWarpAnimation {
+		t.Fatal("default EnableGridWarpAnimation = false, want true")
+	}
+	conf.EnableGridWarpAnimation = false
+	conf.UiTransparency = 0
+	conf.ScreenshotDelay = 0
+	if err := WriteConfig(conf); err != nil {
+		t.Fatalf("WriteConfig: %v", err)
+	}
+	reloaded, err := ReadConfig()
+	if err != nil {
+		t.Fatalf("ReadConfig: %v", err)
+	}
+	if reloaded.EnableGridWarpAnimation || reloaded.UiTransparency != 0 || reloaded.ScreenshotDelay != 0 {
+		t.Fatalf("after saving: warp=%v transparency=%d delay=%d, want false, 0, 0",
+			reloaded.EnableGridWarpAnimation, reloaded.UiTransparency, reloaded.ScreenshotDelay)
+	}
+}
