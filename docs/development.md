@@ -43,7 +43,7 @@ tray app (Go, src/backend)  ──Unix socket──▶  window (Qt 6 + QML, src/
 | `xmake fmt` | Fix code style (Go, C++) |
 | `xmake qmllint` | Check only the QML files |
 
-Builds use Clang, link with lld, and use ThinLTO (cache in `build/.lto_cache`).
+Builds use Clang and link with lld. Release builds also use ThinLTO (cache in `build/.lto_cache`); debug builds skip LTO.
 
 ### Tests
 

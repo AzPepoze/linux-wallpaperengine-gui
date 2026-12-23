@@ -1,3 +1,5 @@
+import("core.project.config")
+
 -- ============================
 -- Config
 -- ============================
@@ -7,12 +9,24 @@ local BACKEND_DIR = {"src", "backend"}
 local BACKEND_OUT = {"build", "dev", "lwpe-gui-backend"}
 
 -- ============================
+-- Helpers
+-- ============================
+
+local function configureDebug(rootfile)
+    if config.mode() == "debug" then
+        return
+    end
+    os.execv("xmake", { "f", "-F", rootfile, "-y", "-m", "debug" }, { curdir = os.projectdir() })
+end
+
+-- ============================
 -- Entry point
 -- ============================
 
 function main()
     local rootfile = path.join(os.projectdir(), "xmake.lua")
-    os.execv("xmake", { "f", "-F", rootfile, "-y", "-m", "debug" }, { curdir = os.projectdir() })
+    config.load()
+    configureDebug(rootfile)
     os.execv("xmake", { "build", "-F", rootfile, APP_TARGET }, { curdir = os.projectdir() })
 
     local backend = path.join(os.projectdir(), table.unpack(BACKEND_OUT))

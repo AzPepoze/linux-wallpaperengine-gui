@@ -44,7 +44,7 @@ On Arch:
 sudo pacman -S --needed go xmake qt6-base qt6-declarative qt6-svg gtk3 libayatana-appindicator pkgconf clang lld
 ```
 
-Builds use Clang, link with lld, and use ThinLTO (cache in `build/.lto_cache`).
+Builds use Clang and link with lld. Release builds also use ThinLTO (cache in `build/.lto_cache`); debug builds skip LTO.
 
 On other distros, run `xmake f -y -m release` from [Build](#build). If a build tool is missing, it stops and lists each missing tool with the package to install on your distro.
 

@@ -9,9 +9,14 @@ set_policy("build.qt.automoc", true)
 add_rules("plugin.compile_commands.autoupdate", {outputdir = "build"})
 if is_plat("linux") then
     local thinlto_cache = path.join(os.projectdir(), "build", ".lto_cache")
-    add_cxflags("-flto=thin")
-    add_ldflags("-flto=thin", "-fuse-ld=lld", "-Wl,--thinlto-cache-dir=" .. thinlto_cache, {force = true})
-    add_shflags("-flto=thin", "-fuse-ld=lld", "-Wl,--thinlto-cache-dir=" .. thinlto_cache, {force = true})
+    if is_mode("release") then
+        add_cxflags("-flto=thin")
+        add_ldflags("-flto=thin", "-fuse-ld=lld", "-Wl,--thinlto-cache-dir=" .. thinlto_cache, {force = true})
+        add_shflags("-flto=thin", "-fuse-ld=lld", "-Wl,--thinlto-cache-dir=" .. thinlto_cache, {force = true})
+    else
+        add_ldflags("-fuse-ld=lld", {force = true})
+        add_shflags("-fuse-ld=lld", {force = true})
+    end
 end
 
 if is_mode("debug") then
