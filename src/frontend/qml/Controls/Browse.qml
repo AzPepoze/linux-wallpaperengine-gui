@@ -27,27 +27,39 @@ Rectangle {
     // State
     // ============================
     property string location: ""
+    property string lastSelected: ""
 
     signal selected(string path)
+    signal edited(string path)
 
     // ============================
     // Helpers
     // ============================
     function acceptPath(path) {
         root.location = path
+        root.lastSelected = path
         root.selected(path)
     }
 
     // ============================
     // Main logic
     // ============================
+    onLocationChanged: {
+        if (!input.activeFocus)
+            root.lastSelected = root.location
+    }
     implicitWidth: 360
     implicitHeight: Math.max(root.minHeight, input.implicitHeight)
     radius: Theme.radiusLg
     color: root.activeFocus || input.activeFocus ? Theme.bgSurfaceActive : (hoverArea.containsMouse ? Theme.bgSurfaceHover : Theme.bgSurface)
+    Behavior on color {
+        EasedColorAnimation { duration: Theme.duration(Theme.durationBase) }
+    }
     border.width: root.borderWidth
     border.color: input.activeFocus ? Theme.btnPrimaryBg : (hoverArea.containsMouse ? Theme.borderColorHover : Theme.borderColor)
-    clip: true
+    Behavior on border.color {
+        EasedColorAnimation { duration: Theme.duration(Theme.durationBase) }
+    }
 
     MouseArea {
         id: hoverArea
@@ -77,6 +89,7 @@ Rectangle {
 
             width: root.width - browseButton.width
             height: root.height
+            clip: true
             text: root.location
             placeholderText: root.placeholder
             placeholderTextColor: Theme.textMuted
@@ -90,21 +103,46 @@ Rectangle {
             verticalAlignment: TextInput.AlignVCenter
             background: null
             selectByMouse: true
-            onTextEdited: root.location = text
+            onTextEdited: {
+                root.location = text
+                root.edited(text)
+            }
             onEditingFinished: {
-                if (root.location)
-                    root.selected(root.location)
+                if (input.text !== root.lastSelected)
+                    root.acceptPath(input.text)
             }
         }
 
-        Rectangle {
+        Item {
             id: browseButton
 
             width: browseRow.implicitWidth + root.buttonPaddingX * 2
             height: root.height
-            color: browseArea.containsMouse ? Theme.btnPrimaryBg : Theme.bgSurfaceHover
-            border.width: root.buttonBorderWidth
-            border.color: Theme.borderColor
+
+            Item {
+                anchors.fill: parent
+                anchors.topMargin: root.borderWidth
+                anchors.rightMargin: root.borderWidth
+                anchors.bottomMargin: root.borderWidth
+                clip: true
+
+                Rectangle {
+                    x: -radius
+                    width: parent.width + radius
+                    height: parent.height
+                    radius: Theme.radiusLg - root.borderWidth
+                    color: browseArea.containsMouse ? Theme.btnPrimaryBg : Theme.bgSurfaceHover
+                    Behavior on color {
+                        EasedColorAnimation { duration: Theme.duration(Theme.durationBase) }
+                    }
+                }
+            }
+
+            Rectangle {
+                width: root.buttonBorderWidth
+                height: parent.height
+                color: Theme.borderColor
+            }
 
             Row {
                 id: browseRow
@@ -115,14 +153,20 @@ Rectangle {
                 Icon {
                     name: "folder_open"
                     size: root.buttonIconSize
-                    color: Theme.textColor
+                    color: browseArea.containsMouse ? Theme.btnPrimaryText : Theme.textColor
+                    Behavior on color {
+                        EasedColorAnimation { duration: Theme.duration(Theme.durationBase) }
+                    }
                     opacity: 0.7
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
                 Text {
                     text: "Browse"
-                    color: Theme.textColor
+                    color: browseArea.containsMouse ? Theme.btnPrimaryText : Theme.textColor
+                    Behavior on color {
+                        EasedColorAnimation { duration: Theme.duration(Theme.durationBase) }
+                    }
                     font.family: Theme.fontFamily
                     font.pixelSize: root.textSize
                     font.weight: Font.DemiBold
