@@ -1,4 +1,10 @@
 {
+	"menu": {
+		"addToPlaylist": "[NYT_ZH] Add to Playlist",
+		"openFolder": "[NYT_ZH] Open Folder Location",
+		"copyPath": "[NYT_ZH] Copy File Path",
+		"viewWorkshop": "[NYT_ZH] View Workshop Page"
+	},
 	"toolbar": {
 		"playlist": "播放列表",
 		"filter": "筛选",

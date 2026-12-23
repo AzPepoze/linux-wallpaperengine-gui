@@ -16,7 +16,12 @@
 		"properties": "คุณสมบัติ",
 		"installed": "ติดตั้งแล้ว:",
 		"livePreview": "พรีวิวในหน้าต่างแยก",
-		"stopPreview": "หยุดพรีวิว"
+		"stopPreview": "หยุดพรีวิว",
+		"file": "[NYT_TH] File:",
+		"workshopId": "[NYT_TH] Workshop ID:",
+		"approved": "[NYT_TH] Approved:",
+		"yes": "[NYT_TH] Yes",
+		"tags": "[NYT_TH] Tags"
 	},
 	"workshop": {
 		"tags": "แท็ก",
@@ -32,6 +37,7 @@
 		"updated": "อัปเดตเมื่อ",
 		"status": "สถานะ",
 		"banned": "ถูกแบน",
-		"installed": "ติดตั้งแล้ว"
+		"installed": "ติดตั้งแล้ว",
+		"downloadToApply": "[NYT_TH] Subscribe and download this wallpaper to apply it."
 	}
 }

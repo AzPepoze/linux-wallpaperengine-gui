@@ -1,4 +1,10 @@
 {
+	"menu": {
+		"addToPlaylist": "[NYT_RU] Add to Playlist",
+		"openFolder": "[NYT_RU] Open Folder Location",
+		"copyPath": "[NYT_RU] Copy File Path",
+		"viewWorkshop": "[NYT_RU] View Workshop Page"
+	},
 	"toolbar": {
 		"playlist": "Плейлист",
 		"filter": "Фильтр",

@@ -16,7 +16,12 @@
 		"properties": "Свойства",
 		"installed": "Установлено:",
 		"livePreview": "Предпросмотр в окне",
-		"stopPreview": "Остановить предпросмотр"
+		"stopPreview": "Остановить предпросмотр",
+		"file": "[NYT_RU] File:",
+		"workshopId": "[NYT_RU] Workshop ID:",
+		"approved": "[NYT_RU] Approved:",
+		"yes": "[NYT_RU] Yes",
+		"tags": "[NYT_RU] Tags"
 	},
 	"workshop": {
 		"tags": "Метки",
@@ -32,6 +37,7 @@
 		"updated": "Обновлено",
 		"status": "Состояние",
 		"banned": "Заблокировано",
-		"installed": "Установлено"
+		"installed": "Установлено",
+		"downloadToApply": "[NYT_RU] Subscribe and download this wallpaper to apply it."
 	}
 }
