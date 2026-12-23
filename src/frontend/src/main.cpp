@@ -6,6 +6,7 @@
 
 #include <QCoreApplication>
 #include <QGuiApplication>
+#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlEngine>
 #include <QString>
@@ -19,6 +20,8 @@ namespace {
 
 constexpr char kModuleUri[] = "LwpeGui.App";
 constexpr char kRootComponent[] = "Main";
+constexpr char kDesktopFileName[] = "io.github.AzPepoze.linux-wallpaperengine-gui";
+constexpr char kWindowIcon[] = ":/icons/io.github.AzPepoze.linux-wallpaperengine-gui.png";
 
 } // namespace
 
@@ -44,6 +47,8 @@ int main(int argc, char *argv[]) {
     QCoreApplication::setApplicationName(QStringLiteral("linux-wallpaperengine-gui-qt"));
     QCoreApplication::setApplicationVersion(QStringLiteral(LWPE_GUI_APP_VERSION));
     QGuiApplication app(argc, argv);
+    QGuiApplication::setDesktopFileName(QLatin1String(kDesktopFileName));
+    app.setWindowIcon(QIcon(QLatin1String(kWindowIcon)));
 
     AppServices services(BackendClient::defaultSocketPath(), std::make_unique<lwpe_gui::steam::SteamworksService>());
 

@@ -9,5 +9,6 @@ Keywords=wallpaper;animated;live;engine;
 Keywords[ru]=wallpaper;обои;живые обои;анимированные;фон;
 Exec=linux-wallpaperengine-gui
 Icon=io.github.AzPepoze.linux-wallpaperengine-gui
+StartupWMClass=linux-wallpaperengine-gui-qt
 Categories=Utility;
 Terminal=false

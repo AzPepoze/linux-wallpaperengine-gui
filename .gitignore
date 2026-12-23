@@ -31,5 +31,6 @@ build/third_party/
 compile_commands.json
 qmldir
 lwpe_gui_locales.qrc
+src/frontend/qml/App/app_icons.qrc
 steam_resources.qrc
 lwpe_gui_workshop_assets.qrc
