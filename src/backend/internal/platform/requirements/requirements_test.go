@@ -43,6 +43,7 @@ func (system fakeSystem) deps() Deps {
 		QtPluginRoots: []string{"/qt/plugins"},
 		QMLRoots:      []string{"/qt/qml"},
 		Getenv:        func(name string) string { return system.env[name] },
+		Executable:    func() (string, error) { return "/app/bin/gui", nil },
 		OSRelease:     func() ([]byte, error) { return []byte(system.osRelease), nil },
 		Glob:          func(string) ([]string, error) { return nil, nil },
 		EvalSymlinks: func(path string) (string, error) {
@@ -326,5 +327,17 @@ func TestVersionAtLeast(t *testing.T) {
 		if got := versionAtLeast(test.version, minQtVersion); got != test.want {
 			t.Errorf("versionAtLeast(%q) = %v, want %v", test.version, got, test.want)
 		}
+	}
+}
+
+func TestQtProblemsSkippedWhenQtIsBundled(t *testing.T) {
+	withoutQt := fakeSystem{}
+	if problems := NewChecker(withoutQt.deps()).QtProblems(); len(problems) == 0 {
+		t.Fatal("no Qt at all: QtProblems() is empty, want a problem")
+	}
+
+	bundled := fakeSystem{existing: map[string]bool{"/app/bin/qt.conf": true}}
+	if problems := NewChecker(bundled.deps()).QtProblems(); len(problems) != 0 {
+		t.Fatalf("bundled Qt: QtProblems() = %v, want none", problems)
 	}
 }

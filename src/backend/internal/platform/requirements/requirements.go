@@ -27,6 +27,9 @@ const (
 	qtCoreID    = "qt-core"
 	qtWaylandID = "qt-wayland"
 	waylandType = "wayland"
+
+	// The AppImage and tarball builds put this file next to the program and ship their own Qt.
+	bundledQtMarker = "qt.conf"
 )
 
 // qtModuleIDs are the Qt libraries the Qt window must load, besides Core (rows of deps.tsv).
@@ -66,6 +69,7 @@ func DefaultDeps() Deps {
 		LookPath:      exec.LookPath,
 		Stat:          os.Stat,
 		Getenv:        os.Getenv,
+		Executable:    os.Executable,
 		OSRelease:     func() ([]byte, error) { return os.ReadFile("/etc/os-release") },
 	}
 }
@@ -99,6 +103,7 @@ type Deps struct {
 	LookPath      func(name string) (string, error)
 	Stat          func(path string) (fs.FileInfo, error)
 	Getenv        func(name string) string
+	Executable    func() (string, error)
 	OSRelease     func() ([]byte, error)
 }
 
@@ -119,6 +124,15 @@ func readLdconfig() ([]byte, error) {
 }
 
 // locate returns every path that provides the soname: ldconfig cache entries first, then files in the library dirs.
+func (checker *Checker) bundlesQt() bool {
+	executable, err := checker.deps.Executable()
+	if err != nil {
+		return false
+	}
+	_, err = checker.deps.Stat(filepath.Join(filepath.Dir(executable), bundledQtMarker))
+	return err == nil
+}
+
 func (checker *Checker) locate(soname string) []string {
 	var found []string
 	if output, err := checker.deps.Ldconfig(); err == nil {
@@ -240,6 +254,10 @@ func (checker *Checker) Check(input Input) []Problem {
 
 // QtProblems checks the Qt 6 libraries, plugins and QML modules the Qt UI needs.
 func (checker *Checker) QtProblems() []Problem {
+	if checker.bundlesQt() {
+		return nil
+	}
+
 	family := checker.family()
 	core := depByID(qtCoreID)
 	corePaths := checker.locate(core.Probe)
