@@ -79,16 +79,35 @@ func savedDelay(t *testing.T, name string) int {
 	return 0
 }
 
-func updateInterval(t *testing.T, name string, minutes float64) {
+// callPlaylistHandler sends one playlist request to a fresh handler with no running cycles.
+func callPlaylistHandler(t *testing.T, method string, params map[string]any) {
 	t.Helper()
-	params, err := json.Marshal(map[string]any{"playlistName": name, "intervalMinutes": minutes})
+	data, err := json.Marshal(params)
 	if err != nil {
 		t.Fatal(err)
 	}
 	handler := NewHandler(nil, playlist.NewService(nil), nil, nil)
-	response := handler.HandlePlaylist(models.Request{Method: "update-playlist-interval", Params: params})
+	response := handler.HandlePlaylist(models.Request{Method: method, Params: data})
 	if response.Error != "" {
-		t.Fatalf("update-playlist-interval %s: %s", name, response.Error)
+		t.Fatalf("%s: %s", method, response.Error)
+	}
+}
+
+func updateInterval(t *testing.T, name string, minutes float64) {
+	t.Helper()
+	callPlaylistHandler(t, "update-playlist-interval", map[string]any{"playlistName": name, "intervalMinutes": minutes})
+}
+
+// setScreens replaces the screens list in the app config and keeps the rest.
+func setScreens(t *testing.T, screens []config.ScreenConfig) {
+	t.Helper()
+	conf, err := config.ReadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	conf.Screens = screens
+	if err := config.WriteConfig(conf); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -118,5 +137,73 @@ func TestUpdatePlaylistIntervalOnlyChangesAppIntervalForPlayingPlaylist(t *testi
 	}
 	if conf.PlaylistInterval != 20 {
 		t.Errorf("after updating A (playing) PlaylistInterval = %v, want 20", conf.PlaylistInterval)
+	}
+}
+
+func TestRenamePlaylistUpdatesConfigPlaylistAndScreens(t *testing.T) {
+	setupPlaylistEnv(t)
+	setScreens(t, []config.ScreenConfig{
+		{Name: "DP-1", Playlist: "A", PlaylistInterval: 5},
+		{Name: "DP-2", Playlist: "B", PlaylistInterval: 1},
+	})
+
+	callPlaylistHandler(t, "rename-playlist", map[string]any{"oldName": "A", "newName": "C"})
+
+	conf, err := config.ReadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if conf.Playlist != "C" {
+		t.Errorf("config playlist = %q, want C", conf.Playlist)
+	}
+	if conf.Screens[0].Playlist != "C" || conf.Screens[0].PlaylistInterval != 5 {
+		t.Errorf("DP-1 = %+v, want playlist C interval 5", conf.Screens[0])
+	}
+	if conf.Screens[1].Playlist != "B" || conf.Screens[1].PlaylistInterval != 1 {
+		t.Errorf("DP-2 = %+v, want playlist B interval 1 unchanged", conf.Screens[1])
+	}
+}
+
+func TestStopPlaylistClearsOnlyStoppedScreen(t *testing.T) {
+	setupPlaylistEnv(t)
+	setScreens(t, []config.ScreenConfig{
+		{Name: "DP-1", Playlist: "A", PlaylistInterval: 5},
+		{Name: "DP-2", Playlist: "B", PlaylistInterval: 1},
+	})
+
+	callPlaylistHandler(t, "stop-playlist", map[string]any{"screenName": "DP-1"})
+
+	conf, err := config.ReadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if conf.Screens[0].Playlist != "" || conf.Screens[0].PlaylistInterval != 0 {
+		t.Errorf("stopped DP-1 = %+v, want playlist and interval cleared", conf.Screens[0])
+	}
+	if conf.Screens[1].Playlist != "B" || conf.Screens[1].PlaylistInterval != 1 {
+		t.Errorf("DP-2 = %+v, want playlist B interval 1 unchanged", conf.Screens[1])
+	}
+	if conf.Playlist != "A" {
+		t.Errorf("top-level playlist = %q, want A unchanged", conf.Playlist)
+	}
+}
+
+func TestStopGlobalPlaylistClearsEveryScreen(t *testing.T) {
+	setupPlaylistEnv(t)
+	setScreens(t, []config.ScreenConfig{
+		{Name: "DP-1", Playlist: "A", PlaylistInterval: 5},
+		{Name: "DP-2", Playlist: "B", PlaylistInterval: 1},
+	})
+
+	callPlaylistHandler(t, "stop-playlist", map[string]any{"screenName": "Global"})
+
+	conf, err := config.ReadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, screen := range conf.Screens {
+		if screen.Playlist != "" || screen.PlaylistInterval != 0 {
+			t.Errorf("screen %s = %+v, want playlist and interval cleared", screen.Name, screen)
+		}
 	}
 }

@@ -210,11 +210,9 @@ func (application *App) applyInitialWallpapers() {
 			return
 		}
 
-		for _, screen := range appConfig.Screens {
-			if screen.Playlist != "" {
-				if err := application.playlistService.StartPlaylistCycle(screen.Name); err != nil {
-					logger.Printf("Failed to start playlist cycle for screen %s: %v", screen.Name, err)
-				}
+		for _, screenName := range playlist.ScreensToResume(appConfig) {
+			if err := application.playlistService.StartPlaylistCycle(screenName); err != nil {
+				logger.Printf("Failed to start playlist cycle for screen %s: %v", screenName, err)
 			}
 		}
 	}()

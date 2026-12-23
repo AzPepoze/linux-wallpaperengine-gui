@@ -92,11 +92,11 @@ These change the config, then (except `update-config`) re-apply wallpapers.
 |---|---|---|
 | `get-playlists` | none | `{"success": true, "playlists": ...}` |
 | `create-playlist` | `{"name": string}` | `{"success": true}` |
-| `rename-playlist` | `{"oldName": string, "newName": string}` | `{"success": true}` |
+| `rename-playlist` | `{"oldName": string, "newName": string}` | `{"success": true}`. A running cycle and the app config (`playlist` and every screen's playlist) switch to the new name. |
 | `delete-playlist` | `{"name": string}` | `{"success": true}` |
-| `update-playlist-wallpapers` | `{"name": string, "items": [string]}` | `{"success": true}` |
+| `update-playlist-wallpapers` | `{"name": string, "items": [string]}` | `{"success": true}`. A running cycle of that playlist uses the new items from its next change; nothing is applied now. |
 | `start-playlist` | `{"playlistName": string, "intervalMinutes": number, "screenName"?: string}` | `{"success": true}` |
-| `stop-playlist` | `{"screenName"?: string}` | `{"success": true}` |
+| `stop-playlist` | `{"screenName"?: string}` | `{"success": true}`. Clears the playlist and interval of that screen in the app config (`Global` clears every screen). |
 | `update-playlist-interval` | `{"playlistName": string, "intervalMinutes": number, "screenName"?: string}` | `{"success": true}` |
 | `get-playlist-status` | none | `{"success": true, "status": ...}` |
 
