@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Effects
-import QtQuick.Shapes
 import LwpeGui.Controls
 // This folder has its own Strings.js, which hides the shared Strings.
 import LwpeGui.Controls as Shared
@@ -45,15 +44,7 @@ Item {
     readonly property real playlistTintAlpha: 0.1
     readonly property real glowRadius: 15
     readonly property color overlayFill: Qt.rgba(0, 0, 0, 0.4)
-    readonly property int waveHeight: 20
-    readonly property int waveDuration: 3000
-    readonly property int waveTileWidth: 1200
-    readonly property int waveTileHeight: 120
-    readonly property real backWaveOpacity: 0.5
     readonly property real fillOpacity: 0.8
-    readonly property int backWaveRise: 6
-    readonly property real backWaveDurationScale: 1.5
-    readonly property int fillDuration: 400
     readonly property int subscribeDuration: 250
     readonly property int downloadButtonIdleOffsetY: -4
     readonly property real subscribeIdleScale: 0.8
@@ -63,7 +54,6 @@ Item {
     readonly property var hoverCurve: Theme.easeOutCurve
     readonly property var previewCurve: [0.22, 1, 0.36, 1, 1, 1]
     readonly property var cssEaseCurve: [0.25, 0.1, 0.25, 1, 1, 1]
-    readonly property string wavePath: "M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V120H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z"
 
     // ============================
     // Inputs
@@ -372,80 +362,10 @@ Item {
                 maskSpreadAtMin: 1
             }
 
-            Item {
-                id: waveFill
-
-                clip: true
+            DownloadWave {
+                anchors.fill: parent
+                percent: root.percent
                 opacity: root.fillOpacity
-                layer.enabled: true
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                height: parent.height * root.percent / 100
-
-                Behavior on height {
-                    EasedAnimation {
-                        duration: Theme.duration(root.fillDuration)
-                    }
-                }
-
-                // Starts under the waves: a fill behind them would hide their edge.
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.topMargin: root.waveHeight + root.backWaveRise - 1
-                    color: Theme.downloadProgress
-                }
-
-                component WaveLayer: Shape {
-                    id: waveLayer
-
-                    property bool reversed: false
-                    property int durationMs: 0
-                    property real yOffset: 0
-
-                    width: root.waveTileWidth
-                    height: root.waveTileHeight
-                    y: waveLayer.yOffset
-                    layer.enabled: true
-                    layer.samples: 4
-                    transform: Scale {
-                        xScale: waveFill.width * 2 / root.waveTileWidth
-                        yScale: root.waveHeight / root.waveTileHeight
-                    }
-
-                    NumberAnimation on x {
-                        from: waveLayer.reversed ? -waveFill.width : 0
-                        to: waveLayer.reversed ? 0 : -waveFill.width
-                        duration: waveLayer.durationMs
-                        loops: Animation.Infinite
-                    }
-
-                    ShapePath {
-                        fillColor: Theme.downloadProgress
-                        strokeColor: "transparent"
-
-                        PathSvg {
-                            path: root.wavePath
-                        }
-                    }
-                }
-
-                WaveLayer {
-                    id: backWave
-
-                    reversed: true
-                    durationMs: Theme.duration(root.waveDuration * root.backWaveDurationScale)
-                    yOffset: 0
-                    opacity: root.backWaveOpacity
-                }
-
-                WaveLayer {
-                    id: frontWave
-
-                    reversed: false
-                    durationMs: Theme.duration(root.waveDuration)
-                    yOffset: root.backWaveRise
-                }
             }
 
             Column {
