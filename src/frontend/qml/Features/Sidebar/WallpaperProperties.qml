@@ -94,6 +94,7 @@ Column {
         model: root.properties
 
         delegate: WallpaperPropertyRow {
+            required property int index
             visible: root.properties !== null && !root.properties.loading
             last: index === root.properties.count - 1
             wallpaperId: root.wallpaperId
