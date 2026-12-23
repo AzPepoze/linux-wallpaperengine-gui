@@ -261,6 +261,7 @@ Column {
 
         SmoothWheelScroll {
             flickable: list
+            passWhenStuck: true
         }
 
         Text {

@@ -194,6 +194,7 @@ Column {
 
         SmoothWheelScroll {
             flickable: paletteScroller
+            passWhenStuck: true
         }
     }
 

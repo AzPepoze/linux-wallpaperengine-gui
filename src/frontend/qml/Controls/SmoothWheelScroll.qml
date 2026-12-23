@@ -13,6 +13,8 @@ WheelHandler {
     property Flickable flickable: null
     property int orientation: Qt.Vertical
     property real wheelScale: Theme.wheelScale
+    // For a list inside a scrolling page: the page scrolls when the list cannot.
+    property bool passWhenStuck: false
 
     signal scrollStarted()
 
@@ -183,6 +185,22 @@ WheelHandler {
         return event.phase !== Qt.NoScrollPhase && event.pixelDelta.y !== 0
     }
 
+    // WheelHandler.blocking keeps the event from the page behind, so hand it over directly.
+    function forwardToPage(event) {
+        let item = handler.flickable.parent
+        while (item && typeof item.forwardWheel !== "function")
+            item = item.parent
+        if (item)
+            item.forwardWheel(event)
+    }
+
+    function isStuck(event) {
+        if (glide.running)
+            return false
+        const delta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y
+        return Math.abs(handler.clampPos(handler.pos() - delta) - handler.pos()) < handler._epsilon
+    }
+
     readonly property LoggingCategory wheelLog: LoggingCategory {
         name: "lwpe_gui.scroll.wheel"
         defaultLogLevel: LoggingCategory.Warning
@@ -210,7 +228,13 @@ WheelHandler {
         event.accepted = true
     }
 
-    onWheel: (event) => handler.handleWheel(event)
+    onWheel: (event) => {
+        if (handler.passWhenStuck && handler.isStuck(event)) {
+            handler.forwardToPage(event)
+            return
+        }
+        handler.handleWheel(event)
+    }
 
     property FrameAnimation _glide: FrameAnimation {
         id: glide

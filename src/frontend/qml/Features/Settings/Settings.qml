@@ -82,6 +82,10 @@ Item {
         })
     }
 
+    function forwardWheel(event) {
+        pageWheel.handleWheel(event)
+    }
+
     function scrollToSection(id) {
         const section = root.sectionById(id)
         if (!section)
@@ -426,6 +430,8 @@ Item {
         }
 
         SmoothWheelScroll {
+            id: pageWheel
+
             flickable: scroller
         }
 

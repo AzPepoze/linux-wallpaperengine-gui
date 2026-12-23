@@ -81,6 +81,10 @@ Item {
         return Qt.rgba(background.r * 0.8, background.g * 0.8, background.b * 0.8, 1);
     }
 
+    function forwardWheel(event) {
+        contentWheel.handleWheel(event)
+    }
+
     function requestContentSwap() {
         const unchanged = root.contentKey === root.displayedContentKey && root.hasContent === root.displayedHasContent;
         if (unchanged && root.swapPhase === "idle")
@@ -319,6 +323,8 @@ Item {
             }
 
             SmoothWheelScroll {
+                id: contentWheel
+
                 flickable: scroller
             }
 
