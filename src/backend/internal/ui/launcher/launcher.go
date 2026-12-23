@@ -49,6 +49,11 @@ var (
 	showWindow func()
 )
 
+// qtProblems is replaced in tests, which run on machines without Qt.
+var qtProblems = func() []requirements.Problem {
+	return requirements.NewChecker(requirements.DefaultDeps()).QtProblems()
+}
+
 // ============================
 // Helpers
 // ============================
@@ -103,8 +108,7 @@ func qtTarget(executable string, wayland bool, view string) target {
 
 // qtBlocker explains why the Qt UI cannot start, or returns "" when it can.
 func qtBlocker(qt target) string {
-	checker := requirements.NewChecker(requirements.DefaultDeps())
-	return qtBlockerWith(qt.name, checker.QtProblems())
+	return qtBlockerWith(qt.name, qtProblems())
 }
 
 func qtBlockerWith(binaryPath string, problems []requirements.Problem) string {

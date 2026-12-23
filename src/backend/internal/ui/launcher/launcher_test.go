@@ -15,6 +15,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
+	qtProblems = func() []requirements.Problem { return nil }
 	os.Exit(testutil.RunMain(m, config.InitPaths))
 }
 
