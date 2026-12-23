@@ -30,6 +30,19 @@ func (value FlexibleString) MarshalJSON() ([]byte, error) {
 	return json.Marshal(string(value))
 }
 
+// DependencyName is a preset's "dependency" folder name. Any JSON value other than a string or number is ignored, so it never fails the project.json parse.
+type DependencyName string
+
+func (value *DependencyName) UnmarshalJSON(data []byte) error {
+	var name FlexibleString
+	if err := name.UnmarshalJSON(data); err != nil {
+		*value = ""
+		return nil
+	}
+	*value = DependencyName(name)
+	return nil
+}
+
 type WallpaperProjectData struct {
 	Title         string                 `json:"title"`
 	Description   string                 `json:"description,omitempty"`
@@ -41,6 +54,7 @@ type WallpaperProjectData struct {
 	WorkshopID    FlexibleString         `json:"workshopid,omitempty"`
 	ContentRating string                 `json:"contentrating,omitempty"`
 	Approved      bool                   `json:"approved,omitempty"`
+	Dependency    DependencyName         `json:"dependency,omitempty"`
 	General       map[string]interface{} `json:"general,omitempty"`
 }
 

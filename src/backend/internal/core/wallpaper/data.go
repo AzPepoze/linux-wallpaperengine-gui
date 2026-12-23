@@ -228,6 +228,9 @@ func cachedResult(folder scanFolder, cache *metadataCache) (scanResult, bool) {
 	if !ok || cached.ProjectSize != folder.projectInfo.Size() || cached.ProjectModTime != folder.projectInfo.ModTime().UnixNano() {
 		return scanResult{}, false
 	}
+	if cached.ProjectData.Type == "" {
+		return scanResult{}, false
+	}
 	projectData := cached.ProjectData
 	return scanResult{
 		name: folder.name,
@@ -255,6 +258,7 @@ func readProject(folder scanFolder) scanResult {
 	if err := json.Unmarshal(data, &projectData); err != nil {
 		return scanResult{}
 	}
+	inheritBaseWallpaper(&projectData)
 
 	var previewPath string
 	if projectData.Preview != "" {
@@ -290,7 +294,37 @@ func readProject(folder scanFolder) scanResult {
 	}
 }
 
-// LookupWallpaper reads one wallpaper by folder name, Workshop first, straight from disk.
+// inheritBaseWallpaper gives a preset (a project with no type) the type and file of the wallpaper it depends on.
+// Only one level is followed: the base's own dependency is not read.
+func inheritBaseWallpaper(project *WallpaperProjectData) {
+	if project.Type != "" || project.Dependency == "" {
+		return
+	}
+	base, ok := readBaseProject(string(project.Dependency))
+	if !ok {
+		return
+	}
+	project.Type = base.Type
+	project.File = base.File
+}
+
+// readBaseProject parses the project.json of an installed wallpaper by folder name.
+func readBaseProject(folderName string) (WallpaperProjectData, bool) {
+	var base WallpaperProjectData
+	if !isFolderName(folderName) {
+		return base, false
+	}
+	data, err := os.ReadFile(filepath.Join(ResolveWallpaperDir(folderName), "project.json"))
+	if err != nil {
+		return base, false
+	}
+	if err := json.Unmarshal(data, &base); err != nil {
+		return base, false
+	}
+	return base, true
+}
+
+// LookupWallpaper reads one wallpaper by folder name, straight from disk.
 func LookupWallpaper(folderName string) (WallpaperData, bool) {
 	dir := ResolveWallpaperDir(folderName)
 	projectInfo, err := os.Stat(filepath.Join(dir, "project.json"))

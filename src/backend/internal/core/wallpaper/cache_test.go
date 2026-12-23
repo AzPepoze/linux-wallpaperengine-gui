@@ -69,7 +69,7 @@ func writeTestWallpaper(t *testing.T, baseDir, folderName, title, preview string
 	if err := os.MkdirAll(folderPath, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	project := fmt.Sprintf(`{"title":%q,"preview":%q,"file":"scene.pkg"}`, title, preview)
+	project := fmt.Sprintf(`{"title":%q,"preview":%q,"file":"scene.pkg","type":"scene"}`, title, preview)
 	if err := os.WriteFile(filepath.Join(folderPath, "project.json"), []byte(project), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -206,7 +206,7 @@ func TestGetWallpapersCacheHitSkipsProjectRead(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	replacement := []byte(`{"title":"Bravo","preview":"preview.png","file":"scene.pkg"}`)
+	replacement := []byte(`{"title":"Bravo","preview":"preview.png","file":"scene.pkg","type":"scene"}`)
 	original, err := os.ReadFile(projectPath)
 	if err != nil {
 		t.Fatal(err)
