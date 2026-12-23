@@ -80,6 +80,16 @@ wayland_platform_plugins() {
     find "${plugin_dir}" -maxdepth 1 -name 'libqwayland*.so' -printf '%f;'
 }
 
+# The Qt plugin only bundles image plugins that are installed; without this one the SVG icons are blank.
+require_svg_plugin() {
+    local plugin
+    plugin="$("$1" -query QT_INSTALL_PLUGINS)/imageformats/libqsvg.so"
+    if [[ ! -f "${plugin}" ]]; then
+        echo "Qt SVG image plugin not found: install the Qt 6 SVG package" >&2
+        exit 1
+    fi
+}
+
 # Runs linuxdeploy on <appdir>; extra args (e.g. --output appimage) are passed through.
 build_appdir() {
     local appdir="$1"
@@ -103,6 +113,7 @@ build_appdir() {
         echo "Qt Wayland platform plugin not found: install the Qt 6 Wayland package" >&2
         exit 1
     fi
+    require_svg_plugin "${qmake}"
     # linuxdeploy's bundled strip cannot read newer ELF sections (.relr.dyn) on current distros.
     QMAKE="${qmake}" EXTRA_PLATFORM_PLUGINS="${wayland_plugins}" EXTRA_QT_MODULES="waylandcompositor" PATH="${TOOLS_DIR}:${PATH}" QML_SOURCES_PATHS="${QML_SOURCES}" APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=1 \
         "${TOOLS_DIR}/linuxdeploy-x86_64.AppImage" \
