@@ -230,6 +230,8 @@ Window {
         }
     }
 
+    onClosing: root.contentItem.forceActiveFocus()
+
     onPreviewToggleRequested: (folderId) => root.togglePreview(folderId)
 
     Binding {

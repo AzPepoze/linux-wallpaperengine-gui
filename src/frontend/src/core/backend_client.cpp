@@ -90,7 +90,6 @@ void BackendClient::request(const QString &method, const QJSValue &params, const
 
 void BackendClient::notifyClosing() {
     send(QStringLiteral("ui-closing"), QJsonValue(), [](QJsonValue, QString) {});
-    m_socket.flush();
 }
 
 void BackendClient::send(const QString &method, const QJsonValue &params, Callback callback) {
@@ -108,6 +107,7 @@ void BackendClient::send(const QString &method, const QJsonValue &params, Callba
         {QStringLiteral("params"), params},
     };
     m_socket.write(QJsonDocument(message).toJson(QJsonDocument::Compact) + '\n');
+    m_socket.flush();
 }
 
 void BackendClient::attemptConnect() {

@@ -29,21 +29,28 @@ Column {
 
     signal actionRequested(string action, var payload)
 
+    function fileNameOf(path) {
+        return path.split("/").pop()
+    }
+
+    function isExpectedBinary(path) {
+        return root.desktop.fileExists(path) && root.fileNameOf(path) === Schema.executableName
+    }
+
     function chooseBinary(path) {
         if (!path)
             return
+        if (root.isExpectedBinary(path)) {
+            root.settings.set(Schema.keys.binaryLocation, path)
+            return
+        }
         if (!root.desktop.fileExists(path)) {
             missingDialog.text = root.missingText
             missingDialog.open()
             return
         }
-        const fileName = path.split("/").pop()
-        if (fileName === Schema.executableName) {
-            root.settings.set(Schema.keys.binaryLocation, path)
-            return
-        }
         root.pendingBinary = path
-        mismatchDialog.text = root.mismatchText.replace("%1", fileName)
+        mismatchDialog.text = root.mismatchText.replace("%1", root.fileNameOf(path))
         mismatchDialog.open()
     }
 
@@ -88,6 +95,10 @@ Column {
                 width: parent.width
                 location: root.settings.value(Schema.keys.binaryLocation) ?? ""
                 placeholder: root.tr("settings.executable.binaryPlaceholder")
+                onEdited: path => {
+                    if (path === "" || root.isExpectedBinary(path))
+                        root.settings.set(Schema.keys.binaryLocation, path)
+                }
                 onSelected: path => root.chooseBinary(path)
             }
         ]
@@ -108,6 +119,7 @@ Column {
                     dir: true
                     location: root.settings.value(Schema.keys.wallpaperEngineDir) ?? ""
                     placeholder: root.tr("settings.executable.weDirPlaceholder")
+                    onEdited: path => root.settings.set(Schema.keys.wallpaperEngineDir, path)
                     onSelected: path => root.settings.set(Schema.keys.wallpaperEngineDir, path)
                 }
 
@@ -137,6 +149,7 @@ Column {
                     dir: true
                     location: root.settings.value(Schema.keys.workshopDir) ?? ""
                     placeholder: root.tr("settings.executable.workshopDirPlaceholder")
+                    onEdited: path => root.settings.set(Schema.keys.workshopDir, path)
                     onSelected: path => root.settings.set(Schema.keys.workshopDir, path)
                 }
 

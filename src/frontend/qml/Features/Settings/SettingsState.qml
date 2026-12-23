@@ -53,6 +53,9 @@ Item {
     }
 
     function flush() {
+        saveTimer.stop()
+        if (Object.keys(state.pending).length === 0)
+            return
         for (const key in state.pending) {
             state.store.setValue(key, state.pending[key])
         }
@@ -64,6 +67,15 @@ Item {
     // ============================
 
     Component.onCompleted: state.refresh()
+    Component.onDestruction: state.flush()
+
+    Connections {
+        target: Qt.application
+
+        function onAboutToQuit() {
+            state.flush()
+        }
+    }
 
     Connections {
         target: state.store
