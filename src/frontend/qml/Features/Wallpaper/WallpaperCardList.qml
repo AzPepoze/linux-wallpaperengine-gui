@@ -2,6 +2,8 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import LwpeGui.Controls
+// This folder has its own Strings.js, which hides the shared Strings.
+import LwpeGui.Controls as Shared
 import LwpeGui.Theme
 import "Format.js" as Format
 
@@ -257,7 +259,7 @@ Rectangle {
                     height: implicitHeight + 2 * padY
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
-                    text: root.type.length > 0 ? root.type : "Local"
+                    text: root.type.length > 0 ? root.type : Shared.Strings.t("wallpaper.card.local")
                     color: root.selected ? Theme.btnPrimaryBg : Theme.colorWhite
                     font.family: Theme.fontFamily
                     font.pixelSize: root.typeBadgeSize
@@ -350,7 +352,7 @@ Rectangle {
                 StatItem {
                     visible: root.fileSize > 0
                     iconName: "description"
-                    label: Format.bytes(root.fileSize)
+                    label: Format.bytes(root.fileSize) || Shared.Strings.t("ui.unknown")
                     textColor: root.textColor
                     fillColor: root.selected ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(1, 1, 1, 0.05)
                 }

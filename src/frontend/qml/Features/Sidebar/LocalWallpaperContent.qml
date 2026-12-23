@@ -105,7 +105,7 @@ Column {
                 visible: root.displaySize > 0
                 tokens: root.tokens
                 label: Strings.tr(root.i18n, "sidebar.local.size")
-                value: Format.bytes(root.displaySize)
+                value: Format.bytes(root.displaySize) || Strings.tr(root.i18n, "ui.unknown")
             }
 
             SidebarInfoRow {

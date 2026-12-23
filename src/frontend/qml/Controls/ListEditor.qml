@@ -12,7 +12,7 @@ Column {
     // Config
     // ============================
     property string label: ""
-    property string placeholder: "Add new item..."
+    property string placeholder: Strings.t("ui.addItem")
     property bool pathMode: false
     readonly property int columnSpacing: 12
     readonly property int rowGap: 8
@@ -33,7 +33,7 @@ Column {
     readonly property int emptySize: 12
     readonly property int emptyPadding: 12
     readonly property color pathListFill: Qt.rgba(0, 0, 0, 0.2)
-    readonly property string emptyText: root.pathMode ? "No folders added." : "No items added."
+    readonly property string emptyText: root.pathMode ? Strings.t("ui.noFolders") : Strings.t("ui.noItems")
 
     // ============================
     // State
@@ -306,7 +306,7 @@ Column {
             }
 
             Text {
-                text: "Browse"
+                text: Strings.t("ui.browse")
                 color: Theme.textColor
                 font: browseAdd.font
             }
@@ -319,7 +319,7 @@ Column {
             enabled: root.canAdd
             leftPadding: root.addPaddingX
             rightPadding: root.addPaddingX
-            text: "Add"
+            text: Strings.t("ui.add")
             onClicked: root.addItem()
         }
     }

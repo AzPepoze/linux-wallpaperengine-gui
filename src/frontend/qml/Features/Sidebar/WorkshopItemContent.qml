@@ -91,7 +91,7 @@ Column {
         const installed = SidebarFormat.timestampMs(root.wallpaper.installDate)
         const items = []
         if (root.displaySize > 0)
-            items.push({label: Strings.tr(root.i18n, "sidebar.workshop.fileSize"), value: Format.bytes(root.displaySize), banned: false})
+            items.push({label: Strings.tr(root.i18n, "sidebar.workshop.fileSize"), value: Format.bytes(root.displaySize) || Strings.tr(root.i18n, "ui.unknown"), banned: false})
         if (created > 0)
             items.push({label: Strings.tr(root.i18n, "sidebar.workshop.created"), value: SidebarFormat.dateOnly(created), banned: false})
         if (updated > 0)
@@ -135,7 +135,7 @@ Column {
 
             Text {
                 visible: root.creator !== ""
-                text: "by " + root.creator
+                text: Strings.tr(root.i18n, "workshop.browse.byCreator", { creator: root.creator })
                 font.family: Theme.fontFamily
                 font.pixelSize: root.creatorSize
                 color: root.tokens.textMuted
@@ -155,7 +155,7 @@ Column {
                     id: badgeText
 
                     anchors.centerIn: parent
-                    text: Format.bytes(root.displaySize)
+                    text: Format.bytes(root.displaySize) || Strings.tr(root.i18n, "ui.unknown")
                     font.family: Theme.fontFamily
                     font.pixelSize: root.badgeSize
                     font.weight: Font.Bold

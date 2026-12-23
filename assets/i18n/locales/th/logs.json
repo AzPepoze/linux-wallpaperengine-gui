@@ -6,7 +6,9 @@
 		"wallpaperLogs": "บันทึกของวอลเปเปอร์",
 		"clearAll": "ล้างทั้งหมด",
 		"allHidden": "ซ่อนทุกคอลัมน์แล้ว",
-		"allHiddenDesc": "เปิดอย่างน้อยหนึ่งหมวดหมู่บันทึกจากตัวเลือกด้านบนเพื่อดูข้อมูล"
+		"allHiddenDesc": "เปิดอย่างน้อยหนึ่งหมวดหมู่บันทึกจากตัวเลือกด้านบนเพื่อดูข้อมูล",
+		"noFilterMatch": "[NYT_TH] No logs match filters.",
+		"noFilterMatchHint": "[NYT_TH] Try adjusting source pills, level or search."
 	},
 	"toolbar": {
 		"searchPlaceholder": "ค้นหาบันทึก...",
@@ -14,6 +16,20 @@
 		"info": "ข้อมูล",
 		"success": "สำเร็จ",
 		"warning": "คำเตือน",
-		"error": "ข้อผิดพลาด"
+		"error": "ข้อผิดพลาด",
+		"toggleBackground": "[NYT_TH] Toggle Background logs",
+		"toggleUi": "[NYT_TH] Toggle UI logs",
+		"toggleWallpaper": "[NYT_TH] Toggle Wallpaper logs",
+		"wrapText": "[NYT_TH] Wrap Text",
+		"clearAllLogs": "[NYT_TH] Clear all logs",
+		"copyFiltered": "[NYT_TH] Copy filtered logs",
+		"exportFiltered": "[NYT_TH] Export filtered logs",
+		"scrollToBottom": "[NYT_TH] Scroll to Bottom"
+	},
+	"status": {
+		"entries": "[NYT_TH] {count} entries",
+		"filteredBySource": "[NYT_TH] · filtered by source",
+		"level": "[NYT_TH] · level: {level}",
+		"search": "[NYT_TH] · search: “{text}”"
 	}
 }

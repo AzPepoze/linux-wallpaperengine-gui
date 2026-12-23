@@ -81,7 +81,7 @@ Rectangle {
             }
 
             Text {
-                text: "Prev"
+                text: Strings.t("workshop.browse.prev")
                 color: Theme.btnPrimaryText
                 font.family: Theme.fontFamily
                 font.pixelSize: 14
@@ -122,7 +122,7 @@ Rectangle {
             onClicked: root.requestNext()
 
             Text {
-                text: "Next"
+                text: Strings.t("workshop.browse.next")
                 color: Theme.btnPrimaryText
                 font.family: Theme.fontFamily
                 font.pixelSize: 14

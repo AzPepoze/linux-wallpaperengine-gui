@@ -50,7 +50,7 @@ Item {
     readonly property int loadingSpinnerBorderWidth: 4
     readonly property int loadingGap: 16
     readonly property int loadingTextSize: 16
-    readonly property string pageLoadingText: "Page " + (root.currentPage + 1)
+    readonly property string pageLoadingText: Strings.tr(root.i18n, "workshop.browse.page", { page: root.currentPage + 1 })
     readonly property bool showLoading: root.browseLoading && (!root.infiniteScroll || root.currentPage === 0) && !(root.activeTransition.awaitingData && root.showResults)
     readonly property string transitionLoadingText: root.browseLoading ? root.pageLoadingText : ""
     readonly property bool showMoreLoader: root.infiniteScroll && root.browseLoading && root.currentPage > 0
@@ -549,7 +549,7 @@ Item {
             severity: root.showError ? "error" : "info"
             icon: root.showError ? "warning" : "search_off"
             title: root.showError ? root.errorMessage : Strings.tr(root.i18n, "playlist.messages.noItemsFound")
-            actionText: root.showError ? "Retry" : ""
+            actionText: root.showError ? Strings.tr(root.i18n, "ui.retry") : ""
             onActionTriggered: root.retryRequested()
         }
 
@@ -587,7 +587,7 @@ Item {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Loading more..."
+                    text: Strings.tr(root.i18n, "workshop.browse.loadingMore")
                     color: Theme.textMuted
                     font.family: Theme.fontFamily
                     font.pixelSize: root.loaderTextSize

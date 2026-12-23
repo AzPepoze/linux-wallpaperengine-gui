@@ -20,9 +20,9 @@ Item {
 
     signal actionRequested(string action, var payload)
 
-    function tr(key) {
+    function tr(key, params) {
         void root.i18n.revision
-        return root.i18n.t(key)
+        return root.i18n.t(key, params ?? {})
     }
 
     // ============================

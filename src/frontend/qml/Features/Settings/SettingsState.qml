@@ -91,7 +91,7 @@ Item {
         }
 
         function onSaveFailed(key, reason) {
-            ToastManager.show("Error saving settings: " + reason, "error")
+            ToastManager.show(Strings.t("settings.messages.saveFailed", { error: reason }), "error")
         }
     }
 

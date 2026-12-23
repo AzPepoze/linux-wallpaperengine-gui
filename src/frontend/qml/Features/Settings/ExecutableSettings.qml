@@ -14,8 +14,7 @@ Column {
     required property var tr
     required property var detectedPaths
     required property var desktop
-    readonly property string mismatchText: "The selected file \"%1\" does not match the expected name \"" + Schema.executableName + "\". Are you sure you want to use this file?"
-    readonly property string missingText: "The selected file does not exist or is not accessible."
+    readonly property string missingText: root.tr("settings.executable.binaryMissing")
 
     // ============================
     // State
@@ -50,7 +49,7 @@ Column {
             return
         }
         root.pendingBinary = path
-        mismatchDialog.text = root.mismatchText.replace("%1", root.fileNameOf(path))
+        mismatchDialog.text = root.tr("settings.executable.binaryMismatch", { file: root.fileNameOf(path), expected: Schema.executableName })
         mismatchDialog.open()
     }
 

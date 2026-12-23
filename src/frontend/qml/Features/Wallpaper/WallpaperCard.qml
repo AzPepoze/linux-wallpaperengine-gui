@@ -4,6 +4,8 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
 import LwpeGui.Controls
+// This folder has its own Strings.js, which hides the shared Strings.
+import LwpeGui.Controls as Shared
 import LwpeGui.Theme
 
 Item {
@@ -322,7 +324,7 @@ Item {
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: "No Preview"
+                text: Shared.Strings.t("wallpaper.card.noPreview")
                 color: Theme.textMuted
                 opacity: 0.7
                 font.family: Theme.fontFamily
@@ -470,7 +472,7 @@ Item {
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: root.percent === 0 ? "Queued" : "Downloading"
+                    text: root.percent === 0 ? Shared.Strings.t("wallpaper.card.queued") : Shared.Strings.t("wallpaper.card.downloading")
                     color: Theme.colorWhite
                     opacity: 0.9
                     font.family: Theme.fontFamily

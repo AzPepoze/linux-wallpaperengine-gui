@@ -35,5 +35,12 @@
 		"page100": "100 รายการ",
 		"page150": "150 รายการ",
 		"page200": "200 รายการ"
+	},
+	"browse": {
+		"prev": "[NYT_TH] Prev",
+		"next": "[NYT_TH] Next",
+		"page": "[NYT_TH] Page {page}",
+		"loadingMore": "[NYT_TH] Loading more...",
+		"byCreator": "[NYT_TH] by {creator}"
 	}
 }

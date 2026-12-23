@@ -35,5 +35,12 @@
 		"page100": "100 шт.",
 		"page150": "150 шт.",
 		"page200": "200 шт."
+	},
+	"browse": {
+		"prev": "[NYT_RU] Prev",
+		"next": "[NYT_RU] Next",
+		"page": "[NYT_RU] Page {page}",
+		"loadingMore": "[NYT_RU] Loading more...",
+		"byCreator": "[NYT_RU] by {creator}"
 	}
 }

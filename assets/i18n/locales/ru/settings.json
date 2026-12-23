@@ -149,6 +149,25 @@
 		"openFolder": "Открыть папку",
 		"detectedPath": "Найденный путь",
 		"noWeDirFound": "В указанных путях не найдена папка Wallpaper Engine.",
-		"noWorkshopDirFound": "В указанных путях не найдена папка Мастерской."
+		"noWorkshopDirFound": "В указанных путях не найдена папка Мастерской.",
+		"binaryMismatch": "[NYT_RU] The selected file \"{file}\" does not match the expected name \"{expected}\". Are you sure you want to use this file?",
+		"binaryMissing": "[NYT_RU] The selected file does not exist or is not accessible."
+	},
+	"about": {
+		"description": "[NYT_RU] A graphical user interface for managing wallpapers for<br />{link}",
+		"links": "[NYT_RU] Links",
+		"repository": "[NYT_RU] GitHub Repository",
+		"reportIssue": "[NYT_RU] Report an Issue",
+		"checkRelease": "[NYT_RU] Check Release",
+		"builtWith": "[NYT_RU] Built with Qt and Go.",
+		"wrapper": "[NYT_RU] This project is a GUI wrapper for {name} by Almamu.",
+		"license": "[NYT_RU] Licensed under GNU General Public License v3.0"
+	},
+	"messages": {
+		"autostartToggled": "[NYT_RU] Autostart toggled successfully!",
+		"autostartFailed": "[NYT_RU] Error toggling autostart: {error}",
+		"configOpened": "[NYT_RU] Config file opened!",
+		"configOpenFailed": "[NYT_RU] Failed to open config file: {error}",
+		"saveFailed": "[NYT_RU] Error saving settings: {error}"
 	}
 }

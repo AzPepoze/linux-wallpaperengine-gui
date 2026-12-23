@@ -12,7 +12,7 @@ T.ComboBox {
     // ============================
     readonly property real hoverAlpha: 0.08
     readonly property real selectedAlpha: 0.14
-    property string placeholder: "Select option..."
+    property string placeholder: Strings.t("ui.selectOption")
     property real labelSize: 15
     readonly property real optionSize: 14
     readonly property int paddingX: 16

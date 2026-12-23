@@ -9,8 +9,8 @@ SlidingCapsule {
     // ============================
     implicitHeight: Theme.toolbarControlHeight
     readonly property var viewOptions: [
-        { id: "grid", label: "Grid", icon: "grid_view" },
-        { id: "list", label: "List", icon: "view_list" }
+        { id: "grid", label: Strings.t("ui.grid"), icon: "grid_view" },
+        { id: "list", label: Strings.t("ui.list"), icon: "view_list" }
     ]
 
     // ============================

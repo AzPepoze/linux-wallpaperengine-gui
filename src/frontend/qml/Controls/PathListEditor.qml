@@ -8,5 +8,5 @@ ListEditor {
     // Config
     // ============================
     pathMode: true
-    placeholder: "Add new path..."
+    placeholder: Strings.t("ui.addPath")
 }

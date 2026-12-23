@@ -35,5 +35,12 @@
 		"page100": "100 项",
 		"page150": "150 项",
 		"page200": "200 项"
+	},
+	"browse": {
+		"prev": "[NYT_ZH] Prev",
+		"next": "[NYT_ZH] Next",
+		"page": "[NYT_ZH] Page {page}",
+		"loadingMore": "[NYT_ZH] Loading more...",
+		"byCreator": "[NYT_ZH] by {creator}"
 	}
 }

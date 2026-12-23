@@ -35,5 +35,12 @@
 		"page100": "100 items",
 		"page150": "150 items",
 		"page200": "200 items"
+	},
+	"browse": {
+		"prev": "Prev",
+		"next": "Next",
+		"page": "Page {page}",
+		"loadingMore": "Loading more...",
+		"byCreator": "by {creator}"
 	}
 }

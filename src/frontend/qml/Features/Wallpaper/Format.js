@@ -9,7 +9,7 @@ function localeNumber(value) {
 
 function bytes(value) {
     if (!value)
-        return "Unknown"
+        return ""
     const index = Math.floor(Math.log(value) / Math.log(KILO))
     return parseFloat((value / Math.pow(KILO, index)).toFixed(2)) + " " + UNITS[index]
 }

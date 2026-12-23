@@ -303,7 +303,7 @@ Item {
                     EasedColorAnimation { duration: Theme.durationBase }
                 }
 
-                Accessible.name: "Close"
+                Accessible.name: Strings.t("ui.close")
 
                 Icon {
                     anchors.centerIn: parent

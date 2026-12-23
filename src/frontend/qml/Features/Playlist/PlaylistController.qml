@@ -14,9 +14,7 @@ Item {
     // ============================
     readonly property string randomAllName: "Random All"
     readonly property string noneName: ""
-    readonly property string allDisplaysLabel: "all displays"
     readonly property string defaultDisplayLabel: "display"
-    readonly property string intervalUpdatedSuffix: " updated"
     readonly property string playingSeparator: ", "
     readonly property string keyInterval: "playlistInterval"
     readonly property string keyPlaylist: "playlist"
@@ -151,7 +149,7 @@ Item {
 
     function displayLabel() {
         if (root.screens.cloneMode)
-            return root.allDisplaysLabel;
+            return root.label("playlist.messages.allDisplays");
         return root.screens.selectedScreen || root.defaultDisplayLabel;
     }
 
@@ -213,7 +211,7 @@ Item {
         if (name === root.playingName)
             root.setInterval(minutes);
         root.playlists.updateInterval(name, minutes, root.screens.cloneMode, root.screens.selectedScreen);
-        root.toast(root.label("playlist.settings.interval") + root.intervalUpdatedSuffix, "success");
+        root.toast(root.label("playlist.messages.intervalUpdated"), "success");
     }
 
     function flushInterval() {

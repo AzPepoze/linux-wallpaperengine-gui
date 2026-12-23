@@ -149,6 +149,25 @@
 		"openFolder": "Open Folder",
 		"detectedPath": "Detected Path",
 		"noWeDirFound": "No Wallpaper Engine directory found in search paths.",
-		"noWorkshopDirFound": "No workshop directory found in search paths."
+		"noWorkshopDirFound": "No workshop directory found in search paths.",
+		"binaryMismatch": "The selected file \"{file}\" does not match the expected name \"{expected}\". Are you sure you want to use this file?",
+		"binaryMissing": "The selected file does not exist or is not accessible."
+	},
+	"about": {
+		"description": "A graphical user interface for managing wallpapers for<br />{link}",
+		"links": "Links",
+		"repository": "GitHub Repository",
+		"reportIssue": "Report an Issue",
+		"checkRelease": "Check Release",
+		"builtWith": "Built with Qt and Go.",
+		"wrapper": "This project is a GUI wrapper for {name} by Almamu.",
+		"license": "Licensed under GNU General Public License v3.0"
+	},
+	"messages": {
+		"autostartToggled": "Autostart toggled successfully!",
+		"autostartFailed": "Error toggling autostart: {error}",
+		"configOpened": "Config file opened!",
+		"configOpenFailed": "Failed to open config file: {error}",
+		"saveFailed": "Error saving settings: {error}"
 	}
 }

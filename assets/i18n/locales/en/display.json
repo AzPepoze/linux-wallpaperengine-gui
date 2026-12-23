@@ -1,3 +1,5 @@
 {
-	"noWallpaper": "No Wallpaper"
+	"noWallpaper": "No Wallpaper",
+	"noScreensTitle": "No displays found",
+	"noScreensMessage": "Connect a display to apply wallpapers."
 }

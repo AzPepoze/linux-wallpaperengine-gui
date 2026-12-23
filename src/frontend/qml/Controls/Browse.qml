@@ -162,7 +162,7 @@ Rectangle {
                 }
 
                 Text {
-                    text: "Browse"
+                    text: Strings.t("ui.browse")
                     color: browseArea.containsMouse ? Theme.btnPrimaryText : Theme.textColor
                     Behavior on color {
                         EasedColorAnimation { duration: Theme.duration(Theme.durationBase) }

@@ -28,10 +28,10 @@ Column {
     readonly property int linkIconSize: 20
     readonly property int chevronSize: 14
     readonly property var links: [
-        { label: "GitHub Repository", url: "https://github.com/AzPepoze/linux-wallpaperengine-gui", icon: "github" },
-        { label: "Report an Issue", url: "https://github.com/AzPepoze/linux-wallpaperengine-gui/issues", icon: "bug_report" },
+        { label: Strings.t("settings.about.repository"), url: "https://github.com/AzPepoze/linux-wallpaperengine-gui", icon: "github" },
+        { label: Strings.t("settings.about.reportIssue"), url: "https://github.com/AzPepoze/linux-wallpaperengine-gui/issues", icon: "bug_report" },
         { label: "linux-wallpaperengine", url: "https://github.com/Almamu/linux-wallpaperengine", icon: "terminal" },
-        { label: "Check Release", url: "https://github.com/AzPepoze/linux-wallpaperengine-gui/releases", icon: "update" }
+        { label: Strings.t("settings.about.checkRelease"), url: "https://github.com/AzPepoze/linux-wallpaperengine-gui/releases", icon: "update" }
     ]
 
     // ============================
@@ -149,7 +149,7 @@ Column {
                     width: Math.min(parent.width, root.descriptionMaxWidth)
                     x: root.narrow ? (parent.width - width) / 2 : 0
                     horizontalAlignment: root.narrow ? Text.AlignHCenter : Text.AlignLeft
-                    text: "A graphical user interface for managing wallpapers for<br /><a href=\"https://github.com/Almamu/linux-wallpaperengine\">linux-wallpaperengine</a>"
+                    text: Strings.t("settings.about.description", { link: "<a href=\"https://github.com/Almamu/linux-wallpaperengine\">linux-wallpaperengine</a>" })
                     textFormat: Text.RichText
                     color: Theme.textMuted
                     linkColor: Theme.btnPrimaryBg
@@ -169,7 +169,7 @@ Column {
         spacing: 16
 
         Text {
-            text: "Links"
+            text: Strings.t("settings.about.links")
             color: Theme.textMuted
             font.family: Theme.fontFamily
             font.pixelSize: 14
@@ -326,7 +326,7 @@ Column {
         Text {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: "Built with Qt and Go."
+            text: Strings.t("settings.about.builtWith")
             color: Theme.textMuted
             font.family: Theme.fontFamily
             font.pixelSize: 14
@@ -340,7 +340,7 @@ Column {
         Text {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: "This project is a GUI wrapper for <b>linux-wallpaperengine</b> by Almamu."
+            text: Strings.t("settings.about.wrapper", { name: "<b>linux-wallpaperengine</b>" })
             textFormat: Text.RichText
             color: Theme.textMuted
             opacity: 0.7
@@ -352,7 +352,7 @@ Column {
         Text {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: "Licensed under GNU General Public License v3.0"
+            text: Strings.t("settings.about.license")
             color: Theme.textMuted
             font.family: Theme.fontFamily
             font.pixelSize: 14

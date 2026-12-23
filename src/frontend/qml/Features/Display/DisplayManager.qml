@@ -24,8 +24,8 @@ Item {
     readonly property int dividerMargin: 8
     readonly property int dividerHeight: 1
     readonly property int fallbackStep: 150
-    readonly property string noScreensTitle: "No displays found"
-    readonly property string noScreensMessage: "Connect a display to apply wallpapers."
+    readonly property string noScreensTitle: Strings.tr(root.i18n, "display.noScreensTitle")
+    readonly property string noScreensMessage: Strings.tr(root.i18n, "display.noScreensMessage")
 
     // ============================
     // Inputs

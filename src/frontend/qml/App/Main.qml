@@ -202,14 +202,14 @@ Window {
         Backend.request(method, payload, (result, error) => {
             if (action === "autostart") {
                 if (error === "")
-                    ToastManager.show("Autostart toggled successfully!", "success")
+                    ToastManager.show(root.tr("settings.messages.autostartToggled"), "success")
                 else
-                    ToastManager.show("Error toggling autostart: " + error, "error")
+                    ToastManager.show(root.tr("settings.messages.autostartFailed", { error: error }), "error")
             } else if (action === "openConfig") {
                 if (error === "")
-                    ToastManager.show("Config file opened!", "success")
+                    ToastManager.show(root.tr("settings.messages.configOpened"), "success")
                 else
-                    ToastManager.show("Failed to open config file: " + error, "error")
+                    ToastManager.show(root.tr("settings.messages.configOpenFailed", { error: error }), "error")
             }
         })
     }

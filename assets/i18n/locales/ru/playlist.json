@@ -38,6 +38,8 @@
 		"noItemsFound": "Ничего не найдено",
 		"errorSearching": "Ошибка поиска: {message}",
 		"errorBrowsing": "Ошибка при обзоре Мастерской: {message}",
-		"restartRequired": "Изменение этого параметра требует перезапуска. Перезапустить сейчас?"
+		"restartRequired": "Изменение этого параметра требует перезапуска. Перезапустить сейчас?",
+		"allDisplays": "[NYT_RU] all displays",
+		"intervalUpdated": "[NYT_RU] Interval updated"
 	}
 }

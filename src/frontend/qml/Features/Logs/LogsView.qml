@@ -334,7 +334,7 @@ Item {
                     LogSourceTab {
                         icon: "dns"
                         label: root.tr("logs.viewer.backgroundLogs")
-                        tooltip: "Toggle Background logs"
+                        tooltip: root.tr("logs.toolbar.toggleBackground")
                         count: root.logs.backendCount
                         shown: root.logs.showBackend
                         onToggled: root.logs.showBackend = !root.logs.showBackend
@@ -343,7 +343,7 @@ Item {
                     LogSourceTab {
                         icon: "terminal"
                         label: root.tr("logs.viewer.uiLogs")
-                        tooltip: "Toggle UI logs"
+                        tooltip: root.tr("logs.toolbar.toggleUi")
                         count: root.logs.frontendCount
                         shown: root.logs.showFrontend
                         onToggled: root.logs.showFrontend = !root.logs.showFrontend
@@ -352,7 +352,7 @@ Item {
                     LogSourceTab {
                         icon: "wallpaper"
                         label: root.tr("logs.viewer.wallpaperLogs")
-                        tooltip: "Toggle Wallpaper logs"
+                        tooltip: root.tr("logs.toolbar.toggleWallpaper")
                         count: root.logs.wallpaperCount
                         shown: root.logs.showWallpaper
                         onToggled: root.logs.showWallpaper = !root.logs.showWallpaper
@@ -368,7 +368,7 @@ Item {
                     id: wrapLabelMetrics
 
                     visible: false
-                    text: "Wrap Text"
+                    text: root.tr("logs.toolbar.wrapText")
                     font.family: Theme.fontFamily
                     font.pixelSize: root.toggleLabelSize
                     font.weight: Font.DemiBold
@@ -381,7 +381,7 @@ Item {
                     height: root.headerRowHeight
                     anchors.verticalCenter: parent.verticalCenter
                     iconName: "wrap_text"
-                    label: "Wrap Text"
+                    label: root.tr("logs.toolbar.wrapText")
                     checked: root.logs.wrapText
                     onToggled: root.logs.wrapText = checked
                 }
@@ -406,7 +406,7 @@ Item {
                 border.color: clearHover.hovered ? root.clearHoverBorder : Theme.errorBorder
                 activeFocusOnTab: true
                 ToolTip.visible: clearHover.hovered
-                ToolTip.text: "Clear all logs"
+                ToolTip.text: root.tr("logs.toolbar.clearAllLogs")
 
                 Behavior on color {
                     EasedColorAnimation {
@@ -537,7 +537,7 @@ Item {
 
                     LogIconButton {
                         icon: root.copied ? "check" : "content_copy"
-                        tooltip: "Copy filtered logs"
+                        tooltip: root.tr("logs.toolbar.copyFiltered")
                         onClicked: {
                             root.logs.copyFiltered()
                             root.copied = true
@@ -547,13 +547,13 @@ Item {
 
                     LogIconButton {
                         icon: "download"
-                        tooltip: "Export filtered logs"
+                        tooltip: root.tr("logs.toolbar.exportFiltered")
                         onClicked: exportDialog.open()
                     }
 
                     LogIconButton {
                         icon: "delete_sweep"
-                        tooltip: "Clear all"
+                        tooltip: root.tr("logs.viewer.clearAll")
                         danger: true
                         onClicked: root.logs.clearAll()
                     }
@@ -604,7 +604,7 @@ Item {
                 spacing: root.statusGap
 
                 Text {
-                    text: root.logs.count + " entries"
+                    text: root.tr("logs.status.entries", { count: root.logs.count })
                     color: Theme.textColor
                     font.family: Theme.fontFamily
                     font.pixelSize: root.statusSize
@@ -613,7 +613,7 @@ Item {
 
                 Text {
                     visible: !root.logs.showBackend || !root.logs.showFrontend || !root.logs.showWallpaper
-                    text: "· filtered by source"
+                    text: root.tr("logs.status.filteredBySource")
                     color: Theme.textMuted
                     opacity: root.statusMutedOpacity
                     font.family: Theme.fontFamily
@@ -622,7 +622,7 @@ Item {
 
                 Text {
                     visible: root.logs.levelFilter !== "all"
-                    text: "· level: " + root.logs.levelFilter
+                    text: root.tr("logs.status.level", { level: root.logs.levelFilter })
                     color: Theme.textMuted
                     opacity: root.statusMutedOpacity
                     font.family: Theme.fontFamily
@@ -631,7 +631,7 @@ Item {
 
                 Text {
                     visible: root.logs.searchText !== ""
-                    text: "· search: “" + root.logs.searchText + "”"
+                    text: root.tr("logs.status.search", { text: root.logs.searchText })
                     color: Theme.textMuted
                     opacity: root.statusMutedOpacity
                     font.family: Theme.fontFamily
@@ -728,8 +728,8 @@ Item {
             visible: root.logs.count === 0
             severity: "info"
             icon: "view_week"
-            title: root.allSourcesHidden ? root.tr("logs.viewer.allHidden") : "No logs match filters."
-            message: root.allSourcesHidden ? root.tr("logs.viewer.allHiddenDesc") : "Try adjusting source pills, level or search."
+            title: root.allSourcesHidden ? root.tr("logs.viewer.allHidden") : root.tr("logs.viewer.noFilterMatch")
+            message: root.allSourcesHidden ? root.tr("logs.viewer.allHiddenDesc") : root.tr("logs.viewer.noFilterMatchHint")
         }
 
         Rectangle {
@@ -749,7 +749,7 @@ Item {
             border.color: root.scrollButtonBorder
             activeFocusOnTab: true
             ToolTip.visible: scrollBottomArea.containsMouse
-            ToolTip.text: "Scroll to Bottom"
+            ToolTip.text: root.tr("logs.toolbar.scrollToBottom")
             layer.enabled: true
             layer.effect: MultiEffect {
                 shadowEnabled: true

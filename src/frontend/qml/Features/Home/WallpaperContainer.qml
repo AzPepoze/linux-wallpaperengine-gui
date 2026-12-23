@@ -316,7 +316,7 @@ Item {
                     visible: !root.wallpapers.loading && root.wallpapers.workshopPathValid && root.wallpapers.error.length > 0
                     severity: "error"
                     title: root.wallpapers.error
-                    actionText: "Retry"
+                    actionText: Strings.tr(root.i18n, "ui.retry")
                     onActionTriggered: root.wallpapers.reload()
                 }
 
@@ -413,7 +413,7 @@ Item {
                     visible: root.wallpapers.workshopPathValid && root.wallpapers.wallpaperEnginePathValid && !root.wallpapers.loading && !root.wallpapers.error.length && root.library.count === 0
                     severity: "info"
                     icon: root.hasQuery ? "search_off" : "wallpaper"
-                    title: root.hasQuery ? Strings.tr(root.i18n, "wallpaper.search.noResults") : "No wallpapers found matching filters."
+                    title: root.hasQuery ? Strings.tr(root.i18n, "wallpaper.search.noResults") : Strings.tr(root.i18n, "wallpaper.search.noFilterMatch")
                     message: root.hasQuery ? Strings.tr(root.i18n, "wallpaper.search.noResultsHint") : ""
                 }
             }

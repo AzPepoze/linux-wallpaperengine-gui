@@ -12,7 +12,7 @@ Column {
     readonly property int resetAllGap: 4
     readonly property int statusPadding: 8
     readonly property int statusSize: 14
-    readonly property string resetAllLabel: "Reset all"
+    readonly property string resetAllLabel: Strings.tr(root.i18n, "wallpaper.properties.resetAll")
 
     // ============================
     // Inputs

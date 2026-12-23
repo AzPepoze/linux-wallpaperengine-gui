@@ -38,6 +38,8 @@
 		"noItemsFound": "未找到项目",
 		"errorSearching": "搜索出错：{message}",
 		"errorBrowsing": "浏览创意工坊出错：{message}",
-		"restartRequired": "更改此设置需要重启。是否立即重启？"
+		"restartRequired": "更改此设置需要重启。是否立即重启？",
+		"allDisplays": "[NYT_ZH] all displays",
+		"intervalUpdated": "[NYT_ZH] Interval updated"
 	}
 }
