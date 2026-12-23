@@ -12,8 +12,8 @@ Item {
     readonly property int bottomMargin: 20
     readonly property int headerPaddingY: 12
     readonly property int headerPaddingYExpanded: 8
-    readonly property int headerPaddingXExpanded: 12
-    readonly property int headerIndent: 32
+    readonly property int headerPaddingXExpanded: 6
+    readonly property int headerIndent: 8
     readonly property int headerGap: 10
     readonly property int headerActionsGap: 8
     readonly property int headerActionsPadding: 10
@@ -37,6 +37,8 @@ Item {
     // ============================
     // Main logic
     // ============================
+    readonly property real titleSpace: headerRow.width - headerRow.leftPadding - headerRow.rightPadding - root.chevronSize - headerActionRow.width - root.headerGap * 2
+
     property alias headerActions: headerActionRow.data
     property alias contentItems: contentColumn.data
 
@@ -75,6 +77,10 @@ Item {
             width: parent.width
             spacing: root.headerGap
 
+            Behavior on leftPadding {
+                EasedAnimation { duration: Theme.duration(root.slideDuration) }
+            }
+
             Icon {
                 name: root.expanded ? "expand_more" : "chevron_right"
                 size: root.chevronSize
@@ -84,6 +90,8 @@ Item {
 
             Text {
                 text: root.title.toUpperCase()
+                width: Math.min(implicitWidth, root.titleSpace)
+                elide: Text.ElideRight
                 color: Theme.textColor
                 font.family: Theme.fontFamily
                 font.pixelSize: root.titleSize
