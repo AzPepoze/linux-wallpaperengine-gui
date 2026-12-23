@@ -11,7 +11,7 @@ set -euo pipefail
 HARNESS_SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$HARNESS_SELF_DIR/../.." && pwd)"
 DEFAULT_BACKEND="$REPO_DIR/build/dev/lwpe-gui-backend"
-DEFAULT_APP="$REPO_DIR/build/linux/x86_64/debug/linux-wallpaperengine-gui-qt"
+APP_NAME="linux-wallpaperengine-gui-qt"
 REAL_HOME="$HOME"
 REAL_SOCKET="/tmp/linux-wallpaperengine-gui.sock"
 STEAM_LIBRARY="${LWPE_GUI_HARNESS_STEAM_LIBRARY:-$REAL_HOME/.local/share/Steam}"
@@ -403,7 +403,7 @@ wait_ready() { # STARTED_AT
 parse_start_args() {
     local -a build=()
     START_BACKEND="$DEFAULT_BACKEND"
-    START_APP="$DEFAULT_APP"
+    START_APP="$(newest_app "$REPO_DIR/build")"
     START_CONFIG=()
     while [ $# -gt 0 ]; do
         case "$1" in
@@ -419,7 +419,7 @@ parse_start_args() {
     done
     if [ "${#build[@]}" -gt 0 ]; then
         START_BACKEND="${build[0]}/dev/lwpe-gui-backend"
-        START_APP="${build[0]}/linux/x86_64/debug/linux-wallpaperengine-gui-qt"
+        START_APP="$(newest_app "${build[0]}")"
     fi
     [[ "$START_SIZE" =~ ^[0-9]+x[0-9]+$ ]] || die "bad --size '$START_SIZE' (want WxH)"
 }
@@ -475,6 +475,11 @@ cmd_stop() {
 # ============================
 # Input
 # ============================
+
+# A debug and a release build can both exist; the older one would test old code.
+newest_app() {
+    ls -t "$1"/linux/x86_64/{debug,release}/"$APP_NAME" 2>/dev/null | head -n 1
+}
 
 focus_app() {
     local id
