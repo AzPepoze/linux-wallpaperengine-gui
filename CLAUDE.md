@@ -26,7 +26,7 @@ For coding agents. People start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Checking a change
 
-- Tests cover logic only. UI changes are checked by hand by the user in the running app. Agents build and run `xmake test`, but don't launch the app or add QML/screenshot tests.
+- Tests cover logic only. UI changes are checked by hand by the user in the running app. Agents build and run `xmake test`, and launch the app only through `utils/ui-harness/ui-harness.sh` (isolated from the real session). No QML or screenshot test files.
 - `xmake checks` must pass before a pull request.
 
 ## Code conventions
