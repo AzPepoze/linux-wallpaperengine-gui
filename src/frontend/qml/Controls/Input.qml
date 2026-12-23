@@ -30,8 +30,9 @@ T.TextField {
     width: parent ? parent.width : implicitWidth
     leftPadding: root.paddingX
     rightPadding: root.paddingX
-    topPadding: root.paddingY
-    bottomPadding: root.paddingY
+    // The text is centered; padding here would cut it off in fields shorter than the default height.
+    topPadding: 0
+    bottomPadding: 0
     color: Theme.textColor
     placeholderTextColor: Theme.textMuted
     selectionColor: Theme.btnPrimaryBg
