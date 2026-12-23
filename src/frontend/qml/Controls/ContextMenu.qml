@@ -34,6 +34,7 @@ T.Popup {
     readonly property int openDuration: Theme.durationSlow
     readonly property int closeDuration: Theme.durationBase
     readonly property int hoverDuration: 100
+    readonly property int dangerFadeMs: 200
     readonly property int reopenGuardMs: 250
 
     // ============================
@@ -63,6 +64,12 @@ T.Popup {
         if (!hovered)
             return "transparent"
         return danger ? Theme.errorBg : Theme.btnPrimaryBg
+    }
+
+    function contentColor(hovered, danger) {
+        if (danger)
+            return hovered ? Theme.colorWhite : Theme.errorColor
+        return hovered ? Theme.btnPrimaryText : Theme.textColor
     }
 
     function activate(item) {
@@ -138,7 +145,7 @@ T.Popup {
             width: root.menuWidth
             height: column.implicitHeight + root.menuPadding * 2
             radius: root.menuRadius
-            color: Theme.bgOverlay
+            color: Qt.alpha(Theme.bgOverlay, 1)
             border.width: 1
             border.color: Theme.borderColor
 
@@ -217,19 +224,19 @@ T.Popup {
                                 visible: Boolean(row.modelData.icon)
                                 name: row.modelData.icon ?? ""
                                 size: root.iconSize
-                                color: itemArea.containsMouse ? Theme.btnPrimaryText : Theme.textColor
+                                color: root.contentColor(itemArea.containsMouse, row.modelData.danger && !row.modelData.disabled)
                                 anchors.verticalCenter: parent.verticalCenter
 
                                 Behavior on color {
                                     EasedColorAnimation {
-                                        duration: Theme.duration(root.hoverDuration)
+                                        duration: Theme.duration(row.modelData.danger ? root.dangerFadeMs : root.hoverDuration)
                                     }
                                 }
                             }
 
                             Text {
                                 text: row.modelData.label ?? ""
-                                color: itemArea.containsMouse ? Theme.btnPrimaryText : Theme.textColor
+                                color: root.contentColor(itemArea.containsMouse, row.modelData.danger && !row.modelData.disabled)
                                 font.family: Theme.fontFamily
                                 font.pixelSize: root.itemSize
                                 font.weight: Font.Medium
@@ -237,7 +244,7 @@ T.Popup {
 
                                 Behavior on color {
                                     EasedColorAnimation {
-                                        duration: Theme.duration(root.hoverDuration)
+                                        duration: Theme.duration(row.modelData.danger ? root.dangerFadeMs : root.hoverDuration)
                                     }
                                 }
                             }
@@ -272,7 +279,7 @@ T.Popup {
                             width: root.menuWidth
                             height: subColumn.implicitHeight + root.menuPadding * 2
                             radius: root.menuRadius
-                            color: Theme.bgOverlay
+                            color: Qt.alpha(Theme.bgOverlay, 1)
                             border.width: 1
                             border.color: Theme.borderColor
 
@@ -307,14 +314,14 @@ T.Popup {
                                         x: root.itemPaddingX
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: subRow.modelData.label ?? ""
-                                        color: subArea.containsMouse ? Theme.btnPrimaryText : Theme.textColor
+                                        color: root.contentColor(subArea.containsMouse, subRow.modelData.danger && !subRow.modelData.disabled)
                                         font.family: Theme.fontFamily
                                         font.pixelSize: root.itemSize
                                         font.weight: Font.Medium
 
                                         Behavior on color {
                                             EasedColorAnimation {
-                                                duration: Theme.duration(root.hoverDuration)
+                                                duration: Theme.duration(subRow.modelData.danger ? root.dangerFadeMs : root.hoverDuration)
                                             }
                                         }
                                     }

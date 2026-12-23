@@ -259,7 +259,7 @@ T.ComboBox {
 
         background: Rectangle {
             radius: Theme.radiusXl
-            color: Theme.bgOverlay
+            color: Qt.alpha(Theme.bgOverlay, 1)
             border.width: root.borderWidth
             border.color: Theme.borderColorHover
         }
