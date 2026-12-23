@@ -4,6 +4,7 @@
 
 #include <QCoreApplication>
 #include <QFile>
+#include <QPointer>
 #include <QRunnable>
 #include <QThread>
 
@@ -53,7 +54,10 @@ QByteArray readFileBytes(const QString &path) {
 // ============================
 
 PreviewPlayer *PreviewPlayer::instance() {
-    static PreviewPlayer *player = new PreviewPlayer(kCacheBytes, defaultDecodeThreads(), QCoreApplication::instance());
+    static QPointer<PreviewPlayer> player;
+    if (!player) {
+        player = new PreviewPlayer(kCacheBytes, defaultDecodeThreads(), QCoreApplication::instance());
+    }
     return player;
 }
 

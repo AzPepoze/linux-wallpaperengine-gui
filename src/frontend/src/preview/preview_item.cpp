@@ -244,6 +244,10 @@ void PreviewItem::mutate(const std::function<void()> &change) {
 }
 
 void PreviewItem::reconcile() {
+    // The player is owned by the application and can be gone before the last items at exit.
+    if (!m_player) {
+        return;
+    }
     const Snapshot before = snapshot();
     refresh();
     notifyChanges(before);
@@ -282,19 +286,23 @@ void PreviewItem::setOnScreen(bool onScreen) {
 // Culled cards drop their queued decode but keep decoded frames and the playhead, so resume needs no re-decode.
 // The frames are shared with the player cache, so keeping them costs no extra copy.
 void PreviewItem::leaveViewport() {
-    if (m_attached) {
+    if (m_attached && m_player) {
         m_player->detach(this);
-        m_attached = false;
     }
+    m_attached = false;
     m_onScreen = false;
-    m_player->cancel(this);
+    if (m_player) {
+        m_player->cancel(this);
+    }
     abortGifLoad();
     m_gifFailedSource = QUrl();
 }
 
 void PreviewItem::release() {
     leaveViewport();
-    m_player->forget(this);
+    if (m_player) {
+        m_player->forget(this);
+    }
 }
 
 bool PreviewItem::wantsPlayback() const {

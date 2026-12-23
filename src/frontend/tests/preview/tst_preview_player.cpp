@@ -7,6 +7,8 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <memory>
+
 // ============================
 // Config
 // ============================
@@ -52,6 +54,7 @@ class TstPreviewPlayer : public QObject {
     void cacheFindRefreshesRecency();
     void cancelDropsQueuedWork();
     void decodedGifIsDeliveredAndCached();
+    void itemOutlivesPlayer();
 
   private:
     QTemporaryDir m_dir;
@@ -139,6 +142,24 @@ void TstPreviewPlayer::decodedGifIsDeliveredAndCached() {
     player.requestGif(&second, source, preview_test::animatedGifBytes(), size);
     QVERIFY(second.ready());
     QCOMPARE(second.frameCount(), preview_test::kGifFrameCount);
+}
+
+void TstPreviewPlayer::itemOutlivesPlayer() {
+    auto item = std::make_unique<PreviewItem>();
+    QString path;
+    QUrl source;
+    writeGif(QStringLiteral("outlives.gif"), path, source);
+    const QSize size(preview_test::kGifFrameSize, preview_test::kGifFrameSize);
+
+    PreviewPlayer::instance()->requestGif(item.get(), source, preview_test::animatedGifBytes(), size);
+    QTRY_VERIFY_WITH_TIMEOUT(item->ready(), kWaitMs);
+
+    delete PreviewPlayer::instance();
+    item.reset();
+
+    QVERIFY(PreviewPlayer::instance());
+    auto next = std::make_unique<PreviewItem>();
+    QVERIFY(next);
 }
 
 LWPE_GUI_REGISTER_TEST(TstPreviewPlayer)

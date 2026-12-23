@@ -3,6 +3,7 @@
 #include "preview_animation.h"
 
 #include <QByteArray>
+#include <QPointer>
 #include <QQuickItem>
 #include <QString>
 #include <QUrl>
@@ -92,12 +93,12 @@ class PreviewItem : public QQuickItem {
                           const std::optional<PlaybackState> &restoredPlayback);
     void advancePlayback(qint64 deltaMs);
 
-    PreviewPlayer *m_player = nullptr;
+    QPointer<PreviewPlayer> m_player;
     QUrl m_gifSource;
     QByteArray m_gifBytes;
     QUrl m_gifBytesSource;
     QUrl m_gifFailedSource;
-    QNetworkReply *m_gifReply = nullptr;
+    QPointer<QNetworkReply> m_gifReply;
     int m_fillMode = PreserveAspectCrop;
     bool m_active = false;
     bool m_attached = false;
