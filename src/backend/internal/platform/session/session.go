@@ -1,7 +1,11 @@
 // Package session describes the desktop session the app runs in.
 package session
 
-import "os"
+import (
+	"os"
+
+	"linux-wallpaperengine-gui/src/backend/internal/logger"
+)
 
 const (
 	typeVariable    = "XDG_SESSION_TYPE"
@@ -18,7 +22,9 @@ func FillType() {
 		return
 	}
 	if detected := detectType(); detected != "" {
-		os.Setenv(typeVariable, detected)
+		if err := os.Setenv(typeVariable, detected); err != nil {
+			logger.Error("Failed to set %s: %v", typeVariable, err)
+		}
 	}
 }
 
