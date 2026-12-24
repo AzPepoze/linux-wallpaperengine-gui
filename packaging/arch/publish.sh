@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Publishes packaging/arch/aur/<package-name>/PKGBUILD to the AUR.
-# Usage: publish.sh <package-name> <version> [--dry-run] [--skip-checksums]
+# Usage: publish.sh <package-name> <version> [--pkgrel <n>] [--dry-run] [--skip-checksums]
+#   --pkgrel <n>   package revision, for a fix to the package files of a version that is already out (default 1)
 set -euo pipefail
 SECONDS=0
 
@@ -55,21 +56,29 @@ run_as_builder() {
 # ============================
 parse_args() {
     if (( $# < 2 )); then
-        die "usage: publish.sh <package-name> <version> [--dry-run] [--skip-checksums]"
+        die "usage: publish.sh <package-name> <version> [--pkgrel <n>] [--dry-run] [--skip-checksums]"
     fi
     PACKAGE_NAME="$1"
     VERSION="$2"
     shift 2
     DRY_RUN=0
     SKIP_CHECKSUMS=0
-    local arg
-    for arg in "$@"; do
-        case "${arg}" in
+    PKGREL=1
+    while (( $# > 0 )); do
+        case "$1" in
             --dry-run) DRY_RUN=1 ;;
             --skip-checksums) SKIP_CHECKSUMS=1 ;;
-            *) die "unknown argument: ${arg}" ;;
+            --pkgrel)
+                PKGREL="${2:-}"
+                shift
+                ;;
+            *) die "unknown argument: $1" ;;
         esac
+        shift
     done
+    if [[ ! "${PKGREL}" =~ ^[1-9][0-9]*$ ]]; then
+        die "--pkgrel must be a whole number from 1, got: ${PKGREL}"
+    fi
     if (( SKIP_CHECKSUMS == 1 && DRY_RUN == 0 )); then
         die "--skip-checksums only works with --dry-run"
     fi
@@ -107,8 +116,8 @@ setup_work_dir() {
     mkdir -p "${STAGE_DIR}" "${RELEASE_DIR}"
 }
 
-copy_pkgbuild() {
-    cp "${AUR_DIR}/${PACKAGE_NAME}/PKGBUILD" "${STAGE_DIR}/PKGBUILD"
+copy_package_files() {
+    cp -L "${AUR_DIR}/${PACKAGE_NAME}"/{PKGBUILD,*.install} "${STAGE_DIR}/"
 }
 
 prepare_builder_user() {
@@ -122,7 +131,11 @@ prepare_builder_user() {
 }
 
 set_version() {
-    sed -i -e "s/^pkgver=.*/pkgver=${VERSION}/" -e "s/^pkgrel=.*/pkgrel=1/" "${STAGE_DIR}/PKGBUILD"
+    sed -i "s/^pkgver=.*/pkgver=${VERSION}/" "${STAGE_DIR}/PKGBUILD"
+}
+
+set_pkgrel() {
+    sed -i "s/^pkgrel=.*/pkgrel=${PKGREL}/" "${STAGE_DIR}/PKGBUILD"
 }
 
 update_checksums() {
@@ -138,14 +151,15 @@ write_srcinfo() {
 }
 
 prepare_release_files() {
-    copy_pkgbuild
+    copy_package_files
     prepare_builder_user
+    set_pkgrel
     if [[ "${PACKAGE_NAME}" != *-git ]]; then
         set_version
         update_checksums
     fi
     write_srcinfo
-    cp "${STAGE_DIR}/PKGBUILD" "${STAGE_DIR}/.SRCINFO" "${RELEASE_DIR}/"
+    cp "${STAGE_DIR}"/{PKGBUILD,.SRCINFO,*.install} "${RELEASE_DIR}/"
 }
 
 # ============================
@@ -180,7 +194,7 @@ clone_aur_repo() {
 }
 
 copy_release_into_repo() {
-    cp "${RELEASE_DIR}/PKGBUILD" "${RELEASE_DIR}/.SRCINFO" "${REPO_DIR}/"
+    cp "${RELEASE_DIR}"/{PKGBUILD,.SRCINFO,*.install} "${REPO_DIR}/"
 }
 
 commit_and_push() {
@@ -191,8 +205,8 @@ commit_and_push() {
         log_info "no change for ${PACKAGE_NAME}"
         exit 0
     fi
-    git add PKGBUILD .SRCINFO
-    git -c "user.name=${author_name}" -c "user.email=${author_email}" commit -m "Update to ${VERSION}"
+    git add PKGBUILD .SRCINFO ./*.install
+    git -c "user.name=${author_name}" -c "user.email=${author_email}" commit -m "Update to ${VERSION}-${PKGREL}"
     git push origin "HEAD:${AUR_BRANCH}"
 }
 
