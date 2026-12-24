@@ -93,6 +93,14 @@ bash packaging/arch/publish.sh linux-wallpaperengine-gui-git 0.7.0 --dry-run
 
 Replace `0.7.0` with the version. Add `--skip-checksums` for `linux-wallpaperengine-gui-bin` when its release does not exist yet.
 
+To fix only the AUR package files of a version that is already out, merge the fix into `main`, then:
+
+1. Open **Actions**, pick **Release aur**, then **Run workflow**.
+2. Set **version** to the released version, for example `0.7.0`.
+3. Set **pkgrel** one higher than the number after the dash on the AUR page: `0.7.0-1` becomes `2`.
+
+`packaging/arch/aur/engine-hint.install` holds the message both packages print when another linux-wallpaperengine than ours is installed.
+
 ## Installer
 
 The README's one command downloads `install/install.sh` from `main`, which then downloads the rest from `main` too:

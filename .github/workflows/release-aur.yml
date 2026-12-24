@@ -2,6 +2,19 @@ name: Release aur
 
 on:
   workflow_call:
+  # By hand: publish a fix to the package files of a version that is already released.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Released version, for example 0.7.0
+        required: true
+      pkgrel:
+        description: Package revision, one higher than on the AUR
+        required: true
+
+env:
+  VERSION: ${{ inputs.version || github.ref_name }}
+  PKGREL: ${{ inputs.pkgrel || '1' }}
 
 jobs:
   aur:
@@ -31,10 +44,10 @@ jobs:
         if: steps.aur_key.outputs.skip == 'false'
         env:
           AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
-        run: bash packaging/arch/publish.sh linux-wallpaperengine-gui-bin "${GITHUB_REF_NAME#v}"
+        run: bash packaging/arch/publish.sh linux-wallpaperengine-gui-bin "${VERSION#v}" --pkgrel "${PKGREL}"
 
       - name: Publish linux-wallpaperengine-gui-git to AUR
         if: steps.aur_key.outputs.skip == 'false'
         env:
           AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
-        run: bash packaging/arch/publish.sh linux-wallpaperengine-gui-git "${GITHUB_REF_NAME#v}"
+        run: bash packaging/arch/publish.sh linux-wallpaperengine-gui-git "${VERSION#v}" --pkgrel "${PKGREL}"
