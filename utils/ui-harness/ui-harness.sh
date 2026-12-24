@@ -478,7 +478,7 @@ cmd_stop() {
 
 # A debug and a release build can both exist; the older one would test old code.
 newest_app() {
-    ls -t "$1"/linux/x86_64/{debug,release}/"$APP_NAME" 2>/dev/null | head -n 1
+    ls -t "$1"/linux/x86_64/{debug,release}/"$APP_NAME" 2>/dev/null | head -n 1 || true
 }
 
 focus_app() {
@@ -492,6 +492,20 @@ focus_app() {
 cmd_click() {
     require_running
     xdotool mousemove --sync "${1:?click needs X}" "${2:?click needs Y}" click "${3:-1}"
+}
+
+cmd_drag() { # X1 Y1 X2 Y2 [STEPS]: press at the first point, move in steps, release at the second
+    require_running
+    local x1="${1:?drag needs X1}" y1="${2:?drag needs Y1}" x2="${3:?drag needs X2}" y2="${4:?drag needs Y2}"
+    local steps="${5:-20}" i x y
+    xdotool mousemove --sync "$x1" "$y1" mousedown 1
+    for (( i = 1; i <= steps; i++ )); do
+        x=$(( x1 + (x2 - x1) * i / steps ))
+        y=$(( y1 + (y2 - y1) * i / steps ))
+        xdotool mousemove --sync "$x" "$y"
+        sleep "$TICK"
+    done
+    xdotool mouseup 1
 }
 
 cmd_move() {
@@ -678,7 +692,7 @@ cmd_run_backend() {
 # ============================
 
 usage() {
-    die "usage: ui-harness.sh start|stop|click|move|scroll|type|key|shot|record|rpc|run-backend|logs|engine-log|config|windows|close-window (see README.md)"
+    die "usage: ui-harness.sh start|stop|click|move|drag|scroll|type|key|shot|record|rpc|run-backend|logs|engine-log|config|windows|close-window (see README.md)"
 }
 
 main() {
@@ -689,6 +703,7 @@ main() {
         stop) cmd_stop ;;
         click) cmd_click "$@" ;;
         move) cmd_move "$@" ;;
+        drag) cmd_drag "$@" ;;
         scroll) cmd_scroll "$@" ;;
         type) cmd_type "$@" ;;
         key) cmd_key "$@" ;;
