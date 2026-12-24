@@ -25,12 +25,12 @@ SettingItem {
     function commit(text) {
         if (root.inputType !== "number") {
             if (text !== root.settings.value(root.settingKey))
-                root.settings.set(root.settingKey, text)
+                root.settings.setTyped(root.settingKey, text)
             return
         }
         const parsed = parseFloat(text)
         if (!isNaN(parsed) && parsed !== root.settings.value(root.settingKey)) {
-            root.settings.set(root.settingKey, parsed)
+            root.settings.setTyped(root.settingKey, parsed)
         }
     }
 

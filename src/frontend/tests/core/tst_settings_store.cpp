@@ -20,6 +20,8 @@
 namespace {
 
 constexpr int kWaitMs = 3000;
+constexpr int kQuietMs = 100;
+constexpr int kPreviewTransparency = 42;
 constexpr int kDefaultUiTransparency = 90;
 constexpr int kLoadedTransparency = 55;
 constexpr double kDefaultScrollSpeed = 1.0;
@@ -48,6 +50,11 @@ class FakeBackend {
         }
         m_peer = m_server.nextPendingConnection();
         return m_peer != nullptr;
+    }
+
+    bool receivedAnyRequest() {
+        QTest::qWait(kQuietMs);
+        return m_peer && m_peer->bytesAvailable() > 0;
     }
 
     QJsonObject readRequest() {
@@ -86,6 +93,7 @@ class TstSettingsStore : public QObject {
     void scrollSpeedSetterSendsUpdateConfig();
     void scrollSpeedClampsStoredValues();
     void loadAppliesConfigOverDefaults();
+    void previewChangesLocalOnly();
 };
 
 void TstSettingsStore::defaultsMatchBackendConfig() {
@@ -243,6 +251,30 @@ void TstSettingsStore::loadAppliesConfigOverDefaults() {
     QCOMPARE(store.scrollSpeed(), kLoadedScrollSpeed);
     QVERIFY(store.enableGridWarpAnimation());
     QVERIFY(!store.value(QStringLiteral("success")).isValid());
+}
+
+void TstSettingsStore::previewChangesLocalOnly() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    FakeBackend backend;
+    QVERIFY(backend.listen(dir.filePath(QStringLiteral("backend.sock"))));
+
+    BackendClient client(backend.fullServerName());
+    QVERIFY(QTest::qWaitFor([&] { return client.isConnected(); }, kWaitMs));
+    QVERIFY(backend.acceptPeer());
+
+    SettingsStore store(&client);
+    QSignalSpy changed(&store, &SettingsStore::uiTransparencyChanged);
+    store.preview(QStringLiteral("uiTransparency"), kPreviewTransparency);
+    QCOMPARE(store.uiTransparency(), kPreviewTransparency);
+    QCOMPARE(changed.count(), 1);
+    QVERIFY(!backend.receivedAnyRequest());
+
+    store.setValue(QStringLiteral("uiTransparency"), kPreviewTransparency);
+    const QJsonObject request = backend.readRequest();
+    QCOMPARE(request.value(QStringLiteral("method")).toString(), QStringLiteral("update-config"));
+    QCOMPARE(request.value(QStringLiteral("params")).toObject().value(QStringLiteral("uiTransparency")).toInt(),
+             kPreviewTransparency);
 }
 
 LWPE_GUI_REGISTER_TEST(TstSettingsStore)

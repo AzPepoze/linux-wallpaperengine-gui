@@ -9,5 +9,16 @@
 		"weConfigTitle": "No se ha encontrado la configuración de Wallpaper Engine",
 		"weConfigDesc": "No se ha encontrado la configuración de Wallpaper Engine. Ejecuta Wallpaper Engine al menos una vez para inicializarla.",
 		"weConfigAction": "Abrir Steam"
+	},
+	"engine": {
+		"title": "[NYT_ES] linux-wallpaperengine not found",
+		"desc": "[NYT_ES] This app needs it to draw wallpapers. Install one of these, then start the app again.",
+		"azpepoze": "[NYT_ES] AzPepoze's version",
+		"azpepozeDesc": "[NYT_ES] By the same dev as this app. Newer, still missing some features.",
+		"almamu": "[NYT_ES] Almamu's version",
+		"almamuDesc": "[NYT_ES] The original.",
+		"openGithub": "[NYT_ES] Open GitHub",
+		"haveIt": "[NYT_ES] Already have it?",
+		"openSettings": "[NYT_ES] Open Settings"
 	}
 }

@@ -7,6 +7,7 @@ lwpe_gui_test({
         "tst_i18n.cpp",
         "tst_median_cut.cpp",
         "tst_settings_store.cpp",
+        "tst_desktop_actions.cpp",
         "tst_theme_engine.cpp",
         "tst_network_trace.cpp",
     },

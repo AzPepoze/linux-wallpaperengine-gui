@@ -13,6 +13,9 @@ Column {
 
     required property var desktop
     property string appVersion: "..."
+    property string engineImplementation: ""
+    readonly property string almamuUrl: "https://github.com/Almamu/linux-wallpaperengine"
+    readonly property string azpepozeUrl: "https://github.com/AzPepoze/linux-wallpaperengine"
     readonly property bool narrow: Window.width <= Schema.mobileBreakpoint
     readonly property int cardPaddingY: 40
     readonly property int cardPaddingX: narrow ? 24 : 40
@@ -27,16 +30,32 @@ Column {
     readonly property int linkIconBox: 32
     readonly property int linkIconSize: 20
     readonly property int chevronSize: 14
+    readonly property int pillGap: 8
+    readonly property int pillPaddingX: 10
+    readonly property int pillPaddingY: 3
+    readonly property int pillFontSize: 12
     readonly property var links: [
         { label: Strings.t("settings.about.repository"), url: "https://github.com/AzPepoze/linux-wallpaperengine-gui", icon: "github" },
         { label: Strings.t("settings.about.reportIssue"), url: "https://github.com/AzPepoze/linux-wallpaperengine-gui/issues", icon: "bug_report" },
-        { label: "linux-wallpaperengine", url: "https://github.com/Almamu/linux-wallpaperengine", icon: "terminal" },
+        { label: Strings.t("settings.about.engineAlmamu"), url: root.almamuUrl, icon: "terminal", implementation: "almamu" },
+        { label: Strings.t("settings.about.engineAzpepoze"), url: root.azpepozeUrl, icon: "terminal", implementation: "azpepoze" },
         { label: Strings.t("settings.about.checkRelease"), url: "https://github.com/AzPepoze/linux-wallpaperengine-gui/releases", icon: "update" }
     ]
 
     // ============================
     // Helpers
     // ============================
+
+    function htmlLink(url, text) {
+        return "<a href=\"" + url + "\">" + text + "</a>"
+    }
+
+    function descriptionText() {
+        return Strings.t("settings.about.description", {
+            almamu: root.htmlLink(root.almamuUrl, Strings.t("settings.about.engineAlmamu")),
+            azpepoze: root.htmlLink(root.azpepozeUrl, Strings.t("settings.about.engineAzpepoze"))
+        })
+    }
 
     // ============================
     // Main logic
@@ -149,10 +168,10 @@ Column {
                     width: Math.min(parent.width, root.descriptionMaxWidth)
                     x: root.narrow ? (parent.width - width) / 2 : 0
                     horizontalAlignment: root.narrow ? Text.AlignHCenter : Text.AlignLeft
-                    text: Strings.t("settings.about.description", { link: "<a href=\"https://github.com/Almamu/linux-wallpaperengine\">linux-wallpaperengine</a>" })
-                    textFormat: Text.RichText
+                    text: root.descriptionText()
+                    textFormat: Text.StyledText
                     color: Theme.textMuted
-                    linkColor: Theme.btnPrimaryBg
+                    linkColor: Theme.link
                     font.family: Theme.fontFamily
                     font.pixelSize: 18
                     wrapMode: Text.WordWrap
@@ -226,6 +245,9 @@ Column {
                         }
                     }
 
+                    readonly property bool inUse: link.modelData.implementation === root.engineImplementation
+                        && root.engineImplementation !== ""
+
                     Keys.onReturnPressed: root.desktop.openUrl(link.modelData.url)
                     Keys.onEnterPressed: root.desktop.openUrl(link.modelData.url)
                     Keys.onSpacePressed: root.desktop.openUrl(link.modelData.url)
@@ -272,9 +294,11 @@ Column {
                         Row {
                             width: parent.width - parent.spacing - root.linkIconBox
                             anchors.verticalCenter: parent.verticalCenter
+                            spacing: link.inUse ? root.pillGap : 0
 
                             Text {
-                                width: parent.width - chevron.width
+                                width: parent.width - chevron.width - (link.inUse ? inUsePill.width + root.pillGap * 2 : 0)
+                                anchors.verticalCenter: parent.verticalCenter
                                 text: link.modelData.label
                                 color: hover.hovered ? Theme.btnPrimaryBg : Theme.textColor
                                 elide: Text.ElideRight
@@ -289,9 +313,32 @@ Column {
                                 }
                             }
 
+                            Rectangle {
+                                id: inUsePill
+
+                                visible: link.inUse
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: inUseText.implicitWidth + root.pillPaddingX * 2
+                                height: inUseText.implicitHeight + root.pillPaddingY * 2
+                                radius: Theme.radiusFull
+                                color: Qt.alpha(Theme.primaryRawRgb, 0.15)
+
+                                Text {
+                                    id: inUseText
+
+                                    anchors.centerIn: parent
+                                    text: Strings.t("settings.about.engineInUse")
+                                    color: Theme.link
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: root.pillFontSize
+                                    font.weight: Font.Bold
+                                }
+                            }
+
                             Icon {
                                 id: chevron
 
+                                anchors.verticalCenter: parent.verticalCenter
                                 name: "chevron_right"
                                 size: root.chevronSize
                                 opacity: 0.3

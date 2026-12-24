@@ -23,6 +23,15 @@ const (
 
 	minQtVersion  = "6.5"
 	engineCommand = "linux-wallpaperengine"
+	engineHint    = `This app needs it to draw wallpapers. Install one of these, then start the app again:
+
+AzPepoze's version (by the same dev as this app, newer, still missing some features):
+https://github.com/AzPepoze/linux-wallpaperengine
+
+Almamu's version (the original):
+https://github.com/Almamu/linux-wallpaperengine
+
+Already have it? Set its location in the config.`
 
 	qtCoreID    = "qt-core"
 	qtWaylandID = "qt-wayland"
@@ -320,13 +329,12 @@ func (checker *Checker) qmlProblems(family string) []Problem {
 
 // engineProblems checks the linux-wallpaperengine binary. A custom location replaces the PATH lookup, as at runtime.
 func (checker *Checker) engineProblems(custom string) []Problem {
-	hint := "Install linux-wallpaperengine or set its location in the config."
 	if strings.TrimSpace(custom) != "" {
 		if _, err := checker.deps.Stat(custom); err != nil {
 			return []Problem{{
 				Kind:    KindEngine,
 				Message: fmt.Sprintf("%s not found (looked in: %s)", engineCommand, custom),
-				Hint:    hint,
+				Hint:    engineHint,
 			}}
 		}
 		return nil
@@ -335,7 +343,7 @@ func (checker *Checker) engineProblems(custom string) []Problem {
 		return []Problem{{
 			Kind:    KindEngine,
 			Message: fmt.Sprintf("%s not found (looked in: PATH)", engineCommand),
-			Hint:    hint,
+			Hint:    engineHint,
 		}}
 	}
 	return nil

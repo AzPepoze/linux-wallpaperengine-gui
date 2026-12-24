@@ -229,3 +229,53 @@ func TestGetWallpaperDetailsReturnsFullProjectOrNotFound(t *testing.T) {
 		}
 	}
 }
+
+func TestGetEngineInfoReportsImplementationAndPath(t *testing.T) {
+	base := t.TempDir()
+	azpepozeEngine := filepath.Join(base, "azpepoze-engine")
+	azpepozeBody := `#!/bin/sh
+printf '%s\n' '{"name":"linux-wallpaperengine","implementation":"azpepoze","version":"1.0.0","control_socket":true,"features":["control-socket"]}'
+`
+	if err := os.WriteFile(azpepozeEngine, []byte(azpepozeBody), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		name       string
+		customPath string
+		wantImpl   string
+		wantPath   string
+	}{
+		{name: "azpepoze build", customPath: azpepozeEngine, wantImpl: "azpepoze", wantPath: azpepozeEngine},
+		{name: "executable not found", customPath: filepath.Join(base, "missing-engine"), wantImpl: "", wantPath: ""},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			oldConfigPath := config.ConfigPath
+			t.Cleanup(func() { config.ConfigPath = oldConfigPath })
+			config.ConfigPath = filepath.Join(t.TempDir(), "config.json")
+			conf := config.NewDefaultConfig()
+			conf.CustomExecutableLocation = test.customPath
+			data, err := json.Marshal(conf)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(config.ConfigPath, data, 0o644); err != nil {
+				t.Fatal(err)
+			}
+
+			handler := newWallpaperTestHandler()
+			response := handler.HandleIPC(models.Request{ID: 4, Method: "get-engine-info"}, nil)
+			if response.Error != "" {
+				t.Fatalf("get-engine-info error: %s", response.Error)
+			}
+			result, ok := response.Result.(map[string]string)
+			if !ok {
+				t.Fatalf("result is %T, want map[string]string", response.Result)
+			}
+			if result["implementation"] != test.wantImpl || result["path"] != test.wantPath {
+				t.Fatalf("get-engine-info = %v, want implementation %q path %q", result, test.wantImpl, test.wantPath)
+			}
+		})
+	}
+}

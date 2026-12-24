@@ -41,7 +41,8 @@ Window {
             desktop: DesktopActions,
             themes: SidebarThemeProvider,
             markup: MarkupConverter,
-            properties: WallpaperPropertyModel
+            properties: WallpaperPropertyModel,
+            detectedPaths: detected
         },
         workshop: {
             steam: SteamService,
@@ -73,6 +74,9 @@ Window {
         openConfig: "open-config-editor"
     })
     readonly property var pathSettingKeys: ["steamPaths", "extraWallpaperDirs", "workshopDir", "wallpaperEngineDir"]
+    readonly property var uiOnlySettingKeys: ["dynamicUiTheme", "dynamicSidebarTheme", "transparentUi", "uiTransparency",
+                                              "enableScrollMask", "scrollSpeed", "doubleClickApply", "hideTrayLabel",
+                                              "enableGridWarpAnimation", "performanceMode", "language", "autostart"]
 
     readonly property var filterCategories: ["tags", "typetags", "ratingtags", "resolutiontags", "categorytags",
                                              "sourcetags", "utilitytags"]
@@ -98,8 +102,13 @@ Window {
 
         property string wallpaperPath: ""
         property string assetsPath: ""
+        property string engineImplementation: ""
+        property string enginePath: ""
         readonly property bool workshopValid: detected.wallpaperPath !== ""
         readonly property bool assetsValid: detected.assetsPath !== ""
+        readonly property bool engineValid: detected.enginePath !== ""
+        property bool engineChecked: false
+        readonly property bool engineMissing: detected.engineChecked && !detected.engineValid
     }
 
     // ============================
@@ -148,6 +157,13 @@ Window {
             if (error === "")
                 detected.assetsPath = result || ""
         })
+        Backend.request("get-engine-info", null, (result, error) => {
+            if (error !== "")
+                return
+            detected.engineImplementation = result.implementation || ""
+            detected.enginePath = result.path || ""
+            detected.engineChecked = true
+        })
     }
 
     function syncSteamStatus() {
@@ -192,10 +208,6 @@ Window {
     }
 
     function handleSettingsAction(action, payload) {
-        if (action === "openPath") {
-            DesktopActions.openPath(payload)
-            return
-        }
         const method = root.settingsMethods[action]
         if (method === undefined)
             return
@@ -221,7 +233,8 @@ Window {
     height: root.windowHeight
     visible: true
     title: "linux-wallpaperengine-gui"
-    color: SettingsStore.transparentUi ? "transparent" : Theme.bgApp
+    // Qt picks the alpha channel once, when the window is created.
+    color: "transparent"
 
     onVisibleChanged: {
         if (!root.visible) {
@@ -261,9 +274,7 @@ Window {
         }
 
         function onBackendEvent(method, params) {
-            if (method === "open-settings")
-                Navigation.setView("settings")
-            else if (method === "show-window") {
+            if (method === "show-window") {
                 root.show()
                 root.raise()
                 root.requestActivate()
@@ -301,13 +312,11 @@ Window {
     Connections {
         target: SettingsStore
 
-        function onValueChanged() {
-            applyTimer.restart()
-        }
-
         function onValueSaved(key) {
             if (root.pathSettingKeys.indexOf(key) !== -1)
                 Wallpapers.reload();
+            if (root.uiOnlySettingKeys.indexOf(key) === -1)
+                applyTimer.restart();
         }
     }
 
@@ -359,10 +368,12 @@ Window {
     Rectangle {
         id: surface
 
-        anchors.fill: parent
-        color: Theme.bgApp
+        property color baseColor: Qt.alpha(Theme.bgApp, 1)
 
-        Behavior on color {
+        anchors.fill: parent
+        color: Qt.alpha(surface.baseColor, themeSync.uiAlpha)
+
+        Behavior on baseColor {
             EasedColorAnimation {
                 duration: Theme.durationBackdrop
             }

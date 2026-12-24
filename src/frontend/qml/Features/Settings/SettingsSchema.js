@@ -6,7 +6,8 @@
 
 var executableName = "linux-wallpaperengine"
 var commonOptionsUrl = "https://github.com/Almamu/linux-wallpaperengine?tab=readme-ov-file#-common-options"
-var saveDelayMs = 1000
+var saveDelayMs = 300
+var typingSaveDelayMs = 1000
 // Keep in step with kScrollSpeedMin/Max in src/core/settings_store.h.
 var scrollSpeedRange = { min: 0.5, max: 2 }
 var contentMaxWidth = 850
@@ -15,7 +16,7 @@ var contentPaddingTop = 80
 var contentPaddingBottom = 120
 var sectionScrollMarginTop = 40
 var sidebarWidth = 260
-var emptyDetectedPaths = { wallpaperPath: "", assetsPath: "", workshopValid: false, assetsValid: false }
+var emptyDetectedPaths = { wallpaperPath: "", assetsPath: "", workshopValid: false, assetsValid: false, engineImplementation: "", enginePath: "" }
 var pageMargin = 20
 var mobileBreakpoint = 900
 

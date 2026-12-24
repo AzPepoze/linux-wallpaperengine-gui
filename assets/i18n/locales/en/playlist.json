@@ -38,7 +38,6 @@
 		"noItemsFound": "No items found",
 		"errorSearching": "Error searching: {message}",
 		"errorBrowsing": "Error browsing workshop: {message}",
-		"restartRequired": "Changing this setting requires a restart. Do you want to restart now?",
 		"allDisplays": "all displays",
 		"intervalUpdated": "Interval updated"
 	}

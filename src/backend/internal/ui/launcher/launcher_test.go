@@ -76,6 +76,23 @@ func TestLaunchPlanQtTooOld(t *testing.T) {
 	}
 }
 
+func TestStartBlockerNamesMissingBinary(t *testing.T) {
+	binaryPath := filepath.Join(t.TempDir(), "missing", qtBinaryName)
+	t.Setenv(qtBinaryEnv, binaryPath)
+
+	if blocker := StartBlocker(); !strings.Contains(blocker, binaryPath) {
+		t.Fatalf("StartBlocker() = %q, want it to name %q", blocker, binaryPath)
+	}
+}
+
+func TestStartBlockerEmptyWhenQtCanStart(t *testing.T) {
+	t.Setenv(qtBinaryEnv, writeFakeQtBinary(t))
+
+	if blocker := StartBlocker(); blocker != "" {
+		t.Fatalf("StartBlocker() = %q, want empty", blocker)
+	}
+}
+
 // ============================
 // Fake UI helpers
 // ============================

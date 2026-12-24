@@ -131,6 +131,15 @@ func launchPlan(qt target, blocker string) (target, string) {
 	return qt, ""
 }
 
+// plannedQtTarget builds the Qt target from the config and the session.
+func plannedQtTarget(view string) target {
+	conf, _ := config.GetConfig()
+	executable, _ := os.Executable()
+	wayland := conf.NativeWayland || hasArgument("--native-wayland")
+	logger.Printf("Configuring UI platform: wayland=%v (NativeWayland: %v)", wayland, conf.NativeWayland)
+	return qtTarget(executable, wayland, view)
+}
+
 func run(launch target) {
 	cmd := exec.Command(launch.name, launch.args...)
 	cmd.Env = append(os.Environ(), launch.env...)
@@ -233,10 +242,15 @@ func SetShowWindow(show func()) {
 }
 
 // Start launches the Qt UI. When Qt cannot start, nothing is launched and the
-// backend/tray keep running; the same problem is reported through the startup
-// checks (requirements.Check in internal/app, which logs and shows a dialog).
+// backend/tray keep running; the reason is logged, and the startup checks in
+// internal/app show it in a pop-up only when the Qt UI cannot start.
 func Start() {
 	start("")
+}
+
+// StartBlocker returns why the Qt UI cannot start, or "" when it can.
+func StartBlocker() string {
+	return qtBlocker(plannedQtTarget(""))
 }
 
 // StartWithView launches the Qt UI opened on the given view (for example "settings").
@@ -256,12 +270,7 @@ func startLocked(view string) {
 		return
 	}
 
-	conf, _ := config.GetConfig()
-	executable, _ := os.Executable()
-	wayland := conf.NativeWayland || hasArgument("--native-wayland")
-	logger.Printf("Configuring UI platform: wayland=%v (NativeWayland: %v)", wayland, conf.NativeWayland)
-
-	qtLaunch := qtTarget(executable, wayland, view)
+	qtLaunch := plannedQtTarget(view)
 	launch, blocker := launchPlan(qtLaunch, qtBlocker(qtLaunch))
 	if blocker != "" {
 		logger.Printf("Qt UI not started: %s", blocker)

@@ -35,10 +35,20 @@ Item {
         state.values = copy
     }
 
-    function set(key, next) {
+    function stage(key, next, delay) {
         state.put(key, next)
         state.pending[key] = next
+        state.store.preview(key, next)
+        saveTimer.interval = delay
         saveTimer.restart()
+    }
+
+    function set(key, next) {
+        state.stage(key, next, Schema.saveDelayMs)
+    }
+
+    function setTyped(key, next) {
+        state.stage(key, next, Schema.typingSaveDelayMs)
     }
 
     function refresh() {

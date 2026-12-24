@@ -427,6 +427,7 @@ Item {
                         AboutSettings {
                             desktop: root.desktop
                             appVersion: root.appVersion
+                            engineImplementation: root.detectedPaths.engineImplementation
                         }
                     }
 

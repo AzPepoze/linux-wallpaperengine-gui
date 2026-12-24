@@ -38,7 +38,6 @@
 		"noItemsFound": "No se han encontrado elementos",
 		"errorSearching": "Error al buscar: {message}",
 		"errorBrowsing": "Error al explorar el Workshop: {message}",
-		"restartRequired": "Para cambiar este ajuste hay que reiniciar. ¿Quieres reiniciar ahora?",
 		"allDisplays": "[NYT_ES] all displays",
 		"intervalUpdated": "[NYT_ES] Interval updated"
 	}

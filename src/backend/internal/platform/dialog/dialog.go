@@ -142,17 +142,17 @@ func (dialog *Dialog) ShowDialog(kind, title, message string, buttons []string) 
 	return primaryButton(buttons), nil
 }
 
-// ShowProblems shows the startup problems as one dialog, or nothing when there
-// are none. The Open Settings button is returned when the user picks it.
-func ShowProblems(problems []requirements.Problem, title, openSettingsLabel, okLabel string) (string, error) {
-	return New(DefaultDeps()).ShowProblems(problems, title, openSettingsLabel, okLabel)
+// ShowProblems shows the startup problems as one dialog with only the OK
+// button, or nothing when there are none.
+func ShowProblems(problems []requirements.Problem, title, okLabel string) (string, error) {
+	return New(DefaultDeps()).ShowProblems(problems, title, okLabel)
 }
 
-func (dialog *Dialog) ShowProblems(problems []requirements.Problem, title, openSettingsLabel, okLabel string) (string, error) {
+func (dialog *Dialog) ShowProblems(problems []requirements.Problem, title, okLabel string) (string, error) {
 	if len(problems) == 0 {
 		return "", nil
 	}
-	return dialog.ShowDialog(KindWarning, title, requirements.Summary(problems), []string{openSettingsLabel, okLabel})
+	return dialog.ShowDialog(KindWarning, title, requirements.Summary(problems), []string{okLabel})
 }
 
 func (dialog *Dialog) showZenity(kind, title, message string, buttons []string) (string, error) {

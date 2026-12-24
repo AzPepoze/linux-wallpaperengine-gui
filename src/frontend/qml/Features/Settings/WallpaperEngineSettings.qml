@@ -134,7 +134,7 @@ Column {
                         width: parent.width
                         text: root.settings.value(Schema.keys.customArgs) ?? ""
                         placeholderText: root.tr("settings.advanced.customArgsPlaceholder")
-                        onTextEdited: root.settings.set(Schema.keys.customArgs, text)
+                        onTextEdited: root.settings.setTyped(Schema.keys.customArgs, text)
                     }
 
                     Button {

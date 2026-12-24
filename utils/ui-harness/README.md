@@ -18,6 +18,7 @@ Set `LWPE_GUI_HARNESS_DIR` to the state dir that `start` prints. If Wallpaper En
 |---|---|
 | `start [--build-dir DIR] [--backend B] [--app A] [--size WxH] [--config key=json ...] [--no-window] [--steam]` | Starts Xvfb, the backend and the window. Waits until the window is mapped and two shots 0.2 s apart are not blank. `--no-window` starts the backend minimized and waits for a `ping` reply instead. |
 | `click X Y [button]`, `move X Y`, `scroll X Y N` | Mouse, in screen coordinates. `N` > 0 scrolls up. |
+| `drag X1 Y1 X2 Y2 [STEPS]` | Press left at X1 Y1, move in STEPS (default 20) steps to X2 Y2, release. |
 | `type TEXT`, `key KEY` | Keyboard, sent to the app window. |
 | `shot OUT.png [WxH+X+Y] [--zoom N]` | Screenshot of the screen or a part of it. |
 | `record OUTDIR SECONDS [WxH+X+Y] [--fps N] -- <command...>` | Records the screen, runs the command after 0.3 s, writes `frame-NNNN.png` and `contact-sheet.png` (max 40 frames, evenly picked). |

@@ -7,6 +7,7 @@ import (
 	"linux-wallpaperengine-gui/src/backend/internal/config"
 	"linux-wallpaperengine-gui/src/backend/internal/core/wallpaper"
 	"linux-wallpaperengine-gui/src/backend/internal/logger"
+	"linux-wallpaperengine-gui/src/backend/internal/platform/engine"
 )
 
 func (handler *Handler) HandleWallpaper(request models.Request) models.Response {
@@ -99,6 +100,14 @@ func (handler *Handler) HandleWallpaper(request models.Request) models.Response 
 		} else {
 			_, wallpaperEnginePath := config.ResolvedPaths()
 			response.Result = wallpaperEnginePath
+		}
+	case "get-engine-info":
+		appConfig, err := config.ReadConfig()
+		if err != nil {
+			response.Error = err.Error()
+		} else {
+			identity := engine.Identify(appConfig.CustomExecutableLocation)
+			response.Result = map[string]string{"implementation": identity.Implementation, "path": identity.Path}
 		}
 	case "kill-all-wallpapers":
 		handler.wallpaperService.KillAllWallpapers()

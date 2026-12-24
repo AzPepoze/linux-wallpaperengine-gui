@@ -46,7 +46,7 @@ func (handler *Handler) HandleIPC(request models.Request, encoder *models.SyncEn
 		return handler.HandleDisplay(request)
 
 	case "apply-wallpapers", "load-wallpapers", "get-wallpaper-details", "get-wallpaper-project-data", "get-wallpaper-size",
-		"get-wallpaper-base-path", "get-builtin-wallpaper-base-path", "get-assets-base-path", "kill-all-wallpapers", "kill-wallpaper",
+		"get-wallpaper-base-path", "get-builtin-wallpaper-base-path", "get-assets-base-path", "get-engine-info", "kill-all-wallpapers", "kill-wallpaper",
 		"start-preview", "stop-preview", "is-preview-running":
 		return handler.HandleWallpaper(request)
 
