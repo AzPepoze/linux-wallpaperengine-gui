@@ -23,7 +23,7 @@
 		"dynamicSidebarTheme": "Dynamic Sidebar Theme",
 		"dynamicSidebarThemeDesc": "Apply wallpaper colors locally to the sidebar directly.",
 		"transparentUi": "Transparent UI",
-		"transparentUiDesc": "Make the window background transparent (requires restart).",
+		"transparentUiDesc": "Make the window background transparent.",
 		"uiTransparency": "UI Transparency Level",
 		"uiTransparencyDesc": "Adjust the opacity of the application.",
 		"fpsLimit": "FPS Limit",
@@ -150,17 +150,22 @@
 		"detectedPath": "Detected Path",
 		"noWeDirFound": "No Wallpaper Engine directory found in search paths.",
 		"noWorkshopDirFound": "No workshop directory found in search paths.",
+		"weDirInvalid": "This folder was not found, or it has no \"assets\" folder inside.",
+		"workshopDirInvalid": "This folder was not found.",
 		"binaryMismatch": "The selected file \"{file}\" does not match the expected name \"{expected}\". Are you sure you want to use this file?",
 		"binaryMissing": "The selected file does not exist or is not accessible."
 	},
 	"about": {
-		"description": "A graphical user interface for managing wallpapers for<br />{link}",
+		"description": "A graphical user interface for managing wallpapers for<br />linux-wallpaperengine ({almamu} or {azpepoze})",
 		"links": "Links",
 		"repository": "GitHub Repository",
 		"reportIssue": "Report an Issue",
 		"checkRelease": "Check Release",
+		"engineAlmamu": "Almamu's version",
+		"engineAzpepoze": "AzPepoze's version",
+		"engineInUse": "In use",
 		"builtWith": "Built with Qt and Go.",
-		"wrapper": "This project is a GUI wrapper for {name} by Almamu.",
+		"wrapper": "This project is a GUI wrapper for {name} by Almamu and AzPepoze.",
 		"license": "Licensed under GNU General Public License v3.0"
 	},
 	"messages": {

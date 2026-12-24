@@ -56,6 +56,7 @@ class SettingsStore : public QObject {
     Q_INVOKABLE void load();
     Q_INVOKABLE QVariant value(const QString &key) const;
     Q_INVOKABLE void setValue(const QString &key, const QVariant &value);
+    Q_INVOKABLE void preview(const QString &key, const QVariant &value);
 
   signals:
     void loaded();

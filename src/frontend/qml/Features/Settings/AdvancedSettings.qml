@@ -84,7 +84,7 @@ Column {
                         width: parent.width
                         text: root.settings.value(Schema.keys.wallpaperChangeCommand) ?? ""
                         placeholderText: root.tr("settings.advanced.hooks.commandPlaceholder")
-                        onTextEdited: root.settings.set(Schema.keys.wallpaperChangeCommand, text)
+                        onTextEdited: root.settings.setTyped(Schema.keys.wallpaperChangeCommand, text)
                     }
                 }
             ]

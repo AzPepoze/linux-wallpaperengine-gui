@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Dialogs
 import LwpeGui.Controls
+import LwpeGui.Theme
 import "SettingsSchema.js" as Schema
 
 Column {
@@ -15,6 +16,10 @@ Column {
     required property var detectedPaths
     required property var desktop
     readonly property string missingText: root.tr("settings.executable.binaryMissing")
+    readonly property string typedBinary: root.settings.value(Schema.keys.binaryLocation) ?? ""
+    readonly property string binaryTarget: root.typedBinary !== "" ? root.typedBinary : root.detectedPaths.enginePath
+    readonly property string typedWallpaperEngineDir: root.settings.value(Schema.keys.wallpaperEngineDir) ?? ""
+    readonly property string typedWorkshopDir: root.settings.value(Schema.keys.workshopDir) ?? ""
 
     // ============================
     // State
@@ -58,6 +63,14 @@ Column {
         binaryBrowse.location = ""
     }
 
+    function openTarget(valid, detectedPath, typedPath) {
+        return valid ? detectedPath : typedPath
+    }
+
+    function emptyCardText(typedPath, emptyKey, invalidKey) {
+        return typedPath === "" ? root.tr(emptyKey) : root.tr(invalidKey)
+    }
+
     // ============================
     // Main logic
     // ============================
@@ -88,17 +101,32 @@ Column {
         label: root.tr("settings.executable.binaryLocation")
         description: root.tr("settings.executable.binaryLocationDesc")
         controls: [
-            Browse {
-                id: binaryBrowse
-
+            Row {
                 width: parent.width
-                location: root.settings.value(Schema.keys.binaryLocation) ?? ""
-                placeholder: root.tr("settings.executable.binaryPlaceholder")
-                onEdited: path => {
-                    if (path === "" || root.isExpectedBinary(path))
-                        root.settings.set(Schema.keys.binaryLocation, path)
+                spacing: 12
+
+                Browse {
+                    id: binaryBrowse
+
+                    width: parent.width - openBinaryButton.width - parent.spacing
+                    location: root.typedBinary
+                    placeholder: root.tr("settings.executable.binaryPlaceholder")
+                    onEdited: path => {
+                        if (path === "" || root.isExpectedBinary(path))
+                            root.settings.set(Schema.keys.binaryLocation, path)
+                    }
+                    onSelected: path => root.chooseBinary(path)
                 }
-                onSelected: path => root.chooseBinary(path)
+
+                OpenFolderButton {
+                    id: openBinaryButton
+
+                    tr: root.tr
+                    fixedHeight: binaryBrowse.height
+                    radius: Theme.radiusLg
+                    enabled: root.binaryTarget !== ""
+                    onClicked: root.desktop.openNearestFolder(root.binaryTarget)
+                }
             }
         ]
     }
@@ -116,18 +144,19 @@ Column {
                 Browse {
                     width: parent.width
                     dir: true
-                    location: root.settings.value(Schema.keys.wallpaperEngineDir) ?? ""
+                    location: root.typedWallpaperEngineDir
                     placeholder: root.tr("settings.executable.weDirPlaceholder")
-                    onEdited: path => root.settings.set(Schema.keys.wallpaperEngineDir, path)
+                    onEdited: path => root.settings.setTyped(Schema.keys.wallpaperEngineDir, path)
                     onSelected: path => root.settings.set(Schema.keys.wallpaperEngineDir, path)
                 }
 
                 DetectedPathCard {
                     valid: root.detectedPaths.assetsValid
                     path: root.detectedPaths.assetsPath
-                    emptyText: root.tr("settings.executable.noWeDirFound")
+                    emptyText: root.emptyCardText(root.typedWallpaperEngineDir, "settings.executable.noWeDirFound", "settings.executable.weDirInvalid")
+                    canOpen: root.detectedPaths.assetsValid || root.typedWallpaperEngineDir !== ""
                     tr: root.tr
-                    onOpenRequested: root.actionRequested("openPath", root.detectedPaths.assetsPath)
+                    onOpenRequested: root.desktop.openNearestFolder(root.openTarget(root.detectedPaths.assetsValid, root.detectedPaths.assetsPath, root.typedWallpaperEngineDir))
                 }
             }
         ]
@@ -146,18 +175,19 @@ Column {
                 Browse {
                     width: parent.width
                     dir: true
-                    location: root.settings.value(Schema.keys.workshopDir) ?? ""
+                    location: root.typedWorkshopDir
                     placeholder: root.tr("settings.executable.workshopDirPlaceholder")
-                    onEdited: path => root.settings.set(Schema.keys.workshopDir, path)
+                    onEdited: path => root.settings.setTyped(Schema.keys.workshopDir, path)
                     onSelected: path => root.settings.set(Schema.keys.workshopDir, path)
                 }
 
                 DetectedPathCard {
                     valid: root.detectedPaths.workshopValid
                     path: root.detectedPaths.wallpaperPath
-                    emptyText: root.tr("settings.executable.noWorkshopDirFound")
+                    emptyText: root.emptyCardText(root.typedWorkshopDir, "settings.executable.noWorkshopDirFound", "settings.executable.workshopDirInvalid")
+                    canOpen: root.detectedPaths.workshopValid || root.typedWorkshopDir !== ""
                     tr: root.tr
-                    onOpenRequested: root.actionRequested("openPath", root.detectedPaths.wallpaperPath)
+                    onOpenRequested: root.desktop.openNearestFolder(root.openTarget(root.detectedPaths.workshopValid, root.detectedPaths.wallpaperPath, root.typedWorkshopDir))
                 }
             }
         ]
@@ -170,6 +200,7 @@ Column {
         label: root.tr("settings.executable.steamSearchPaths")
         description: root.tr("settings.executable.steamSearchPathsDesc")
         placeholder: root.tr("settings.executable.steamPathsPlaceholder")
+        onOpenRequested: path => root.desktop.openNearestFolder(path)
     }
 
     ListSetting {
@@ -179,5 +210,6 @@ Column {
         label: root.tr("settings.executable.extraWallpaperDirs")
         description: root.tr("settings.executable.extraWallpaperDirsDesc")
         placeholder: root.tr("settings.executable.extraWallpaperDirsPlaceholder")
+        onOpenRequested: path => root.desktop.openNearestFolder(path)
     }
 }
