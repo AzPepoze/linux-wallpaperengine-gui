@@ -54,9 +54,10 @@ Each message is one JSON object. Requests and responses share the same connectio
 | `load-wallpapers` | none | `{"success": true, "wallpapers": {}, "streamId": number, "selectedWallpaper", "workshopPathValid", "wallpaperEnginePathValid"}`. The list follows as `wallpapers-batch` events with the same `streamId`. |
 | `get-wallpaper-details` | `{"id": string}` | `{"projectData": {...}}`: the full `project.json` object. Error `wallpaper not found` for an unknown id. |
 | `get-wallpaper-project-data` | `{"id": string}` | `{"success": true, "properties": ...}` |
-| `get-wallpaper-base-path` | none | workshop path (string) |
+| `get-wallpaper-base-path` | none | workshop path (string); `""` when the folder is not found |
 | `get-builtin-wallpaper-base-path` | none | built-in wallpaper path (string) |
-| `get-assets-base-path` | none | Wallpaper Engine path (string) |
+| `get-assets-base-path` | none | Wallpaper Engine path (string); `""` when the folder is not found or has no `assets` folder |
+| `get-engine-info` | none | `{"implementation": "azpepoze" \| "almamu" \| "", "path": string}`: the linux-wallpaperengine build in use and its resolved executable path. Both fields are `""` when no executable is found. |
 | `kill-all-wallpapers` | none | `{"success": true}` |
 | `kill-wallpaper` | `{"folderName": string}` | `{"success": true}` |
 | `start-preview` | `{"wallpaperId": string, "geometry": string}` | `{"success": true}` |

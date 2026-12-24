@@ -102,3 +102,28 @@ func TestDetectHangTimesOutAndFallsBack(t *testing.T) {
 		t.Fatalf("detection took too long to time out: %v", elapsed)
 	}
 }
+
+func TestIdentifyReportsBuildAndPath(t *testing.T) {
+	azpepoze := writeFakeEngine(t, `printf '%s\n' '{"name":"linux-wallpaperengine","implementation":"azpepoze","version":"1.0.0","control_socket":true,"features":["control-socket"]}'`)
+	almamu := writeFakeEngine(t, `exit 1`)
+	missing := filepath.Join(t.TempDir(), "missing-engine")
+
+	tests := []struct {
+		name       string
+		customPath string
+		wantImpl   string
+		wantPath   string
+	}{
+		{name: "azpepoze build", customPath: azpepoze, wantImpl: "azpepoze", wantPath: azpepoze},
+		{name: "almamu build", customPath: almamu, wantImpl: "almamu", wantPath: almamu},
+		{name: "not found", customPath: missing, wantImpl: "", wantPath: ""},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got := Identify(test.customPath)
+			if got.Implementation != test.wantImpl || got.Path != test.wantPath {
+				t.Fatalf("Identify(%q) = %+v, want implementation %q path %q", test.customPath, got, test.wantImpl, test.wantPath)
+			}
+		})
+	}
+}
