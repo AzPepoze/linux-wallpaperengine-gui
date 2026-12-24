@@ -9,5 +9,16 @@
 		"weConfigTitle": "未找到 Wallpaper Engine 配置",
 		"weConfigDesc": "未找到 Wallpaper Engine 配置。请至少运行一次 Wallpaper Engine 以初始化。",
 		"weConfigAction": "打开 Steam"
+	},
+	"engine": {
+		"title": "[NYT_ZH] linux-wallpaperengine not found",
+		"desc": "[NYT_ZH] This app needs it to draw wallpapers. Install one of these, then start the app again.",
+		"azpepoze": "[NYT_ZH] AzPepoze's version",
+		"azpepozeDesc": "[NYT_ZH] By the same dev as this app. Newer, still missing some features.",
+		"almamu": "[NYT_ZH] Almamu's version",
+		"almamuDesc": "[NYT_ZH] The original.",
+		"openGithub": "[NYT_ZH] Open GitHub",
+		"haveIt": "[NYT_ZH] Already have it?",
+		"openSettings": "[NYT_ZH] Open Settings"
 	}
 }

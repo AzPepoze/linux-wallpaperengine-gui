@@ -93,7 +93,7 @@ paru -S linux-wallpaperengine-gui-bin linux-wallpaperengine-azpepoze-bin
 
 > [!TIP]
 > Pls pick our linux-wallpaperengine 🥺 It is made by the same dev as this app.
-> Any other version works too: leave the second name out, and `yay` asks which one you want.
+> Want [Almamu's version](https://github.com/Almamu/linux-wallpaperengine) instead? Use `linux-wallpaperengine-git` as the second name. Other versions are not supported.
 
 For the newest code, use `linux-wallpaperengine-gui-git` in the command instead.
 

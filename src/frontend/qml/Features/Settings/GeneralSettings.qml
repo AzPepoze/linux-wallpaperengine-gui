@@ -32,15 +32,6 @@ Column {
     width: parent ? parent.width : 0
     spacing: 16
 
-    ConfirmRestart {
-        id: restartPrompt
-
-        settings: root.settings
-        tr: root.tr
-        messageKey: "playlist.messages.restartRequired"
-        onConfirmed: root.actionRequested("restart", null)
-    }
-
     SettingItem {
         width: parent.width
         label: root.tr("settings.general.language")
@@ -85,7 +76,6 @@ Column {
         settingKey: Schema.keys.transparentUi
         label: root.tr("settings.general.transparentUi")
         description: root.tr("settings.general.transparentUiDesc")
-        onEdited: restartPrompt.ask()
     }
 
     SlideReveal {

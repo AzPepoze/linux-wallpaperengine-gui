@@ -218,6 +218,67 @@ func resolvePath(p string) string {
 	return filepath.Join(HomePath, p)
 }
 
+// ============================
+// Path detection
+// ============================
+
+const (
+	workshopSuffix        = "steamapps/workshop/content/431960"
+	wallpaperEngineSuffix = "steamapps/common/wallpaper_engine"
+	workshopFromEngine    = "../../workshop/content/431960"
+	wallpaperEngineAssets = "assets"
+)
+
+func isDir(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
+}
+
+func isWallpaperEngineDir(path string) bool {
+	return isDir(filepath.Join(path, wallpaperEngineAssets))
+}
+
+// acceptDir returns path when accept holds for it, otherwise "".
+func acceptDir(path string, accept func(string) bool) string {
+	if path == "" || !accept(path) {
+		return ""
+	}
+	return path
+}
+
+// findInSteamPaths returns the first steam library candidate accepted by accept, otherwise "".
+func findInSteamPaths(steamPaths []string, suffix string, accept func(string) bool) string {
+	for _, steamPath := range steamPaths {
+		candidate := filepath.Join(resolvePath(steamPath), suffix)
+		if accept(candidate) {
+			return candidate
+		}
+	}
+	return ""
+}
+
+// resolveWallpaperEngineDir uses the typed folder only when it is valid; a typed folder never falls back to detection.
+func resolveWallpaperEngineDir(conf AppConfig, steamPaths []string) string {
+	if conf.WallpaperEngineDir != "" {
+		return acceptDir(resolvePath(conf.WallpaperEngineDir), isWallpaperEngineDir)
+	}
+	return findInSteamPaths(steamPaths, wallpaperEngineSuffix, isWallpaperEngineDir)
+}
+
+// resolveWorkshopDir uses the typed folder only when it is valid; a typed folder never falls back to derivation or detection.
+func resolveWorkshopDir(conf AppConfig, wallpaperEnginePath string, steamPaths []string) string {
+	if conf.WorkshopDir != "" {
+		return acceptDir(resolvePath(conf.WorkshopDir), isDir)
+	}
+	if wallpaperEnginePath != "" {
+		derived := acceptDir(filepath.Join(wallpaperEnginePath, workshopFromEngine), isDir)
+		if derived != "" {
+			return derived
+		}
+	}
+	return findInSteamPaths(steamPaths, workshopSuffix, isDir)
+}
+
 func EnsureInitialized() error {
 	// Try to get from config first
 	conf, err := ReadConfig()
@@ -225,59 +286,15 @@ func EnsureInitialized() error {
 		return err
 	}
 
-	// Resolve into locals and publish once under pathsMu: clearing the
-	// globals up front let concurrent readers observe "" mid-detection.
-	workshopPath := ""
-	wallpaperEnginePath := ""
-
-	workshopSuffix := "steamapps/workshop/content/431960"
-	wallpaperEngineSuffix := "steamapps/common/wallpaper_engine"
 	steamPaths := conf.SteamPaths
 	if len(steamPaths) == 0 {
 		steamPaths = NewDefaultConfig().SteamPaths
 	}
 
-	// 1. Resolve Wallpaper Engine Path
-	if conf.WallpaperEngineDir != "" {
-		wallpaperEnginePath = resolvePath(conf.WallpaperEngineDir)
-	}
-
-	if wallpaperEnginePath == "" {
-		// Auto-detect from steam paths
-		for _, p := range steamPaths {
-			steamRoot := resolvePath(p)
-			fullPath := filepath.Join(steamRoot, wallpaperEngineSuffix)
-			if _, err := os.Stat(fullPath); err == nil {
-				wallpaperEnginePath = fullPath
-				break
-			}
-		}
-	}
-
-	// 2. Resolve Workshop Path
-	if conf.WorkshopDir != "" {
-		workshopPath = resolvePath(conf.WorkshopDir)
-	}
-
-	// Try to derive workshop from assets if still missing
-	if workshopPath == "" && wallpaperEnginePath != "" {
-		derived := filepath.Join(wallpaperEnginePath, "../../workshop/content/431960")
-		if _, err := os.Stat(derived); err == nil {
-			workshopPath = derived
-		}
-	}
-
-	if workshopPath == "" {
-		// Auto-detect from steam paths
-		for _, p := range steamPaths {
-			steamRoot := resolvePath(p)
-			fullPath := filepath.Join(steamRoot, workshopSuffix)
-			if _, err := os.Stat(fullPath); err == nil {
-				workshopPath = fullPath
-				break
-			}
-		}
-	}
+	// Resolve into locals and publish once under pathsMu: clearing the
+	// globals up front let concurrent readers observe "" mid-detection.
+	wallpaperEnginePath := resolveWallpaperEngineDir(conf, steamPaths)
+	workshopPath := resolveWorkshopDir(conf, wallpaperEnginePath, steamPaths)
 
 	extraWallpaperPaths := make([]string, 0, len(conf.ExtraWallpaperDirs))
 	for _, dir := range conf.ExtraWallpaperDirs {

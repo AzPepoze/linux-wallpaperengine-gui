@@ -14,6 +14,12 @@ SettingItem {
     property bool pathMode: false
 
     // ============================
+    // Helpers
+    // ============================
+
+    signal openRequested(string path)
+
+    // ============================
     // Main logic
     // ============================
 
@@ -27,6 +33,9 @@ SettingItem {
             items: root.settings.value(root.settingKey) ?? []
             onChanged: function (next) {
                 root.settings.set(root.settingKey, next)
+            }
+            onOpenRequested: function (path) {
+                root.openRequested(path)
             }
         }
     ]

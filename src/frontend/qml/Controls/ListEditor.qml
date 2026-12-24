@@ -46,6 +46,7 @@ Column {
     readonly property bool canAdd: root.newItem.trim() !== ""
 
     signal changed(var items)
+    signal openRequested(string path)
 
     // ============================
     // Helpers
@@ -198,6 +199,12 @@ Column {
 
                         spacing: root.actionGap
                         anchors.verticalCenter: parent.verticalCenter
+
+                        IconButton {
+                            icon: "folder_open"
+                            visible: root.pathMode
+                            onClicked: root.openRequested(row.modelData)
+                        }
 
                         IconButton {
                             icon: "edit"

@@ -130,6 +130,10 @@ void SettingsStore::setValue(const QString &key, const QVariant &value) {
     }
 }
 
+void SettingsStore::preview(const QString &key, const QVariant &value) {
+    storeLocal(key, plainValue(value));
+}
+
 void SettingsStore::applyConfig(const QJsonObject &config) {
     m_values = defaultValues();
     for (auto it = config.constBegin(); it != config.constEnd(); ++it) {

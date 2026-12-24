@@ -112,9 +112,10 @@ func (application *App) Run() {
 	tray.Run()
 }
 
-// checkStartupRequirements prints each missing or wrong requirement and shows one
-// system dialog listing them all, so the user learns what is wrong even when the
-// UI cannot start. The dialog runs in a goroutine and never blocks startup.
+// checkStartupRequirements logs each missing or wrong requirement. It shows one
+// system dialog listing them all only when the Qt window cannot start, since the
+// window shows the problems itself otherwise. The dialog runs in a goroutine and
+// never blocks startup.
 func (application *App) checkStartupRequirements() {
 	appConfig, err := config.ReadConfig()
 	if err != nil {
@@ -133,29 +134,32 @@ func (application *App) checkStartupRequirements() {
 			logger.Printf("Startup check hint: %s", problem.Hint)
 		}
 	}
-	if len(problems) == 0 {
+	blocker := launcher.StartBlocker()
+	if blocker == "" {
 		return
+	}
+	logger.Printf("Startup check: %s", blocker)
+	if !hasQtProblem(problems) {
+		windowProblem := requirements.Problem{Kind: requirements.KindQt, Message: blocker}
+		problems = append([]requirements.Problem{windowProblem}, problems...)
 	}
 	language := i18n.Resolve(appConfig.Language)
 	title := i18n.T(language, "tray.menu.problems")
-	openSettings := i18n.T(language, "tray.menu.openSettings")
 	okLabel := i18n.T(language, "tray.menu.ok")
 	go func() {
-		chosen, err := dialog.ShowProblems(problems, title, openSettings, okLabel)
-		if err != nil {
+		if _, err := dialog.ShowProblems(problems, title, okLabel); err != nil {
 			logger.Printf("Failed to show problems dialog: %v", err)
-			return
-		}
-		if chosen == openSettings {
-			application.openSettings()
 		}
 	}()
 }
 
-func (application *App) openSettings() {
-	if launcher.Open("settings") == "already_running" {
-		api.BroadcastEvent("open-settings", nil)
+func hasQtProblem(problems []requirements.Problem) bool {
+	for _, problem := range problems {
+		if problem.Kind == requirements.KindQt {
+			return true
+		}
 	}
+	return false
 }
 
 func (application *App) handleSingleInstance() bool {

@@ -26,6 +26,7 @@ Item {
     // ============================
     function reset() {
         Theme.resetOverrides()
+        ThemeEngine.reset()
         Theme.bgApp = root.resetBackground
     }
 
@@ -77,6 +78,10 @@ Item {
 
     onDynamicUiThemeChanged: root.apply()
     onPreviewUrlChanged: root.apply()
-    onUiAlphaChanged: root.apply()
+    onUiAlphaChanged: {
+        if (root.dynamicUiTheme && root.previewUrl !== "")
+            return
+        root.reset()
+    }
     Component.onCompleted: root.apply()
 }

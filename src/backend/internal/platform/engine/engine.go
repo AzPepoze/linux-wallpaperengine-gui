@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -11,7 +12,11 @@ import (
 	"linux-wallpaperengine-gui/src/backend/internal/logger"
 )
 
-const defaultExecutable = "linux-wallpaperengine"
+const (
+	defaultExecutable      = "linux-wallpaperengine"
+	implementationAzpepoze = "azpepoze"
+	implementationAlmamu   = "almamu"
+)
 
 // probeTimeout bounds the --whoareyou probe so a stalled engine can't block wallpaper setup.
 var probeTimeout = 1500 * time.Millisecond
@@ -43,6 +48,31 @@ func ResolveExecutable(custom string) string {
 		return custom
 	}
 	return defaultExecutable
+}
+
+// Identity names the engine build in use and where its executable lives.
+type Identity struct {
+	Implementation string
+	Path           string
+}
+
+// Identify resolves the custom or default executable on PATH. It returns an empty Identity when no executable is found.
+func Identify(customPath string) Identity {
+	executable := ResolveExecutable(customPath)
+	resolved, err := exec.LookPath(executable)
+	if err != nil {
+		return Identity{}
+	}
+	absolute, err := filepath.Abs(resolved)
+	if err != nil {
+		return Identity{}
+	}
+
+	info, ok := Detect(executable)
+	if ok && info.Implementation == implementationAzpepoze {
+		return Identity{Implementation: implementationAzpepoze, Path: absolute}
+	}
+	return Identity{Implementation: implementationAlmamu, Path: absolute}
 }
 
 type detectionResult struct {

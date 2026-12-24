@@ -13,6 +13,7 @@ Rectangle {
     required property string path
     required property string emptyText
     required property var tr
+    property bool canOpen: root.valid
     readonly property int padding: 16
     readonly property int gap: 12
     readonly property int textSize: 14
@@ -124,27 +125,14 @@ Rectangle {
                 }
             }
 
-            Button {
+            OpenFolderButton {
                 id: openButton
 
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                visible: root.valid
-                variant: "ghost"
+                tr: root.tr
+                enabled: root.canOpen
                 onClicked: root.openRequested()
-
-                Icon {
-                    name: "folder_open"
-                    size: root.iconSize
-                }
-
-                Text {
-                    text: root.tr("settings.executable.openFolder")
-                    color: Theme.textColor
-                    font.family: Theme.fontFamily
-                    font.pixelSize: root.textSize
-                    font.weight: Font.Medium
-                }
             }
         }
 

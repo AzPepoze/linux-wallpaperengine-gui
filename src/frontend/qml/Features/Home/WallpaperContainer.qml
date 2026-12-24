@@ -33,6 +33,7 @@ Item {
     property bool sidebarOpen: false
     property var steam: null
     property var desktop: null
+    property bool engineMissing: false
 
     signal sidebarToggled(bool open)
     signal viewModeRequested(string mode)
@@ -284,9 +285,17 @@ Item {
                 height: parent.height
                 clip: true
 
+                EngineMissing {
+                    anchors.centerIn: parent
+                    visible: root.engineMissing
+                    i18n: root.i18n
+                    desktop: root.desktop
+                    onOpenSettingsRequested: root.openSettings()
+                }
+
                 StatusState {
                     anchors.centerIn: parent
-                    visible: !root.wallpapers.loading && !root.wallpapers.workshopPathValid
+                    visible: !root.engineMissing && !root.wallpapers.loading && !root.wallpapers.workshopPathValid
                     severity: "error"
                     icon: "warning"
                     title: Strings.tr(root.i18n, "warnings.path.workshopTitle")
@@ -297,7 +306,7 @@ Item {
 
                 StatusState {
                     anchors.centerIn: parent
-                    visible: !root.wallpapers.loading && root.wallpapers.workshopPathValid && !root.wallpapers.wallpaperEnginePathValid && root.wallpapers.error.length === 0 && root.library.count === 0
+                    visible: !root.engineMissing && !root.wallpapers.loading && root.wallpapers.workshopPathValid && !root.wallpapers.wallpaperEnginePathValid && root.wallpapers.error.length === 0 && root.library.count === 0
                     severity: "warn"
                     title: Strings.tr(root.i18n, "warnings.path.assetsTitle")
                     message: Strings.tr(root.i18n, "warnings.path.assetsDesc")
@@ -308,12 +317,12 @@ Item {
                 Spinner {
                     objectName: "homeLoadingSpinner"
                     anchors.centerIn: parent
-                    shown: root.wallpapers.loading && root.library.count === 0
+                    shown: !root.engineMissing && root.wallpapers.loading && root.library.count === 0
                 }
 
                 StatusState {
                     anchors.centerIn: parent
-                    visible: !root.wallpapers.loading && root.wallpapers.workshopPathValid && root.wallpapers.error.length > 0
+                    visible: !root.engineMissing && !root.wallpapers.loading && root.wallpapers.workshopPathValid && root.wallpapers.error.length > 0
                     severity: "error"
                     title: root.wallpapers.error
                     actionText: Strings.tr(root.i18n, "ui.retry")
@@ -326,7 +335,7 @@ Item {
                     objectName: "wallpaperGrid"
 
                     anchors.fill: parent
-                    active: root.wallpapers.workshopPathValid && root.library.count > 0
+                    active: !root.engineMissing && root.wallpapers.workshopPathValid && root.library.count > 0
                     sourceComponent: root.effectiveMode === "grid" ? gridView : listView
                     onLoaded: {
                         if (root.displayedMode === "")
@@ -361,6 +370,7 @@ Item {
                     source: wallpaperGrid.item
                     maskEnabled: root.settings.value("enableScrollMask") === true
                     anchors.fill: wallpaperGrid
+                    visible: !root.engineMissing
                     fadeTopPx: 20
                     fadeBottomRatio: 0.03
                 }
@@ -369,7 +379,7 @@ Item {
                     id: playlistHeader
 
                     controller: root.playlistController
-                    shown: root.playlistOpen
+                    shown: root.playlistOpen && !root.engineMissing
                     scrolled: root.libraryScrolled
                     selectedFolder: root.selectedFolder
                     y: -Math.min(root.libraryScrolled, playlistHeader.height)
@@ -380,7 +390,7 @@ Item {
                     id: stickyBar
 
                     controller: root.playlistController
-                    shown: root.playlistOpen
+                    shown: root.playlistOpen && !root.engineMissing
                     scrolled: root.libraryScrolled
                     onEditRequested: root.scrollLibraryToTop()
                     onWheeled: (event) => root.forwardWheel(event)
@@ -410,7 +420,7 @@ Item {
 
                 StatusState {
                     anchors.centerIn: parent
-                    visible: root.wallpapers.workshopPathValid && root.wallpapers.wallpaperEnginePathValid && !root.wallpapers.loading && !root.wallpapers.error.length && root.library.count === 0
+                    visible: !root.engineMissing && root.wallpapers.workshopPathValid && root.wallpapers.wallpaperEnginePathValid && !root.wallpapers.loading && !root.wallpapers.error.length && root.library.count === 0
                     severity: "info"
                     icon: root.hasQuery ? "search_off" : "wallpaper"
                     title: root.hasQuery ? Strings.tr(root.i18n, "wallpaper.search.noResults") : Strings.tr(root.i18n, "wallpaper.search.noFilterMatch")

@@ -33,6 +33,7 @@ Item {
     required property var markup
     required property var properties
     property var workshop: null
+    property var detectedPaths: null
 
     signal previewToggleRequested(string folderId)
 
@@ -261,6 +262,7 @@ Item {
                 WallpaperContainer {
                     width: parent.width
                     height: parent.height - displaySection.height
+                    engineMissing: root.detectedPaths ? root.detectedPaths.engineMissing : false
                     i18n: root.i18n
                     settings: root.settings
                     library: root.library

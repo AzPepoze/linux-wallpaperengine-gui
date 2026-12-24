@@ -204,6 +204,7 @@ QtObject {
 
     // Derived (follow their sources)
     readonly property color rangeFill: mix(btnPrimaryBg, colorWhite, 0.3)
+    readonly property color link: mix(btnPrimaryBg, colorWhite, 0.3)
     readonly property color rangeTrack: Qt.alpha(textColor, 0.18 * textColor.a)
 
     // ============================
