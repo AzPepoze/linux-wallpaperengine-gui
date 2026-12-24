@@ -160,7 +160,7 @@ func TestShowDialogFallsBackToNotification(t *testing.T) {
 func TestShowProblemsCalledOnceForThreeProblems(t *testing.T) {
 	runner := &fakeRunner{
 		available: map[string]bool{zenityBinary: true},
-		output:    "Open Settings",
+		output:    "OK",
 	}
 	problems := []requirements.Problem{
 		{Kind: requirements.KindEngine, Message: "linux-wallpaperengine not found (looked in: PATH)"},
@@ -168,15 +168,20 @@ func TestShowProblemsCalledOnceForThreeProblems(t *testing.T) {
 		{Kind: requirements.KindWallpaperEngine, Message: "Wallpaper Engine directory not set and not detected"},
 	}
 
-	chosen, err := New(runner.deps()).ShowProblems(problems, "Problems found", "Open Settings", "OK")
+	chosen, err := New(runner.deps()).ShowProblems(problems, "Problems found", "OK")
 	if err != nil {
 		t.Fatalf("ShowProblems error = %v", err)
 	}
-	if chosen != "Open Settings" {
-		t.Errorf("chosen = %q, want %q", chosen, "Open Settings")
+	if chosen != "OK" {
+		t.Errorf("chosen = %q, want %q", chosen, "OK")
 	}
 	if len(runner.runs) != 1 {
 		t.Fatalf("runs = %d, want 1", len(runner.runs))
+	}
+	for _, arg := range runner.runs[0].args {
+		if strings.HasPrefix(arg, "--extra-button=") {
+			t.Errorf("args %q has an extra button, want only OK", runner.runs[0].args)
+		}
 	}
 	textArg := ""
 	for _, arg := range runner.runs[0].args {
@@ -194,7 +199,7 @@ func TestShowProblemsCalledOnceForThreeProblems(t *testing.T) {
 func TestShowProblemsNoProblemsNoDialog(t *testing.T) {
 	runner := &fakeRunner{available: map[string]bool{zenityBinary: true}}
 
-	chosen, err := New(runner.deps()).ShowProblems(nil, "Problems found", "Open Settings", "OK")
+	chosen, err := New(runner.deps()).ShowProblems(nil, "Problems found", "OK")
 	if err != nil {
 		t.Fatalf("ShowProblems error = %v", err)
 	}

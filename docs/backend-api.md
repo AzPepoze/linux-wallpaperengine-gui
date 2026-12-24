@@ -112,7 +112,6 @@ Events have no `id`. Any connected client receives them.
 | `log` | `{"type": string, "category": string, "level": string, "message": string}` | Every backend log line. `category` is the badge label (Backend, Frontend, Wallpaper, UI); `level` is `info` or `error`. |
 | `wallpapers-batch` | `{"streamId": number, "wallpapers": {...}, "done": bool, "error": string (optional)}` | Sent to the connection that called `load-wallpapers`, never broadcast. Up to 50 wallpapers per event; the last one has `done: true` and may carry none. `projectData` holds only the list keys (`title`, `description`, `file`, `type`, `tags`, `version`, `workshopid`, `contentrating`, `approved`). Use `get-wallpaper-details` for the rest. |
 | `screens-changed` | none | The display layout changed. Wallpapers were re-applied. |
-| `open-settings` | none | The startup-problems dialog's "Open Settings" button was picked. Switch to the Settings view. |
 | `show-window` | none | A window open was asked while the window is already running. Show, raise and activate it. |
 
 ## Related
