@@ -1,0 +1,35 @@
+id	kind	probe	needed_for	required	arch	debian	fedora	opensuse
+qt-core	lib	libQt6Core.so.6	Qt 6 Core library	yes	qt6-base	libqt6core6t64	qt6-qtbase	libQt6Core6
+qt-gui	lib	libQt6Gui.so.6	Qt 6 GUI library	yes	qt6-base	libqt6gui6	qt6-qtbase-gui	libQt6Gui6
+qt-network	lib	libQt6Network.so.6	Qt 6 Network library	yes	qt6-base	libqt6network6	qt6-qtbase	libQt6Network6
+qt-concurrent	lib	libQt6Concurrent.so.6	Qt 6 Concurrent library	yes	qt6-base	libqt6concurrent6	qt6-qtbase	libQt6Concurrent6
+qt-qml	lib	libQt6Qml.so.6	Qt 6 QML library	yes	qt6-declarative	libqt6qml6	qt6-qtdeclarative	libQt6Qml6
+qt-quick	lib	libQt6Quick.so.6	Qt 6 Quick library	yes	qt6-declarative	libqt6quick6	qt6-qtdeclarative	libQt6Quick6
+qt-quickcontrols2	lib	libQt6QuickControls2.so.6	Qt 6 Quick Controls 2 library	yes	qt6-declarative	libqt6quickcontrols2-6	qt6-qtdeclarative	libQt6QuickControls2-6
+appindicator	lib	libayatana-appindicator3.so.1	Tray icon library	yes	libayatana-appindicator	libayatana-appindicator3-1	libayatana-appindicator-gtk3	libayatana-appindicator3-1
+gtk3	lib	libgtk-3.so.0	GTK 3 library	yes	gtk3	libgtk-3-0t64	gtk3	libgtk-3-0
+qt-gif	qtplugin	imageformats/libqgif.so	Workshop previews (GIF)	yes	qt6-base	libqt6gui6	qt6-qtbase-gui	libQt6Gui6
+qt-svg	qtplugin	imageformats/libqsvg.so	SVG images	yes	qt6-svg	qt6-svg-plugins	qt6-qtsvg	libQt6Svg6
+qt-wayland	qtplugin	platforms/libqwayland.so	Wayland window support	yes	qt6-base	libqt6waylandclient6	qt6-qtbase-gui	libQt6WaylandClient6
+qml-qtcore	qml	QtCore	QML module QtCore	yes	qt6-declarative	qml6-module-qtcore	qt6-qtdeclarative	qt6-declarative-imports
+qml-qtquick	qml	QtQuick	QML module QtQuick	yes	qt6-declarative	qml6-module-qtquick	qt6-qtdeclarative	qt6-declarative-imports
+qml-qtquick-controls	qml	QtQuick/Controls	QML module QtQuick.Controls	yes	qt6-declarative	qml6-module-qtquick-controls	qt6-qtdeclarative	qt6-declarative-imports
+qml-qtquick-dialogs	qml	QtQuick/Dialogs	QML module QtQuick.Dialogs	yes	qt6-declarative	qml6-module-qtquick-dialogs	qt6-qtdeclarative	qt6-declarative-imports
+qml-qtquick-effects	qml	QtQuick/Effects	QML module QtQuick.Effects	yes	qt6-declarative	qml6-module-qtquick-effects	qt6-qtdeclarative	qt6-declarative-imports
+qml-qtquick-layouts	qml	QtQuick/Layouts	QML module QtQuick.Layouts	yes	qt6-declarative	qml6-module-qtquick-layouts	qt6-qtdeclarative	qt6-declarative-imports
+qml-qtquick-shapes	qml	QtQuick/Shapes	QML module QtQuick.Shapes	yes	qt6-declarative	qml6-module-qtquick-shapes	qt6-qtdeclarative	qt6-declarative-imports
+qml-qtquick-templates	qml	QtQuick/Templates	QML module QtQuick.Templates	yes	qt6-declarative	qml6-module-qtquick-templates	qt6-qtdeclarative	qt6-declarative-imports
+qml-qtquick-window	qml	QtQuick/Window	QML module QtQuick.Window	yes	qt6-declarative	qml6-module-qtquick-window	qt6-qtdeclarative	qt6-declarative-imports
+xrandr	cmd	xrandr	Display layout	yes	xorg-xrandr	x11-xserver-utils	xrandr	xrandr
+xprop	cmd	xprop	Full-screen app pause	no	xorg-xprop	x11-utils	xprop	xprop
+notify-send	cmd	notify-send	Desktop notifications	no	libnotify	libnotify-bin	libnotify	libnotify-tools
+zenity	cmd	zenity	pop-up questions	no	zenity	zenity	zenity	zenity
+kdialog	cmd	kdialog	pop-up questions (KDE)	no	kdialog	kdialog	kdialog	kdialog
+xdg-open	cmd	xdg-open	open the config file in your editor	no	xdg-utils	xdg-utils	xdg-utils	xdg-utils
+killall	cmd	killall	clean up stuck wallpaper processes	no	psmisc	psmisc	psmisc	psmisc
+go	build	go	Go compiler	yes	go	golang-go	golang-bin	go
+xmake	build	xmake	xmake build tool	yes	xmake	xmake	xmake	xmake (not in the main repos: install from xmake's own installer)
+qt6-dev	build	moc	Qt 6 development files	yes	qt6-base	qt6-base-dev-tools	qt6-qtbase-devel	qt6-base-common-devel
+gtk-dev	build	gtk+-3.0	GTK 3 development files	yes	gtk3	libgtk-3-dev	gtk3-devel	gtk3-devel
+appindicator-dev	build	ayatana-appindicator3-0.1	tray icon development files	yes	libayatana-appindicator	libayatana-appindicator3-dev	libayatana-appindicator-gtk3-devel	libayatana-appindicator3-devel
+pkg-config	build	pkg-config	pkg-config	yes	pkgconf	pkgconf	pkgconf-pkg-config	pkgconf-pkg-config

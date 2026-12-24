@@ -1,0 +1,43 @@
+{
+	"apply": "[NYT_ZH] Apply Wallpaper",
+	"applyTo": "[NYT_ZH] Apply to {screen}",
+	"applyAll": "[NYT_ZH] Apply to All Displays",
+	"empty": {
+		"title": "[NYT_ZH] No wallpaper selected"
+	},
+	"local": {
+		"folder": "文件夹：",
+		"fileInfo": "文件信息",
+		"size": "大小：",
+		"type": "类型：",
+		"version": "版本：",
+		"rating": "评级：",
+		"description": "描述",
+		"properties": "属性设置",
+		"installed": "安装日期:",
+		"livePreview": "窗口实时预览",
+		"stopPreview": "停止预览",
+		"file": "[NYT_ZH] File:",
+		"workshopId": "[NYT_ZH] Workshop ID:",
+		"approved": "[NYT_ZH] Approved:",
+		"yes": "[NYT_ZH] Yes",
+		"tags": "[NYT_ZH] Tags"
+	},
+	"workshop": {
+		"tags": "标签",
+		"description": "描述",
+		"engagement": "互动",
+		"views": "浏览",
+		"subs": "订阅",
+		"favorites": "收藏",
+		"upvotes": "赞",
+		"fileInfo": "文件信息",
+		"fileSize": "文件大小",
+		"created": "创建",
+		"updated": "更新",
+		"status": "状态",
+		"banned": "已封禁",
+		"installed": "已安装",
+		"downloadToApply": "[NYT_ZH] Subscribe and download this wallpaper to apply it."
+	}
+}

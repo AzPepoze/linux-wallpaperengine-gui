@@ -1,0 +1,77 @@
+# Steam module (Qt)
+
+The C++ Steam module provides the Steam Workshop integration in the Qt app.
+
+## Steamworks headers (build time)
+
+The headers are not in git. `utils/fetch-steamworks.sh` downloads the `steamworks-sys` crate, checks its sha256, and extracts `steam/*.h` to `build/third_party/steamworks/steam/` and `libsteam_api.so` to `build/third_party/steamworks/linux64/` (gitignored).
+
+- Pinned crate: `steamworks-sys` 0.12.2 (SDK headers with `STEAMUGC_INTERFACE_VERSION021`).
+- Why this version: the shipped `libsteam_api.so` (from steamworks.js 0.4.0) exports `SteamAPI_SteamUGC_v020`. No crate has exactly v020. 0.12.x has every `SteamAPI_ISteamUGC_*` flat function the `.so` exports, plus 2 newer ones. 0.11.0 lacks 4 of them.
+- Only the tail of `SteamUGCDetails_t` changed in v021 (`m_ulTotalFilesSize`). The fields read by the adapter come before it.
+- The adapter calls the `.so`'s own `SteamAPI_SteamUGC_v020` accessor. Headers give types and IDs only; nothing is linked.
+- xmake runs the script with `before_build` before building `lwpe_gui_steam`, and adds `build/third_party/steamworks` as a private include dir (`src/frontend/src/steam/xmake.lua`). The script is idempotent.
+
+## Runtime library
+
+`SteamApi` (`SteamApi.h/.cpp`) loads `libsteam_api.so` with `QLibrary` and resolves each symbol by name. Lookup order:
+
+1. Next to the app binary.
+2. `LWPE_GUI_STEAM_API_PATH` (a file, or a directory that contains `libsteam_api.so`).
+3. `build/third_party/steamworks/linux64/libsteam_api.so` in the current directory or any parent (dev), then the same walk from the app binary directory.
+
+The search is in `findSteamLibrary` (`SteamLibraryLookup.h/.cpp`), a pure function that `SteamApi` calls.
+
+If none is found, or a symbol is missing, the service reports `available = false` with the reason.
+
+## Init and calls
+
+- Like steamworks-rs: `SteamAppId` and `SteamGameId` are set to `431960`, then `SteamAPI_InitFlat`, then `SteamAPI_ManualDispatch_Init`.
+- Calls are flat API with manual dispatch. `pumpCallbacks` runs `ManualDispatch_RunFrame`, reads each `SteamAPICallCompleted_t`, and gets the result with `ManualDispatch_GetAPICallResult`.
+- Operations: `getItems` (details query), `getItem` (details query with long description), `getAllItems` (page query with tags, match-any, search text, metadata and additional previews), `subscribe`, `unsubscribe`, `subscribedItems`, `itemState`, `downloadInfo`, `installInfo`.
+
+## Design
+
+- `SteamService` (abstract `QObject`): each async call returns a request id. The result arrives on `requestFinished(requestId, result, error)`. Calls that can answer at once emit before returning.
+- `AdapterSteamService`: all logic. It talks to a `SteamAdapter` (plain C++ types, callbacks as `std::function`).
+- `SteamworksService` = `AdapterSteamService` + `SteamworksAdapter` (flat Steamworks API).
+- `FakeSteamService` = `AdapterSteamService` + `FakeAdapter` with canned data from `resources/canned_items.json`.
+- The callback pump (`QTimer`, 100 ms) runs only while a request is pending or a download is watched. Download progress is polled every 10 ticks and emitted as `downloadProgress`.
+
+## Files
+
+The code is in `src/frontend/src/steam/`, the tests in `src/frontend/tests/steam/`.
+
+## Result data
+
+Items use these keys: `publishedfileid`, `result`, `title`, `description`, `tags`, `image`, `preview_url`, `time_created`, `time_updated`, `subscriptions`, `favorites`, `views`, `creator` (owner SteamID as string), `file_size`, `numUpvotes`. Download and install info use string numbers.
+
+## Behaviour notes
+
+- Duplicate item types are removed from the fallback list. The same call is never made twice.
+- `_raw` is not returned. `file_size` comes from the UGC details (`m_nFileSize`, else `m_ulTotalFilesSize`).
+- Init is retried on each call while unavailable.
+
+## Build and test
+
+```sh
+xmake f -y -m release
+xmake build -j
+xmake test
+```
+
+The first build downloads the headers (needs network). Qt 6.5 or newer is required (6.12.1 used for testing).
+
+### Live test
+
+Needs the Steam client running and logged in. It inits, reads page 1 of app 431960, and checks item `3287654481` against the public web API (`curl`):
+
+```sh
+STEAM_LIVE=1 xmake run tst_steam_live
+```
+
+Without `STEAM_LIVE=1` the test is skipped.
+
+## Related
+
+- [Development](development.md) - how the parts fit and how to build and test.

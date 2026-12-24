@@ -12,6 +12,18 @@ import (
 	"linux-wallpaperengine-gui/src/backend/internal/logger"
 )
 
+var (
+	knownRootPattern    = regexp.MustCompile(`(?:431960|defaultprojects|myprojects)[/\\]([^/\\]+)[/\\]`)
+	parentFolderPattern = regexp.MustCompile(`([^/\\]+)[/\\][^/\\]+$`)
+)
+
+const (
+	randomAllPlaylist = "Random All"
+	GlobalScreen      = "Global"
+)
+
+// Session is one running playlist cycle. mutex guards Playlist and Wallpapers, which the
+// ticker goroutine reads without service.mutex.
 type Session struct {
 	Timer      *time.Ticker
 	StopChan   chan bool
@@ -21,6 +33,7 @@ type Session struct {
 	Paused     bool
 	Playlist   *Playlist
 	Wallpapers []string
+	mutex      sync.Mutex
 }
 
 type Service struct {
@@ -34,6 +47,23 @@ func NewService(wallpaperService *wallpaper.Service) *Service {
 		wallpaperService:       wallpaperService,
 		activePlaylistSessions: make(map[string]*Session),
 	}
+}
+
+// ScreensToResume returns the screens whose playlist cycle starts at app launch.
+func ScreensToResume(appConfig config.AppConfig) []string {
+	if appConfig.Playlist == "" {
+		return nil
+	}
+	if appConfig.CloneMode {
+		return []string{GlobalScreen}
+	}
+	var screenNames []string
+	for _, screen := range appConfig.Screens {
+		if screen.Playlist != "" {
+			screenNames = append(screenNames, screen.Name)
+		}
+	}
+	return screenNames
 }
 
 func (service *Service) StartPlaylistCycle(screenName string) error {
@@ -52,7 +82,7 @@ func (service *Service) StartPlaylistCycle(screenName string) error {
 	}
 
 	var session *Session
-	if appConfig.Playlist == "Random All" {
+	if appConfig.Playlist == randomAllPlaylist {
 		wallpapers, err := wallpaper.GetWallpapers()
 		if err != nil {
 			return fmt.Errorf("failed to get all wallpapers: %w", err)
@@ -63,7 +93,7 @@ func (service *Service) StartPlaylistCycle(screenName string) error {
 		}
 		session = &Session{
 			Playlist: &Playlist{
-				Name: "Random All",
+				Name: randomAllPlaylist,
 				Settings: PlaylistSettings{
 					Delay: int(appConfig.PlaylistInterval * 60),
 				},
@@ -125,6 +155,9 @@ func (service *Service) StartPlaylistCycle(screenName string) error {
 
 	service.activePlaylistSessions[screenName] = session
 
+	logger.Printf("Started playlist cycle for screen '%s' with playlist '%s' (%d wallpapers), interval: %v",
+		screenName, appConfig.Playlist, len(session.Wallpapers), interval)
+
 	go func() {
 		for {
 			select {
@@ -157,8 +190,6 @@ func (service *Service) StartPlaylistCycle(screenName string) error {
 		}
 	}()
 
-	logger.Printf("Started playlist cycle for screen '%s' with playlist '%s' (%d wallpapers), interval: %v",
-		screenName, appConfig.Playlist, len(session.Wallpapers), interval)
 	return nil
 }
 
@@ -223,8 +254,8 @@ func (service *Service) UpdatePlaylistInterval(screenName string, intervalMinute
 		return fmt.Errorf("no playlist is currently running for screen %s", screenName)
 	}
 
-	if session.Playlist != nil && session.Playlist.Name != "Random All" {
-		if err := UpdatePlaylistIntervalConfig(session.Playlist.Name, intervalMinutes); err != nil {
+	if name := session.playlistName(); name != "" && name != randomAllPlaylist {
+		if err := UpdatePlaylistIntervalConfig(name, intervalMinutes); err != nil {
 			logger.Printf("Warning: failed to update playlist interval config: %v", err)
 		}
 	}
@@ -238,44 +269,112 @@ func (service *Service) UpdatePlaylistInterval(screenName string, intervalMinute
 	}
 }
 
+// UpdateSessionItems gives every running session of the named playlist the new items.
+// The timer is not touched and no wallpaper is applied now; the next change uses the new list.
+func (service *Service) UpdateSessionItems(name string, items []string) {
+	service.mutex.Lock()
+	defer service.mutex.Unlock()
+
+	wallpaperIDs := service.extractWallpaperIDs(items)
+	for _, session := range service.activePlaylistSessions {
+		session.mutex.Lock()
+		if session.Playlist != nil && session.Playlist.Name == name && name != randomAllPlaylist {
+			session.Playlist.Items = items
+			session.Wallpapers = wallpaperIDs
+		}
+		session.mutex.Unlock()
+	}
+}
+
+// RenameSessions gives every running session of the playlist oldName the name newName.
+func (service *Service) RenameSessions(oldName, newName string) {
+	service.mutex.Lock()
+	defer service.mutex.Unlock()
+
+	for _, session := range service.activePlaylistSessions {
+		session.mutex.Lock()
+		if session.Playlist != nil && session.Playlist.Name == oldName && oldName != randomAllPlaylist {
+			session.Playlist.Name = newName
+		}
+		session.mutex.Unlock()
+	}
+}
+
+func (session *Session) playlistName() string {
+	session.mutex.Lock()
+	defer session.mutex.Unlock()
+	if session.Playlist == nil {
+		return ""
+	}
+	return session.Playlist.Name
+}
+
+// pickRandomWallpaper copies the session's playlist and picks one wallpaper id, under the session lock.
+func (session *Session) pickRandomWallpaper() (*Playlist, string, error) {
+	session.mutex.Lock()
+	defer session.mutex.Unlock()
+
+	if len(session.Wallpapers) == 0 {
+		return nil, "", fmt.Errorf("no wallpapers in playlist")
+	}
+	var playlistCopy *Playlist
+	if session.Playlist != nil {
+		copied := *session.Playlist
+		playlistCopy = &copied
+	}
+	wallpaperID := session.Wallpapers[rand.Intn(len(session.Wallpapers))]
+	return playlistCopy, wallpaperID, nil
+}
+
+func refreshRandomAllWallpapers(session *Session) {
+	wallpapers, err := wallpaper.GetWallpapers()
+	if err != nil {
+		return
+	}
+	var ids []string
+	for id := range wallpapers {
+		ids = append(ids, id)
+	}
+	if len(ids) == 0 {
+		return
+	}
+	session.mutex.Lock()
+	defer session.mutex.Unlock()
+	session.Wallpapers = ids
+}
+
 func (service *Service) extractWallpaperIDs(items []string) []string {
 	var ids []string
-	// Workshop items live under 431960/<id>, built-in ones under defaultprojects/<name>.
-	regex := regexp.MustCompile(`(?:431960|defaultprojects)[/\\]([^/\\]+)[/\\]`)
-
 	for _, item := range items {
-		matches := regex.FindStringSubmatch(item)
-		if len(matches) > 1 {
-			ids = append(ids, matches[1])
+		if id := wallpaperIDFromItem(item); id != "" {
+			ids = append(ids, id)
 		}
 	}
-
 	return ids
 }
 
-func (service *Service) applyRandomPlaylistWallpaper(appConfig config.AppConfig, session *Session, screenName string) error {
-	if session.Playlist != nil && session.Playlist.Name == "Random All" {
-		wallpapers, err := wallpaper.GetWallpapers()
-		if err == nil {
-			var ids []string
-			for id := range wallpapers {
-				ids = append(ids, id)
-			}
-			if len(ids) > 0 {
-				session.Wallpapers = ids
-			}
+// wallpaperIDFromItem returns the wallpaper's folder name. In a folder the user added, that is the file's own folder.
+func wallpaperIDFromItem(item string) string {
+	for _, pattern := range []*regexp.Regexp{knownRootPattern, parentFolderPattern} {
+		if matches := pattern.FindStringSubmatch(item); matches != nil {
+			return matches[1]
 		}
 	}
+	return ""
+}
 
-	if len(session.Wallpapers) == 0 {
-		return fmt.Errorf("no wallpapers in playlist")
+func (service *Service) applyRandomPlaylistWallpaper(appConfig config.AppConfig, session *Session, screenName string) error {
+	if session.playlistName() == randomAllPlaylist {
+		refreshRandomAllWallpapers(session)
 	}
 
-	randomIndex := rand.Intn(len(session.Wallpapers))
-	wallpaperID := session.Wallpapers[randomIndex]
+	playlistCopy, wallpaperID, err := session.pickRandomWallpaper()
+	if err != nil {
+		return err
+	}
 
 	updatedConfig := appConfig
-	if screenName == "Global" {
+	if screenName == GlobalScreen {
 		globalWallpaper := wallpaperID
 		updatedConfig.GlobalWallpaper = &globalWallpaper
 	} else {
@@ -283,9 +382,9 @@ func (service *Service) applyRandomPlaylistWallpaper(appConfig config.AppConfig,
 		for i := range updatedConfig.Screens {
 			if updatedConfig.Screens[i].Name == screenName {
 				updatedConfig.Screens[i].Wallpaper = &wallpaperID
-				if session.Playlist != nil {
-					updatedConfig.Screens[i].Playlist = session.Playlist.Name
-					updatedConfig.Screens[i].PlaylistInterval = float64(session.Playlist.Settings.Delay) / 60.0
+				if playlistCopy != nil {
+					updatedConfig.Screens[i].Playlist = playlistCopy.Name
+					updatedConfig.Screens[i].PlaylistInterval = float64(playlistCopy.Settings.Delay) / 60.0
 				}
 				screenUpdated = true
 				break
@@ -308,6 +407,20 @@ func (service *Service) applyRandomPlaylistWallpaper(appConfig config.AppConfig,
 	return nil
 }
 
+func (session *Session) status() map[string]interface{} {
+	session.mutex.Lock()
+	defer session.mutex.Unlock()
+
+	screenStatus := map[string]interface{}{
+		"active": session.Timer != nil,
+	}
+	if session.Playlist != nil {
+		screenStatus["playlist"] = session.Playlist.Name
+		screenStatus["wallpaperCount"] = len(session.Wallpapers)
+	}
+	return screenStatus
+}
+
 func (service *Service) GetPlaylistStatus() map[string]interface{} {
 	service.mutex.Lock()
 	defer service.mutex.Unlock()
@@ -315,14 +428,7 @@ func (service *Service) GetPlaylistStatus() map[string]interface{} {
 	status := make(map[string]interface{})
 
 	for screenName, session := range service.activePlaylistSessions {
-		screenStatus := map[string]interface{}{
-			"active": session.Timer != nil,
-		}
-		if session.Playlist != nil {
-			screenStatus["playlist"] = session.Playlist.Name
-			screenStatus["wallpaperCount"] = len(session.Wallpapers)
-		}
-		status[screenName] = screenStatus
+		status[screenName] = session.status()
 	}
 
 	if len(status) == 0 {

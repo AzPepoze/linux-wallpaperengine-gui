@@ -1,0 +1,17 @@
+{
+	"copiedToClipboard": "คัดลอกไปยังคลิปบอร์ดแล้ว!",
+	"failedToCopyText": "คัดลอกข้อความไม่สำเร็จ",
+	"copy": "คัดลอก",
+	"add": "[NYT_TH] Add",
+	"browse": "[NYT_TH] Browse",
+	"close": "[NYT_TH] Close",
+	"retry": "[NYT_TH] Retry",
+	"unknown": "[NYT_TH] Unknown",
+	"grid": "[NYT_TH] Grid",
+	"list": "[NYT_TH] List",
+	"addItem": "[NYT_TH] Add new item...",
+	"addPath": "[NYT_TH] Add new path...",
+	"noItems": "[NYT_TH] No items added.",
+	"noFolders": "[NYT_TH] No folders added.",
+	"selectOption": "[NYT_TH] Select option..."
+}

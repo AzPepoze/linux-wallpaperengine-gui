@@ -1,9 +1,7 @@
 # Logs
 *.log
 
-node_modules
 dist
-dist-ssr
 *.local
 .direnv
 
@@ -24,3 +22,15 @@ release
 release
 build
 extracted
+
+# Steamworks headers fetched at build time (never commit)
+build/third_party/
+
+# xmake: generated QML module files, resource files, IDE links and state
+.xmake/
+compile_commands.json
+qmldir
+lwpe_gui_locales.qrc
+src/frontend/qml/App/app_icons.qrc
+steam_resources.qrc
+lwpe_gui_workshop_assets.qrc

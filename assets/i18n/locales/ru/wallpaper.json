@@ -1,0 +1,49 @@
+{
+	"menu": {
+		"addToPlaylist": "[NYT_RU] Add to Playlist",
+		"openFolder": "[NYT_RU] Open Folder Location",
+		"copyPath": "[NYT_RU] Copy File Path",
+		"viewWorkshop": "[NYT_RU] View Workshop Page"
+	},
+	"toolbar": {
+		"playlist": "Плейлист",
+		"filter": "Фильтр",
+		"currentlyUsing": "СЕЙЧАС НА ЭКРАНЕ :",
+		"display": "РЕЖИМ ЭКРАНА :",
+		"displayBtn": "Экраны",
+		"individualMode": "Отдельно",
+		"cloneMode": "Клонировать",
+		"spanMode": "Растянуть"
+	},
+	"sort": {
+		"dateDesc": "По дате (сначала новые)",
+		"dateAsc": "По дате (сначала старые)",
+		"nameAsc": "По имени (А-Я)",
+		"nameDesc": "По имени (Я-А)"
+	},
+	"search": {
+		"placeholder": "[NYT_RU] Search wallpapers...",
+		"noResults": "[NYT_RU] No wallpapers found matching your search.",
+		"noResultsHint": "[NYT_RU] Try a different keyword or clear the search.",
+		"clear": "[NYT_RU] Clear search",
+		"noFilterMatch": "[NYT_RU] No wallpapers found matching filters."
+	},
+	"properties": {
+		"title": "Свойства",
+		"loading": "Загрузка свойств…",
+		"noConfigurable": "У этих обоев нет настраиваемых свойств.",
+		"resetAll": "[NYT_RU] Reset all"
+	},
+	"apply": {
+		"applied": "[NYT_RU] Applied \"{title}\" to {target}",
+		"applyFailed": "[NYT_RU] Could not apply \"{title}\": {error}",
+		"noDisplay": "[NYT_RU] Could not apply \"{title}\": no display found",
+		"wallpapersFailed": "[NYT_RU] Error applying wallpapers: {message}"
+	},
+	"card": {
+		"noPreview": "[NYT_RU] No Preview",
+		"queued": "[NYT_RU] Queued",
+		"downloading": "[NYT_RU] Downloading",
+		"local": "[NYT_RU] Local"
+	}
+}

@@ -1,0 +1,49 @@
+{
+	"menu": {
+		"addToPlaylist": "[NYT_ZH] Add to Playlist",
+		"openFolder": "[NYT_ZH] Open Folder Location",
+		"copyPath": "[NYT_ZH] Copy File Path",
+		"viewWorkshop": "[NYT_ZH] View Workshop Page"
+	},
+	"toolbar": {
+		"playlist": "播放列表",
+		"filter": "筛选",
+		"currentlyUsing": "当前使用：",
+		"display": "显示模式：",
+		"displayBtn": "显示器",
+		"individualMode": "单独显示",
+		"cloneMode": "克隆",
+		"spanMode": "跨屏拼接"
+	},
+	"sort": {
+		"dateDesc": "日期（最新）",
+		"dateAsc": "日期（最旧）",
+		"nameAsc": "名称 (A-Z)",
+		"nameDesc": "名称 (Z-A)"
+	},
+	"search": {
+		"placeholder": "[NYT_ZH] Search wallpapers...",
+		"noResults": "[NYT_ZH] No wallpapers found matching your search.",
+		"noResultsHint": "[NYT_ZH] Try a different keyword or clear the search.",
+		"clear": "[NYT_ZH] Clear search",
+		"noFilterMatch": "[NYT_ZH] No wallpapers found matching filters."
+	},
+	"properties": {
+		"title": "属性",
+		"loading": "正在加载属性...",
+		"noConfigurable": "没有可配置的属性。",
+		"resetAll": "[NYT_ZH] Reset all"
+	},
+	"apply": {
+		"applied": "[NYT_ZH] Applied \"{title}\" to {target}",
+		"applyFailed": "[NYT_ZH] Could not apply \"{title}\": {error}",
+		"noDisplay": "[NYT_ZH] Could not apply \"{title}\": no display found",
+		"wallpapersFailed": "[NYT_ZH] Error applying wallpapers: {message}"
+	},
+	"card": {
+		"noPreview": "[NYT_ZH] No Preview",
+		"queued": "[NYT_ZH] Queued",
+		"downloading": "[NYT_ZH] Downloading",
+		"local": "[NYT_ZH] Local"
+	}
+}

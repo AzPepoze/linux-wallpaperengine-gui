@@ -1,0 +1,17 @@
+{
+	"copiedToClipboard": "Copied to clipboard!",
+	"failedToCopyText": "Failed to copy text.",
+	"copy": "Copy",
+	"add": "Add",
+	"browse": "Browse",
+	"close": "Close",
+	"retry": "Retry",
+	"unknown": "Unknown",
+	"grid": "Grid",
+	"list": "List",
+	"addItem": "Add new item...",
+	"addPath": "Add new path...",
+	"noItems": "No items added.",
+	"noFolders": "No folders added.",
+	"selectOption": "Select option..."
+}

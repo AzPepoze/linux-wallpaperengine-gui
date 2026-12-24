@@ -1,0 +1,49 @@
+{
+	"menu": {
+		"addToPlaylist": "Add to Playlist",
+		"openFolder": "Open Folder Location",
+		"copyPath": "Copy File Path",
+		"viewWorkshop": "View Workshop Page"
+	},
+	"toolbar": {
+		"playlist": "Playlist",
+		"filter": "Filter",
+		"currentlyUsing": "CURRENTLY USING :",
+		"display": "DISPLAY :",
+		"displayBtn": "Display",
+		"individualMode": "Individual",
+		"cloneMode": "Clone",
+		"spanMode": "Span"
+	},
+	"sort": {
+		"dateDesc": "Date (Newest)",
+		"dateAsc": "Date (Oldest)",
+		"nameAsc": "Name (A-Z)",
+		"nameDesc": "Name (Z-A)"
+	},
+	"search": {
+		"placeholder": "Search wallpapers...",
+		"noResults": "No wallpapers found matching your search.",
+		"noResultsHint": "Try a different keyword or clear the search.",
+		"clear": "Clear search",
+		"noFilterMatch": "No wallpapers found matching filters."
+	},
+	"properties": {
+		"title": "Properties",
+		"loading": "Loading properties...",
+		"noConfigurable": "No configurable properties.",
+		"resetAll": "Reset all"
+	},
+	"apply": {
+		"applied": "Applied \"{title}\" to {target}",
+		"applyFailed": "Could not apply \"{title}\": {error}",
+		"noDisplay": "Could not apply \"{title}\": no display found",
+		"wallpapersFailed": "Error applying wallpapers: {message}"
+	},
+	"card": {
+		"noPreview": "No Preview",
+		"queued": "Queued",
+		"downloading": "Downloading",
+		"local": "Local"
+	}
+}

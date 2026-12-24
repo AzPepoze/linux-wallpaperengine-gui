@@ -45,7 +45,12 @@ func (handler *Handler) HandlePlaylist(request models.Request) models.Response {
 			if err := playlist.RenamePlaylist(parameters.OldName, parameters.NewName); err != nil {
 				response.Error = err.Error()
 			} else {
-				response.Result = map[string]bool{"success": true}
+				handler.playlistService.RenameSessions(parameters.OldName, parameters.NewName)
+				if err := renamePlaylistInConfig(parameters.OldName, parameters.NewName); err != nil {
+					response.Error = err.Error()
+				} else {
+					response.Result = map[string]bool{"success": true}
+				}
 			}
 		}
 	case "delete-playlist":
@@ -72,6 +77,7 @@ func (handler *Handler) HandlePlaylist(request models.Request) models.Response {
 			if err := playlist.UpdatePlaylistItems(parameters.Name, parameters.Items); err != nil {
 				response.Error = err.Error()
 			} else {
+				handler.playlistService.UpdateSessionItems(parameters.Name, parameters.Items)
 				response.Result = map[string]bool{"success": true}
 			}
 		}
@@ -112,7 +118,11 @@ func (handler *Handler) HandlePlaylist(request models.Request) models.Response {
 			screenName = parameters.ScreenName
 		}
 		handler.playlistService.StopPlaylistCycle(screenName)
-		response.Result = map[string]bool{"success": true}
+		if err := clearScreenPlaylists(screenName); err != nil {
+			response.Error = err.Error()
+		} else {
+			response.Result = map[string]bool{"success": true}
+		}
 	case "update-playlist-interval":
 		var parameters struct {
 			PlaylistName    string  `json:"playlistName"`
@@ -129,11 +139,11 @@ func (handler *Handler) HandlePlaylist(request models.Request) models.Response {
 			if err := playlist.UpdatePlaylistIntervalConfig(parameters.PlaylistName, parameters.IntervalMinutes); err != nil {
 				response.Error = err.Error()
 			} else {
-				if appConfig, err := config.ReadConfig(); err == nil {
+				if appConfig, err := config.ReadConfig(); err == nil && appConfig.Playlist == parameters.PlaylistName {
 					appConfig.PlaylistInterval = parameters.IntervalMinutes
 					_ = config.WriteConfig(appConfig)
+					_ = handler.playlistService.UpdatePlaylistInterval(screenName, parameters.IntervalMinutes)
 				}
-				_ = handler.playlistService.UpdatePlaylistInterval(screenName, parameters.IntervalMinutes)
 				response.Result = map[string]bool{"success": true}
 			}
 		}
@@ -143,4 +153,65 @@ func (handler *Handler) HandlePlaylist(request models.Request) models.Response {
 	}
 
 	return response
+}
+
+// ============================
+// Config
+// ============================
+
+// renamePlaylistInConfig points the top-level playlist and every screen that plays oldName at newName.
+func renamePlaylistInConfig(oldName, newName string) error {
+	if oldName == "" || oldName == newName {
+		return nil
+	}
+	appConfig, err := config.ReadConfig()
+	if err != nil {
+		return fmt.Errorf("failed to read config: %w", err)
+	}
+	changed := false
+	if appConfig.Playlist == oldName {
+		appConfig.Playlist = newName
+		changed = true
+	}
+	for i := range appConfig.Screens {
+		if appConfig.Screens[i].Playlist == oldName {
+			appConfig.Screens[i].Playlist = newName
+			changed = true
+		}
+	}
+	if !changed {
+		return nil
+	}
+	if err := config.WriteConfig(appConfig); err != nil {
+		return fmt.Errorf("failed to write config: %w", err)
+	}
+	return nil
+}
+
+// clearScreenPlaylists clears playlist and interval of the stopped screen; "Global" clears every screen.
+func clearScreenPlaylists(screenName string) error {
+	appConfig, err := config.ReadConfig()
+	if err != nil {
+		return fmt.Errorf("failed to read config: %w", err)
+	}
+	changed := false
+	for i := range appConfig.Screens {
+		screen := &appConfig.Screens[i]
+		if screenName != playlist.GlobalScreen && screen.Name != screenName {
+			continue
+		}
+		if screen.Playlist == "" && screen.PlaylistInterval == 0 {
+			continue
+		}
+		screen.Playlist = ""
+		screen.PlaylistInterval = 0
+		changed = true
+	}
+	if !changed {
+		return nil
+	}
+	if err := config.WriteConfig(appConfig); err != nil {
+		return fmt.Errorf("failed to write config: %w", err)
+	}
+	return nil
 }

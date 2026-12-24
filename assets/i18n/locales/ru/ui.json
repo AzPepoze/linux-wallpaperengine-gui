@@ -1,0 +1,17 @@
+{
+	"copiedToClipboard": "Скопировано в буфер обмена",
+	"failedToCopyText": "Не удалось скопировать текст.",
+	"copy": "Копировать",
+	"add": "[NYT_RU] Add",
+	"browse": "[NYT_RU] Browse",
+	"close": "[NYT_RU] Close",
+	"retry": "[NYT_RU] Retry",
+	"unknown": "[NYT_RU] Unknown",
+	"grid": "[NYT_RU] Grid",
+	"list": "[NYT_RU] List",
+	"addItem": "[NYT_RU] Add new item...",
+	"addPath": "[NYT_RU] Add new path...",
+	"noItems": "[NYT_RU] No items added.",
+	"noFolders": "[NYT_RU] No folders added.",
+	"selectOption": "[NYT_RU] Select option..."
+}

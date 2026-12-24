@@ -1,0 +1,45 @@
+{
+	"view": {
+		"title": "[NYT_RU] Playlists",
+		"newPlaylist": "[NYT_RU] New playlist",
+		"library": "[NYT_RU] Library",
+		"play": "[NYT_RU] Play",
+		"stop": "[NYT_RU] Stop",
+		"edit": "[NYT_RU] Edit",
+		"every": "[NYT_RU] every",
+		"minutes": "[NYT_RU] min",
+		"count": "[NYT_RU] {count} wallpapers",
+		"countOne": "[NYT_RU] 1 wallpaper",
+		"allWallpapers": "[NYT_RU] All wallpapers",
+		"playing": "[NYT_RU] playing",
+		"emptyTitle": "[NYT_RU] No wallpapers in this playlist",
+		"emptyText": "[NYT_RU] Click a wallpaper in the library to add it.",
+		"randomText": "[NYT_RU] Plays every wallpaper in random order. Nothing to add.",
+		"nothingPicked": "[NYT_RU] Nothing picked yet. Click a wallpaper to add it."
+	},
+	"settings": {
+		"namePlaceholder": "Название плейлиста",
+		"save": "Сохранить",
+		"cancel": "Отмена",
+		"rename": "Переименовать",
+		"delete": "Удалить",
+		"interval": "Интервал (мин.):",
+		"randomAll": "Случайные из всех (динамический)"
+	},
+	"messages": {
+		"startedPlaylist": "Плейлист запущен на мониторе {display}: {name}",
+		"startedRandom": "Случайная смена обоев запущена на мониторе {display}",
+		"created": "Плейлист создан",
+		"renamed": "Плейлист переименован",
+		"deleted": "Плейлист удалён",
+		"itemRemoved": "Обои убраны из плейлиста",
+		"cannotAddToRandom": "Нельзя добавлять в «Случайные из всех» — в него уже входят все обои",
+		"selectPlaylistFirst": "Выберите плейлист, в который добавить обои",
+		"noItemsFound": "Ничего не найдено",
+		"errorSearching": "Ошибка поиска: {message}",
+		"errorBrowsing": "Ошибка при обзоре Мастерской: {message}",
+		"restartRequired": "Изменение этого параметра требует перезапуска. Перезапустить сейчас?",
+		"allDisplays": "[NYT_RU] all displays",
+		"intervalUpdated": "[NYT_RU] Interval updated"
+	}
+}

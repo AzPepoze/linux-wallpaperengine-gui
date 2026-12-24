@@ -1,0 +1,48 @@
+name: Release arch
+
+on:
+  workflow_call:
+
+jobs:
+  arch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: archlinux:base-devel
+
+    steps:
+      - name: Install git and sudo
+        run: pacman -Syu --noconfirm git sudo
+
+      - uses: actions/checkout@v7
+
+      # Every run saves its compiled output under its own commit and starts from the newest earlier one.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            build/.build_cache
+            build/.lto_cache
+            .go-cache
+          key: release-arch-${{ hashFiles('xmake.lua', 'src/backend/go.sum') }}-${{ github.sha }}
+          restore-keys: release-arch-${{ hashFiles('xmake.lua', 'src/backend/go.sum') }}-
+
+      # makepkg refuses to run as root, so the build runs as this user.
+      - name: Create build user
+        run: |
+          mkdir -p "${GITHUB_WORKSPACE}/.go-cache"
+          useradd --create-home builder
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+          chown -R builder:builder "${GITHUB_WORKSPACE}"
+
+      # xmake turns its build cache off on CI unless XMAKE_ACTION_BUILD_CACHE is set.
+      - name: Build and package with makepkg
+        run: |
+          runuser -u builder -- env HOME=/home/builder GITHUB_WORKSPACE="${GITHUB_WORKSPACE}" \
+            XMAKE_ACTION_BUILD_CACHE=true \
+            GOCACHE="${GITHUB_WORKSPACE}/.go-cache/build" GOMODCACHE="${GITHUB_WORKSPACE}/.go-cache/mod" \
+            bash -c 'cd "${GITHUB_WORKSPACE}/packaging/arch" && makepkg -s --noconfirm --needed'
+
+      - name: Upload Arch package
+        uses: actions/upload-artifact@v7
+        with:
+          name: arch
+          path: packaging/arch/*.pkg.tar.zst

@@ -1,0 +1,65 @@
+name: Release tarball
+
+on:
+  workflow_call:
+
+jobs:
+  tarball:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: 'stable'
+          cache: true
+          cache-dependency-path: src/backend/go.sum
+
+      - name: Setup xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: '3.1.3'
+          actions-cache-folder: '.xmake-cache'
+          build-cache: true
+          build-cache-key: release-tarball
+
+      - name: Set version
+        env:
+          VERSION_MODE: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || 'main' }}
+        run: |
+          bash utils/set-version.sh --mode="${VERSION_MODE}"
+          echo "LWPE_GUI_VERSION=$(cat VERSION)" >> "$GITHUB_ENV"
+
+      - name: Install Qt 6
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qt6-base-dev qt6-declarative-dev qt6-wayland qt6-svg-plugins libgtk-3-dev libayatana-appindicator3-dev pkg-config clang lld
+        env:
+          DEBIAN_FRONTEND: noninteractive
+
+      - name: Build backend
+        run: |
+          mkdir -p build/backend
+          cd src/backend
+          go build -o ../../build/backend/linux-wallpaperengine-gui main.go
+
+      - name: Build Qt UI
+        run: |
+          xmake f -y -m release
+          xmake build linux-wallpaperengine-gui-qt
+
+      - name: Package tarball
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: packaging/tarball/build.sh
+
+      - name: Upload tarball
+        uses: actions/upload-artifact@v7
+        with:
+          name: tarball
+          path: dist/*.tar.gz

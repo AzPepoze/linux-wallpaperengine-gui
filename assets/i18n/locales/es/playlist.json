@@ -1,0 +1,45 @@
+{
+	"view": {
+		"title": "[NYT_ES] Playlists",
+		"newPlaylist": "[NYT_ES] New playlist",
+		"library": "[NYT_ES] Library",
+		"play": "[NYT_ES] Play",
+		"stop": "[NYT_ES] Stop",
+		"edit": "[NYT_ES] Edit",
+		"every": "[NYT_ES] every",
+		"minutes": "[NYT_ES] min",
+		"count": "[NYT_ES] {count} wallpapers",
+		"countOne": "[NYT_ES] 1 wallpaper",
+		"allWallpapers": "[NYT_ES] All wallpapers",
+		"playing": "[NYT_ES] playing",
+		"emptyTitle": "[NYT_ES] No wallpapers in this playlist",
+		"emptyText": "[NYT_ES] Click a wallpaper in the library to add it.",
+		"randomText": "[NYT_ES] Plays every wallpaper in random order. Nothing to add.",
+		"nothingPicked": "[NYT_ES] Nothing picked yet. Click a wallpaper to add it."
+	},
+	"settings": {
+		"namePlaceholder": "Nombre de la lista",
+		"save": "Guardar",
+		"cancel": "Cancelar",
+		"rename": "Renombrar",
+		"delete": "Eliminar",
+		"interval": "Intervalo (minutos):",
+		"randomAll": "Todo aleatorio (dinámica)"
+	},
+	"messages": {
+		"startedPlaylist": "Lista de reproducción iniciada en {display}: {name}",
+		"startedRandom": "Rotación aleatoria dinámica iniciada en {display}",
+		"created": "Lista de reproducción creada",
+		"renamed": "Lista de reproducción renombrada",
+		"deleted": "Lista de reproducción eliminada",
+		"itemRemoved": "Elemento quitado",
+		"cannotAddToRandom": "No se puede añadir a «Todo aleatorio» (ya lo incluye todo)",
+		"selectPlaylistFirst": "Selecciona una lista de reproducción para añadir fondos",
+		"noItemsFound": "No se han encontrado elementos",
+		"errorSearching": "Error al buscar: {message}",
+		"errorBrowsing": "Error al explorar el Workshop: {message}",
+		"restartRequired": "Para cambiar este ajuste hay que reiniciar. ¿Quieres reiniciar ahora?",
+		"allDisplays": "[NYT_ES] all displays",
+		"intervalUpdated": "[NYT_ES] Interval updated"
+	}
+}

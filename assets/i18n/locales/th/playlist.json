@@ -1,0 +1,45 @@
+{
+	"view": {
+		"title": "[NYT_TH] Playlists",
+		"newPlaylist": "[NYT_TH] New playlist",
+		"library": "[NYT_TH] Library",
+		"play": "[NYT_TH] Play",
+		"stop": "[NYT_TH] Stop",
+		"edit": "[NYT_TH] Edit",
+		"every": "[NYT_TH] every",
+		"minutes": "[NYT_TH] min",
+		"count": "[NYT_TH] {count} wallpapers",
+		"countOne": "[NYT_TH] 1 wallpaper",
+		"allWallpapers": "[NYT_TH] All wallpapers",
+		"playing": "[NYT_TH] playing",
+		"emptyTitle": "[NYT_TH] No wallpapers in this playlist",
+		"emptyText": "[NYT_TH] Click a wallpaper in the library to add it.",
+		"randomText": "[NYT_TH] Plays every wallpaper in random order. Nothing to add.",
+		"nothingPicked": "[NYT_TH] Nothing picked yet. Click a wallpaper to add it."
+	},
+	"settings": {
+		"namePlaceholder": "ชื่อเพลย์ลิสต์",
+		"save": "บันทึก",
+		"cancel": "ยกเลิก",
+		"rename": "เปลี่ยนชื่อ",
+		"delete": "ลบ",
+		"interval": "ช่วงเวลา (นาที):",
+		"randomAll": "สุ่มจากทั้งหมด (ไดนามิก)"
+	},
+	"messages": {
+		"startedPlaylist": "เริ่มเพลย์ลิสต์บน {display}: {name}",
+		"startedRandom": "เริ่มการสุ่มแบบไดนามิกบน {display}",
+		"created": "สร้างเพลย์ลิสต์แล้ว",
+		"renamed": "เปลี่ยนชื่อเพลย์ลิสต์แล้ว",
+		"deleted": "ลบเพลย์ลิสต์แล้ว",
+		"itemRemoved": "นำรายการออกแล้ว",
+		"cannotAddToRandom": "ไม่สามารถเพิ่มไปยัง “สุ่มทั้งหมด” ได้ เพราะมีวอลเปเปอร์ทั้งหมดอยู่แล้ว",
+		"selectPlaylistFirst": "เลือกเพลย์ลิสต์ก่อนเพื่อเพิ่มวอลเปเปอร์",
+		"noItemsFound": "ไม่พบรายการ",
+		"errorSearching": "เกิดข้อผิดพลาดขณะค้นหา: {message}",
+		"errorBrowsing": "เกิดข้อผิดพลาดขณะเปิดดู Steam Workshop: {message}",
+		"restartRequired": "การเปลี่ยนการตั้งค่านี้ต้องรีสตาร์ต ต้องการรีสตาร์ตตอนนี้หรือไม่?",
+		"allDisplays": "[NYT_TH] all displays",
+		"intervalUpdated": "[NYT_TH] Interval updated"
+	}
+}

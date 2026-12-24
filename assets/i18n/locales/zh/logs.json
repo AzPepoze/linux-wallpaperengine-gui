@@ -1,0 +1,35 @@
+{
+	"viewer": {
+		"systemLogs": "系统日志",
+		"backgroundLogs": "后台日志",
+		"uiLogs": "UI 日志",
+		"wallpaperLogs": "壁纸日志",
+		"clearAll": "清空全部",
+		"allHidden": "所有列已隐藏",
+		"allHiddenDesc": "从上方开关启用至少一个日志类别以查看日志。",
+		"noFilterMatch": "[NYT_ZH] No logs match filters.",
+		"noFilterMatchHint": "[NYT_ZH] Try adjusting source pills, level or search."
+	},
+	"toolbar": {
+		"searchPlaceholder": "搜索日志...",
+		"allLevels": "所有级别",
+		"info": "信息",
+		"success": "成功",
+		"warning": "警告",
+		"error": "错误",
+		"toggleBackground": "[NYT_ZH] Toggle Background logs",
+		"toggleUi": "[NYT_ZH] Toggle UI logs",
+		"toggleWallpaper": "[NYT_ZH] Toggle Wallpaper logs",
+		"wrapText": "[NYT_ZH] Wrap Text",
+		"clearAllLogs": "[NYT_ZH] Clear all logs",
+		"copyFiltered": "[NYT_ZH] Copy filtered logs",
+		"exportFiltered": "[NYT_ZH] Export filtered logs",
+		"scrollToBottom": "[NYT_ZH] Scroll to Bottom"
+	},
+	"status": {
+		"entries": "[NYT_ZH] {count} entries",
+		"filteredBySource": "[NYT_ZH] · filtered by source",
+		"level": "[NYT_ZH] · level: {level}",
+		"search": "[NYT_ZH] · search: “{text}”"
+	}
+}

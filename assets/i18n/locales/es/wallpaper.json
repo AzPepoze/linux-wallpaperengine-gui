@@ -1,0 +1,49 @@
+{
+	"menu": {
+		"addToPlaylist": "[NYT_ES] Add to Playlist",
+		"openFolder": "[NYT_ES] Open Folder Location",
+		"copyPath": "[NYT_ES] Copy File Path",
+		"viewWorkshop": "[NYT_ES] View Workshop Page"
+	},
+	"toolbar": {
+		"playlist": "Listas",
+		"filter": "Filtro",
+		"currentlyUsing": "EN USO:",
+		"display": "PANTALLA:",
+		"displayBtn": "Pantallas",
+		"individualMode": "Individual",
+		"cloneMode": "Clonar",
+		"spanMode": "Extender"
+	},
+	"sort": {
+		"dateDesc": "Fecha (más reciente)",
+		"dateAsc": "Fecha (más antigua)",
+		"nameAsc": "Nombre (A-Z)",
+		"nameDesc": "Nombre (Z-A)"
+	},
+	"search": {
+		"placeholder": "Buscar fondos...",
+		"noResults": "No se han encontrado fondos que coincidan con la búsqueda.",
+		"noResultsHint": "Prueba con otra palabra clave o borra la búsqueda.",
+		"clear": "Borrar búsqueda",
+		"noFilterMatch": "[NYT_ES] No wallpapers found matching filters."
+	},
+	"properties": {
+		"title": "Propiedades",
+		"loading": "Cargando propiedades...",
+		"noConfigurable": "No hay propiedades configurables.",
+		"resetAll": "[NYT_ES] Reset all"
+	},
+	"apply": {
+		"applied": "[NYT_ES] Applied \"{title}\" to {target}",
+		"applyFailed": "[NYT_ES] Could not apply \"{title}\": {error}",
+		"noDisplay": "[NYT_ES] Could not apply \"{title}\": no display found",
+		"wallpapersFailed": "[NYT_ES] Error applying wallpapers: {message}"
+	},
+	"card": {
+		"noPreview": "[NYT_ES] No Preview",
+		"queued": "[NYT_ES] Queued",
+		"downloading": "[NYT_ES] Downloading",
+		"local": "[NYT_ES] Local"
+	}
+}

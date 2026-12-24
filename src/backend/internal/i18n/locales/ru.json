@@ -8,7 +8,10 @@
 			"restartWallpaper": "Перезапустить обои",
 			"restartWallpaperTooltip": "Перезапустить текущие обои",
 			"quit": "Выход",
-			"quitTooltip": "Полностью закрыть программу"
+			"quitTooltip": "Полностью закрыть программу",
+			"problems": "[NYT_RU] Problems found",
+			"openSettings": "[NYT_RU] Open Settings",
+			"ok": "[NYT_RU] OK"
 		}
 	}
 }
