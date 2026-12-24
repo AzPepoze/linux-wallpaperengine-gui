@@ -117,7 +117,7 @@ setup_work_dir() {
 }
 
 copy_package_files() {
-    cp -L "${AUR_DIR}/${PACKAGE_NAME}"/{PKGBUILD,*.install} "${STAGE_DIR}/"
+    cp "${AUR_DIR}/${PACKAGE_NAME}/PKGBUILD" "${STAGE_DIR}/"
 }
 
 prepare_builder_user() {
@@ -159,7 +159,7 @@ prepare_release_files() {
         update_checksums
     fi
     write_srcinfo
-    cp "${STAGE_DIR}"/{PKGBUILD,.SRCINFO,*.install} "${RELEASE_DIR}/"
+    cp "${STAGE_DIR}"/{PKGBUILD,.SRCINFO} "${RELEASE_DIR}/"
 }
 
 # ============================
@@ -194,7 +194,8 @@ clone_aur_repo() {
 }
 
 copy_release_into_repo() {
-    cp "${RELEASE_DIR}"/{PKGBUILD,.SRCINFO,*.install} "${REPO_DIR}/"
+    git -C "${REPO_DIR}" rm -rq --ignore-unmatch .
+    cp "${RELEASE_DIR}"/{PKGBUILD,.SRCINFO} "${REPO_DIR}/"
 }
 
 commit_and_push() {
@@ -205,7 +206,7 @@ commit_and_push() {
         log_info "no change for ${PACKAGE_NAME}"
         exit 0
     fi
-    git add PKGBUILD .SRCINFO ./*.install
+    git add PKGBUILD .SRCINFO
     git -c "user.name=${author_name}" -c "user.email=${author_email}" commit -m "Update to ${VERSION}-${PKGREL}"
     git push origin "HEAD:${AUR_BRANCH}"
 }
