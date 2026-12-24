@@ -148,6 +148,7 @@
 		"notDetected": "НЕ НАЙДЕНО",
 		"openFolder": "Открыть папку",
 		"detectedPath": "Найденный путь",
+		"noBinaryFound": "[NYT_RU] linux-wallpaperengine was not found in PATH.",
 		"noWeDirFound": "В указанных путях не найдена папка Wallpaper Engine.",
 		"noWorkshopDirFound": "В указанных путях не найдена папка Мастерской.",
 		"weDirInvalid": "[NYT_RU] This folder was not found, or it has no \"assets\" folder inside.",

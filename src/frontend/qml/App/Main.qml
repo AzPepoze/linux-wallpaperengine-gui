@@ -106,8 +106,9 @@ Window {
         property string enginePath: ""
         readonly property bool workshopValid: detected.wallpaperPath !== ""
         readonly property bool assetsValid: detected.assetsPath !== ""
+        readonly property bool engineValid: detected.enginePath !== ""
         property bool engineChecked: false
-        readonly property bool engineMissing: detected.engineChecked && detected.enginePath === ""
+        readonly property bool engineMissing: detected.engineChecked && !detected.engineValid
     }
 
     // ============================

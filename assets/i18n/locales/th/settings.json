@@ -148,6 +148,7 @@
 		"notDetected": "ไม่พบ",
 		"openFolder": "เปิดโฟลเดอร์",
 		"detectedPath": "ตำแหน่งที่ตรวจพบ",
+		"noBinaryFound": "[NYT_TH] linux-wallpaperengine was not found in PATH.",
 		"noWeDirFound": "ไม่พบโฟลเดอร์ Wallpaper Engine ในตำแหน่งค้นหา",
 		"noWorkshopDirFound": "ไม่พบโฟลเดอร์ Steam Workshop ในตำแหน่งค้นหา",
 		"weDirInvalid": "[NYT_TH] This folder was not found, or it has no \"assets\" folder inside.",

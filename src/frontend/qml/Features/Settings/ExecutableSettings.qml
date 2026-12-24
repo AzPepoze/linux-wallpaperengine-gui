@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Dialogs
 import LwpeGui.Controls
-import LwpeGui.Theme
 import "SettingsSchema.js" as Schema
 
 Column {
@@ -17,7 +16,6 @@ Column {
     required property var desktop
     readonly property string missingText: root.tr("settings.executable.binaryMissing")
     readonly property string typedBinary: root.settings.value(Schema.keys.binaryLocation) ?? ""
-    readonly property string binaryTarget: root.typedBinary !== "" ? root.typedBinary : root.detectedPaths.enginePath
     readonly property string typedWallpaperEngineDir: root.settings.value(Schema.keys.wallpaperEngineDir) ?? ""
     readonly property string typedWorkshopDir: root.settings.value(Schema.keys.workshopDir) ?? ""
 
@@ -101,14 +99,14 @@ Column {
         label: root.tr("settings.executable.binaryLocation")
         description: root.tr("settings.executable.binaryLocationDesc")
         controls: [
-            Row {
+            Column {
                 width: parent.width
-                spacing: 12
+                spacing: 24
 
                 Browse {
                     id: binaryBrowse
 
-                    width: parent.width - openBinaryButton.width - parent.spacing
+                    width: parent.width
                     location: root.typedBinary
                     placeholder: root.tr("settings.executable.binaryPlaceholder")
                     onEdited: path => {
@@ -118,14 +116,13 @@ Column {
                     onSelected: path => root.chooseBinary(path)
                 }
 
-                OpenFolderButton {
-                    id: openBinaryButton
-
+                DetectedPathCard {
+                    valid: root.detectedPaths.engineValid
+                    path: root.detectedPaths.enginePath
+                    emptyText: root.emptyCardText(root.typedBinary, "settings.executable.noBinaryFound", "settings.executable.binaryMissing")
+                    canOpen: root.detectedPaths.engineValid || root.typedBinary !== ""
                     tr: root.tr
-                    fixedHeight: binaryBrowse.height
-                    radius: Theme.radiusLg
-                    enabled: root.binaryTarget !== ""
-                    onClicked: root.desktop.openNearestFolder(root.binaryTarget)
+                    onOpenRequested: root.desktop.openNearestFolder(root.openTarget(root.detectedPaths.engineValid, root.detectedPaths.enginePath, root.typedBinary))
                 }
             }
         ]

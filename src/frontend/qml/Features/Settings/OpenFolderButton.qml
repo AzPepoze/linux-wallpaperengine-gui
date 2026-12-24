@@ -10,25 +10,14 @@ Button {
     // ============================
 
     required property var tr
-    property int fixedHeight: 0
     readonly property int iconSize: 14
     readonly property int labelSize: 14
-
-    // ============================
-    // Helpers
-    // ============================
-
-    readonly property real edgePadding: root.fixedHeight > 0
-        ? (root.fixedHeight - root.implicitContentHeight) / 2
-        : root.paddingY
 
     // ============================
     // Main logic
     // ============================
 
     variant: "ghost"
-    topPadding: root.edgePadding
-    bottomPadding: root.edgePadding
 
     Item {
         width: icon.width + root.contentGap + label.implicitWidth

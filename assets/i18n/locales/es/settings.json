@@ -148,6 +148,7 @@
 		"notDetected": "NO DETECTADO",
 		"openFolder": "Abrir carpeta",
 		"detectedPath": "Ruta detectada",
+		"noBinaryFound": "[NYT_ES] linux-wallpaperengine was not found in PATH.",
 		"noWeDirFound": "No se ha encontrado ningún directorio de Wallpaper Engine en las rutas de búsqueda.",
 		"noWorkshopDirFound": "No se ha encontrado ningún directorio del Workshop en las rutas de búsqueda.",
 		"weDirInvalid": "[NYT_ES] This folder was not found, or it has no \"assets\" folder inside.",

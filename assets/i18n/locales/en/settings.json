@@ -148,6 +148,7 @@
 		"notDetected": "NOT DETECTED",
 		"openFolder": "Open Folder",
 		"detectedPath": "Detected Path",
+		"noBinaryFound": "linux-wallpaperengine was not found in PATH.",
 		"noWeDirFound": "No Wallpaper Engine directory found in search paths.",
 		"noWorkshopDirFound": "No workshop directory found in search paths.",
 		"weDirInvalid": "This folder was not found, or it has no \"assets\" folder inside.",

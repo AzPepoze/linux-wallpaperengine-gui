@@ -148,6 +148,7 @@
 		"notDetected": "未检测到",
 		"openFolder": "打开文件夹",
 		"detectedPath": "检测到的路径",
+		"noBinaryFound": "[NYT_ZH] linux-wallpaperengine was not found in PATH.",
 		"noWeDirFound": "在搜索路径中未找到 Wallpaper Engine 目录。",
 		"noWorkshopDirFound": "在搜索路径中未找到创意工坊目录。",
 		"weDirInvalid": "[NYT_ZH] This folder was not found, or it has no \"assets\" folder inside.",
