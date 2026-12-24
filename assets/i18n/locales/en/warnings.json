@@ -9,5 +9,15 @@
 		"weConfigTitle": "Wallpaper Engine Config not found",
 		"weConfigDesc": "Wallpaper Engine configuration not found. Please run Wallpaper Engine at least once to initialize it.",
 		"weConfigAction": "Open Steam"
+	},
+	"engine": {
+		"title": "linux-wallpaperengine not found",
+		"desc": "This app needs it to draw wallpapers. Install one of these, then start the app again.",
+		"azpepoze": "AzPepoze's version",
+		"azpepozeDesc": "By the same dev as this app. Newer, still missing some features.",
+		"almamu": "Almamu's version",
+		"almamuDesc": "The original.",
+		"haveIt": "Already have it?",
+		"openSettings": "Open Settings"
 	}
 }

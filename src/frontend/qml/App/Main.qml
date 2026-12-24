@@ -41,7 +41,8 @@ Window {
             desktop: DesktopActions,
             themes: SidebarThemeProvider,
             markup: MarkupConverter,
-            properties: WallpaperPropertyModel
+            properties: WallpaperPropertyModel,
+            detectedPaths: detected
         },
         workshop: {
             steam: SteamService,
@@ -105,6 +106,8 @@ Window {
         property string enginePath: ""
         readonly property bool workshopValid: detected.wallpaperPath !== ""
         readonly property bool assetsValid: detected.assetsPath !== ""
+        property bool engineChecked: false
+        readonly property bool engineMissing: detected.engineChecked && detected.enginePath === ""
     }
 
     // ============================
@@ -158,6 +161,7 @@ Window {
                 return
             detected.engineImplementation = result.implementation || ""
             detected.enginePath = result.path || ""
+            detected.engineChecked = true
         })
     }
 
@@ -269,9 +273,7 @@ Window {
         }
 
         function onBackendEvent(method, params) {
-            if (method === "open-settings")
-                Navigation.setView("settings")
-            else if (method === "show-window") {
+            if (method === "show-window") {
                 root.show()
                 root.raise()
                 root.requestActivate()

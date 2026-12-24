@@ -9,5 +9,15 @@
 		"weConfigTitle": "ไม่พบ Config ของ Wallpaper Engine",
 		"weConfigDesc": "ไม่พบการตั้งค่า Wallpaper Engine โปรดเปิด Wallpaper Engine อย่างน้อยหนึ่งครั้งเพื่อเริ่มต้นการตั้งค่า",
 		"weConfigAction": "เปิด Steam"
+	},
+	"engine": {
+		"title": "[NYT_TH] linux-wallpaperengine not found",
+		"desc": "[NYT_TH] This app needs it to draw wallpapers. Install one of these, then start the app again.",
+		"azpepoze": "[NYT_TH] AzPepoze's version",
+		"azpepozeDesc": "[NYT_TH] By the same dev as this app. Newer, still missing some features.",
+		"almamu": "[NYT_TH] Almamu's version",
+		"almamuDesc": "[NYT_TH] The original.",
+		"haveIt": "[NYT_TH] Already have it?",
+		"openSettings": "[NYT_TH] Open Settings"
 	}
 }
