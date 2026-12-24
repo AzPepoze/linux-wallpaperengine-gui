@@ -1,0 +1,47 @@
+{
+	"actions": {
+		"viewOnWorkshop": "Ver en el Workshop",
+		"subscribe": "Suscribirse",
+		"unsubscribe": "Cancelar suscripción",
+		"unsubscribeNeedsSteam": "[NYT_ES] Unsubscribe (Steam required)",
+		"steamRequired": "[NYT_ES] Start Steam and log in to unsubscribe.",
+		"downloading": "Descargando {percent} %",
+		"cancelDownload": "[NYT_ES] Cancel download"
+	},
+	"steamOffline": {
+		"title": "[NYT_ES] Steam is not running",
+		"description": "[NYT_ES] The Workshop browser requires Steam to be running in the background to fetch wallpapers.",
+		"launch": "[NYT_ES] Launch Steam",
+		"retry": "[NYT_ES] Retry Connection"
+	},
+	"controls": {
+		"filter": "Filtro",
+		"search": "Buscar",
+		"sort": "ORDENAR:",
+		"type": "TIPO:",
+		"page": "POR PÁGINA:",
+		"infinite": "Scroll infinito",
+		"itemsFound": "{count} elementos encontrados",
+		"searchPlaceholder": "Buscar fondos...",
+		"sortTrend": "Tendencia",
+		"sortRecent": "Más recientes",
+		"sortPopular": "Más populares",
+		"sortSubscriptions": "Más suscritos",
+		"sortVotedUp": "Más votados",
+		"sortLastUpdated": "Actualizados recientemente",
+		"typeAll": "Todo",
+		"typeItems": "Elementos",
+		"typeCollections": "Colecciones",
+		"page50": "50 elementos",
+		"page100": "100 elementos",
+		"page150": "150 elementos",
+		"page200": "200 elementos"
+	},
+	"browse": {
+		"prev": "[NYT_ES] Prev",
+		"next": "[NYT_ES] Next",
+		"page": "[NYT_ES] Page {page}",
+		"loadingMore": "[NYT_ES] Loading more...",
+		"byCreator": "[NYT_ES] by {creator}"
+	}
+}

@@ -1,0 +1,96 @@
+name: linux-wallpaperengine-gui
+arch: amd64
+platform: linux
+version: "${LWPE_GUI_VERSION}"
+version_schema: semver
+release: "1"
+section: utils
+priority: optional
+maintainer: linux-wallpaperengine-gui maintainers
+vendor: AzPepoze
+license: GPL-3.0-only
+homepage: https://github.com/AzPepoze/linux-wallpaperengine-gui
+description: |
+  Manage animated wallpapers with linux-wallpaperengine.
+  A graphical user interface for managing wallpapers on Linux, powered by a Go
+  backend and a Qt frontend.
+
+overrides:
+  deb:
+    depends:
+      - libqt6core6 (>= 6.5) | libqt6core6t64 (>= 6.5)
+      - libqt6gui6 (>= 6.5) | libqt6gui6t64 (>= 6.5)
+      - libqt6network6 (>= 6.5) | libqt6network6t64 (>= 6.5)
+      - libqt6qml6 (>= 6.5) | libqt6qml6t64 (>= 6.5)
+      - libqt6quick6 (>= 6.5) | libqt6quick6t64 (>= 6.5)
+      - libqt6quickcontrols2-6 (>= 6.5) | libqt6quickcontrols2-6t64 (>= 6.5)
+      - libqt6quickdialogs2-6 (>= 6.5) | libqt6quickdialogs2-6t64 (>= 6.5)
+      - libqt6quicklayouts6 (>= 6.5) | libqt6quicklayouts6t64 (>= 6.5)
+      - libqt6svg6
+      - qt6-svg-plugins
+      - libqt6waylandclient6
+      - libayatana-appindicator3-1
+      - libgtk-3-0t64 | libgtk-3-0
+      - x11-xserver-utils
+      - qml6-module-qtquick
+      - qml6-module-qtquick-controls
+      - qml6-module-qtquick-layouts
+      - qml6-module-qtquick-dialogs
+      - qml6-module-qtquick-effects
+      - qml6-module-qtquick-shapes
+      - qml6-module-qtquick-templates
+      - qml6-module-qtquick-window
+      - qml6-module-qtcore
+    recommends:
+      - zenity
+      - libnotify-bin
+      - x11-utils
+      - psmisc
+      - xdg-utils
+  rpm:
+    depends:
+      - libQt6Core.so.6()(64bit)
+      - libQt6Gui.so.6()(64bit)
+      - libQt6Network.so.6()(64bit)
+      - libQt6Qml.so.6()(64bit)
+      - libQt6Quick.so.6()(64bit)
+      - libQt6QuickControls2.so.6()(64bit)
+      - libQt6QuickDialogs2.so.6()(64bit)
+      - libQt6QuickLayouts.so.6()(64bit)
+      - libQt6Svg.so.6()(64bit)
+      - libayatana-appindicator3.so.1()(64bit)
+      - libgtk-3.so.0()(64bit)
+      - (qt6-qtdeclarative or qt6-declarative-imports)
+      - (qt6-qtbase-gui or libQt6Gui6)
+      - (qt6-qtsvg or libQt6Svg6)
+      - (xrandr)
+    recommends:
+      - zenity
+      - libnotify
+
+contents:
+  # The tray app finds the UI next to itself, so both live in one folder.
+  - src: build/backend/linux-wallpaperengine-gui
+    dst: /usr/lib/linux-wallpaperengine-gui/linux-wallpaperengine-gui
+  - src: build/linux/x86_64/release/linux-wallpaperengine-gui-qt
+    dst: /usr/lib/linux-wallpaperengine-gui/linux-wallpaperengine-gui-qt
+  - src: build/third_party/steamworks/linux64/libsteam_api.so
+    dst: /usr/lib/linux-wallpaperengine-gui/libsteam_api.so
+  # The launcher checks the libraries and Qt parts, then starts the backend. deps.tsv is its table.
+  - src: packaging/shared/lib/launch.sh
+    dst: /usr/lib/linux-wallpaperengine-gui/launch.sh
+    file_info:
+      mode: 0755
+  - src: src/backend/internal/platform/requirements/deps.tsv
+    dst: /usr/lib/linux-wallpaperengine-gui/deps.tsv
+    file_info:
+      mode: 0644
+  - src: /usr/lib/linux-wallpaperengine-gui/launch.sh
+    dst: /usr/bin/linux-wallpaperengine-gui
+    type: symlink
+  - src: packaging/shared/assets/io.github.AzPepoze.linux-wallpaperengine-gui.desktop
+    dst: /usr/share/applications/io.github.AzPepoze.linux-wallpaperengine-gui.desktop
+  - src: packaging/shared/assets/io.github.AzPepoze.linux-wallpaperengine-gui.png
+    dst: /usr/share/icons/hicolor/512x512/apps/io.github.AzPepoze.linux-wallpaperengine-gui.png
+  - src: packaging/shared/assets/io.github.AzPepoze.linux-wallpaperengine-gui.metainfo.xml
+    dst: /usr/share/metainfo/io.github.AzPepoze.linux-wallpaperengine-gui.metainfo.xml

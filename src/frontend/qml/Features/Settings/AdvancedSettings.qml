@@ -1,0 +1,93 @@
+import QtQuick
+import QtQuick.Layouts
+import LwpeGui.Theme
+import LwpeGui.Controls
+import "SettingsSchema.js" as Schema
+
+Column {
+    id: root
+
+    // ============================
+    // Config
+    // ============================
+
+    required property var settings
+    required property var tr
+    readonly property var hookCells: [
+        { header: true, key: "settings.advanced.hooks.variable" },
+        { header: true, key: "settings.advanced.hooks.description" },
+        { code: "$PREVIEW_PATH", key: "settings.advanced.hooks.previewPathDesc" },
+        { code: "$VIDEO_PATH", key: "settings.advanced.hooks.videoPathDesc" },
+        { code: "$IS_VIDEO", key: "settings.advanced.hooks.isVideoDesc" },
+        { code: "$WALLPAPER_TITLE", key: "settings.advanced.hooks.wallpaperTitleDesc" },
+        { code: "$WALLPAPER_TYPE", key: "settings.advanced.hooks.wallpaperTypeDesc" },
+        { code: "$WALLPAPER_ID", key: "settings.advanced.hooks.wallpaperIdDesc" },
+        { code: "$SCREEN_NAME", key: "settings.advanced.hooks.screenNameDesc" }
+    ]
+
+    // ============================
+    // Helpers
+    // ============================
+
+    signal actionRequested(string action, var payload)
+
+    // ============================
+    // Main logic
+    // ============================
+
+    width: parent ? parent.width : 0
+    spacing: 16
+
+    ConfirmRestart {
+        id: restartPrompt
+
+        settings: root.settings
+        tr: root.tr
+        messageKey: "settings.advanced.restartConfirm"
+        onConfirmed: root.actionRequested("restart", null)
+    }
+
+    ToggleSetting {
+        settings: root.settings
+        settingKey: Schema.keys.nativeWayland
+        label: root.tr("settings.advanced.useNativeWayland")
+        description: root.tr("settings.advanced.useNativeWaylandDesc")
+        onEdited: restartPrompt.ask()
+    }
+
+    ToggleSetting {
+        settings: root.settings
+        settingKey: Schema.keys.hookEnabled
+        label: root.tr("settings.advanced.enableHooks")
+        description: root.tr("settings.advanced.enableHooksDesc")
+    }
+
+    SlideReveal {
+        shown: root.settings.value(Schema.keys.hookEnabled) === true
+
+        SettingItem {
+            width: parent.width
+            vertical: true
+            label: root.tr("settings.advanced.wallpaperChangeCommand")
+            description: root.tr("settings.advanced.wallpaperChangeCommandDesc")
+            controls: [
+                Column {
+                    width: parent.width
+                    spacing: 24
+
+                    HookVariableTable {
+                        tr: root.tr
+                        cells: root.hookCells
+                    }
+
+                    Input {
+                        width: parent.width
+                        text: root.settings.value(Schema.keys.wallpaperChangeCommand) ?? ""
+                        placeholderText: root.tr("settings.advanced.hooks.commandPlaceholder")
+                        onTextEdited: root.settings.set(Schema.keys.wallpaperChangeCommand, text)
+                    }
+                }
+            ]
+        }
+    }
+}

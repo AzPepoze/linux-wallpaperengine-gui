@@ -1,0 +1,43 @@
+{
+	"apply": "[NYT_RU] Apply Wallpaper",
+	"applyTo": "[NYT_RU] Apply to {screen}",
+	"applyAll": "[NYT_RU] Apply to All Displays",
+	"empty": {
+		"title": "[NYT_RU] No wallpaper selected"
+	},
+	"local": {
+		"folder": "Папка:",
+		"fileInfo": "О файле",
+		"size": "Размер:",
+		"type": "Тип:",
+		"version": "Версия:",
+		"rating": "Возрастной рейтинг:",
+		"description": "Описание",
+		"properties": "Свойства",
+		"installed": "Установлено:",
+		"livePreview": "Предпросмотр в окне",
+		"stopPreview": "Остановить предпросмотр",
+		"file": "[NYT_RU] File:",
+		"workshopId": "[NYT_RU] Workshop ID:",
+		"approved": "[NYT_RU] Approved:",
+		"yes": "[NYT_RU] Yes",
+		"tags": "[NYT_RU] Tags"
+	},
+	"workshop": {
+		"tags": "Метки",
+		"description": "Описание",
+		"engagement": "Статистика",
+		"views": "Просмотры",
+		"subs": "Подписки",
+		"favorites": "В избранном",
+		"upvotes": "Голоса «за»",
+		"fileInfo": "О файле",
+		"fileSize": "Размер файла",
+		"created": "Создано",
+		"updated": "Обновлено",
+		"status": "Состояние",
+		"banned": "Заблокировано",
+		"installed": "Установлено",
+		"downloadToApply": "[NYT_RU] Subscribe and download this wallpaper to apply it."
+	}
+}

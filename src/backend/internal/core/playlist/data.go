@@ -3,8 +3,8 @@ package playlist
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 	"math"
+	"os"
 
 	"linux-wallpaperengine-gui/src/backend/internal/core/wallpaper"
 )

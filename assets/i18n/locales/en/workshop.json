@@ -1,0 +1,47 @@
+{
+	"actions": {
+		"viewOnWorkshop": "View on Workshop",
+		"subscribe": "Subscribe",
+		"unsubscribe": "Unsubscribe",
+		"unsubscribeNeedsSteam": "Unsubscribe (Steam required)",
+		"steamRequired": "Start Steam and log in to unsubscribe.",
+		"downloading": "Downloading {percent}%",
+		"cancelDownload": "Cancel download"
+	},
+	"steamOffline": {
+		"title": "Steam is not running",
+		"description": "The Workshop browser requires Steam to be running in the background to fetch wallpapers.",
+		"launch": "Launch Steam",
+		"retry": "Retry Connection"
+	},
+	"controls": {
+		"filter": "Filter",
+		"search": "Search",
+		"sort": "SORT :",
+		"type": "TYPE :",
+		"page": "PAGE :",
+		"infinite": "Infinite",
+		"itemsFound": "{count} items found",
+		"searchPlaceholder": "Search wallpapers...",
+		"sortTrend": "Trend",
+		"sortRecent": "Recent",
+		"sortPopular": "Popular",
+		"sortSubscriptions": "Subscriptions",
+		"sortVotedUp": "Voted Up",
+		"sortLastUpdated": "Last Updated",
+		"typeAll": "All",
+		"typeItems": "Items",
+		"typeCollections": "Collections",
+		"page50": "50 items",
+		"page100": "100 items",
+		"page150": "150 items",
+		"page200": "200 items"
+	},
+	"browse": {
+		"prev": "Prev",
+		"next": "Next",
+		"page": "Page {page}",
+		"loadingMore": "Loading more...",
+		"byCreator": "by {creator}"
+	}
+}

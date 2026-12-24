@@ -1,0 +1,17 @@
+{
+	"copiedToClipboard": "已复制到剪贴板！",
+	"failedToCopyText": "复制失败。",
+	"copy": "复制",
+	"add": "[NYT_ZH] Add",
+	"browse": "[NYT_ZH] Browse",
+	"close": "[NYT_ZH] Close",
+	"retry": "[NYT_ZH] Retry",
+	"unknown": "[NYT_ZH] Unknown",
+	"grid": "[NYT_ZH] Grid",
+	"list": "[NYT_ZH] List",
+	"addItem": "[NYT_ZH] Add new item...",
+	"addPath": "[NYT_ZH] Add new path...",
+	"noItems": "[NYT_ZH] No items added.",
+	"noFolders": "[NYT_ZH] No folders added.",
+	"selectOption": "[NYT_ZH] Select option..."
+}

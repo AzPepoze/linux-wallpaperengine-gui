@@ -1,0 +1,45 @@
+{
+	"view": {
+		"title": "[NYT_ZH] Playlists",
+		"newPlaylist": "[NYT_ZH] New playlist",
+		"library": "[NYT_ZH] Library",
+		"play": "[NYT_ZH] Play",
+		"stop": "[NYT_ZH] Stop",
+		"edit": "[NYT_ZH] Edit",
+		"every": "[NYT_ZH] every",
+		"minutes": "[NYT_ZH] min",
+		"count": "[NYT_ZH] {count} wallpapers",
+		"countOne": "[NYT_ZH] 1 wallpaper",
+		"allWallpapers": "[NYT_ZH] All wallpapers",
+		"playing": "[NYT_ZH] playing",
+		"emptyTitle": "[NYT_ZH] No wallpapers in this playlist",
+		"emptyText": "[NYT_ZH] Click a wallpaper in the library to add it.",
+		"randomText": "[NYT_ZH] Plays every wallpaper in random order. Nothing to add.",
+		"nothingPicked": "[NYT_ZH] Nothing picked yet. Click a wallpaper to add it."
+	},
+	"settings": {
+		"namePlaceholder": "播放列表名称",
+		"save": "保存",
+		"cancel": "取消",
+		"rename": "重命名",
+		"delete": "删除",
+		"interval": "间隔（分钟）：",
+		"randomAll": "随机全部（动态）"
+	},
+	"messages": {
+		"startedPlaylist": "已在 {display} 上启动播放列表：{name}",
+		"startedRandom": "已在 {display} 上启动动态随机轮换",
+		"created": "播放列表已创建",
+		"renamed": "播放列表已重命名",
+		"deleted": "播放列表已删除",
+		"itemRemoved": "项目已移除",
+		"cannotAddToRandom": "无法添加到随机全部（它已包含所有内容）",
+		"selectPlaylistFirst": "请先选择一个播放列表来添加壁纸",
+		"noItemsFound": "未找到项目",
+		"errorSearching": "搜索出错：{message}",
+		"errorBrowsing": "浏览创意工坊出错：{message}",
+		"restartRequired": "更改此设置需要重启。是否立即重启？",
+		"allDisplays": "[NYT_ZH] all displays",
+		"intervalUpdated": "[NYT_ZH] Interval updated"
+	}
+}

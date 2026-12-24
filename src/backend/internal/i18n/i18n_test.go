@@ -9,6 +9,9 @@ func TestTranslatesShippedLanguage(t *testing.T) {
 	if got := T("th", "tray.menu.quit"); got != "ออก" {
 		t.Fatalf("th tray.menu.quit = %q", got)
 	}
+	if got := T("es", "tray.menu.quit"); got != "Salir" {
+		t.Fatalf("es tray.menu.quit = %q", got)
+	}
 }
 
 func TestFallsBackToEnglish(t *testing.T) {

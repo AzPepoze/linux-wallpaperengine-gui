@@ -1,0 +1,35 @@
+{
+	"viewer": {
+		"systemLogs": "System Logs",
+		"backgroundLogs": "Background Logs",
+		"uiLogs": "UI Logs",
+		"wallpaperLogs": "Wallpaper Logs",
+		"clearAll": "Clear All",
+		"allHidden": "All columns hidden",
+		"allHiddenDesc": "Enable at least one log category from the switcher above to view logs.",
+		"noFilterMatch": "No logs match filters.",
+		"noFilterMatchHint": "Try adjusting source pills, level or search."
+	},
+	"toolbar": {
+		"searchPlaceholder": "Search logs...",
+		"allLevels": "All Levels",
+		"info": "Info",
+		"success": "Success",
+		"warning": "Warning",
+		"error": "Error",
+		"toggleBackground": "Toggle Background logs",
+		"toggleUi": "Toggle UI logs",
+		"toggleWallpaper": "Toggle Wallpaper logs",
+		"wrapText": "Wrap Text",
+		"clearAllLogs": "Clear all logs",
+		"copyFiltered": "Copy filtered logs",
+		"exportFiltered": "Export filtered logs",
+		"scrollToBottom": "Scroll to Bottom"
+	},
+	"status": {
+		"entries": "{count} entries",
+		"filteredBySource": "· filtered by source",
+		"level": "· level: {level}",
+		"search": "· search: “{text}”"
+	}
+}

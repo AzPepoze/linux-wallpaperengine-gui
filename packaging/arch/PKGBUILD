@@ -1,0 +1,61 @@
+# Builds a pacman package from this working tree: cd packaging/arch && makepkg -si
+# Install the result with: sudo pacman -U linux-wallpaperengine-gui-*.pkg.tar.zst
+
+pkgname=linux-wallpaperengine-gui
+pkgver=0.7.0
+pkgrel=1
+pkgdesc="Manage animated wallpapers with linux-wallpaperengine"
+arch=('x86_64')
+url="https://github.com/AzPepoze/linux-wallpaperengine-gui"
+license=('GPL-3.0-only')
+depends=(
+  'qt6-base'
+  'qt6-declarative'
+  'qt6-svg'
+  'qt6-wayland'
+  'libayatana-appindicator'
+  'gtk3'
+  'xorg-xrandr'
+)
+optdepends=(
+  'linux-wallpaperengine: draws the wallpapers (AUR)'
+  'xorg-xprop: pause the wallpaper when a full-screen app is open'
+  'libnotify: desktop notifications'
+  'psmisc: clean up stuck wallpaper processes (killall)'
+  'zenity: pop-up questions'
+  'kdialog: pop-up questions (KDE)'
+  'xdg-utils: open the config file in your editor'
+)
+makedepends=(
+  'clang'
+  'lld'
+  'go'
+  'xmake'
+  'qt6-base'
+  'qt6-declarative'
+  'gtk3'
+  'libayatana-appindicator'
+  'pkgconf'
+)
+options=('!strip' '!debug')
+source=()
+sha256sums=()
+
+# ============================
+# Config
+# ============================
+_root="$(cd "${startdir}/../.." && pwd)"
+
+# ============================
+# Build
+# ============================
+build() {
+    bash "${_root}/packaging/arch/steps.sh" build "${_root}"
+}
+
+# ============================
+# Package
+# ============================
+package() {
+    bash "${_root}/packaging/arch/steps.sh" package "${_root}" "${pkgdir}"
+}

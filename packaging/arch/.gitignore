@@ -1,0 +1,5 @@
+# makepkg outputs: working dirs and built packages
+pkg/
+src/
+*.pkg.tar*
+*.log

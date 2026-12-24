@@ -4,9 +4,9 @@
 </h1>
 
 <p align="center">
-  <strong>◈ A graphical user interface for managing wallpapers for [linux-wallpaperengine](https://github.com/Almamu/linux-wallpaperengine) ◈</strong>
+  <strong>◈ A graphical user interface for managing wallpapers for linux-wallpaperengine ◈</strong>
   <br>
-  <strong>◈ Powered by Go (Backend) and Electron (Frontend) ◈</strong>
+  <strong>◈ Works with <a href="https://github.com/Almamu/linux-wallpaperengine">Almamu's version</a> or <a href="https://github.com/AzPepoze/linux-wallpaperengine">AzPepoze's version</a> ◈</strong>
 </p>
 
 <p align="center">
@@ -27,187 +27,166 @@
   </a>
 </p>
 
-## CONTENTS
+## Screenshots
 
-- [CONTENTS](#contents)
-- [SCREENSHOTS](#screenshots)
-- [FEATURES](#features)
-- [MEMORY EFFICIENCY](#memory-efficiency)
-- [PREREQUISITES](#prerequisites)
-- [INSTALLATION](#installation)
-  - [Arch Linux (AUR)](#arch-linux-aur)
-  - [Nix Flakes](#nix-flakes)
-  - [Other Distributions](#other-distributions)
-- [USAGE](#usage)
-  - [\[Options\]](#options)
-- [BUILD FROM SOURCE](#build-from-source)
-- [DEVELOPMENT](#development)
-- [STONKS!](#stonks)
+| Main window | List view |
+|:-:|:-:|
+| ![Main window](showcase/main.png) | ![List view](showcase/main-list.png) |
+| **Screens** | **Settings** |
+| ![Screens](showcase/display.png) | ![Settings](showcase/setting.png) |
+| **Workshop** | **Downloading** |
+| ![Workshop](showcase/workshop.png) | ![Downloading](showcase/workshop-download.jpg) |
+| **Playlist** | **Playlist settings** |
+| ![Playlist](showcase/playlist.png) | ![Playlist settings](showcase/playlist-setting.png) |
 
-> [!NOTE]
-> This GUI is also compatible with my [linux-wallpaperengine](https://github.com/AzPepoze/linux-wallpaperengine).
->
-> It's a [C++](https://isocpp.org/) (with [sokol](https://github.com/floooh/sokol)) implementation of Wallpaper Engine for Linux. It's still in early development and missing some features. Maybe you want to check it out!
-
-## SCREENSHOTS
-
-|           Main Window           |
-| :-----------------------------: |
-| ![Main Window](showcase/main.png) |
-
-|          Main Window (List)          |
-| :----------------------------------: |
-| ![Main Window](showcase/main-list.png) |
-
-|        Display Settings        |
-| :----------------------------: |
-| ![Details](showcase/display.png) |
-
-|            WORKSHOP            |
-| :-----------------------------: |
-| ![Details](showcase/workshop.png) |
-
-|          PLAYLIST          |
-| :--------------------------------------: |
-| ![Details](showcase/playlist.png) |
-
-|          PLAYLIST - SETTING          |
-| :--------------------------------------: |
-| ![Details](showcase/playlist-setting.png) |
-
-|          WORKSHOP - DOWNLOADING          |
-| :--------------------------------------: |
-| ![Details](showcase/workshop-download.jpg) |
-
-|               Settings               |
-| :----------------------------------: |
-| ![Select Screen](showcase/setting.png) |
-
-## FEATURES
+## Features
 
 | Feature | Description |
 |---------|-------------|
-| Wallpaper Management | Browse and select wallpapers from your Steam Workshop content |
-| Steam Workshop Integration | Search and download wallpapers directly from Steam Workshop |
-| Playlist Support | Create and manage playlists including dynamic "Random All" |
+| Wallpaper Management | Browse, search, sort and filter wallpapers from your Steam Workshop content |
+| Steam Workshop Integration | Search and download wallpapers directly from Steam Workshop (Steam must be running) |
 | Wallpaper Properties | Adjust individual wallpaper settings |
-| Multi-Monitor Support | Choose which screen to apply wallpapers to |
-| Auto-Save & Auto-Run | Remembers and applies last used wallpaper on startup |
+| Multi-Monitor Support | Choose which screen to apply wallpapers to, or clone / span one wallpaper |
+| Playlist Support | Create and manage playlists including dynamic "Random All" |
+| Engine Settings | FPS, scaling, transitions, audio and fullscreen pause for linux-wallpaperengine |
+| Wallpaper Change Hook | Run your own command when the wallpaper changes |
+| Auto-Run | Start on login and apply the last used wallpaper |
 | Native Wayland Support | Optional native Wayland mode for fixing scaling issues |
-| Customizable Settings | Edit settings or raw JSON config |
 | System Tray | Minimize to tray for seamless background operation |
+| Languages | English, Russian, Thai, Chinese and Spanish |
 
-## MEMORY EFFICIENCY
-
-I know that many users are scared of Electron applications due to their reputation for being "RAM eaters". This GUI is specifically designed for maximum efficiency to address those concerns:
-
-- **Go Backend:** A lightweight Go process handles the system tray, configuration, and wallpaper management.
-- **Electron Frontend:** The Electron-based UI is only launched when needed. When you minimize the application to the tray, the Electron process is **completely terminated**, freeing up all the memory it was using.
-
-## PREREQUISITES
-
-> [!IMPORTANT]
-> This application requires [linux-wallpaperengine (Almamu)](https://github.com/Almamu/linux-wallpaperengine) or [linux-wallpaperengine (AzPepoze)](https://github.com/AzPepoze/linux-wallpaperengine) (still missing some features) to be installed on your system to function.
-
-## INSTALLATION
-
-> [!IMPORTANT]
-> Requires (fails without):
+> [!NOTE]
+> Which wallpaper types play (scene, video, web) depends on [linux-wallpaperengine](https://github.com/Almamu/linux-wallpaperengine).
 >
-> - [linux-wallpaperengine (Almamu)](https://github.com/Almamu/linux-wallpaperengine) or [linux-wallpaperengine (AzPepoze)](https://github.com/AzPepoze/linux-wallpaperengine) (still missing some features) — renders the wallpapers
-> - `xrandr` — detects connected screens (`get-screens` fails, no wallpaper applied)
-> - `libayatana-appindicator3` (`libayatana-appindicator3.so.1`) — system tray support (backend won't start)
->
-> Optional (feature degraded if missing):
->
-> - `xprop` — fullscreen pause detection
-> - `notify-send` (`libnotify`) — desktop notifications
-> - `killall` (`psmisc`) — cleanup of stale engine processes
-> - `zenity` (GNOME/GTK) or `kdialog` (KDE) — prompting dialogs
-> - `xdg-open` (`xdg-utils`) — open config file in editor
+> Not supported yet:
+> - Playlist order other than random
+> - Resolution filter
+> - Pausing playlists during fullscreen apps on Wayland (X11 only)
+
+## Install
+
+You need two things:
+
+1. **Wallpaper Engine** bought on Steam, so your wallpapers are on disk.
+2. **linux-wallpaperengine**, the program that draws the wallpapers: [Almamu's version](https://github.com/Almamu/linux-wallpaperengine), or [AzPepoze's version](https://github.com/AzPepoze/linux-wallpaperengine) (newer, still missing some features).
+
+You can use Steam from your distro or Flatpak Steam. If both are running, the app uses the one from your distro. Flatpak Steam support is new and has not been tested with a signed-in account yet.
+
+Then install this app:
 
 ### Arch Linux (AUR)
 
-Install using your favorite AUR helper:
+Two packages, pick one:
+
+- `linux-wallpaperengine-gui-bin`: the latest release, ready-built (no build on your machine).
+- `linux-wallpaperengine-gui-git`: the newest code, rebuilt from the repo.
 
 ```bash
-# Using yay
-yay -S linux-wallpaperengine-gui-git
-
-# Using paru
-paru -S linux-wallpaperengine-gui-git
+yay -S linux-wallpaperengine-gui-bin
 ```
 
-### Nix Flakes
+Or with `paru`:
 
-If you use [Nix](https://nixos.org/), this repository provides a `flake.nix` with a development shell containing all the build requirements (`go`, `bun`, `pkg-config`, `gtk3`, `libayatana-appindicator`), plus `golangci-lint` for `bun run check`, so you don't need to install anything manually.
-
-**With Nix installed:**
 ```bash
-nix develop
+paru -S linux-wallpaperengine-gui-bin
 ```
-This drops you into a shell with all the dependencies, continue with `bun install`, `bun run build`, or `bun run dev` as normal.
 
-> [!NOTE]
-> `bun run build:all` currently fails on NixOS under the Nix devShell due to a known NixOS limitation with generic dynamically-linked binaries downloaded by electron-builder (see https://nix.dev/permalink/stub-ld). `bun run build` works fine.
+For the newest code, use `linux-wallpaperengine-gui-git` in the command instead.
 
-**With [direnv](https://direnv.net/) installed:**
+Or build a local package from this repo (see [building](docs/building.md#packages)):
+
 ```bash
-direnv allow
+cd packaging/arch
+makepkg -si
 ```
-This automatically loads the same shell whenever you `cd` into the project directory.
+
+### One command (Arch, Debian, Ubuntu, Fedora, openSUSE)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/AzPepoze/linux-wallpaperengine-gui/main/install/install.sh | bash
+```
+
+It installs the latest release:
+
+- **Arch, Debian, Ubuntu, Fedora:** the distro package from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
+- **openSUSE, other distros, or no distro package found:** the portable tar, in `~/.local/opt/linux-wallpaperengine-gui`. You get a menu entry and the `linux-wallpaperengine-gui` command in `~/.local/bin`.
+
+Before it installs, it lists the system packages the app needs that are missing, and asks before it installs them. It asks for your password (`sudo`) only to install packages.
+
+It does not install linux-wallpaperengine. It tells you if it is missing.
+
+### Debian, Ubuntu
+
+Download the `.deb` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
+
+### Fedora
+
+Download the `.rpm` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
+
+### NixOS / Nix
+
+There is no Nix package yet. The flake in `packaging/nix` gives a shell with every build tool, so you can [build it yourself](docs/building.md):
+
+```bash
+nix develop ./packaging/nix
+```
 
 Thanks to [@Maxxavec2x](https://github.com/Maxxavec2x)!
 
-### Other Distributions
+### Any distro: AppImage
 
-Download the latest pre-built binaries (AppImage, deb, rpm) from the [**Releases**](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest) page.
-
-## USAGE
-
-Launch it from your application menu or via terminal:
+1. Download the `.AppImage` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
+2. Make it runnable and start it:
 
 ```bash
-linux-wallpaperengine-gui [options]
+chmod +x linux-wallpaperengine-gui*.AppImage
+./linux-wallpaperengine-gui*.AppImage
 ```
 
-### [Options]
+### Any distro: portable tar
 
-| Option | Description |
-|--------|-------------|
-| `--minimized` | Starts the application minimized in the system tray. |
+1. Download the `.tar.gz` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
+2. Extract it and start it:
+
+```bash
+tar -xzf linux-wallpaperengine-gui*.tar.gz
+cd linux-wallpaperengine-gui
+./AppRun
+```
+
+### Build from source
+
+See [Building](docs/building.md).
+
+> [!TIP]
+> Something not working? Most problems come from a missing system package. See [what the app needs](docs/building.md#what-the-app-needs).
+
+## Use
+
+Open **Linux Wallpaper Engine GUI** from your app menu, or run:
+
+```bash
+linux-wallpaperengine-gui
+```
+
+| Option | What it does |
+|---|---|
+| `--minimized` | Start in the system tray, with no window. |
 | `--quit` | Quits the running application and stops all linux-wallpaperengine processes. |
-| `--native-wayland` | Makes electron use native Wayland instead of XWayland to solve fractional scaling issues (only works on Wayland sessions) |
-| `--debug-mode` | Enables debug mode for the application. |
+| `--native-wayland` | Use Wayland directly. Try this if the window looks blurry with screen scaling. |
 
-## BUILD FROM SOURCE
-**Requirements:**
-- [Go](https://golang.org/) (1.21+)
-- [bun](https://bun.sh/)
-- GTK3 and libayatana-appindicator development headers, required to compile the systray integration:
-  - Debian/Ubuntu: `sudo apt install libgtk-3-dev libayatana-appindicator3-dev pkg-config`
-  - Other distros: install the packages providing `gtk+-3.0` and `ayatana-appindicator3-0.1` via `pkg-config`
+Closing the window keeps your wallpaper playing. The app stays in the tray, and the window uses no memory while it's closed.
 
-1. **Clone & Enter:**
-   ```bash
-   git clone https://github.com/AzPepoze/linux-wallpaperengine-gui
-   cd linux-wallpaperengine-gui
-   ```
-2. **Install Deps:**
-   ```bash
-   bun install
-   ```
-3. **Build:**
-   ```bash
-   bun run build
-   ```
-   The output will be in the `dist` directory.
+## More
 
-## DEVELOPMENT
-Run with hot-reloading:
-```bash
-bun run dev
-```
+| Page | For |
+|---|---|
+| [Building from source](docs/building.md) | Building and installing the app yourself |
+| [Development](docs/development.md) | Working on the code: run, test, translate |
+| [Contributing](CONTRIBUTING.md) | Reporting bugs and sending changes |
+
+> [!NOTE]
+> This app also works with [AzPepoze's linux-wallpaperengine](https://github.com/AzPepoze/linux-wallpaperengine), a C++ version of Wallpaper Engine for Linux. It is still young, but give it a try!
 
 ## STONKS!
 

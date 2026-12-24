@@ -1,0 +1,130 @@
+# Development
+
+How to work on the code. Back to the [README](../README.md). First set up the build tools from [Building from source](building.md).
+
+## How it fits together
+
+```
+tray app (Go, src/backend)  ──Unix socket──▶  window (Qt 6 + QML, src/frontend)
+        │
+        └──starts──▶ linux-wallpaperengine (draws the wallpaper)
+```
+
+- The **tray app** keeps running. It saves settings, finds wallpapers and starts `linux-wallpaperengine`.
+- The **window** only runs while it is open. Closing it frees its memory.
+- They talk over a Unix socket. See [Backend API](backend-api.md).
+
+## Folders
+
+| Folder | What is in it |
+|---|---|
+| `src/backend` | Go tray app |
+| `src/frontend` | Qt app: `src` (C++), `qml` (UI), `tests` |
+| `assets` | Icons and translations |
+| `packaging` | Distro packages, one folder per distro |
+| `install` | The one-command installer (`install/install.sh`): shared steps in `common.sh`, one folder per distro |
+| `xmake` | Build helpers and `xmake` tasks |
+| `utils` | Scripts: translations, version, Steam files |
+| `docs` | These pages |
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `xmake` | Build the app. It does not build the test programs or the Gallery |
+| `xmake run` | Run the app |
+| `xmake dev` | Debug build, then run the backend (tray, wallpapers) and let it start the debug app |
+| `xmake dev-ui` | Same, but the app runs under qmlpreview: save a `.qml` file and the window updates |
+| `xmake test` | Build and run every test (no window opens) |
+| `xmake build lwpe-gui-gallery` | Build the Gallery, a QML app with the controls |
+| `xmake test 'home-*/default'` | Run one area's tests (`home`, `sidebar`, `controls`, ...) |
+| `xmake checks` | Build, run every test and every Go check |
+| `xmake lint` | Check code style (Go, C++, QML) |
+| `xmake fmt` | Fix code style (Go, C++) |
+| `xmake qmllint` | Check only the QML files |
+
+Builds use Clang and link with lld. Release builds also use ThinLTO (cache in `build/.lto_cache`); debug builds skip LTO.
+
+### Tests
+
+Each folder in `src/frontend/tests/` is one area and builds one `<area>-unit` program with all C++ tests of that area.
+
+Tests cover logic only (models, parsing, backend client, Steam, GIF decoding). UI changes are checked by hand in the running app; there are no QML or screenshot tests.
+
+Tests always run headless. You never need `QT_QPA_PLATFORM=offscreen`.
+
+### Running the app for a check
+
+`utils/ui-harness/ui-harness.sh` starts the real backend and window on a private Xvfb display, with a fake engine and fake `killall`, `xdg-open` and `notify-send`, and its own HOME. Usage and commands: [UI harness](../utils/ui-harness/README.md).
+
+## Translations
+
+Text lives in `assets/i18n/locales/<language>/`. English (`en`) is the source.
+
+1. Add or change text in `en` first.
+2. Run `utils/i18n-generate.sh`. It copies new keys into the other languages, marked `[NYT_<LANG>]` ("not yet translated"). The app hides that mark, so users see English until it is translated.
+3. Translate the marked lines and remove the mark.
+4. Run `utils/i18n-check.sh` to list anything still missing.
+
+The tray menu is drawn by the Go app, so the script also copies its text to `src/backend/internal/i18n/locales/`. Commit those copies too, but never edit them by hand.
+
+## Version
+
+The version is in the `VERSION` file. Change it with `utils/set-version.sh`.
+
+## Release to the AUR
+
+Pushing a `v*` tag runs the `aur` job, defined in `.github/workflows/release-aur.yml` and called from `.github/workflows/release.yml`. It updates two AUR packages with `packaging/arch/publish.sh`:
+
+| Package | Built from |
+|---|---|
+| `linux-wallpaperengine-gui-bin` | The release's portable tar, no build (`packaging/arch/aur/linux-wallpaperengine-gui-bin/PKGBUILD`) |
+| `linux-wallpaperengine-gui-git` | The repo's newest code (`packaging/arch/aur/linux-wallpaperengine-gui-git/PKGBUILD`) |
+
+The `-git` PKGBUILD and `packaging/arch/PKGBUILD` build through `packaging/arch/steps.sh`, so a build change goes there. The `-bin` PKGBUILD only unpacks the release tar.
+
+The job needs the repo secret `AUR_SSH_PRIVATE_KEY`: a private SSH key whose public key is on the maintainer's AUR account. Without it the job skips with a notice.
+
+To see what would be published, without a key:
+
+```bash
+bash packaging/arch/publish.sh linux-wallpaperengine-gui-git 0.7.0 --dry-run
+```
+
+Replace `0.7.0` with the version. Add `--skip-checksums` for `linux-wallpaperengine-gui-bin` when its release does not exist yet.
+
+## Installer
+
+The README's one command downloads `install/install.sh` from `main`, which then downloads the rest from `main` too:
+
+1. `install/common.sh`, `packaging/shared/lib/launch.sh` and `deps.tsv`.
+2. `launch.sh --family` names the distro (arch, debian, fedora, opensuse, or empty).
+3. `install/<distro>/install.sh` sets the package file ending and the package manager commands. An unknown distro gets the portable tar.
+4. `launch.sh --list-missing` prints the missing packages from `deps.tsv`; the installer asks before it installs them. Add `--bundled-qt` to skip the Qt plugins and QML modules that the tar ships itself.
+
+A new runtime library goes in `deps.tsv` only: the launcher and the installer both read it.
+
+To try a local change without pushing:
+
+| Variable | What it does |
+|---|---|
+| `LWPE_GUI_INSTALL_BASE_URL` | Where the scripts come from, instead of `main` on GitHub. `file:///path/to/repo` works. |
+| `LWPE_GUI_INSTALL_RELEASE_API` | The release JSON to read the download links from, instead of the latest GitHub release. |
+| `LWPE_GUI_INSTALL_YES=1` | Answers yes to every question. |
+
+```bash
+LWPE_GUI_INSTALL_BASE_URL=file://$PWD bash install/install.sh
+```
+
+## Debugging
+
+| Variable | What it does |
+|---|---|
+| `LWPE_GUI_TRACE_IMAGES=1` | Logs one line per image download: URL, cache hit, HTTP status, error, size and time. Shown on the **Logs** page under `lwpe_gui.network`. |
+
+## More
+
+| Page | Topic |
+|---|---|
+| [Backend API](backend-api.md) | Messages between the tray app and the window |
+| [Steam module](steam.md) | Steam Workshop support in the Qt app |

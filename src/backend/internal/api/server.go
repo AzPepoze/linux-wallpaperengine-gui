@@ -67,7 +67,7 @@ func handleConnection(conn net.Conn, handler *handlers.Handler) {
 		}
 	}()
 	decoder := json.NewDecoder(conn)
-	encoder := json.NewEncoder(conn)
+	encoder := models.NewSyncEncoder(conn)
 
 	// Channel for all outgoing messages to this client
 	outCh := make(chan interface{}, 100)
@@ -103,8 +103,10 @@ func handleConnection(conn net.Conn, handler *handlers.Handler) {
 			event := models.Event{
 				Method: "log",
 				Params: map[string]string{
-					"type":    entry.Type,
-					"message": entry.Message,
+					"type":     entry.Type,
+					"category": entry.Category,
+					"level":    entry.Level,
+					"message":  entry.Message,
 				},
 			}
 			select {
@@ -130,6 +132,9 @@ func handleConnection(conn net.Conn, handler *handlers.Handler) {
 		if err := encoder.Encode(res); err != nil {
 			logger.Println("Encode error:", err)
 			return
+		}
+		if res.AfterSend != nil {
+			go res.AfterSend(encoder)
 		}
 	}
 }

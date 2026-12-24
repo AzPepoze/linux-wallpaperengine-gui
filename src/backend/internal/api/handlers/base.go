@@ -1,40 +1,51 @@
 package handlers
 
 import (
-	"encoding/json"
 	"fmt"
 
 	"linux-wallpaperengine-gui/src/backend/internal/api/models"
 	"linux-wallpaperengine-gui/src/backend/internal/core/playlist"
+	"linux-wallpaperengine-gui/src/backend/internal/core/settings"
 	"linux-wallpaperengine-gui/src/backend/internal/core/wallpaper"
 )
 
 type Handler struct {
 	wallpaperService *wallpaper.Service
 	playlistService  *playlist.Service
+	settings         *settings.Service
 	cleanupFunc      func()
 }
 
-func NewHandler(wallpaperService *wallpaper.Service, playlistService *playlist.Service, cleanupFunc func()) *Handler {
+func NewHandler(
+	wallpaperService *wallpaper.Service,
+	playlistService *playlist.Service,
+	settingsService *settings.Service,
+	cleanupFunc func(),
+) *Handler {
 	return &Handler{
 		wallpaperService: wallpaperService,
 		playlistService:  playlistService,
+		settings:         settingsService,
 		cleanupFunc:      cleanupFunc,
 	}
 }
 
-func (handler *Handler) HandleIPC(request models.Request, encoder *json.Encoder) models.Response {
+func (handler *Handler) HandleIPC(request models.Request, encoder *models.SyncEncoder) models.Response {
 	switch request.Method {
-	case "ping", "quit", "open-ui", "restart-ui", "set-language":
+	case "ping", "quit", "open-ui", "ui-closing", "restart-ui", "set-language":
 		return handler.HandleSystem(request, encoder)
 
 	case "get-config", "write-config", "open-config-editor", "toggle-autostart":
 		return handler.HandleConfig(request)
 
+	case "update-config", "set-wallpaper", "toggle-clone-mode", "toggle-span-mode", "clear-all-wallpapers",
+		"save-wallpaper-property", "reset-wallpaper-property", "reset-wallpaper-properties":
+		return handler.HandleSettings(request)
+
 	case "get-screens":
 		return handler.HandleDisplay(request)
 
-	case "apply-wallpapers", "load-wallpapers", "get-wallpaper-project-data",
+	case "apply-wallpapers", "load-wallpapers", "get-wallpaper-details", "get-wallpaper-project-data", "get-wallpaper-size",
 		"get-wallpaper-base-path", "get-builtin-wallpaper-base-path", "get-assets-base-path", "kill-all-wallpapers", "kill-wallpaper",
 		"start-preview", "stop-preview", "is-preview-running":
 		return handler.HandleWallpaper(request)

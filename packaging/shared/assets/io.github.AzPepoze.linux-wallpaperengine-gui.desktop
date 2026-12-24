@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Linux Wallpaper Engine GUI
+GenericName=Wallpaper Manager
+GenericName[ru]=Менеджер обоев
+Comment=Pick, tweak and play Wallpaper Engine wallpapers
+Comment[ru]=Управление живыми обоями через linux-wallpaperengine
+Keywords=wallpaper;animated;live;engine;
+Keywords[ru]=wallpaper;обои;живые обои;анимированные;фон;
+Exec=linux-wallpaperengine-gui
+Icon=io.github.AzPepoze.linux-wallpaperengine-gui
+StartupWMClass=linux-wallpaperengine-gui-qt
+Categories=Utility;
+Terminal=false

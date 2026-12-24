@@ -1,0 +1,45 @@
+{
+	"view": {
+		"title": "Playlists",
+		"newPlaylist": "New playlist",
+		"library": "Library",
+		"play": "Play",
+		"stop": "Stop",
+		"edit": "Edit",
+		"every": "every",
+		"minutes": "min",
+		"count": "{count} wallpapers",
+		"countOne": "1 wallpaper",
+		"allWallpapers": "All wallpapers",
+		"playing": "playing",
+		"emptyTitle": "No wallpapers in this playlist",
+		"emptyText": "Click a wallpaper in the library to add it.",
+		"randomText": "Plays every wallpaper in random order. Nothing to add.",
+		"nothingPicked": "Nothing picked yet. Click a wallpaper to add it."
+	},
+	"settings": {
+		"namePlaceholder": "Playlist Name",
+		"save": "Save",
+		"cancel": "Cancel",
+		"rename": "Rename",
+		"delete": "Delete",
+		"interval": "Interval (minute):",
+		"randomAll": "Random All (Dynamic)"
+	},
+	"messages": {
+		"startedPlaylist": "Started playlist on {display}: {name}",
+		"startedRandom": "Started dynamic random rotation on {display}",
+		"created": "Playlist created",
+		"renamed": "Playlist renamed",
+		"deleted": "Playlist deleted",
+		"itemRemoved": "Item removed",
+		"cannotAddToRandom": "Cannot add to Random All (it includes everything)",
+		"selectPlaylistFirst": "Select a playlist to add wallpapers",
+		"noItemsFound": "No items found",
+		"errorSearching": "Error searching: {message}",
+		"errorBrowsing": "Error browsing workshop: {message}",
+		"restartRequired": "Changing this setting requires a restart. Do you want to restart now?",
+		"allDisplays": "all displays",
+		"intervalUpdated": "Interval updated"
+	}
+}

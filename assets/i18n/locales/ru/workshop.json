@@ -1,0 +1,47 @@
+{
+	"actions": {
+		"viewOnWorkshop": "Открыть в Мастерской",
+		"subscribe": "Подписаться",
+		"unsubscribe": "Отписаться",
+		"unsubscribeNeedsSteam": "[NYT_RU] Unsubscribe (Steam required)",
+		"steamRequired": "[NYT_RU] Start Steam and log in to unsubscribe.",
+		"downloading": "Загрузка {percent}%",
+		"cancelDownload": "[NYT_RU] Cancel download"
+	},
+	"steamOffline": {
+		"title": "[NYT_RU] Steam is not running",
+		"description": "[NYT_RU] The Workshop browser requires Steam to be running in the background to fetch wallpapers.",
+		"launch": "[NYT_RU] Launch Steam",
+		"retry": "[NYT_RU] Retry Connection"
+	},
+	"controls": {
+		"filter": "Фильтр",
+		"search": "Поиск",
+		"sort": "СОРТИРОВКА :",
+		"type": "ТИП :",
+		"page": "НА СТРАНИЦЕ :",
+		"infinite": "Без ограничения",
+		"itemsFound": "Найдено: {count}",
+		"searchPlaceholder": "Поиск обоев…",
+		"sortTrend": "В тренде",
+		"sortRecent": "Недавно добавленные",
+		"sortPopular": "Популярные",
+		"sortSubscriptions": "По числу подписок",
+		"sortVotedUp": "По голосам «за»",
+		"sortLastUpdated": "Недавно обновлённые",
+		"typeAll": "Все",
+		"typeItems": "Обои",
+		"typeCollections": "Коллекции",
+		"page50": "50 шт.",
+		"page100": "100 шт.",
+		"page150": "150 шт.",
+		"page200": "200 шт."
+	},
+	"browse": {
+		"prev": "[NYT_RU] Prev",
+		"next": "[NYT_RU] Next",
+		"page": "[NYT_RU] Page {page}",
+		"loadingMore": "[NYT_RU] Loading more...",
+		"byCreator": "[NYT_RU] by {creator}"
+	}
+}

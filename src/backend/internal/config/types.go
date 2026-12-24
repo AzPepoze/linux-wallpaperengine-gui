@@ -56,7 +56,7 @@ type AppConfig struct {
 
 	// Utilities & Paths
 	Screenshot         string `json:"screenshot,omitempty"`
-	ScreenshotDelay    int    `json:"screenshotDelay,omitempty"`
+	ScreenshotDelay    int    `json:"screenshotDelay"`
 	WallpaperEngineDir string `json:"wallpaperEngineDir,omitempty"`
 
 	// --- GUI / Internal Settings ---
@@ -71,14 +71,16 @@ type AppConfig struct {
 	DynamicUiTheme           bool           `json:"dynamicUiTheme"`
 	DynamicSidebarTheme      bool           `json:"dynamicSidebarTheme"`
 	TransparentUi            bool           `json:"transparentUi"`
-	UiTransparency           int            `json:"uiTransparency,omitempty"`
+	UiTransparency           int            `json:"uiTransparency"`
 	SteamPaths               []string       `json:"steamPaths,omitempty"`
+	ExtraWallpaperDirs       []string       `json:"extraWallpaperDirs,omitempty"`
 	EnableScrollMask         bool           `json:"enableScrollMask"`
+	ScrollSpeed              float64        `json:"scrollSpeed"`
 	HookEnabled              bool           `json:"hookEnabled"`
 	HideTrayLabel            bool           `json:"hideTrayLabel"`
 	Language                 string         `json:"language,omitempty"`
 	WallpaperChangeCommand   string         `json:"wallpaperChangeCommand,omitempty"`
-	EnableGridWarpAnimation  bool           `json:"enableGridWarpAnimation,omitempty"`
+	EnableGridWarpAnimation  bool           `json:"enableGridWarpAnimation"`
 	PerformanceMode          bool           `json:"performanceMode,omitempty"`
 	DoubleClickApply         bool           `json:"doubleClickApply"`
 

@@ -1,0 +1,44 @@
+{
+    "items": [
+        {
+            "publishedFileId": "3000000001",
+            "title": "Sample Wallpaper One",
+            "description": "Canned sample item for UI development.",
+            "previewUrl": "",
+            "tags": ["Scenery", "Nature"],
+            "timeCreated": 1700000000,
+            "timeUpdated": 1700100000,
+            "numSubscriptions": 1200,
+            "numFavorites": 30,
+            "numUniqueWebsiteViews": 5000
+        },
+        {
+            "publishedFileId": "3000000002",
+            "title": "Sample Wallpaper Two",
+            "description": "Canned sample item for UI development.",
+            "previewUrl": "",
+            "tags": ["Anime"],
+            "timeCreated": 1700200000,
+            "timeUpdated": 1700300000,
+            "numSubscriptions": 800,
+            "numFavorites": 12,
+            "numUniqueWebsiteViews": 2100
+        },
+        {
+            "publishedFileId": "3000000003",
+            "title": "Sample Wallpaper Three",
+            "description": "Canned sample item for UI development.",
+            "previewUrl": "",
+            "tags": ["Abstract"],
+            "timeCreated": 1700400000,
+            "timeUpdated": 1700500000,
+            "numSubscriptions": 45,
+            "numFavorites": 3,
+            "numUniqueWebsiteViews": 300
+        }
+    ],
+    "subscriptions": [
+        {"fileId": "3000000001", "state": 1},
+        {"fileId": "3000000002", "state": 17, "current": 512, "total": 1024}
+    ]
+}
