@@ -5,9 +5,20 @@ on:
     branches:
       - dev
       - main
+    # Nothing in these is compiled or tested here.
+    paths-ignore: &no_build
+      - '**.md'
+      - 'docs/**'
+      - 'install/**'
+      - 'packaging/**'
+      - 'LICENSE*'
+      - '.github/ISSUE_TEMPLATE/**'
+      - 'showcase/**'
+      - '.github/FUNDING.yml'
   pull_request:
     branches:
       - dev
+    paths-ignore: *no_build
   workflow_dispatch:
 
 concurrency:
