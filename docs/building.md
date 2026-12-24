@@ -81,7 +81,7 @@ Packaging files live in `packaging/`, one folder per distro:
 | `packaging/appimage` | `.AppImage` |
 | `packaging/tarball` | Portable `.tar.gz` |
 | `packaging/nix` | Nix development shell |
-| `packaging/shared` | Shared by every package: `lib/` (launcher, AppDir builder, nfpm config) and `assets/` (desktop file, icon, app store info) |
+| `packaging/shared` | Shared by every package: `lib/` (launcher, AppDir builder, nfpm config), `ci/` (scripts the GitHub workflows call) and `assets/` (desktop file, icon, app store info) |
 
 ### Arch package from this repo
 

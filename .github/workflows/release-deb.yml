@@ -36,25 +36,13 @@ jobs:
           echo "LWPE_GUI_VERSION=$(cat VERSION)" >> "$GITHUB_ENV"
 
       - name: Install Qt 6
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qt6-base-dev qt6-declarative-dev qt6-wayland libgtk-3-dev libayatana-appindicator3-dev pkg-config clang lld
-        env:
-          DEBIAN_FRONTEND: noninteractive
+        run: packaging/shared/ci/install-build-deps.sh deb
 
       - name: Install nfpm
         run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest
 
-      - name: Build backend
-        run: |
-          mkdir -p build/backend
-          cd src/backend
-          go build -o ../../build/backend/linux-wallpaperengine-gui main.go
-
-      - name: Build Qt UI
-        run: |
-          xmake f -y -m release
-          xmake build linux-wallpaperengine-gui-qt
+      - name: Build the app
+        run: packaging/shared/ci/build-app.sh
 
       - name: Package deb
         run: |
