@@ -45,6 +45,10 @@ func (service *Service) ApplyWallpapers() error {
 	service.applyMu.Lock()
 	defer service.applyMu.Unlock()
 
+	if err := config.EnsureInitialized(); err != nil {
+		return err
+	}
+
 	appConfig, err := config.ReadConfig()
 	if err != nil {
 		return err
@@ -356,10 +360,9 @@ func (service *Service) buildWallpaperCommandInternal(appConfig config.AppConfig
 		}
 	}
 
-	if appConfig.WallpaperEngineDir != "" {
-		arguments = append(arguments, "--assets-dir", appConfig.WallpaperEngineDir+"/assets")
-	} else if config.WallpaperEnginePath != "" {
-		arguments = append(arguments, "--assets-dir", config.WallpaperEnginePath+"/assets")
+	_, wallpaperEnginePath := config.ResolvedPaths()
+	if wallpaperEnginePath != "" {
+		arguments = append(arguments, "--assets-dir", filepath.Join(wallpaperEnginePath, "assets"))
 	}
 
 	if appConfig.DumpStructure {
@@ -484,6 +487,10 @@ func (service *Service) WaitForApplies() {
 func (service *Service) StartPreview(wallpaperID string, geometry string) error {
 	if geometry == "" {
 		geometry = "0x0x1280x720"
+	}
+
+	if err := config.EnsureInitialized(); err != nil {
+		return err
 	}
 
 	appConfig, err := config.ReadConfig()

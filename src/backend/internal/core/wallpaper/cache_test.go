@@ -35,7 +35,7 @@ func setupWallpaperEnv(t *testing.T, wallpaperDir string) {
 	oldWallpaperEnginePath := config.WallpaperEnginePath
 
 	engineDir := filepath.Join(base, "engine")
-	if err := os.MkdirAll(engineDir, 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(engineDir, "assets"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
