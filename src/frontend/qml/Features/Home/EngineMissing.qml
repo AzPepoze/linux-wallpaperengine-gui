@@ -14,19 +14,24 @@ StatusState {
     readonly property var sources: [
         {
             url: "https://github.com/AzPepoze/linux-wallpaperengine",
-            labelKey: "warnings.engine.azpepoze",
+            titleKey: "warnings.engine.azpepoze",
             descKey: "warnings.engine.azpepozeDesc"
         },
         {
             url: "https://github.com/Almamu/linux-wallpaperengine",
-            labelKey: "warnings.engine.almamu",
+            titleKey: "warnings.engine.almamu",
             descKey: "warnings.engine.almamuDesc"
         }
     ]
+    readonly property int maxCardWidth: 560
+    readonly property int cardPadding: 20
+    readonly property int columnGap: 20
+    readonly property int titleTextGap: 4
+    readonly property int sourceTitleSize: 16
     readonly property int labelSize: 14
-    readonly property int sourceGap: 6
-    readonly property int rowGap: 8
-    readonly property int listGap: 16
+    readonly property int rowGap: 6
+    readonly property int listGap: 20
+    readonly property real cardWidth: Math.min(root.maxCardWidth, root.availableWidth - 2 * Theme.pageMargin)
 
     // ============================
     // Inputs
@@ -56,84 +61,113 @@ StatusState {
         Column {
             id: actionsColumn
 
-            width: root.maxMessageWidth
+            width: root.cardWidth
             spacing: root.listGap
 
-            Repeater {
-                model: root.sources
+            Rectangle {
+                width: actionsColumn.width
+                height: sourceList.height
+                radius: Theme.radiusXl
+                color: Theme.bgSurface
+                border.width: 1
+                border.color: Theme.borderColor
 
-                delegate: Item {
-                    id: entry
+                Column {
+                    id: sourceList
 
-                    required property var modelData
+                    width: parent.width
 
-                    width: actionsColumn.width
-                    height: sourceButton.height + root.sourceGap + description.height
+                    Repeater {
+                        model: root.sources
 
-                    Button {
-                        id: sourceButton
+                        delegate: Item {
+                            id: entry
 
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        variant: "primary"
-                        onClicked: root.openSource(entry.modelData.url)
+                            required property var modelData
+                            required property int index
 
-                        Text {
-                            text: Strings.tr(root.i18n, entry.modelData.labelKey)
-                            color: sourceButton.labelColor
-                            font.family: Theme.fontFamily
-                            font.pixelSize: root.labelSize
-                            font.weight: Font.DemiBold
+                            width: sourceList.width
+                            height: Math.max(entryText.height, sourceButton.height) + 2 * root.cardPadding
+
+                            Rectangle {
+                                visible: entry.index > 0
+                                width: entry.width
+                                height: 1
+                                color: Theme.borderColor
+                            }
+
+                            Column {
+                                id: entryText
+
+                                anchors.left: parent.left
+                                anchors.leftMargin: root.cardPadding
+                                anchors.right: sourceButton.left
+                                anchors.rightMargin: root.columnGap
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: root.titleTextGap
+
+                                Text {
+                                    width: parent.width
+                                    text: Strings.tr(root.i18n, entry.modelData.titleKey)
+                                    color: Theme.textColor
+                                    wrapMode: Text.WordWrap
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: root.sourceTitleSize
+                                    font.weight: Font.DemiBold
+                                }
+
+                                Text {
+                                    width: parent.width
+                                    text: Strings.tr(root.i18n, entry.modelData.descKey)
+                                    color: Theme.textMuted
+                                    wrapMode: Text.WordWrap
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: root.labelSize
+                                }
+                            }
+
+                            Button {
+                                id: sourceButton
+
+                                anchors.right: parent.right
+                                anchors.rightMargin: root.cardPadding
+                                anchors.verticalCenter: parent.verticalCenter
+                                variant: "primary"
+                                text: Strings.tr(root.i18n, "warnings.engine.openGithub")
+                                onClicked: root.openSource(entry.modelData.url)
+                            }
                         }
-                    }
-
-                    Text {
-                        id: description
-
-                        anchors.top: sourceButton.bottom
-                        anchors.topMargin: root.sourceGap
-                        width: entry.width
-                        text: Strings.tr(root.i18n, entry.modelData.descKey)
-                        color: Theme.textMuted
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
-                        font.family: Theme.fontFamily
-                        font.pixelSize: root.labelSize
                     }
                 }
             }
 
-            Item {
-                width: actionsColumn.width
-                height: haveItRow.height
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: root.rowGap
 
-                Row {
-                    id: haveItRow
+                Text {
+                    text: Strings.tr(root.i18n, "warnings.engine.haveIt")
+                    color: Theme.textMuted
+                    font.family: Theme.fontFamily
+                    font.pixelSize: root.labelSize
+                }
 
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: root.rowGap
+                Text {
+                    text: Strings.tr(root.i18n, "warnings.engine.openSettings")
+                    color: Theme.link
+                    font.family: Theme.fontFamily
+                    font.pixelSize: root.labelSize
+                    font.weight: Font.DemiBold
+                    font.underline: settingsHover.hovered
 
-                    Text {
-                        height: openSettingsButton.height
-                        verticalAlignment: Text.AlignVCenter
-                        text: Strings.tr(root.i18n, "warnings.engine.haveIt")
-                        color: Theme.textMuted
-                        font.family: Theme.fontFamily
-                        font.pixelSize: root.labelSize
+                    HoverHandler {
+                        id: settingsHover
+
+                        cursorShape: Qt.PointingHandCursor
                     }
 
-                    Button {
-                        id: openSettingsButton
-
-                        variant: "ghost"
-                        onClicked: root.openSettingsRequested()
-
-                        Text {
-                            text: Strings.tr(root.i18n, "warnings.engine.openSettings")
-                            color: openSettingsButton.labelColor
-                            font.family: Theme.fontFamily
-                            font.pixelSize: root.labelSize
-                            font.weight: Font.DemiBold
-                        }
+                    TapHandler {
+                        onTapped: root.openSettingsRequested()
                     }
                 }
             }
