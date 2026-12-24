@@ -68,7 +68,7 @@
 You need two things:
 
 1. **Wallpaper Engine** bought on Steam, so your wallpapers are on disk.
-2. **linux-wallpaperengine**, the program that draws the wallpapers: [Almamu's version](https://github.com/Almamu/linux-wallpaperengine), or [AzPepoze's version](https://github.com/AzPepoze/linux-wallpaperengine) (newer, still missing some features).
+2. **linux-wallpaperengine**, the program that draws the wallpapers: [AzPepoze's version](https://github.com/AzPepoze/linux-wallpaperengine) (by the same dev as this app, newer, still missing some features), or [Almamu's version](https://github.com/Almamu/linux-wallpaperengine).
 
 You can use Steam from your distro or Flatpak Steam. If both are running, the app uses the one from your distro. Flatpak Steam support is new and has not been tested with a signed-in account yet.
 
@@ -82,14 +82,18 @@ Two packages, pick one:
 - `linux-wallpaperengine-gui-git`: the newest code, rebuilt from the repo.
 
 ```bash
-yay -S linux-wallpaperengine-gui-bin
+yay -S linux-wallpaperengine-gui-bin linux-wallpaperengine-azpepoze-bin
 ```
 
 Or with `paru`:
 
 ```bash
-paru -S linux-wallpaperengine-gui-bin
+paru -S linux-wallpaperengine-gui-bin linux-wallpaperengine-azpepoze-bin
 ```
+
+> [!TIP]
+> Pls pick our linux-wallpaperengine 🥺 It is made by the same dev as this app.
+> Any other version works too: leave the second name out, and `yay` asks which one you want.
 
 For the newest code, use `linux-wallpaperengine-gui-git` in the command instead.
 

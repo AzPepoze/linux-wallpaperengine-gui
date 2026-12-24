@@ -264,6 +264,6 @@ warn_backend_missing() {
         return 0
     fi
     log_warn "${BACKEND_NAME} is not installed. The app needs it to draw wallpapers:"
-    log_warn "  ${BACKEND_REPO}"
-    log_warn "  ${BACKEND_FORK_REPO}"
+    log_warn "  ${BACKEND_FORK_REPO} (pls pick ours 🥺 same dev as this app)"
+    log_warn "  ${BACKEND_REPO} (works too)"
 }
