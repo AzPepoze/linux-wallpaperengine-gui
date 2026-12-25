@@ -59,8 +59,6 @@
 | Languages | English, Russian, Thai, Chinese and Spanish |
 
 > [!NOTE]
-> Which wallpaper types play (scene, video, web) depends on [linux-wallpaperengine](https://github.com/Almamu/linux-wallpaperengine).
->
 > Not supported yet:
 > - Playlist order other than random
 > - Resolution filter
