@@ -77,11 +77,11 @@ You can use Steam from your distro or Flatpak Steam. If both are running, the ap
 
 Then install this app:
 
-<details>
-<summary><h3>One command (Arch, Debian, Ubuntu, Fedora, openSUSE)</h3></summary>
-
 > [!TIP]
 > Prefer your distro's section below if possible.
+
+<details>
+<summary><h3>One command (Arch, Debian, Ubuntu, Fedora, openSUSE)</h3></summary>
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AzPepoze/linux-wallpaperengine-gui/main/install/install.sh | bash
