@@ -18,6 +18,8 @@ const handoffWindow = 1500 * time.Millisecond
 type ActiveWallpaper struct {
 	Cmd     *exec.Cmd
 	Command string
+	// SupportsHandoff is true when the process was started while live handoff was on.
+	SupportsHandoff bool
 }
 
 type Manager struct {
@@ -81,7 +83,7 @@ func (manager *Manager) UpdateWallpapers(desiredWallpapers []struct {
 				continue
 			}
 
-			if manager.controlSocketHandoff {
+			if manager.controlSocketHandoff && active.SupportsHandoff {
 				logger.Printf("Handing off wallpaper for %s...", desiredWallpaper.Screen)
 				if manager.handoffWallpaper(desiredWallpaper.Screen, active, desiredWallpaper.Exec, desiredWallpaper.Args, desiredWallpaper.Command) {
 					continue
@@ -143,7 +145,7 @@ func (manager *Manager) watchHandoffCandidate(screen string, owner *ActiveWallpa
 		}
 
 		delete(manager.activeWallpapers, screen)
-		manager.activeWallpapers[screen] = &ActiveWallpaper{Cmd: candidate, Command: fullCommand}
+		manager.activeWallpapers[screen] = &ActiveWallpaper{Cmd: candidate, Command: fullCommand, SupportsHandoff: true}
 		manager.mutex.Unlock()
 		logger.Printf("Handoff candidate for %s is still running; promoted it to owner", screen)
 
@@ -208,8 +210,9 @@ func (manager *Manager) spawnWallpaper(screen string, execPath string, args []st
 	}
 
 	manager.activeWallpapers[screen] = &ActiveWallpaper{
-		Cmd:     command,
-		Command: fullCommand,
+		Cmd:             command,
+		Command:         fullCommand,
+		SupportsHandoff: manager.controlSocketHandoff,
 	}
 
 	go func() {

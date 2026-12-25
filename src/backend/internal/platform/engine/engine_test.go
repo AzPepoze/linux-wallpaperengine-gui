@@ -7,14 +7,25 @@ import (
 	"time"
 )
 
+func writeEngineAt(t *testing.T, path string, body string) {
+	t.Helper()
+
+	if err := os.WriteFile(path, []byte("#!/bin/sh\n"+body+"\n"), 0755); err != nil {
+		t.Fatalf("failed to write fake engine: %v", err)
+	}
+}
+
 func writeFakeEngine(t *testing.T, body string) string {
 	t.Helper()
 
 	path := filepath.Join(t.TempDir(), "fake-linux-wallpaperengine")
-	if err := os.WriteFile(path, []byte("#!/bin/sh\n"+body+"\n"), 0755); err != nil {
-		t.Fatalf("failed to write fake engine: %v", err)
-	}
+	writeEngineAt(t, path, body)
 	return path
+}
+
+// versionEngineBody answers `--version` with versionLine and refuses any other argument.
+func versionEngineBody(versionLine string) string {
+	return "case \"$1\" in\n--version) echo '" + versionLine + "' ;;\n*) exit 1 ;;\nesac"
 }
 
 func TestResolveExecutable(t *testing.T) {
@@ -29,61 +40,33 @@ func TestResolveExecutable(t *testing.T) {
 	}
 }
 
-func TestDetectAzpepozeEngine(t *testing.T) {
-	script := writeFakeEngine(t, `echo "starting up"
-printf '%s\n' '{"name":"linux-wallpaperengine","implementation":"azpepoze","version":"9.9.9","control_socket":true,"features":["control-socket","transition","set-property","scaling","volume","fps"]}'
-echo "trailing noise"`)
-
-	info, ok := Detect(script)
-	if !ok {
-		t.Fatalf("expected azpepoze engine to be detected")
+func TestDetectReadsVersionLine(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+		want bool
+	}{
+		{name: "released build", body: versionEngineBody("linux-wallpaperengine 0.2.0"), want: true},
+		{name: "azpepoze build", body: versionEngineBody("linux-wallpaperengine 0.2.0 (azpepoze)"), want: true},
+		{
+			name: "version line among other lines",
+			body: "case \"$1\" in\n--version) echo 'starting up'; echo 'linux-wallpaperengine 0.2.0 (azpepoze)'; echo 'trailing noise' ;;\n*) exit 1 ;;\nesac",
+			want: true,
+		},
+		{name: "other text", body: versionEngineBody("linux-wallpaperengine harness-fake 0.0.0"), want: false},
+		{
+			name: "non-zero exit",
+			body: "case \"$1\" in\n--version) echo 'linux-wallpaperengine 0.2.0 (azpepoze)'; exit 1 ;;\n*) exit 1 ;;\nesac",
+			want: false,
+		},
 	}
-	if info.Name != "linux-wallpaperengine" {
-		t.Fatalf("unexpected name %q", info.Name)
-	}
-	if info.Implementation != "azpepoze" {
-		t.Fatalf("unexpected implementation %q", info.Implementation)
-	}
-	if info.Version != "9.9.9" {
-		t.Fatalf("unexpected version %q", info.Version)
-	}
-	if !info.ControlSocket {
-		t.Fatalf("expected control_socket to be true")
-	}
-	if !info.Supports("control-socket") {
-		t.Fatalf("expected control-socket feature to be supported")
-	}
-	if info.Supports("does-not-exist") {
-		t.Fatalf("unexpected support for unknown feature")
-	}
-}
-
-func TestDetectSkipsInvalidJSONLine(t *testing.T) {
-	script := writeFakeEngine(t, `echo '{"name": "broken",}'
-printf '%s\n' '{"name":"linux-wallpaperengine","implementation":"azpepoze","version":"1.0.0","control_socket":true,"features":["control-socket"]}'`)
-
-	info, ok := Detect(script)
-	if !ok {
-		t.Fatalf("expected engine to be detected after invalid JSON line")
-	}
-	if info.Version != "1.0.0" {
-		t.Fatalf("unexpected version %q", info.Version)
-	}
-}
-
-func TestDetectGarbageFallsBackToUpstream(t *testing.T) {
-	script := writeFakeEngine(t, `echo "not json at all"`)
-
-	if info, ok := Detect(script); ok {
-		t.Fatalf("expected upstream fallback, got %+v", info)
-	}
-}
-
-func TestDetectNonZeroExitFallsBackToUpstream(t *testing.T) {
-	script := writeFakeEngine(t, `exit 1`)
-
-	if info, ok := Detect(script); ok {
-		t.Fatalf("expected upstream fallback on non-zero exit, got %+v", info)
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			script := writeFakeEngine(t, test.body)
+			if got := Detect(script); got != test.want {
+				t.Fatalf("Detect() = %v, want %v", got, test.want)
+			}
+		})
 	}
 }
 
@@ -95,16 +78,61 @@ func TestDetectHangTimesOutAndFallsBack(t *testing.T) {
 	script := writeFakeEngine(t, `exec sleep 10`)
 
 	start := time.Now()
-	if info, ok := Detect(script); ok {
-		t.Fatalf("expected upstream fallback on timeout, got %+v", info)
+	if Detect(script) {
+		t.Fatalf("expected upstream fallback on timeout")
 	}
 	if elapsed := time.Since(start); elapsed > 3*time.Second {
 		t.Fatalf("detection took too long to time out: %v", elapsed)
 	}
 }
 
+func TestDetectMissingThenInstalledAtSamePath(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "linux-wallpaperengine")
+
+	if Detect(path) {
+		t.Fatalf("expected missing engine to be upstream")
+	}
+
+	writeEngineAt(t, path, versionEngineBody("linux-wallpaperengine 0.2.0 (azpepoze)"))
+	if !Detect(path) {
+		t.Fatalf("expected engine installed at the same path to be detected")
+	}
+}
+
+func TestDetectReplacedFileIsProbedAgain(t *testing.T) {
+	path := writeFakeEngine(t, versionEngineBody("linux-wallpaperengine harness-fake 0.0.0"))
+	if Detect(path) {
+		t.Fatalf("expected non-azpepoze engine to be upstream")
+	}
+
+	writeEngineAt(t, path, versionEngineBody("linux-wallpaperengine 0.2.0 (azpepoze)"))
+	if !Detect(path) {
+		t.Fatalf("expected replaced azpepoze engine to be detected")
+	}
+}
+
+func TestDetectTimeoutIsNotCached(t *testing.T) {
+	previousTimeout := probeTimeout
+	probeTimeout = 250 * time.Millisecond
+	t.Cleanup(func() { probeTimeout = previousTimeout })
+
+	marker := filepath.Join(t.TempDir(), "ready")
+	script := writeFakeEngine(t, "case \"$1\" in\n--version)\nif [ -f '"+marker+"' ]; then echo 'linux-wallpaperengine 0.2.0 (azpepoze)'; exit 0; fi\nexec sleep 10 ;;\n*) exit 1 ;;\nesac")
+
+	if Detect(script) {
+		t.Fatalf("expected upstream fallback on timeout")
+	}
+
+	if err := os.WriteFile(marker, nil, 0644); err != nil {
+		t.Fatalf("failed to create marker: %v", err)
+	}
+	if !Detect(script) {
+		t.Fatalf("expected engine to be detected after the timeout was not cached")
+	}
+}
+
 func TestIdentifyReportsBuildAndPath(t *testing.T) {
-	azpepoze := writeFakeEngine(t, `printf '%s\n' '{"name":"linux-wallpaperengine","implementation":"azpepoze","version":"1.0.0","control_socket":true,"features":["control-socket"]}'`)
+	azpepoze := writeFakeEngine(t, versionEngineBody("linux-wallpaperengine 0.2.0 (azpepoze)"))
 	almamu := writeFakeEngine(t, `exit 1`)
 	missing := filepath.Join(t.TempDir(), "missing-engine")
 

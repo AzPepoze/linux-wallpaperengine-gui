@@ -2,9 +2,10 @@ package engine
 
 import (
 	"context"
-	"encoding/json"
+	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -18,29 +19,13 @@ const (
 	implementationAlmamu   = "almamu"
 )
 
-// probeTimeout bounds the --whoareyou probe so a stalled engine can't block wallpaper setup.
+// probeTimeout bounds the --version probe so a stalled engine can't block wallpaper setup.
 var probeTimeout = 1500 * time.Millisecond
 
 const probeContextGrace = 500 * time.Millisecond
 
-// Info describes the detected engine per the --whoareyou contract.
-type Info struct {
-	Name           string   `json:"name"`
-	Implementation string   `json:"implementation"`
-	Version        string   `json:"version"`
-	ControlSocket  bool     `json:"control_socket"`
-	Features       []string `json:"features"`
-}
-
-// Supports reports whether the engine advertises the given feature.
-func (info Info) Supports(feature string) bool {
-	for _, advertised := range info.Features {
-		if advertised == feature {
-			return true
-		}
-	}
-	return false
-}
+// versionLinePattern matches azpepoze builds; 0.2.0 and older do not print the "(azpepoze)" part.
+var versionLinePattern = regexp.MustCompile(`^linux-wallpaperengine [0-9]\S*( \(azpepoze\))?$`)
 
 // ResolveExecutable returns the custom executable, or the default via PATH.
 func ResolveExecutable(custom string) string {
@@ -68,81 +53,93 @@ func Identify(customPath string) Identity {
 		return Identity{}
 	}
 
-	info, ok := Detect(executable)
-	if ok && info.Implementation == implementationAzpepoze {
+	if Detect(executable) {
 		return Identity{Implementation: implementationAzpepoze, Path: absolute}
 	}
 	return Identity{Implementation: implementationAlmamu, Path: absolute}
 }
 
-type detectionResult struct {
-	info Info
-	ok   bool
+// probeKey identifies one version of the executable file, so a replaced or newly installed engine is probed again.
+type probeKey struct {
+	path     string
+	size     int64
+	modified int64
 }
 
 var (
 	detectMutex sync.Mutex
-	detectCache = make(map[string]detectionResult)
+	detectCache = make(map[probeKey]bool)
 )
 
-// Detect probes the executable with `--whoareyou`. Results are cached per path;
-// timeout, non-zero exit or unparseable output means upstream.
-func Detect(execPath string) (Info, bool) {
+// Detect probes the executable with `--version`. Results are cached per file version;
+// a timeout is not cached, other failures count as upstream.
+func Detect(execPath string) bool {
 	detectMutex.Lock()
 	defer detectMutex.Unlock()
 
-	if result, cached := detectCache[execPath]; cached {
-		return result.info, result.ok
+	key, err := keyForExecutable(execPath)
+	if err != nil {
+		return false
+	}
+	if cached, exists := detectCache[key]; exists {
+		return cached
 	}
 
-	info, ok := probe(execPath)
-	detectCache[execPath] = detectionResult{info: info, ok: ok}
+	isAzpepoze, timedOut := probe(execPath)
+	if timedOut {
+		logger.Printf("linux-wallpaperengine --version timed out; will probe again next time")
+		return false
+	}
+	detectCache[key] = isAzpepoze
 
-	if ok {
+	if isAzpepoze {
 		logger.Printf("detected azpepoze linux-wallpaperengine")
 	} else {
 		logger.Printf("detected upstream linux-wallpaperengine")
 	}
 
-	return info, ok
+	return isAzpepoze
 }
 
-func probe(execPath string) (Info, bool) {
+// keyForExecutable returns the cache key of the real file behind execPath.
+func keyForExecutable(execPath string) (probeKey, error) {
+	resolved, err := exec.LookPath(execPath)
+	if err != nil {
+		return probeKey{}, err
+	}
+	realPath, err := filepath.EvalSymlinks(resolved)
+	if err != nil {
+		return probeKey{}, err
+	}
+	info, err := os.Stat(realPath)
+	if err != nil {
+		return probeKey{}, err
+	}
+	return probeKey{path: realPath, size: info.Size(), modified: info.ModTime().UnixNano()}, nil
+}
+
+// probe runs `--version`; it reports whether the output has an azpepoze version line, and whether it timed out.
+func probe(execPath string) (isAzpepoze bool, timedOut bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), probeTimeout)
 	defer cancel()
 
-	command := exec.CommandContext(ctx, execPath, "--whoareyou")
+	command := exec.CommandContext(ctx, execPath, "--version")
 	// WaitDelay lets Wait return even if a grandchild holds the pipe open.
 	command.WaitDelay = probeContextGrace
 
 	output, err := command.Output()
 	if err != nil {
-		return Info{}, false
+		return false, ctx.Err() == context.DeadlineExceeded
 	}
-
-	line := firstJSONObjectLine(string(output))
-	if line == "" {
-		return Info{}, false
-	}
-
-	var info Info
-	if err := json.Unmarshal([]byte(line), &info); err != nil {
-		return Info{}, false
-	}
-	if info.Name == "" {
-		return Info{}, false
-	}
-
-	return info, true
+	return hasVersionLine(string(output)), false
 }
 
-// firstJSONObjectLine returns the first stdout line holding a JSON object.
-func firstJSONObjectLine(output string) string {
+// hasVersionLine reports whether any output line is an engine version line.
+func hasVersionLine(output string) bool {
 	for _, raw := range strings.Split(output, "\n") {
-		line := strings.TrimSpace(raw)
-		if strings.HasPrefix(line, "{") && json.Valid([]byte(line)) {
-			return line
+		if versionLinePattern.MatchString(strings.TrimSpace(raw)) {
+			return true
 		}
 	}
-	return ""
+	return false
 }
