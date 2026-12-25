@@ -77,7 +77,8 @@ You can use Steam from your distro or Flatpak Steam. If both are running, the ap
 
 Then install this app:
 
-### Arch Linux (AUR)
+<details>
+<summary><h3>Arch Linux (AUR)</h3></summary>
 
 Two packages, pick one:
 
@@ -103,7 +104,10 @@ cd packaging/arch
 makepkg -si
 ```
 
-### One command (Arch, Debian, Ubuntu, Fedora, openSUSE)
+</details>
+
+<details>
+<summary><h3>One command (Arch, Debian, Ubuntu, Fedora, openSUSE)</h3></summary>
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AzPepoze/linux-wallpaperengine-gui/main/install/install.sh | bash
@@ -118,15 +122,24 @@ Before it installs, it lists the system packages the app needs that are missing,
 
 It does not install linux-wallpaperengine. It tells you if it is missing.
 
-### Debian, Ubuntu
+</details>
+
+<details>
+<summary><h3>Debian, Ubuntu</h3></summary>
 
 Download the `.deb` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
 
-### Fedora
+</details>
+
+<details>
+<summary><h3>Fedora</h3></summary>
 
 Download the `.rpm` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
 
-### NixOS / Nix
+</details>
+
+<details>
+<summary><h3>NixOS / Nix</h3></summary>
 
 There is no Nix package yet. The flake in `packaging/nix` gives a shell with every build tool, so you can [build it yourself](docs/building.md):
 
@@ -136,7 +149,12 @@ nix develop ./packaging/nix
 
 Thanks to [@Maxxavec2x](https://github.com/Maxxavec2x)!
 
-### Any distro: AppImage
+</details>
+
+<details>
+<summary><h3>Other distros</h3></summary>
+
+#### AppImage
 
 1. Download the `.AppImage` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
 2. Make it runnable and start it:
@@ -146,7 +164,7 @@ chmod +x linux-wallpaperengine-gui*.AppImage
 ./linux-wallpaperengine-gui*.AppImage
 ```
 
-### Any distro: portable tar
+#### Portable tar
 
 1. Download the `.tar.gz` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
 2. Extract it and start it:
@@ -157,9 +175,14 @@ cd linux-wallpaperengine-gui
 ./AppRun
 ```
 
-### Build from source
+</details>
+
+<details>
+<summary><h3>Build from source</h3></summary>
 
 See [Building](docs/building.md).
+
+</details>
 
 > [!TIP]
 > Something not working? Most problems come from a missing system package. See [what the app needs](docs/building.md#what-the-app-needs).
