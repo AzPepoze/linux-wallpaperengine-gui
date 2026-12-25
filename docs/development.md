@@ -106,6 +106,7 @@ The README's one command downloads `install/install.sh` from `main`, which then 
 1. `install/common.sh`, `packaging/shared/lib/launch.sh` and `deps.tsv`.
 2. `launch.sh --family` names the distro (arch, debian, fedora, opensuse, or empty).
 3. `install/<distro>/install.sh` sets the package file ending and the package manager commands. An unknown distro gets the portable tar.
+   - On Arch with `yay` or `paru`, it asks: release package, AUR `-bin` (default) or AUR `-git`. As root, with no terminal or with `LWPE_GUI_INSTALL_YES=1`, it installs the release package.
 4. `launch.sh --list-missing` prints the missing packages from `deps.tsv`; the installer asks before it installs them. Add `--bundled-qt` to skip the Qt plugins and QML modules that the tar ships itself.
 
 A new runtime library goes in `deps.tsv` only: the launcher and the installer both read it.

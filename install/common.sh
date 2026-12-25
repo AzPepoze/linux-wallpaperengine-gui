@@ -196,7 +196,7 @@ print_missing() {
 }
 
 # Installs the release package for this distro, or the portable tarball when none is published.
-install_for_distro() {
+install_release() {
     local url="" file
     set_yes_flags
     load_release_list || return 1
@@ -232,6 +232,11 @@ install_tarball() {
     LWPE_GUI_BIN_DIR="${INSTALL_DIR}/usr/bin" offer_missing_packages --bundled-qt
     warn_if_bin_dir_not_in_path
     log_info "Installed to ${INSTALL_DIR}"
+}
+
+# A distro script replaces this to offer more sources.
+install_for_distro() {
+    install_release
 }
 
 # AppRun finds its folder from $0 without resolving links, so a symlink to it breaks; call it by full path.

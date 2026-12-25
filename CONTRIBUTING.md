@@ -20,6 +20,10 @@ Thanks for helping out!
 > [!IMPORTANT]
 > `main` is the stable release branch. All pull requests go to `dev`.
 
+## Package it for your distro
+
+Packaging the app for other distributions is welcome.
+
 ## Translate
 
 See [Translations](docs/development.md#translations).

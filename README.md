@@ -110,13 +110,15 @@ makepkg -si
 <summary><h3>One command (Arch, Debian, Ubuntu, Fedora, openSUSE)</h3></summary>
 
 > [!TIP]
-> Prefer your distro's section if possible. This script only installs from the latest release.
+> Prefer your distro's section if possible.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AzPepoze/linux-wallpaperengine-gui/main/install/install.sh | bash
 ```
 
-It installs the latest release:
+On Arch with `yay` or `paru`, it asks what to install: the release package, `linux-wallpaperengine-gui-bin` from the AUR, or `linux-wallpaperengine-gui-git` from the AUR.
+
+Otherwise it installs the latest release:
 
 - **Arch, Debian, Ubuntu, Fedora:** the distro package from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
 - **openSUSE, other distros, or no distro package found:** the portable tar, in `~/.local/opt/linux-wallpaperengine-gui`. You get a menu entry and the `linux-wallpaperengine-gui` command in `~/.local/bin`.
