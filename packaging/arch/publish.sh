@@ -202,11 +202,11 @@ commit_and_push() {
     local author_name="${AUR_GIT_NAME:-github-actions}"
     local author_email="${AUR_GIT_EMAIL:-github-actions@users.noreply.github.com}"
     cd "${REPO_DIR}"
-    if [[ -z "$(git status --porcelain)" ]]; then
+    git add PKGBUILD .SRCINFO
+    if git diff --cached --quiet; then
         log_info "no change for ${PACKAGE_NAME}"
         exit 0
     fi
-    git add PKGBUILD .SRCINFO
     git -c "user.name=${author_name}" -c "user.email=${author_email}" commit -m "Update to ${VERSION}-${PKGREL}"
     git push origin "HEAD:${AUR_BRANCH}"
 }

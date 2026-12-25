@@ -27,6 +27,9 @@
   </a>
 </p>
 
+> [!NOTE]
+> Since the day this app shipped with Electron, we all suffered in silence. You hate it. I hate it. So I (with AI) threw it out and reworked everything you see in Qt/QML. Electron will not be missed.
+
 ## Screenshots
 
 | Main window | List view |
@@ -55,26 +58,50 @@
 | System Tray | Minimize to tray for seamless background operation |
 | Languages | English, Russian, Thai, Chinese and Spanish |
 
-> [!NOTE]
-> Which wallpaper types play (scene, video, web) depends on [linux-wallpaperengine](https://github.com/Almamu/linux-wallpaperengine).
->
-> Not supported yet:
-> - Playlist order other than random
-> - Resolution filter
-> - Pausing playlists during fullscreen apps on Wayland (X11 only)
+| Not supported yet | Note |
+|---|---|
+| Playlist order other than random | |
+| Resolution filter | |
+| Pausing playlists during fullscreen apps on Wayland | X11 only |
 
 ## Install
 
 You need two things:
 
 1. **Wallpaper Engine** bought on Steam, so your wallpapers are on disk.
-2. **linux-wallpaperengine**, the program that draws the wallpapers: [AzPepoze's version](https://github.com/AzPepoze/linux-wallpaperengine) (by the same dev as this app, newer, still missing some features), or [Almamu's version](https://github.com/Almamu/linux-wallpaperengine).
+2. **linux-wallpaperengine**, the program that draws the wallpapers. Pick one:
+   - [My version](https://github.com/AzPepoze/linux-wallpaperengine): newer, still missing some features.
+   - [Almamu's version](https://github.com/Almamu/linux-wallpaperengine).
 
 You can use Steam from your distro or Flatpak Steam. If both are running, the app uses the one from your distro. Flatpak Steam support is new and has not been tested with a signed-in account yet.
 
 Then install this app:
 
-### Arch Linux (AUR)
+<details>
+<summary><h3>One command (Arch, Debian, Ubuntu, Fedora, openSUSE)</h3></summary>
+
+> [!TIP]
+> Prefer your distro's section below if possible.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/AzPepoze/linux-wallpaperengine-gui/main/install/install.sh | bash
+```
+
+On Arch with `yay` or `paru`, it asks what to install: the release package, `linux-wallpaperengine-gui-bin` from the AUR, or `linux-wallpaperengine-gui-git` from the AUR.
+
+Otherwise it installs the latest release:
+
+- **Arch, Debian, Ubuntu, Fedora:** the distro package from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
+- **openSUSE, other distros, or no distro package found:** the portable tar, in `~/.local/opt/linux-wallpaperengine-gui`. You get a menu entry and the `linux-wallpaperengine-gui` command in `~/.local/bin`.
+
+Before it installs, it lists the system packages the app needs that are missing, and asks before it installs them. It asks for your password (`sudo`) only to install packages.
+
+It does not install linux-wallpaperengine. It tells you if it is missing.
+
+</details>
+
+<details>
+<summary><h3>Arch Linux (AUR)</h3></summary>
 
 Two packages, pick one:
 
@@ -82,18 +109,14 @@ Two packages, pick one:
 - `linux-wallpaperengine-gui-git`: the newest code, rebuilt from the repo.
 
 ```bash
-yay -S linux-wallpaperengine-gui-bin linux-wallpaperengine-azpepoze-bin
+yay -S linux-wallpaperengine-gui-bin
 ```
 
 Or with `paru`:
 
 ```bash
-paru -S linux-wallpaperengine-gui-bin linux-wallpaperengine-azpepoze-bin
+paru -S linux-wallpaperengine-gui-bin
 ```
-
-> [!TIP]
-> Pls pick our linux-wallpaperengine 🥺 It is made by the same dev as this app.
-> Want [Almamu's version](https://github.com/Almamu/linux-wallpaperengine) instead? Use `linux-wallpaperengine-git` as the second name. Other versions are not supported.
 
 For the newest code, use `linux-wallpaperengine-gui-git` in the command instead.
 
@@ -104,30 +127,24 @@ cd packaging/arch
 makepkg -si
 ```
 
-### One command (Arch, Debian, Ubuntu, Fedora, openSUSE)
+</details>
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/AzPepoze/linux-wallpaperengine-gui/main/install/install.sh | bash
-```
-
-It installs the latest release:
-
-- **Arch, Debian, Ubuntu, Fedora:** the distro package from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
-- **openSUSE, other distros, or no distro package found:** the portable tar, in `~/.local/opt/linux-wallpaperengine-gui`. You get a menu entry and the `linux-wallpaperengine-gui` command in `~/.local/bin`.
-
-Before it installs, it lists the system packages the app needs that are missing, and asks before it installs them. It asks for your password (`sudo`) only to install packages.
-
-It does not install linux-wallpaperengine. It tells you if it is missing.
-
-### Debian, Ubuntu
+<details>
+<summary><h3>Debian, Ubuntu</h3></summary>
 
 Download the `.deb` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
 
-### Fedora
+</details>
+
+<details>
+<summary><h3>Fedora</h3></summary>
 
 Download the `.rpm` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
 
-### NixOS / Nix
+</details>
+
+<details>
+<summary><h3>NixOS / Nix</h3></summary>
 
 There is no Nix package yet. The flake in `packaging/nix` gives a shell with every build tool, so you can [build it yourself](docs/building.md):
 
@@ -137,7 +154,12 @@ nix develop ./packaging/nix
 
 Thanks to [@Maxxavec2x](https://github.com/Maxxavec2x)!
 
-### Any distro: AppImage
+</details>
+
+<details>
+<summary><h3>Other distros</h3></summary>
+
+#### AppImage
 
 1. Download the `.AppImage` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
 2. Make it runnable and start it:
@@ -147,7 +169,7 @@ chmod +x linux-wallpaperengine-gui*.AppImage
 ./linux-wallpaperengine-gui*.AppImage
 ```
 
-### Any distro: portable tar
+#### Portable tar
 
 1. Download the `.tar.gz` from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
 2. Extract it and start it:
@@ -158,9 +180,14 @@ cd linux-wallpaperengine-gui
 ./AppRun
 ```
 
-### Build from source
+</details>
+
+<details>
+<summary><h3>Build from source</h3></summary>
 
 See [Building](docs/building.md).
+
+</details>
 
 > [!TIP]
 > Something not working? Most problems come from a missing system package. See [what the app needs](docs/building.md#what-the-app-needs).
@@ -188,9 +215,6 @@ Closing the window keeps your wallpaper playing. The app stays in the tray, and 
 | [Building from source](docs/building.md) | Building and installing the app yourself |
 | [Development](docs/development.md) | Working on the code: run, test, translate |
 | [Contributing](CONTRIBUTING.md) | Reporting bugs and sending changes |
-
-> [!NOTE]
-> This app also works with [AzPepoze's linux-wallpaperengine](https://github.com/AzPepoze/linux-wallpaperengine), a C++ version of Wallpaper Engine for Linux. It is still young, but give it a try!
 
 ## STONKS!
 
