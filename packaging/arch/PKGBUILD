@@ -1,8 +1,12 @@
 # Builds a pacman package from this working tree: cd packaging/arch && makepkg -si
 # Install the result with: sudo pacman -U linux-wallpaperengine-gui-*.pkg.tar.zst
 
+_root="$(cd "${startdir}/../.." && pwd)"
+_version="$(<"${_root}/VERSION")"
+
 pkgname=linux-wallpaperengine-gui
-pkgver=0.7.0
+# pacman does not allow "-" in a version, and development versions have one.
+pkgver="${_version//-/.}"
 pkgrel=1
 pkgdesc="Manage animated wallpapers with linux-wallpaperengine"
 arch=('x86_64')
@@ -40,11 +44,6 @@ makedepends=(
 options=('!strip' '!debug')
 source=()
 sha256sums=()
-
-# ============================
-# Config
-# ============================
-_root="$(cd "${startdir}/../.." && pwd)"
 
 # ============================
 # Build

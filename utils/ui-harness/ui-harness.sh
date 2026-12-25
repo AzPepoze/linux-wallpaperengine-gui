@@ -167,7 +167,6 @@ write_engine_shim() {
 printf 'XDG_SESSION_TYPE=%s args=%s\n' "${XDG_SESSION_TYPE:-}" "$*" >> "$LWPE_GUI_HARNESS_DIR/engine.log"
 case "${1:-}" in
 --version) echo "linux-wallpaperengine harness-fake 0.0.0"; exit 0 ;;
---whoareyou) echo '{"name":"harness-fake","implementation":"harness","version":"0.0.0","control_socket":false,"features":[]}'; exit 0 ;;
 esac
 exec sleep infinity
 SHIM

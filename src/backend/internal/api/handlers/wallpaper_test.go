@@ -234,7 +234,7 @@ func TestGetEngineInfoReportsImplementationAndPath(t *testing.T) {
 	base := t.TempDir()
 	azpepozeEngine := filepath.Join(base, "azpepoze-engine")
 	azpepozeBody := `#!/bin/sh
-printf '%s\n' '{"name":"linux-wallpaperengine","implementation":"azpepoze","version":"1.0.0","control_socket":true,"features":["control-socket"]}'
+[ "$1" = --version ] && echo 'linux-wallpaperengine 1.0.0 (azpepoze)'
 `
 	if err := os.WriteFile(azpepozeEngine, []byte(azpepozeBody), 0o755); err != nil {
 		t.Fatal(err)

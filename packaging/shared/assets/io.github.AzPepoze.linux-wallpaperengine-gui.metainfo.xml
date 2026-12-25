@@ -150,8 +150,8 @@
   </content_rating>
 
   <releases>
+    <release version="0.7.1" date="2026-12-24"/>
     <release version="0.7.0" date="2026-12-24"/>
     <release version="0.6.3" date="2026-12-23"/>
-    <release version="0.6.2" date="2026-10-15"/>
   </releases>
 </component>

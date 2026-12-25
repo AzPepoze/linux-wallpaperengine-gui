@@ -6,7 +6,7 @@ Starts the real Go backend and the Qt window on a private Xvfb display, drives t
 
 - Own Xvfb display (first free number from `:99`), own private D-Bus session that cannot start services, so links go to the logging `xdg-open` and never to the real desktop, no window manager (none is installed).
 - `HOME`, `XDG_*` and `TMPDIR` point into the state dir. With `--steam`, the real `~/.steam` and `~/.local/share/Steam` are symlinked in so the Steam API can connect. Without it the app sees Steam as off.
-- `PATH` starts with the state dir's `bin/`: a logging `killall`, `xdg-open`, `notify-send`, and a fake `linux-wallpaperengine` that answers `--whoareyou` and sleeps.
+- `PATH` starts with the state dir's `bin/`: a logging `killall`, `xdg-open`, `notify-send`, and a fake `linux-wallpaperengine` that answers `--version` and sleeps.
 - Wallpaper Engine dir is a copy of `config.json` with links to `assets`. The workshop dir is read only.
 - Only processes the harness started are stopped (checked by their environment).
 
