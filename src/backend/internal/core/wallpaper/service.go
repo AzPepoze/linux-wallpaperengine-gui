@@ -55,8 +55,7 @@ func (service *Service) ApplyWallpapers() error {
 	}
 
 	executable := engine.ResolveExecutable(appConfig.CustomExecutableLocation)
-	engineInfo, detected := engine.Detect(executable)
-	service.processManager.SetControlSocketHandoff(detected && engineInfo.ControlSocket && engineInfo.Supports("control-socket"))
+	service.processManager.SetControlSocketHandoff(engine.Detect(executable))
 
 	availableScreens, err := display.GetScreens()
 	if err != nil {

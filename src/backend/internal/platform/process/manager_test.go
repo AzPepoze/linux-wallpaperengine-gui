@@ -163,3 +163,31 @@ func TestUpstreamRestartKillsAndReplacesOwner(t *testing.T) {
 		return syscall.Kill(owner.cmd.Process.Pid, 0) != nil
 	})
 }
+
+func TestHandoffNotUsedForProcessStartedWithHandoffOff(t *testing.T) {
+	manager := NewManager()
+	manager.handoffTimeout = 200 * time.Millisecond
+	cleanupManager(t, manager)
+
+	ownerScript := writeTestScript(t, "exec sleep 30")
+	manager.spawnWallpaper("HDMI-1", ownerScript, nil, "old-command")
+
+	owner, exists := readActive(manager, "HDMI-1")
+	if !exists {
+		t.Fatalf("expected owner to be tracked")
+	}
+
+	manager.SetControlSocketHandoff(true)
+
+	newScript := writeTestScript(t, "exec sleep 30")
+	manager.UpdateWallpapers(desiredWallpaper("HDMI-1", newScript, "new-command"))
+
+	waitFor(t, 2*time.Second, func() bool {
+		active, tracked := readActive(manager, "HDMI-1")
+		return tracked && active.cmd != owner.cmd && active.command == "new-command"
+	})
+
+	waitFor(t, 2*time.Second, func() bool {
+		return syscall.Kill(owner.cmd.Process.Pid, 0) != nil
+	})
+}
