@@ -58,11 +58,11 @@
 | System Tray | Minimize to tray for seamless background operation |
 | Languages | English, Russian, Thai, Chinese and Spanish |
 
-> [!NOTE]
-> Not supported yet:
-> - Playlist order other than random
-> - Resolution filter
-> - Pausing playlists during fullscreen apps on Wayland (X11 only)
+| Not supported yet | Note |
+|---|---|
+| Playlist order other than random | |
+| Resolution filter | |
+| Pausing playlists during fullscreen apps on Wayland | X11 only |
 
 ## Install
 
