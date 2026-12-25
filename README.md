@@ -28,7 +28,7 @@
 </p>
 
 > [!NOTE]
-> You hate Electron, I hate Electron, so I (with AI) rewrote it in Qt/QML.
+> Since the day this app shipped with Electron, we all suffered in silence. You hate it. I hate it. So I (with AI) threw it out and reworked everything you see in Qt/QML. Electron will not be missed.
 
 ## Screenshots
 
