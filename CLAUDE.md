@@ -11,7 +11,7 @@ For coding agents. People start with [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Branches
 
 - Pull requests go into `dev`, never `main`.
-- The Qt/QML port is on `qml`. The old Electron app was removed; it is in git history under `src/frontend-old` (up to commit 26df27c). "Same as Electron" means matching what that code did (texts, timings, easing).
+- The old Electron app was removed; it is in git history under `src/frontend-old` (up to commit 26df27c). "Same as Electron" means matching what that code did (texts, timings, easing).
 
 ## Building
 
