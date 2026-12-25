@@ -27,6 +27,9 @@
   </a>
 </p>
 
+> [!NOTE]
+> I moved this app from Electron to Qt/QML now, so don't worry.
+
 ## Screenshots
 
 | Main window | List view |
