@@ -28,7 +28,7 @@
 </p>
 
 > [!NOTE]
-> I moved this app from Electron to Qt/QML now, so don't worry.
+> You hate Electron, I hate Electron, so I (with AI) rewrote it in Qt/QML.
 
 ## Screenshots
 
@@ -187,9 +187,6 @@ Closing the window keeps your wallpaper playing. The app stays in the tray, and 
 | [Building from source](docs/building.md) | Building and installing the app yourself |
 | [Development](docs/development.md) | Working on the code: run, test, translate |
 | [Contributing](CONTRIBUTING.md) | Reporting bugs and sending changes |
-
-> [!NOTE]
-> This app also works with [AzPepoze's linux-wallpaperengine](https://github.com/AzPepoze/linux-wallpaperengine), a C++ version of Wallpaper Engine for Linux. It is still young, but give it a try!
 
 ## STONKS!
 
