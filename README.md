@@ -109,6 +109,9 @@ makepkg -si
 <details>
 <summary><h3>One command (Arch, Debian, Ubuntu, Fedora, openSUSE)</h3></summary>
 
+> [!TIP]
+> Prefer your distro's section if possible. This script only installs from the latest release.
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AzPepoze/linux-wallpaperengine-gui/main/install/install.sh | bash
 ```
