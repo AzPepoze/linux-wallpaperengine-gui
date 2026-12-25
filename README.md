@@ -78,6 +78,29 @@ You can use Steam from your distro or Flatpak Steam. If both are running, the ap
 Then install this app:
 
 <details>
+<summary><h3>One command (Arch, Debian, Ubuntu, Fedora, openSUSE)</h3></summary>
+
+> [!TIP]
+> Prefer your distro's section below if possible.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/AzPepoze/linux-wallpaperengine-gui/main/install/install.sh | bash
+```
+
+On Arch with `yay` or `paru`, it asks what to install: the release package, `linux-wallpaperengine-gui-bin` from the AUR, or `linux-wallpaperengine-gui-git` from the AUR.
+
+Otherwise it installs the latest release:
+
+- **Arch, Debian, Ubuntu, Fedora:** the distro package from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
+- **openSUSE, other distros, or no distro package found:** the portable tar, in `~/.local/opt/linux-wallpaperengine-gui`. You get a menu entry and the `linux-wallpaperengine-gui` command in `~/.local/bin`.
+
+Before it installs, it lists the system packages the app needs that are missing, and asks before it installs them. It asks for your password (`sudo`) only to install packages.
+
+It does not install linux-wallpaperengine. It tells you if it is missing.
+
+</details>
+
+<details>
 <summary><h3>Arch Linux (AUR)</h3></summary>
 
 Two packages, pick one:
@@ -103,29 +126,6 @@ Or build a local package from this repo (see [building](docs/building.md#package
 cd packaging/arch
 makepkg -si
 ```
-
-</details>
-
-<details>
-<summary><h3>One command (Arch, Debian, Ubuntu, Fedora, openSUSE)</h3></summary>
-
-> [!TIP]
-> Prefer your distro's section if possible.
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/AzPepoze/linux-wallpaperengine-gui/main/install/install.sh | bash
-```
-
-On Arch with `yay` or `paru`, it asks what to install: the release package, `linux-wallpaperengine-gui-bin` from the AUR, or `linux-wallpaperengine-gui-git` from the AUR.
-
-Otherwise it installs the latest release:
-
-- **Arch, Debian, Ubuntu, Fedora:** the distro package from [Releases](https://github.com/AzPepoze/linux-wallpaperengine-gui/releases/latest).
-- **openSUSE, other distros, or no distro package found:** the portable tar, in `~/.local/opt/linux-wallpaperengine-gui`. You get a menu entry and the `linux-wallpaperengine-gui` command in `~/.local/bin`.
-
-Before it installs, it lists the system packages the app needs that are missing, and asks before it installs them. It asks for your password (`sudo`) only to install packages.
-
-It does not install linux-wallpaperengine. It tells you if it is missing.
 
 </details>
 
