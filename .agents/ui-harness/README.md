@@ -33,9 +33,9 @@ Set `LWPE_GUI_HARNESS_DIR` to the state dir that `start` prints. If Wallpaper En
 
 ```bash
 export LWPE_GUI_HARNESS_DIR="$(mktemp -d)"
-utils/ui-harness/ui-harness.sh start
-utils/ui-harness/ui-harness.sh shot "$LWPE_GUI_HARNESS_DIR/home.png"
-utils/ui-harness/ui-harness.sh stop
+.agents/ui-harness/ui-harness.sh start
+.agents/ui-harness/ui-harness.sh shot "$LWPE_GUI_HARNESS_DIR/home.png"
+.agents/ui-harness/ui-harness.sh stop
 ```
 
 ## Limits

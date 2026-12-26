@@ -55,7 +55,7 @@ Tests always run headless. You never need `QT_QPA_PLATFORM=offscreen`.
 
 ### Running the app for a check
 
-`utils/ui-harness/ui-harness.sh` starts the real backend and window on a private Xvfb display, with a fake engine and fake `killall`, `xdg-open` and `notify-send`, and its own HOME. Usage and commands: [UI harness](../utils/ui-harness/README.md).
+`.agents/ui-harness/ui-harness.sh` starts the real backend and window on a private Xvfb display, with a fake engine and fake `killall`, `xdg-open` and `notify-send`, and its own HOME. Usage and commands: [UI harness](../.agents/ui-harness/README.md).
 
 ## Translations
 
