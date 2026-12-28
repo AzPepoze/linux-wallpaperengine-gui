@@ -1,0 +1,247 @@
+{
+  "schema": 1,
+  "version": "0.0.0",
+  "groups": [
+    {
+      "id": "graphics",
+      "title": "Graphics",
+      "options": [
+        {
+          "names": ["-f", "--fps"],
+          "kind": "int",
+          "default": "0",
+          "description": "Target frames per second for animations.",
+          "setting": true,
+          "live": true
+        },
+        {
+          "names": ["--scaling"],
+          "kind": "enum",
+          "default": "",
+          "choices": ["default", "stretch", "fit", "fill"],
+          "description": "How the wallpaper fits the screen.",
+          "setting": true,
+          "live": true
+        },
+        {
+          "names": ["--disable-mouse"],
+          "kind": "flag",
+          "default": "",
+          "description": "Ignore mouse movement and clicks.",
+          "setting": true,
+          "live": true
+        },
+        {
+          "names": ["--disable-parallax"],
+          "kind": "flag",
+          "default": "",
+          "description": "Turn off mouse-following parallax effects.",
+          "setting": true,
+          "live": true
+        },
+        {
+          "names": ["--antialias"],
+          "kind": "enum",
+          "default": "off",
+          "choices": ["off", "fxaa", "smaa", "msaa2", "msaa4", "msaa8"],
+          "description": "Edge smoothing: fxaa and smaa are post filters; msaa2/4/8 multisample the scene",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": ["--resolution", "--effect-resolution"],
+          "kind": "string",
+          "value": "<auto|native|WxH>",
+          "default": "auto",
+          "description": "Layer render size: auto follows the output, native the authored size, WxH a fixed reference output",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": ["--gpu"],
+          "kind": "string",
+          "value": "<id>",
+          "default": "",
+          "description": "Select a GPU by index or name",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": ["--video-ram"],
+          "kind": "flag",
+          "default": "",
+          "description": "Load video files fully into RAM instead of streaming",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": ["--example-option"],
+          "kind": "flag",
+          "default": "",
+          "description": "An option the GUI has never seen",
+          "setting": true,
+          "live": false
+        }
+      ]
+    },
+    {
+      "id": "display",
+      "title": "Display",
+      "options": [
+        {
+          "names": ["--layer"],
+          "kind": "enum",
+          "default": "bottom",
+          "choices": ["bottom", "background", "top", "overlay"],
+          "description": "Select the Wayland layer surface level (e.g. background for Niri place-within-backdrop).",
+          "setting": true,
+          "live": false
+        }
+      ]
+    },
+    {
+      "id": "pointer",
+      "title": "Pointer",
+      "options": [
+        {
+          "names": ["--pointer"],
+          "kind": "enum",
+          "default": "auto",
+          "choices": ["auto", "x11", "hyprland", "surface", "evdev"],
+          "description": "Where the mouse position comes from",
+          "setting": true,
+          "live": false
+        }
+      ]
+    },
+    {
+      "id": "transition",
+      "title": "Transition",
+      "options": [
+        {
+          "names": ["--transition"],
+          "kind": "enum",
+          "default": "",
+          "choices": [
+            "none",
+            "random",
+            "fade",
+            "mosaic",
+            "diffuse",
+            "horizontal_slide",
+            "vertical_slide",
+            "horizontal_fade",
+            "vertical_fade",
+            "clouds",
+            "burnt_paper",
+            "circular",
+            "zipper",
+            "door",
+            "lines",
+            "zoom",
+            "drip",
+            "pixelate",
+            "bricks",
+            "paint",
+            "fade_to_black",
+            "twister",
+            "black_hole",
+            "crt",
+            "radial_wipe",
+            "glass_shatter",
+            "bullets",
+            "ice",
+            "boilover"
+          ],
+          "description": "Shader played when switching wallpapers. \"Engine Default\" uses the engine's built-in fade.",
+          "setting": true,
+          "live": true
+        },
+        {
+          "names": ["--transition-duration"],
+          "kind": "int",
+          "default": "1000",
+          "description": "Transition length in milliseconds (engine default: 1000).",
+          "setting": true,
+          "live": true
+        },
+        {
+          "names": ["--transition-mode"],
+          "kind": "enum",
+          "default": "freeze",
+          "choices": ["freeze", "continue"],
+          "description": "What the outgoing wallpaper does during the transition.",
+          "setting": true,
+          "live": true
+        }
+      ]
+    },
+    {
+      "id": "audio",
+      "title": "Audio",
+      "options": [
+        {
+          "names": ["-s", "--silent", "--mute", "--no-audio"],
+          "kind": "flag",
+          "default": "",
+          "description": "Mute all audio output.",
+          "setting": true,
+          "live": true
+        },
+        {
+          "names": ["--volume"],
+          "kind": "int",
+          "default": "100",
+          "description": "Adjust master volume level.",
+          "setting": true,
+          "live": true
+        },
+        {
+          "names": ["--no-audio-processing"],
+          "kind": "flag",
+          "default": "",
+          "description": "Disable audio analysis features.",
+          "setting": true,
+          "live": true
+        },
+        {
+          "names": ["--audio-device"],
+          "kind": "string",
+          "value": "<name>",
+          "default": "",
+          "description": "Output device, name or part of it; 'default' = system output",
+          "setting": true,
+          "live": true
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "title": "Web",
+      "options": [
+        {
+          "names": ["--no-web-devtools"],
+          "kind": "flag",
+          "default": "",
+          "description": "Disable the localhost remote-debug server",
+          "setting": true,
+          "live": false
+        }
+      ]
+    },
+    {
+      "id": "compatibility",
+      "title": "Compatibility",
+      "options": [
+        {
+          "names": ["--no-fullscreen-pause"],
+          "kind": "flag",
+          "default": "",
+          "description": "Keep running when other apps are fullscreen.",
+          "setting": false,
+          "live": false
+        }
+      ]
+    }
+  ]
+}
