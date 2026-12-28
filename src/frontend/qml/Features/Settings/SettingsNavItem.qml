@@ -18,11 +18,10 @@ Rectangle {
     readonly property int hoverShift: 4
     readonly property int gap: 14
     readonly property int fontSize: 15
-    readonly property real activeFillAlpha: 0.18
-    readonly property real activeBorderAlpha: 0.5
-    readonly property color accent: Theme.btnPrimaryHoverBg
-    readonly property color activeFill: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, root.activeFillAlpha)
-    readonly property color activeBorder: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, root.activeBorderAlpha)
+    readonly property real activeFillAlpha: 0.16
+    readonly property real activeBorderAlpha: 0.3
+    readonly property color activeFill: Qt.alpha(Theme.textColor, root.activeFillAlpha)
+    readonly property color activeBorder: Qt.alpha(Theme.textColor, root.activeBorderAlpha)
     readonly property color hoverFill: hover.hovered ? Theme.bgSurfaceHover : "transparent"
     readonly property color contentColor: root.active || hover.hovered ? Theme.textColor : Theme.textMuted
 
@@ -84,7 +83,7 @@ Rectangle {
         Icon {
             name: root.icon
             size: root.iconSize
-            color: root.active ? root.accent : root.contentColor
+            color: root.contentColor
             anchors.verticalCenter: parent.verticalCenter
 
             Behavior on color {
