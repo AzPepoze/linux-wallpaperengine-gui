@@ -194,19 +194,51 @@ See [Building](docs/building.md).
 
 ## Use
 
-Open **Linux Wallpaper Engine GUI** from your app menu, or run:
+Pick a wallpaper from your library and show it on your desktop. The app keeps it playing from the system tray, the small icons in your panel.
+
+1. **Open the app**
+
+   Open **Linux Wallpaper Engine GUI** from your app menu, or run:
+
+   ```bash
+   linux-wallpaperengine-gui
+   ```
+
+   Your wallpapers show under **Home**.
+
+2. **Choose a screen** (only with 2 or more screens)
+
+   1. Click **Display**.
+   2. Click the screen you want.
+
+   The next wallpaper you apply goes to that screen.
+
+3. **Apply a wallpaper**
+
+   1. Click a wallpaper. Its details open in the sidebar.
+   2. Click **Apply Wallpaper**. With 2 or more screens, the button says **Apply to** and the screen name, or **Apply to All Displays**.
+
+   The wallpaper shows on your desktop.
+
+4. **Close the window**
+
+   Your wallpaper keeps playing. The app stays in the tray, and the window uses no memory while it's closed.
+
+5. **Stop everything**
+
+   Right-click the tray icon, then click **Quit**. This closes the app and stops the wallpaper.
+
+### Command usage
 
 ```bash
-linux-wallpaperengine-gui
+linux-wallpaperengine-gui [options]
 ```
 
-| Option | What it does |
-|---|---|
-| `--minimized` | Start in the system tray, with no window. |
-| `--quit` | Quits the running application and stops all linux-wallpaperengine processes. |
-| `--native-wayland` | Use Wayland directly. Try this if the window looks blurry with screen scaling. |
-
-Closing the window keeps your wallpaper playing. The app stays in the tray, and the window uses no memory while it's closed.
+| Option | Default | Description |
+|---|---|---|
+| `--minimized` | off | Start in the system tray, with no window |
+| `--quit` | off | Quit the running app and stop all linux-wallpaperengine processes |
+| `--native-wayland` | off | Use Wayland directly. Try this if the window looks blurry with screen scaling. **Use Native Wayland** in the settings does the same |
 
 ## More
 
