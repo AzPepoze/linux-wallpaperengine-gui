@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -343,4 +344,227 @@ func withChange(base DesiredWallpaper, change func(*DesiredWallpaper)) DesiredWa
 	changed := base
 	change(&changed)
 	return changed
+}
+
+func stubStopEngines(t *testing.T) {
+	t.Helper()
+	original := stopEngines
+	stopEngines = func() (bool, error) { return false, nil }
+	t.Cleanup(func() { stopEngines = original })
+}
+
+// pidScript records its pid in pidPath, then becomes a long sleep.
+func pidScript(t *testing.T, pidPath string) string {
+	return writeTestScript(t, fmt.Sprintf("echo $$ >> '%s'\nexec sleep 30", pidPath))
+}
+
+func readPIDs(pidPath string) []int {
+	content, err := os.ReadFile(pidPath)
+	if err != nil {
+		return nil
+	}
+	var pids []int
+	for _, field := range strings.Fields(string(content)) {
+		if pid, err := strconv.Atoi(field); err == nil {
+			pids = append(pids, pid)
+		}
+	}
+	return pids
+}
+
+func killRecordedPIDs(t *testing.T, pidPath string) {
+	t.Cleanup(func() {
+		for _, pid := range readPIDs(pidPath) {
+			_ = syscall.Kill(pid, syscall.SIGKILL)
+		}
+	})
+}
+
+func processAlive(pid int) bool {
+	return syscall.Kill(pid, 0) == nil
+}
+
+func waitForPIDs(t *testing.T, pidPath string, count int) {
+	t.Helper()
+	waitFor(t, 5*time.Second, func() bool { return len(readPIDs(pidPath)) >= count })
+}
+
+func assertOnlyEngineAlive(t *testing.T, pidPath string, want int) {
+	t.Helper()
+	var alive []int
+	for _, pid := range readPIDs(pidPath) {
+		if processAlive(pid) {
+			alive = append(alive, pid)
+		}
+	}
+	if len(alive) != 1 || alive[0] != want {
+		t.Fatalf("alive engines %v, want only pid %d", alive, want)
+	}
+}
+
+func TestKillAllThenUpdateStartsNewEngineAfterOldExited(t *testing.T) {
+	stubStopEngines(t)
+	manager := NewManager()
+	cleanupManager(t, manager)
+	logPath := filepath.Join(t.TempDir(), "engine.log")
+
+	manager.UpdateWallpapers(desiredWallpaper("HDMI-1", engineLogScript(t, logPath, "old"), "old-command"))
+	waitFor(t, 5*time.Second, func() bool {
+		_, ok := readLogTime(t, logPath, "old start")
+		return ok
+	})
+
+	manager.KillAll()
+	manager.UpdateWallpapers(desiredWallpaper("HDMI-1", engineLogScript(t, logPath, "new"), "new-command"))
+	waitFor(t, 5*time.Second, func() bool {
+		_, ok := readLogTime(t, logPath, "new start")
+		return ok
+	})
+	waitFor(t, 5*time.Second, func() bool {
+		_, ok := readLogTime(t, logPath, "old exit")
+		return ok
+	})
+
+	oldExit, _ := readLogTime(t, logPath, "old exit")
+	newStart, _ := readLogTime(t, logPath, "new start")
+	if newStart < oldExit {
+		t.Fatalf("new engine started %v before the old one exited", time.Duration(oldExit-newStart))
+	}
+}
+
+func TestRestartWhileHandoffCandidateRunsLeavesOneEngine(t *testing.T) {
+	manager := NewManager()
+	manager.SetControlSocketHandoff(true)
+	manager.handoffTimeout = time.Second
+	cleanupManager(t, manager)
+	pidPath := filepath.Join(t.TempDir(), "pids")
+	killRecordedPIDs(t, pidPath)
+	script := pidScript(t, pidPath)
+
+	manager.UpdateWallpapers([]DesiredWallpaper{{Screen: "HDMI-1", Exec: script, Command: "owner"}})
+	waitForPIDs(t, pidPath, 1)
+	manager.UpdateWallpapers([]DesiredWallpaper{{Screen: "HDMI-1", Exec: script, Command: "candidate"}})
+	waitForPIDs(t, pidPath, 2)
+	manager.UpdateWallpapers([]DesiredWallpaper{{Screen: "HDMI-1", Exec: script, Command: "restarted", RestartKey: "r2"}})
+
+	restarted, exists := readActive(manager, "HDMI-1")
+	if !exists {
+		t.Fatalf("expected restarted engine to be tracked")
+	}
+	waitForPIDs(t, pidPath, 3)
+	assertOnlyEngineAlive(t, pidPath, restarted.cmd.Process.Pid)
+
+	time.Sleep(manager.handoffTimeout + 300*time.Millisecond)
+	assertOnlyEngineAlive(t, pidPath, restarted.cmd.Process.Pid)
+}
+
+func TestKillAllDuringRestartWaitLeavesNoEngine(t *testing.T) {
+	stubStopEngines(t)
+	manager := NewManager()
+	manager.stopTimeout = 5 * time.Second
+	cleanupManager(t, manager)
+	pidPath := filepath.Join(t.TempDir(), "pids")
+	killRecordedPIDs(t, pidPath)
+
+	oldScript := writeTestScript(t, fmt.Sprintf("trap '' TERM\necho $$ >> '%s'\nsleep 30 &\nwait", pidPath))
+	manager.UpdateWallpapers(desiredWallpaper("HDMI-1", oldScript, "old-command"))
+	waitForPIDs(t, pidPath, 1)
+
+	newScript := pidScript(t, pidPath)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		manager.UpdateWallpapers(desiredWallpaper("HDMI-1", newScript, "new-command"))
+	}()
+	waitFor(t, 5*time.Second, func() bool {
+		manager.mutex.Lock()
+		defer manager.mutex.Unlock()
+		return len(manager.stopping["HDMI-1"]) == 1
+	})
+
+	start := time.Now()
+	manager.KillAll()
+	select {
+	case <-done:
+	case <-time.After(4 * time.Second):
+		t.Fatalf("restart still waiting after KillAll")
+	}
+	if elapsed := time.Since(start); elapsed >= manager.stopTimeout {
+		t.Fatalf("restart ended after %v, not soon after KillAll", elapsed)
+	}
+
+	if _, exists := readActive(manager, "HDMI-1"); exists {
+		t.Fatalf("no engine should be tracked after KillAll")
+	}
+	if pids := readPIDs(pidPath); len(pids) != 1 {
+		t.Fatalf("new engine was started after KillAll: pids %v", pids)
+	}
+	for _, pid := range readPIDs(pidPath) {
+		if processAlive(pid) {
+			t.Fatalf("engine pid %d still alive after KillAll", pid)
+		}
+	}
+}
+
+func TestTwoUpdateWallpapersAtOnceLeaveOneEngine(t *testing.T) {
+	manager := NewManager()
+	cleanupManager(t, manager)
+	pidPath := filepath.Join(t.TempDir(), "pids")
+	killRecordedPIDs(t, pidPath)
+	firstScript := pidScript(t, pidPath)
+	secondScript := pidScript(t, pidPath)
+
+	var group sync.WaitGroup
+	group.Add(2)
+	go func() {
+		defer group.Done()
+		manager.UpdateWallpapers(desiredWallpaper("HDMI-1", firstScript, "first-command"))
+	}()
+	go func() {
+		defer group.Done()
+		manager.UpdateWallpapers(desiredWallpaper("HDMI-1", secondScript, "second-command"))
+	}()
+	group.Wait()
+
+	tracked, exists := readActive(manager, "HDMI-1")
+	if !exists {
+		t.Fatalf("expected one engine to be tracked")
+	}
+	waitFor(t, 5*time.Second, func() bool {
+		for _, pid := range readPIDs(pidPath) {
+			if pid == tracked.cmd.Process.Pid {
+				return true
+			}
+		}
+		return false
+	})
+	assertOnlyEngineAlive(t, pidPath, tracked.cmd.Process.Pid)
+}
+
+func TestUpdatePreviewWaitsForOldPreview(t *testing.T) {
+	manager := NewManager()
+	cleanupManager(t, manager)
+	logPath := filepath.Join(t.TempDir(), "engine.log")
+
+	manager.UpdatePreview(engineLogScript(t, logPath, "old"), nil, "old-preview")
+	waitFor(t, 5*time.Second, func() bool {
+		_, ok := readLogTime(t, logPath, "old start")
+		return ok
+	})
+
+	manager.UpdatePreview(engineLogScript(t, logPath, "new"), nil, "new-preview")
+	waitFor(t, 5*time.Second, func() bool {
+		_, ok := readLogTime(t, logPath, "new start")
+		return ok
+	})
+	waitFor(t, 5*time.Second, func() bool {
+		_, ok := readLogTime(t, logPath, "old exit")
+		return ok
+	})
+
+	oldExit, _ := readLogTime(t, logPath, "old exit")
+	newStart, _ := readLogTime(t, logPath, "new start")
+	if newStart < oldExit {
+		t.Fatalf("new preview started %v before the old one exited", time.Duration(oldExit-newStart))
+	}
 }

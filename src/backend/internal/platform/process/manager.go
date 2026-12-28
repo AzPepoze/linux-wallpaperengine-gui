@@ -15,10 +15,13 @@ import (
 // handoffWindow is how long a handoff candidate may run before it is treated as the new owner.
 const handoffWindow = 1500 * time.Millisecond
 
-// defaultStopTimeout is how long a restarted engine gets to exit after SIGTERM before SIGKILL.
+// defaultStopTimeout is how long a stopped engine gets to exit after SIGTERM before SIGKILL.
 const defaultStopTimeout = 3 * time.Second
 
 const previewScreen = "__PREVIEW__"
+
+// stopEngines is a variable so tests can replace the real killall call.
+var stopEngines = StopEngines
 
 type ActiveWallpaper struct {
 	Cmd     *exec.Cmd
@@ -44,10 +47,28 @@ type DesiredWallpaper struct {
 	PropertyNames    []string
 }
 
+// startPlan is what a start waits for and what can cancel it; it is captured under manager.mutex with the stops it follows.
+type startPlan struct {
+	desired       []DesiredWallpaper
+	stopping      []*ActiveWallpaper
+	generations   map[string]uint64
+	killAllCount  uint64
+	killAllSignal <-chan struct{}
+}
+
 type Manager struct {
 	activeWallpapers map[string]*ActiveWallpaper
-	mutex            sync.Mutex
-	// updateMutex keeps UpdateWallpapers calls apart, because mutex is released while a restart waits.
+	// candidates are handoff candidates still inside their window, by screen.
+	candidates map[string][]*ActiveWallpaper
+	// stopping are engines told to stop that have not exited yet, by screen.
+	stopping map[string][]*ActiveWallpaper
+	// stopGenerations rises on every stop of a screen, so a start that waited can see the stop.
+	stopGenerations map[string]uint64
+	killAllCount    uint64
+	// killAllSignal is closed by KillAll so a waiting start stops waiting.
+	killAllSignal chan struct{}
+	mutex         sync.Mutex
+	// updateMutex keeps starts apart, because mutex is released while a start waits.
 	updateMutex          sync.Mutex
 	controlSocketHandoff bool
 	handoffTimeout       time.Duration
@@ -57,6 +78,10 @@ type Manager struct {
 func NewManager() *Manager {
 	return &Manager{
 		activeWallpapers: make(map[string]*ActiveWallpaper),
+		candidates:       make(map[string][]*ActiveWallpaper),
+		stopping:         make(map[string][]*ActiveWallpaper),
+		stopGenerations:  make(map[string]uint64),
+		killAllSignal:    make(chan struct{}),
 		handoffTimeout:   handoffWindow,
 		stopTimeout:      defaultStopTimeout,
 	}
@@ -84,10 +109,11 @@ func (manager *Manager) UpdateWallpapers(desiredWallpapers []DesiredWallpaper) {
 
 	manager.mutex.Lock()
 	manager.killRemovedScreens(desiredWallpapers)
-	restarts := manager.applyDesiredWallpapers(desiredWallpapers)
+	starts := manager.applyDesiredWallpapers(desiredWallpapers)
+	plan := manager.planStart(starts)
 	manager.mutex.Unlock()
 
-	manager.restartWallpapers(restarts)
+	manager.runStart(plan)
 }
 
 // killRemovedScreens stops engines whose screen is no longer wanted; it does not wait for them.
@@ -97,7 +123,7 @@ func (manager *Manager) killRemovedScreens(desiredWallpapers []DesiredWallpaper)
 		desiredScreens[desiredWallpaper.Screen] = true
 	}
 
-	for screen := range manager.activeWallpapers {
+	for screen := range manager.screensWithEngines() {
 		if screen == previewScreen {
 			continue
 		}
@@ -107,33 +133,48 @@ func (manager *Manager) killRemovedScreens(desiredWallpapers []DesiredWallpaper)
 	}
 }
 
-// applyDesiredWallpapers keeps, hands off or spawns each wallpaper and returns those that must restart.
+// screensWithEngines returns the screens that have a running engine or a handoff candidate.
+func (manager *Manager) screensWithEngines() map[string]bool {
+	screens := make(map[string]bool)
+	for screen := range manager.activeWallpapers {
+		screens[screen] = true
+	}
+	for screen := range manager.candidates {
+		screens[screen] = true
+	}
+	return screens
+}
+
+// applyDesiredWallpapers keeps or hands off each wallpaper, stops the ones that must restart, and returns every wallpaper that must start.
 func (manager *Manager) applyDesiredWallpapers(desiredWallpapers []DesiredWallpaper) []DesiredWallpaper {
-	var restarts []DesiredWallpaper
+	var starts []DesiredWallpaper
 	for _, desiredWallpaper := range desiredWallpapers {
-		active, exists := manager.activeWallpapers[desiredWallpaper.Screen]
+		screen := desiredWallpaper.Screen
+		active, exists := manager.activeWallpapers[screen]
 		if !exists {
-			logger.Printf("Starting wallpaper for %s... (%s %v)", desiredWallpaper.Screen, desiredWallpaper.Exec, desiredWallpaper.Args)
-			manager.spawnWallpaper(desiredWallpaper)
+			manager.killWallpaperInternal(screen)
+			starts = append(starts, desiredWallpaper)
 			continue
 		}
 
 		if active.Desired.Command == desiredWallpaper.Command {
-			logger.Printf("Wallpaper for %s is already running.", desiredWallpaper.Screen)
+			logger.Printf("Wallpaper for %s is already running.", screen)
 			continue
 		}
 
 		if manager.controlSocketHandoff && active.SupportsHandoff && !needsRestart(active.Desired, desiredWallpaper) {
-			logger.Printf("Handing off wallpaper for %s...", desiredWallpaper.Screen)
+			logger.Printf("Handing off wallpaper for %s...", screen)
 			if manager.handoffWallpaper(active, desiredWallpaper) {
 				continue
 			}
-			logger.Printf("Handoff for %s could not start; falling back to restart", desiredWallpaper.Screen)
+			logger.Printf("Handoff for %s could not start; falling back to restart", screen)
 		}
 
-		restarts = append(restarts, desiredWallpaper)
+		logger.Printf("Updating wallpaper for %s...", screen)
+		manager.killWallpaperInternal(screen)
+		starts = append(starts, desiredWallpaper)
 	}
-	return restarts
+	return starts
 }
 
 // needsRestart reports whether a running engine cannot take the next wallpaper by live handoff.
@@ -163,53 +204,69 @@ func anyNameMissing(names []string, nextNames []string) bool {
 	return false
 }
 
-// restartWallpapers stops all old engines together, waits for them, then starts the new ones.
-func (manager *Manager) restartWallpapers(restarts []DesiredWallpaper) {
-	if len(restarts) == 0 {
+// planStart records what the starts must wait for. The caller holds manager.mutex and has just made its stops.
+func (manager *Manager) planStart(desired []DesiredWallpaper) startPlan {
+	plan := startPlan{
+		desired:       desired,
+		generations:   make(map[string]uint64),
+		killAllCount:  manager.killAllCount,
+		killAllSignal: manager.killAllSignal,
+	}
+	for _, desiredWallpaper := range desired {
+		screen := desiredWallpaper.Screen
+		plan.generations[screen] = manager.stopGenerations[screen]
+		plan.stopping = append(plan.stopping, manager.stopping[screen]...)
+	}
+	return plan
+}
+
+// runStart waits for the planned stops outside manager.mutex, then starts every screen that no stop reached.
+func (manager *Manager) runStart(plan startPlan) {
+	if len(plan.desired) == 0 {
 		return
 	}
 
-	manager.mutex.Lock()
-	stopped := make([]*ActiveWallpaper, 0, len(restarts))
-	for _, desiredWallpaper := range restarts {
-		logger.Printf("Updating wallpaper for %s...", desiredWallpaper.Screen)
-		if active := manager.killWallpaperInternal(desiredWallpaper.Screen); active != nil {
-			stopped = append(stopped, active)
-		}
-	}
-	manager.mutex.Unlock()
-
-	manager.waitForStopped(stopped)
+	manager.waitForStopped(plan)
 
 	manager.mutex.Lock()
 	defer manager.mutex.Unlock()
-	for _, desiredWallpaper := range restarts {
+	for _, desiredWallpaper := range plan.desired {
+		if manager.stoppedDuring(plan, desiredWallpaper.Screen) {
+			logger.Printf("Start for %s cancelled: the screen was stopped while the old engine closed", desiredWallpaper.Screen)
+			continue
+		}
 		logger.Printf("Starting wallpaper for %s... (%s %v)", desiredWallpaper.Screen, desiredWallpaper.Exec, desiredWallpaper.Args)
 		manager.spawnWallpaper(desiredWallpaper)
 	}
 }
 
-// waitForStopped waits for every stopped engine to exit within one shared stopTimeout, then SIGKILLs the rest.
+// stoppedDuring reports whether KillAll or a stop of this screen ran after the plan was made.
+func (manager *Manager) stoppedDuring(plan startPlan, screen string) bool {
+	return manager.killAllCount != plan.killAllCount || manager.stopGenerations[screen] != plan.generations[screen]
+}
+
+// waitForStopped waits for every planned engine to exit within one shared stopTimeout, or until KillAll, then SIGKILLs the rest.
 // It must be called without manager.mutex held, because each exit needs it.
-func (manager *Manager) waitForStopped(stopped []*ActiveWallpaper) {
+func (manager *Manager) waitForStopped(plan startPlan) {
 	deadline := make(chan struct{})
 	timer := time.AfterFunc(manager.stopTimeout, func() { close(deadline) })
 	defer timer.Stop()
 
-	for _, active := range stopped {
+	for _, engine := range plan.stopping {
 		select {
-		case <-active.exited:
+		case <-engine.exited:
 		case <-deadline:
+		case <-plan.killAllSignal:
 		}
 	}
 
-	for _, active := range stopped {
-		if hasExited(active.exited) {
+	for _, engine := range plan.stopping {
+		if hasExited(engine.exited) {
 			continue
 		}
-		logger.Printf("Engine did not exit within %v; killing it", manager.stopTimeout)
-		signalProcessGroup(active.Cmd, syscall.SIGKILL)
-		<-active.exited
+		logger.Printf("Engine did not exit in time; killing it")
+		signalProcessGroup(engine.Cmd, syscall.SIGKILL)
+		<-engine.exited
 	}
 }
 
@@ -224,59 +281,116 @@ func hasExited(exited <-chan struct{}) bool {
 
 // handoffWallpaper spawns a transient candidate to crossfade; false if it won't start.
 func (manager *Manager) handoffWallpaper(owner *ActiveWallpaper, desired DesiredWallpaper) bool {
-	candidate, exited, err := manager.spawnProcess(desired.Screen, desired.Exec, desired.Args)
+	command, exited, err := manager.spawnProcess(desired.Screen, desired.Exec, desired.Args)
 	if err != nil {
 		logger.Printf("Failed to spawn handoff candidate for %s: %v", desired.Screen, err)
 		return false
 	}
 
-	go manager.watchHandoffCandidate(owner, desired, candidate, exited)
+	candidate := &ActiveWallpaper{Cmd: command, Desired: desired, SupportsHandoff: true, exited: exited}
+	manager.candidates[desired.Screen] = append(manager.candidates[desired.Screen], candidate)
+	go manager.watchHandoffCandidate(owner, candidate)
 	return true
 }
 
 // watchHandoffCandidate resolves the handoff without blocking: a quick exit means
 // the crossfade ran, outliving the window means the candidate is the new owner.
-func (manager *Manager) watchHandoffCandidate(owner *ActiveWallpaper, desired DesiredWallpaper, candidate *exec.Cmd, exited <-chan struct{}) {
-	screen := desired.Screen
+func (manager *Manager) watchHandoffCandidate(owner *ActiveWallpaper, candidate *ActiveWallpaper) {
 	select {
-	case <-exited:
+	case <-candidate.exited:
+		screen := candidate.Desired.Screen
 		manager.mutex.Lock()
 		if current, exists := manager.activeWallpapers[screen]; exists && current == owner {
-			current.Desired = desired
+			current.Desired = candidate.Desired
 		}
 		manager.mutex.Unlock()
 		logger.Printf("Wallpaper handoff succeeded for %s", screen)
 
 	case <-time.After(manager.handoffTimeout):
-		manager.mutex.Lock()
-		current, exists := manager.activeWallpapers[screen]
-		if exists && current != owner {
-			// Owner changed mid-handoff; this candidate is stale.
-			manager.mutex.Unlock()
-			terminateProcess(candidate)
-			<-exited
-			logger.Printf("Discarded stale handoff candidate for %s", screen)
-			return
-		}
-
-		delete(manager.activeWallpapers, screen)
-		manager.activeWallpapers[screen] = &ActiveWallpaper{Cmd: candidate, Desired: desired, SupportsHandoff: true, exited: exited}
-		manager.mutex.Unlock()
-		logger.Printf("Handoff candidate for %s is still running; promoted it to owner", screen)
+		manager.promoteCandidate(owner, candidate)
 	}
 }
 
-// killWallpaperInternal sends SIGTERM and untracks the engine; it returns the untracked engine, or nil.
-func (manager *Manager) killWallpaperInternal(screen string) *ActiveWallpaper {
+// promoteCandidate makes a candidate that outlived its window the owner, unless a stop already took it.
+func (manager *Manager) promoteCandidate(owner *ActiveWallpaper, candidate *ActiveWallpaper) {
+	screen := candidate.Desired.Screen
+	manager.mutex.Lock()
+	defer manager.mutex.Unlock()
+
+	if !listsProcess(manager.candidates[screen], candidate.Cmd) {
+		logger.Printf("Handoff candidate for %s was stopped; not promoting it", screen)
+		return
+	}
+	removeProcess(manager.candidates, screen, candidate.Cmd)
+
+	if current, exists := manager.activeWallpapers[screen]; exists && current != owner {
+		// Owner changed mid-handoff; this candidate is stale.
+		manager.addStopping(screen, candidate)
+		terminateProcess(candidate.Cmd)
+		logger.Printf("Discarded stale handoff candidate for %s", screen)
+		return
+	}
+
+	manager.activeWallpapers[screen] = candidate
+	logger.Printf("Handoff candidate for %s is still running; promoted it to owner", screen)
+}
+
+// killWallpaperInternal sends SIGTERM to the screen's engine and handoff candidates and moves them to stopping. It does not wait.
+func (manager *Manager) killWallpaperInternal(screen string) {
+	manager.stopGenerations[screen]++
 	active, exists := manager.activeWallpapers[screen]
-	if !exists {
-		return nil
+	candidates := manager.candidates[screen]
+	if !exists && len(candidates) == 0 {
+		return
 	}
 
 	logger.Printf("Killing wallpaper for %s", screen)
-	terminateProcess(active.Cmd)
-	delete(manager.activeWallpapers, screen)
-	return active
+	if exists {
+		terminateProcess(active.Cmd)
+		delete(manager.activeWallpapers, screen)
+		manager.addStopping(screen, active)
+	}
+	for _, candidate := range candidates {
+		terminateProcess(candidate.Cmd)
+		manager.addStopping(screen, candidate)
+	}
+	delete(manager.candidates, screen)
+}
+
+func (manager *Manager) addStopping(screen string, engine *ActiveWallpaper) {
+	manager.stopping[screen] = append(manager.stopping[screen], engine)
+}
+
+// forgetProcess drops an exited engine from every list it may be in. The caller holds manager.mutex.
+func (manager *Manager) forgetProcess(screen string, command *exec.Cmd) {
+	if active, exists := manager.activeWallpapers[screen]; exists && active.Cmd == command {
+		delete(manager.activeWallpapers, screen)
+	}
+	removeProcess(manager.candidates, screen, command)
+	removeProcess(manager.stopping, screen, command)
+}
+
+func removeProcess(lists map[string][]*ActiveWallpaper, screen string, command *exec.Cmd) {
+	var remaining []*ActiveWallpaper
+	for _, engine := range lists[screen] {
+		if engine.Cmd != command {
+			remaining = append(remaining, engine)
+		}
+	}
+	if len(remaining) == 0 {
+		delete(lists, screen)
+		return
+	}
+	lists[screen] = remaining
+}
+
+func listsProcess(engines []*ActiveWallpaper, command *exec.Cmd) bool {
+	for _, engine := range engines {
+		if engine.Cmd == command {
+			return true
+		}
+	}
+	return false
 }
 
 // terminateProcess kills the process group, falling back to the process itself.
@@ -364,9 +478,7 @@ func (manager *Manager) waitForExit(screen string, command *exec.Cmd, exited cha
 		logger.Printf("Wallpaper process for %s exited with error: %v", screen, err)
 	}
 	manager.mutex.Lock()
-	if active, exists := manager.activeWallpapers[screen]; exists && active.Cmd == command {
-		delete(manager.activeWallpapers, screen)
-	}
+	manager.forgetProcess(screen, command)
 	manager.mutex.Unlock()
 	close(exited)
 }
@@ -381,36 +493,41 @@ func (manager *Manager) captureOutput(screen string, readCloser io.ReadCloser) {
 	}
 }
 
+// KillAll stops every engine without waiting; a start that is waiting gives up.
 func (manager *Manager) KillAll() {
 	manager.mutex.Lock()
 	defer manager.mutex.Unlock()
-	for screen := range manager.activeWallpapers {
+
+	manager.killAllCount++
+	close(manager.killAllSignal)
+	manager.killAllSignal = make(chan struct{})
+	for screen := range manager.screensWithEngines() {
 		manager.killWallpaperInternal(screen)
 	}
-	if _, err := StopEngines(); err != nil {
+	if _, err := stopEngines(); err != nil {
 		logger.Printf("killall linux-wallpaperengine failed: %v", err)
 	}
 }
 
 func (manager *Manager) UpdatePreview(execPath string, args []string, fullCommand string) {
-	manager.mutex.Lock()
-	defer manager.mutex.Unlock()
+	manager.updateMutex.Lock()
+	defer manager.updateMutex.Unlock()
 
-	if _, exists := manager.activeWallpapers[previewScreen]; exists {
-		manager.killWallpaperInternal(previewScreen)
-	}
+	manager.mutex.Lock()
+	manager.killWallpaperInternal(previewScreen)
+	plan := manager.planStart([]DesiredWallpaper{{Screen: previewScreen, Exec: execPath, Args: args, Command: fullCommand}})
+	manager.mutex.Unlock()
 
 	logger.Printf("Starting preview window... (%s %v)", execPath, args)
-	manager.spawnWallpaper(DesiredWallpaper{Screen: previewScreen, Exec: execPath, Args: args, Command: fullCommand})
+	manager.runStart(plan)
 }
 
+// StopPreview stops the preview without waiting; a preview start that is waiting gives up.
 func (manager *Manager) StopPreview() {
 	manager.mutex.Lock()
 	defer manager.mutex.Unlock()
 
-	if _, exists := manager.activeWallpapers[previewScreen]; exists {
-		manager.killWallpaperInternal(previewScreen)
-	}
+	manager.killWallpaperInternal(previewScreen)
 }
 
 func (manager *Manager) IsPreviewRunning() bool {
