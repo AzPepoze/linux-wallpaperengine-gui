@@ -1,5 +1,5 @@
 import QtQuick
-import "SettingsSchema.js" as Schema
+import "EngineOptions.js" as EngineOptions
 
 Column {
     id: root
@@ -8,8 +8,9 @@ Column {
     // Config
     // ============================
 
-    required property var settings
+    required property var engineSettings
     required property var tr
+    required property var optionGroups
 
     // ============================
     // Main logic
@@ -18,17 +19,9 @@ Column {
     width: parent ? parent.width : 0
     spacing: 16
 
-    ToggleSetting {
-        settings: root.settings
-        settingKey: Schema.keys.disableMouse
-        label: root.tr("settings.interaction.disableMouse")
-        description: root.tr("settings.interaction.disableMouseDesc")
-    }
-
-    ToggleSetting {
-        settings: root.settings
-        settingKey: Schema.keys.disableParallax
-        label: root.tr("settings.interaction.disableParallax")
-        description: root.tr("settings.interaction.disableParallaxDesc")
+    EngineOptionRows {
+        settings: root.engineSettings
+        tr: root.tr
+        rows: EngineOptions.rowsFor(root.optionGroups, "interaction", "")
     }
 }

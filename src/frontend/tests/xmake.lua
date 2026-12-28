@@ -1,1 +1,1 @@
-includes("core", "steam", "home", "logs", "workshop", "sidebar", "preview")
+includes("core", "steam", "home", "logs", "workshop", "sidebar", "preview", "settings")

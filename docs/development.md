@@ -63,6 +63,12 @@ Tests always run headless. You never need `QT_QPA_PLATFORM=offscreen`.
 
 `.agents/ui-harness/ui-harness.sh` starts the real backend and window on a private Xvfb display, with a fake engine and fake `killall`, `xdg-open` and `notify-send`, and its own HOME. Usage and commands: [UI harness](../.agents/ui-harness/README.md).
 
+## Engine settings
+
+The Settings page builds its engine rows from the engine's option list (`get-engine-options`, see [Backend API](backend-api.md)). A new option that the engine reports shows up with no GUI change. Its value is stored in the config key `engineOptions`: one map from the long flag name (`--fps`) to a typed value, where `null` means unset.
+
+`src/frontend/qml/Features/Settings/EngineOptions.js` holds only the translations, the section and the order for the options the GUI knows. Every other option uses the title and description the engine sends. To show a known option in a new place or with new text, change that table and its keys in `assets/i18n/locales/en/settings.json`.
+
 ## Translations
 
 Text lives in `assets/i18n/locales/<language>/`. English (`en`) is the source.

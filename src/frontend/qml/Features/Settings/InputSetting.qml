@@ -28,6 +28,10 @@ SettingItem {
                 root.settings.setTyped(root.settingKey, text)
             return
         }
+        if (text.trim() === "") {
+            root.settings.setTyped(root.settingKey, null)
+            return
+        }
         const parsed = parseFloat(text)
         if (!isNaN(parsed) && parsed !== root.settings.value(root.settingKey)) {
             root.settings.setTyped(root.settingKey, parsed)
@@ -41,12 +45,21 @@ SettingItem {
     width: parent ? parent.width : 0
     controls: [
         Input {
+            id: field
+
             type: root.inputType
-            text: root.storedText()
             placeholderText: root.placeholder
             width: root.vertical ? parent.width : implicitWidth
             onTextEdited: root.commit(text)
             onEditingFinished: root.commit(text)
         }
     ]
+
+    // An emptied number stores null, which reads back as the default: keep the typed text until the field loses focus.
+    Binding {
+        target: field
+        property: "text"
+        value: root.storedText()
+        when: !field.activeFocus
+    }
 }

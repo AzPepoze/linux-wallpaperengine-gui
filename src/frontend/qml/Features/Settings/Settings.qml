@@ -17,6 +17,7 @@ Item {
     required property var desktop
     property string appVersion: "..."
     property var detectedPaths: Schema.emptyDetectedPaths
+    property var engineOptionGroups: []
     readonly property int sidebarPaddingX: 12
     readonly property int sidebarPaddingY: 40
     readonly property int headerPaddingX: 20
@@ -119,6 +120,13 @@ Item {
         id: settingsState
 
         store: root.store
+    }
+
+    EngineOptionSettings {
+        id: engineSettingsState
+
+        base: settingsState
+        groups: root.engineOptionGroups
     }
 
     Item {
@@ -351,6 +359,8 @@ Item {
 
                         WallpaperEngineSettings {
                             settings: settingsState
+                            engineSettings: engineSettingsState
+                            optionGroups: root.engineOptionGroups
                             tr: root.tr
                             desktop: root.desktop
                         }
@@ -365,7 +375,8 @@ Item {
                         title: root.tr(root.sectionKeys.audio)
 
                         AudioSettings {
-                            settings: settingsState
+                            engineSettings: engineSettingsState
+                            optionGroups: root.engineOptionGroups
                             tr: root.tr
                         }
                     }
@@ -379,7 +390,8 @@ Item {
                         title: root.tr(root.sectionKeys.interaction)
 
                         InteractionSettings {
-                            settings: settingsState
+                            engineSettings: engineSettingsState
+                            optionGroups: root.engineOptionGroups
                             tr: root.tr
                         }
                     }
