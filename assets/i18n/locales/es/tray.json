@@ -6,6 +6,8 @@
 		"hideTooltip": "Ocultar la ventana en la bandeja del sistema",
 		"restartWallpaper": "Reiniciar fondo",
 		"restartWallpaperTooltip": "Reiniciar los fondos actuales",
+		"pauseWallpaper": "[NYT_ES] Pause Wallpaper",
+		"resumeWallpaper": "[NYT_ES] Resume Wallpaper",
 		"quit": "Salir",
 		"quitTooltip": "Cerrar la aplicación por completo",
 		"problems": "[NYT_ES] Problems found",

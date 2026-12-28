@@ -96,7 +96,7 @@ func Options(execPath string) OptionList {
 // readHelpJSON runs `--help-json --version`; it reports the engine's list, or the built-in list when the output is not usable, and whether it timed out.
 func readHelpJSON(execPath string) (OptionList, bool) {
 	// Engine 0.3.1 and older ignore --help-json and start a wallpaper; --version makes them print the version and exit.
-	output, timedOut, err := runEngine(execPath, "--help-json", "--version")
+	output, timedOut, err := runEngine(execPath, probeTimeout, "--help-json", "--version")
 	if err != nil {
 		return builtinOptions, timedOut
 	}

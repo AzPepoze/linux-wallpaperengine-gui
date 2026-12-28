@@ -29,6 +29,7 @@ func (handler *Handler) HandleConfig(request models.Request) models.Response {
 				response.Error = err.Error()
 			} else {
 				tray.UpdateTitle(appConfig.HideTrayLabel)
+				tray.RefreshPauseVisibility()
 				response.Result = map[string]bool{"success": true}
 			}
 		}

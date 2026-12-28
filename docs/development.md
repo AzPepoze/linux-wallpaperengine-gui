@@ -14,6 +14,12 @@ tray app (Go, src/backend)  ──Unix socket──▶  window (Qt 6 + QML, src/
 - The **window** only runs while it is open. Closing it frees its memory.
 - They talk over a Unix socket. See [Backend API](backend-api.md).
 
+### Tray pause item
+
+The tray menu has **Pause Wallpaper**, which reads **Resume Wallpaper** once every wallpaper is paused. It runs `linux-wallpaperengine --pause` or `--resume` with no other arguments, so it acts on every running wallpaper. The item is shown only when the engine's `--help-json` lists `--pause`; engines without it (azpepoze 0.3.1 or older, and Almamu's engine) hide the item and never run it. The check runs at startup and after each config write.
+
+Known limit: a pause made with the engine command in a terminal is not seen by the tray label.
+
 ## Folders
 
 | Folder | What is in it |

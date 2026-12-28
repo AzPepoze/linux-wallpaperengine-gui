@@ -28,6 +28,8 @@ type ActiveWallpaper struct {
 	Desired DesiredWallpaper
 	// SupportsHandoff is true when the process was started while live handoff was on.
 	SupportsHandoff bool
+	// Paused is true after SetPaused(true) and stays with the process across a live handoff.
+	Paused bool
 	// exited is closed after the process has exited and been untracked.
 	exited <-chan struct{}
 }
@@ -73,6 +75,8 @@ type Manager struct {
 	controlSocketHandoff bool
 	handoffTimeout       time.Duration
 	stopTimeout          time.Duration
+	// onChange is called in its own goroutine whenever AllPaused may have changed.
+	onChange func()
 }
 
 func NewManager() *Manager {
@@ -85,6 +89,52 @@ func NewManager() *Manager {
 		handoffTimeout:   handoffWindow,
 		stopTimeout:      defaultStopTimeout,
 	}
+}
+
+// OnChange sets the callback that runs whenever AllPaused may have changed. It runs in its own goroutine, never under manager.mutex.
+func (manager *Manager) OnChange(callback func()) {
+	manager.mutex.Lock()
+	defer manager.mutex.Unlock()
+
+	manager.onChange = callback
+}
+
+// notifyChanged starts the OnChange callback. The caller holds manager.mutex; the callback runs after it is released.
+func (manager *Manager) notifyChanged() {
+	if manager.onChange != nil {
+		go manager.onChange()
+	}
+}
+
+// SetPaused pauses or resumes every running wallpaper except the preview.
+func (manager *Manager) SetPaused(paused bool) {
+	manager.mutex.Lock()
+	defer manager.mutex.Unlock()
+
+	for screen, active := range manager.activeWallpapers {
+		if screen != previewScreen {
+			active.Paused = paused
+		}
+	}
+	manager.notifyChanged()
+}
+
+// AllPaused is true when at least one wallpaper other than the preview runs and every one of them is paused.
+func (manager *Manager) AllPaused() bool {
+	manager.mutex.Lock()
+	defer manager.mutex.Unlock()
+
+	wallpaperCount := 0
+	for screen, active := range manager.activeWallpapers {
+		if screen == previewScreen {
+			continue
+		}
+		wallpaperCount++
+		if !active.Paused {
+			return false
+		}
+	}
+	return wallpaperCount > 0
 }
 
 // SetControlSocketHandoff enables live handoff for engines with a control socket.
@@ -332,6 +382,7 @@ func (manager *Manager) promoteCandidate(owner *ActiveWallpaper, candidate *Acti
 	}
 
 	manager.activeWallpapers[screen] = candidate
+	manager.notifyChanged()
 	logger.Printf("Handoff candidate for %s is still running; promoted it to owner", screen)
 }
 
@@ -349,6 +400,7 @@ func (manager *Manager) killWallpaperInternal(screen string) {
 		terminateProcess(active.Cmd)
 		delete(manager.activeWallpapers, screen)
 		manager.addStopping(screen, active)
+		manager.notifyChanged()
 	}
 	for _, candidate := range candidates {
 		terminateProcess(candidate.Cmd)
@@ -368,6 +420,7 @@ func (manager *Manager) forgetProcess(screen string, command *exec.Cmd) {
 	}
 	removeProcess(manager.candidates, screen, command)
 	removeProcess(manager.stopping, screen, command)
+	manager.notifyChanged()
 }
 
 func removeProcess(lists map[string][]*ActiveWallpaper, screen string, command *exec.Cmd) {
@@ -442,6 +495,7 @@ func (manager *Manager) spawnWallpaper(desired DesiredWallpaper) {
 		SupportsHandoff: manager.controlSocketHandoff,
 		exited:          exited,
 	}
+	manager.notifyChanged()
 }
 
 // spawnProcess starts a command in its own process group with streamed output.

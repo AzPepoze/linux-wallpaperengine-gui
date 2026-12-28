@@ -568,3 +568,87 @@ func TestUpdatePreviewWaitsForOldPreview(t *testing.T) {
 		t.Fatalf("new preview started %v before the old one exited", time.Duration(oldExit-newStart))
 	}
 }
+
+func TestAllPausedNeedsWallpaperAndIgnoresPreview(t *testing.T) {
+	manager := NewManager()
+	cleanupManager(t, manager)
+
+	if manager.AllPaused() {
+		t.Fatalf("AllPaused must be false with nothing running")
+	}
+
+	script := handoffScript(t)
+	manager.spawnWallpaper(DesiredWallpaper{Screen: "HDMI-1", Exec: script, Command: "wallpaper"})
+	manager.spawnWallpaper(DesiredWallpaper{Screen: previewScreen, Exec: script, Command: "preview"})
+	if manager.AllPaused() {
+		t.Fatalf("AllPaused must be false while playing")
+	}
+
+	manager.SetPaused(true)
+	if !manager.AllPaused() {
+		t.Fatalf("AllPaused must be true after SetPaused(true)")
+	}
+	if active, _ := readActive(manager, previewScreen); active.command != "preview" {
+		t.Fatalf("preview was not tracked")
+	}
+	manager.mutex.Lock()
+	previewPaused := manager.activeWallpapers[previewScreen].Paused
+	manager.mutex.Unlock()
+	if previewPaused {
+		t.Fatalf("SetPaused must not pause the preview")
+	}
+}
+
+func TestOnChangeCallbackMayCallAllPausedWithoutDeadlock(t *testing.T) {
+	manager := NewManager()
+	cleanupManager(t, manager)
+
+	calls := make(chan bool, 16)
+	manager.OnChange(func() { calls <- manager.AllPaused() })
+
+	script := handoffScript(t)
+	manager.spawnWallpaper(DesiredWallpaper{Screen: "HDMI-1", Exec: script, Command: "wallpaper"})
+	manager.SetPaused(true)
+
+	select {
+	case <-calls:
+	case <-time.After(2 * time.Second):
+		t.Fatalf("OnChange callback did not run")
+	}
+	deadline := time.After(2 * time.Second)
+	for {
+		select {
+		case paused := <-calls:
+			if paused {
+				return
+			}
+		case <-deadline:
+			t.Fatalf("OnChange callback never saw the paused state")
+		}
+	}
+}
+
+func TestHandoffWhilePausedKeepsPausedOwner(t *testing.T) {
+	manager := NewManager()
+	manager.SetControlSocketHandoff(true)
+	cleanupManager(t, manager)
+
+	script := handoffScript(t)
+	manager.spawnWallpaper(DesiredWallpaper{Screen: "HDMI-1", Exec: script, Command: "old-command"})
+	owner, exists := readActive(manager, "HDMI-1")
+	if !exists {
+		t.Fatalf("expected owner to be tracked")
+	}
+	cleanupCommand(t, owner.cmd)
+	manager.SetPaused(true)
+
+	manager.UpdateWallpapers([]DesiredWallpaper{{Screen: "HDMI-1", Exec: script, Args: []string{"quick"}, Command: "new-command"}})
+
+	waitFor(t, 2*time.Second, func() bool {
+		active, tracked := readActive(manager, "HDMI-1")
+		return tracked && active.command == "new-command"
+	})
+	if !manager.AllPaused() {
+		t.Fatalf("a live handoff must keep the paused state of the owner")
+	}
+}
