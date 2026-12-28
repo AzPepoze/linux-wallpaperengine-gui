@@ -1,6 +1,13 @@
 package engine
 
-import "strings"
+import (
+	_ "embed"
+	"encoding/json"
+	"strings"
+	"sync"
+
+	"linux-wallpaperengine-gui/src/backend/internal/logger"
+)
 
 // Option is one engine option as `--help-json` describes it.
 type Option struct {
@@ -50,7 +57,69 @@ func (list OptionList) Find(name string) (Option, bool) {
 	return Option{}, false
 }
 
-// Options returns the options of this engine.
+//go:embed builtin-options.json
+var builtinOptionsJSON []byte
+
+var builtinOptions = mustParseOptionList(builtinOptionsJSON)
+
+var (
+	optionsMutex sync.Mutex
+	optionsCache = make(map[probeKey]OptionList)
+)
+
+// Options returns the options of this engine: what `--help-json` reports for an azpepoze build, otherwise the built-in list.
 func Options(execPath string) OptionList {
-	return OptionList{}
+	if !Detect(execPath) {
+		return builtinOptions
+	}
+
+	optionsMutex.Lock()
+	defer optionsMutex.Unlock()
+
+	key, err := keyForExecutable(execPath)
+	if err != nil {
+		return builtinOptions
+	}
+	if cached, exists := optionsCache[key]; exists {
+		return cached
+	}
+
+	list, timedOut := readHelpJSON(execPath)
+	if timedOut {
+		logger.Printf("linux-wallpaperengine --help-json timed out; will read it again next time")
+		return builtinOptions
+	}
+	optionsCache[key] = list
+	return list
+}
+
+// readHelpJSON runs `--help-json --version`; it reports the engine's list, or the built-in list when the output is not usable, and whether it timed out.
+func readHelpJSON(execPath string) (OptionList, bool) {
+	// Engine 0.3.1 and older ignore --help-json and start a wallpaper; --version makes them print the version and exit.
+	output, timedOut, err := runEngine(execPath, "--help-json", "--version")
+	if err != nil {
+		return builtinOptions, timedOut
+	}
+	list, ok := parseOptionList(output)
+	if !ok {
+		return builtinOptions, false
+	}
+	return list, false
+}
+
+// parseOptionList decodes an option list; it reports whether the list is schema 1 and has at least one group.
+func parseOptionList(data []byte) (OptionList, bool) {
+	var list OptionList
+	if json.Unmarshal(data, &list) != nil {
+		return OptionList{}, false
+	}
+	return list, list.Schema == 1 && len(list.Groups) > 0
+}
+
+func mustParseOptionList(data []byte) OptionList {
+	list, ok := parseOptionList(data)
+	if !ok {
+		panic("builtin-options.json is not a valid option list")
+	}
+	return list
 }

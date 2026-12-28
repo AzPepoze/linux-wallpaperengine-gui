@@ -11,6 +11,7 @@ import (
 	"linux-wallpaperengine-gui/src/backend/internal/api/models"
 	"linux-wallpaperengine-gui/src/backend/internal/config"
 	"linux-wallpaperengine-gui/src/backend/internal/core/wallpaper"
+	"linux-wallpaperengine-gui/src/backend/internal/platform/engine"
 	"linux-wallpaperengine-gui/src/backend/internal/platform/process"
 )
 
@@ -277,5 +278,41 @@ func TestGetEngineInfoReportsImplementationAndPath(t *testing.T) {
 				t.Fatalf("get-engine-info = %v, want implementation %q path %q", result, test.wantImpl, test.wantPath)
 			}
 		})
+	}
+}
+
+func TestGetEngineOptionsReturnsGroupsOfEngineInUse(t *testing.T) {
+	base := t.TempDir()
+	oldConfigPath := config.ConfigPath
+	t.Cleanup(func() { config.ConfigPath = oldConfigPath })
+	config.ConfigPath = filepath.Join(t.TempDir(), "config.json")
+	conf := config.NewDefaultConfig()
+	conf.CustomExecutableLocation = filepath.Join(base, "missing-engine")
+	data, err := json.Marshal(conf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(config.ConfigPath, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	handler := newWallpaperTestHandler()
+	response := handler.HandleIPC(models.Request{ID: 5, Method: "get-engine-options"}, nil)
+	if response.Error != "" {
+		t.Fatalf("get-engine-options error: %s", response.Error)
+	}
+	result, ok := response.Result.(map[string]interface{})
+	if !ok {
+		t.Fatalf("result is %T, want map[string]interface{}", response.Result)
+	}
+	if result["success"] != true {
+		t.Fatalf("success = %v, want true", result["success"])
+	}
+	groups, ok := result["groups"].([]engine.OptionGroup)
+	if !ok {
+		t.Fatalf("groups is %T, want []engine.OptionGroup", result["groups"])
+	}
+	if len(groups) == 0 || groups[0].ID != "graphics" {
+		t.Fatalf("groups = %+v, want the built-in list starting with graphics", groups)
 	}
 }
