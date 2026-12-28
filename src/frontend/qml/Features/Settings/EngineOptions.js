@@ -109,7 +109,30 @@ var knownOptions = {
     "--noautomute": { labelKey: "settings.audio.noAutomute", descriptionKey: "settings.audio.noAutomuteDesc" },
     "--no-audio-processing": { labelKey: "settings.audio.noAudioProcessing", descriptionKey: "settings.audio.noAudioProcessingDesc" },
     "--disable-mouse": { labelKey: "settings.interaction.disableMouse", descriptionKey: "settings.interaction.disableMouseDesc" },
-    "--disable-parallax": { labelKey: "settings.interaction.disableParallax", descriptionKey: "settings.interaction.disableParallaxDesc" }
+    "--disable-parallax": { labelKey: "settings.interaction.disableParallax", descriptionKey: "settings.interaction.disableParallaxDesc" },
+    "--cover": engineOptionText("cover"),
+    "--antialias": engineOptionText("antialias"),
+    "--resolution": engineOptionText("resolution"),
+    "--downscale": engineOptionText("downscale"),
+    "--intro-zoom": engineOptionText("introZoom"),
+    "--intro-duration": engineOptionText("introDuration"),
+    "--audio-device": engineOptionText("audioDevice"),
+    "--pointer": engineOptionText("pointer"),
+    "--gpu": engineOptionText("gpu"),
+    "--video-ram": engineOptionText("videoRam"),
+    "--backend": engineOptionText("backend"),
+    "--web-transport": engineOptionText("webTransport"),
+    "--no-web-devtools": engineOptionText("noWebDevtools"),
+    "--web-devtools-port": engineOptionText("webDevtoolsPort"),
+    "--web-devtools-browser": engineOptionText("webDevtoolsBrowser"),
+    "--debug": engineOptionText("debug"),
+    "--log-level": engineOptionText("logLevel"),
+    "--performance-profile": engineOptionText("performanceProfile"),
+    "--script-profile": engineOptionText("scriptProfile"),
+    "--particle-debug": engineOptionText("particleDebug"),
+    "--particle-debug-velocity": engineOptionText("particleDebugVelocity"),
+    "--particle-debug-velocity-scale": engineOptionText("particleDebugVelocityScale"),
+    "--particle-debug-max-particles": engineOptionText("particleDebugMaxParticles")
 }
 
 var pageSections = { engine: "general", audio: "audio", interaction: "interaction", engineAdvanced: "advanced" }
@@ -139,6 +162,10 @@ var titleCapitals = { gpu: "GPU", ram: "RAM" }
 // ============================
 // Helpers
 // ============================
+
+function engineOptionText(key) {
+    return { labelKey: "settings.engineOption." + key, descriptionKey: "settings.engineOption." + key + "Desc" }
+}
 
 function longName(option) {
     const names = option.names || []

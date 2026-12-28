@@ -69,6 +69,13 @@ The Settings page builds its engine rows from the engine's option list (`get-eng
 
 `src/frontend/qml/Features/Settings/EngineOptions.js` holds only the translations, the choice labels, the reveal and the control for the options the GUI knows. The order, the headings and the section of each option come from the engine's `settings` list (see [Backend API](backend-api.md)). An option that no settings group lists goes to Advanced under Other. Every other option uses the title and description the engine sends. To change a known option's text, change that table and its keys in `assets/i18n/locales/en/settings.json`.
 
+After adding an engine option:
+
+1. Refresh `.agents/ui-harness/fake-engine-options.json` from the engine's `--help-json`.
+2. Replace the GPU and audio device names of this machine with the example names in that file (`Example GPU 1`, `Example Audio Device 1`).
+3. Add its text in `en`: `settings.engineOption.<key>` and `settings.engineOption.<key>Desc` in `assets/i18n/locales/en/settings.json`.
+4. Run `utils/i18n-generate.sh`.
+
 ## Translations
 
 Text lives in `assets/i18n/locales/<language>/`. English (`en`) is the source.
