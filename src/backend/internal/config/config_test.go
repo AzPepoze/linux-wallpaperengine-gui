@@ -254,8 +254,8 @@ func TestReadConfigIgnoresRemovedUIBackendKey(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadConfig with removed uiBackend key: %v", err)
 	}
-	if conf.FPS != 30 {
-		t.Fatalf("ReadConfig FPS=%d, want 30 (known fields still load)", conf.FPS)
+	if got := conf.EngineOptions["--fps"]; got != 30.0 {
+		t.Fatalf("ReadConfig --fps = %v, want 30 (moved from FPS)", got)
 	}
 
 	if err := WriteConfig(conf); err != nil {

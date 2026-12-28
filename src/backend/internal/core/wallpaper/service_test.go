@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"linux-wallpaperengine-gui/src/backend/internal/config"
+	"linux-wallpaperengine-gui/src/backend/internal/platform/engine"
 	"linux-wallpaperengine-gui/src/backend/internal/platform/process"
 )
 
@@ -58,7 +59,7 @@ func buildCommandArgs(t *testing.T) []string {
 		t.Fatal(err)
 	}
 	service := NewService(process.NewManager())
-	_, args, _ := service.buildWallpaperCommandInternal(conf, []string{"-r", "DP-1"}, "some-wallpaper")
+	_, args, _ := service.buildWallpaperCommandInternal(conf, engine.OptionList{}, []string{"-r", "DP-1"}, "some-wallpaper")
 	return args
 }
 
