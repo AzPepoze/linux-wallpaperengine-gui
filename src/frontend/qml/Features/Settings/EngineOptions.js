@@ -4,13 +4,12 @@
 // Config
 // ============================
 
-// Known engine options, keyed by long name, in the order the Settings page shows them.
+// Known engine options, keyed by long name. Their order and headings come from the engine's settings list.
 // reveal: the row is drawn inside the reveal of the No Fullscreen Pause toggle.
 // control: "volume" draws a range slider instead of the kind's control.
 var knownOptions = {
-    "--fps": { section: "engine", labelKey: "settings.general.fpsLimit", descriptionKey: "settings.general.fpsLimitDesc" },
+    "--fps": { labelKey: "settings.general.fpsLimit", descriptionKey: "settings.general.fpsLimitDesc" },
     "--scaling": {
-        section: "engine",
         labelKey: "settings.general.scalingMode",
         descriptionKey: "settings.general.scalingModeDesc",
         choiceKeys: {
@@ -21,7 +20,6 @@ var knownOptions = {
         }
     },
     "--clamp": {
-        section: "engine",
         labelKey: "settings.general.clampingMode",
         descriptionKey: "settings.general.clampingModeDesc",
         choiceKeys: {
@@ -31,7 +29,6 @@ var knownOptions = {
         }
     },
     "--layer": {
-        section: "engine",
         labelKey: "settings.general.layer",
         descriptionKey: "settings.general.layerDesc",
         choiceKeys: {
@@ -42,25 +39,21 @@ var knownOptions = {
         }
     },
     "--fullscreen-pause-only-active": {
-        section: "engine",
         reveal: "fullscreen",
         labelKey: "settings.general.fullscreenPauseOnlyActive",
         descriptionKey: "settings.general.fullscreenPauseOnlyActiveDesc"
     },
     "--fullscreen-pause-ignore-appid": {
-        section: "engine",
         reveal: "fullscreen",
         labelKey: "settings.general.fullscreenPauseIgnoreAppIds",
         descriptionKey: "settings.general.fullscreenPauseIgnoreAppIdsDesc",
         placeholderKey: "settings.general.fullscreenPauseIgnoreAppIdsPlaceholder"
     },
     "--disable-particles": {
-        section: "engine",
         labelKey: "settings.general.disableParticles",
         descriptionKey: "settings.general.disableParticlesDesc"
     },
     "--transition": {
-        section: "engine",
         labelKey: "settings.general.transitionEffect",
         descriptionKey: "settings.general.transitionEffectDesc",
         defaultLabelKey: "settings.general.transitionEffectDefault",
@@ -99,12 +92,10 @@ var knownOptions = {
         }
     },
     "--transition-duration": {
-        section: "engine",
         labelKey: "settings.general.transitionDuration",
         descriptionKey: "settings.general.transitionDurationDesc"
     },
     "--transition-mode": {
-        section: "engine",
         labelKey: "settings.general.transitionMode",
         descriptionKey: "settings.general.transitionModeDesc",
         defaultLabelKey: "settings.general.transitionModeDefault",
@@ -113,18 +104,34 @@ var knownOptions = {
             "continue": "settings.general.transitionModeContinue"
         }
     },
-    "--silent": { section: "audio", labelKey: "settings.audio.silenceWallpaper", descriptionKey: "settings.audio.silenceWallpaperDesc" },
-    "--volume": { section: "audio", control: "volume", labelKey: "settings.audio.volume", descriptionKey: "settings.audio.volumeDesc" },
-    "--noautomute": { section: "audio", labelKey: "settings.audio.noAutomute", descriptionKey: "settings.audio.noAutomuteDesc" },
-    "--no-audio-processing": { section: "audio", labelKey: "settings.audio.noAudioProcessing", descriptionKey: "settings.audio.noAudioProcessingDesc" },
-    "--disable-mouse": { section: "interaction", labelKey: "settings.interaction.disableMouse", descriptionKey: "settings.interaction.disableMouseDesc" },
-    "--disable-parallax": { section: "interaction", labelKey: "settings.interaction.disableParallax", descriptionKey: "settings.interaction.disableParallaxDesc" }
+    "--silent": { labelKey: "settings.audio.silenceWallpaper", descriptionKey: "settings.audio.silenceWallpaperDesc" },
+    "--volume": { control: "volume", labelKey: "settings.audio.volume", descriptionKey: "settings.audio.volumeDesc" },
+    "--noautomute": { labelKey: "settings.audio.noAutomute", descriptionKey: "settings.audio.noAutomuteDesc" },
+    "--no-audio-processing": { labelKey: "settings.audio.noAudioProcessing", descriptionKey: "settings.audio.noAudioProcessingDesc" },
+    "--disable-mouse": { labelKey: "settings.interaction.disableMouse", descriptionKey: "settings.interaction.disableMouseDesc" },
+    "--disable-parallax": { labelKey: "settings.interaction.disableParallax", descriptionKey: "settings.interaction.disableParallaxDesc" }
 }
 
-var knownOrder = Object.keys(knownOptions)
+var pageSections = { engine: "general", audio: "audio", interaction: "interaction", engineAdvanced: "advanced" }
+
+var otherHeading = "Other"
+
+var headingKeys = {
+    "Picture": "settings.engineHeading.picture",
+    "Quality": "settings.engineHeading.quality",
+    "Transition": "settings.engineHeading.transition",
+    "Start": "settings.engineHeading.start",
+    "System": "settings.engineHeading.system",
+    "Web": "settings.engineHeading.web",
+    "Debug": "settings.engineHeading.debug",
+    "Other": "settings.engineHeading.other",
+    "Custom": "settings.engineHeading.custom"
+}
 
 // Default choice label for enum options with default "" and no "" choice, when the entry has no defaultLabelKey.
 var defaultLabelKey = "settings.generalScaling.default"
+
+var fullscreenHeading = "Picture"
 
 // Words that keep their capitals in an unknown option's title.
 var titleCapitals = { gpu: "GPU", ram: "RAM" }
@@ -155,14 +162,6 @@ function titleFor(option) {
     }).join(" ")
 }
 
-function sectionOfUnknown(group, option) {
-    if (group.id === "audio")
-        return "audio"
-    if (longName(option) === "--pointer")
-        return "interaction"
-    return "engine"
-}
-
 function flattenOptions(groups) {
     const all = []
     for (let g = 0; g < groups.length; g++) {
@@ -173,31 +172,66 @@ function flattenOptions(groups) {
     return all
 }
 
-function makeRow(group, option) {
+function makeRow(option) {
     const name = longName(option)
     const entry = knownEntry(name)
     return {
         longName: name,
         option: option,
         entry: entry,
-        section: entry ? entry.section : sectionOfUnknown(group, option),
         reveal: entry && entry.reveal ? entry.reveal : ""
     }
 }
 
-// ============================
-// Main logic
-// ============================
+function listedNames(settingGroups) {
+    return settingGroups.reduce((names, group) => names.concat(group.options), [])
+}
 
-// Rows for one section of the page: known options in table order, then unknown ones in the engine's order.
-// reveal selects the rows drawn inside a reveal; "" is the main list.
-function rowsFor(groups, section, reveal) {
-    const all = flattenOptions(groups).filter(item => item.option.setting === true)
-    const known = knownOrder.map(name => all.find(item => longName(item.option) === name)).filter(item => item !== undefined)
-    const unknown = all.filter(item => knownEntry(longName(item.option)) === null)
-    return known.concat(unknown)
-        .map(item => makeRow(item.group, item.option))
-        .filter(row => row.section === section && row.reveal === (reveal || ""))
+function optionsNamed(optionGroups, names) {
+    const all = flattenOptions(optionGroups).map(item => item.option)
+    return names.map(name => all.find(option => longName(option) === name)).filter(option => option !== undefined)
+}
+
+function unlistedOptions(optionGroups, settingGroups) {
+    const listed = listedNames(settingGroups)
+    return flattenOptions(optionGroups)
+        .map(item => item.option)
+        .filter(option => option.setting === true && listed.indexOf(longName(option)) === -1)
+}
+
+function groupFor(optionGroups, settingGroup) {
+    const rows = optionsNamed(optionGroups, settingGroup.options).map(option => makeRow(option))
+    return {
+        section: settingGroup.section,
+        heading: settingGroup.heading,
+        hasFullscreen: settingGroup.heading === fullscreenHeading,
+        rows: rows.filter(row => row.reveal === ""),
+        fullscreenRows: rows.filter(row => row.reveal === "fullscreen")
+    }
+}
+
+function otherGroup(optionGroups, settingGroups) {
+    return {
+        section: "advanced",
+        heading: otherHeading,
+        hasFullscreen: false,
+        rows: unlistedOptions(optionGroups, settingGroups).map(option => makeRow(option)),
+        fullscreenRows: []
+    }
+}
+
+function pageGroups(optionGroups, settingGroups, page) {
+    const section = pageSections[page]
+    const groups = settingGroups
+        .filter(group => group.section === section)
+        .map(group => groupFor(optionGroups, group))
+    if (section === "advanced")
+        groups.push(otherGroup(optionGroups, settingGroups))
+    return groups.filter(group => group.rows.length > 0 || group.fullscreenRows.length > 0)
+}
+
+function pageRows(optionGroups, settingGroups, page) {
+    return pageGroups(optionGroups, settingGroups, page).reduce((rows, group) => rows.concat(group.rows), [])
 }
 
 function rowsNamed(rows, names) {
@@ -218,6 +252,10 @@ function rowsThrough(rows, name) {
 function rowsAfter(rows, name) {
     const index = rows.findIndex(row => row.longName === name)
     return index === -1 ? [] : rows.slice(index + 1)
+}
+
+function headingLabel(heading, tr) {
+    return Object.prototype.hasOwnProperty.call(headingKeys, heading) ? tr(headingKeys[heading]) : heading
 }
 
 // The option that has this name under any of its spellings, or null.

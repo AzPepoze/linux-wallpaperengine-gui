@@ -6,6 +6,17 @@
 	"sectionAudio": "Звук",
 	"sectionInteraction": "Взаимодействие",
 	"sectionAdvanced": "Дополнительно",
+	"engineHeading": {
+		"picture": "[NYT_RU] Picture",
+		"quality": "[NYT_RU] Quality",
+		"transition": "[NYT_RU] Transition",
+		"start": "[NYT_RU] Start",
+		"system": "[NYT_RU] System",
+		"web": "[NYT_RU] Web",
+		"debug": "[NYT_RU] Debug",
+		"other": "[NYT_RU] Other",
+		"custom": "[NYT_RU] Custom"
+	},
 	"sectionExecutable": "Пути к файлам",
 	"sectionAbout": "О программе",
 	"groupUi": "[NYT_RU] UI",

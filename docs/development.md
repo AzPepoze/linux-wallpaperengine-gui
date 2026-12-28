@@ -67,7 +67,7 @@ Tests always run headless. You never need `QT_QPA_PLATFORM=offscreen`.
 
 The Settings page builds its engine rows from the engine's option list (`get-engine-options`, see [Backend API](backend-api.md)). A new option that the engine reports shows up with no GUI change. A text option that comes with `choices` (the GPUs found on this machine) is drawn as a dropdown. Its value is stored in the config key `engineOptions`: one map from the long flag name (`--fps`) to a typed value, where `null` means unset.
 
-`src/frontend/qml/Features/Settings/EngineOptions.js` holds only the translations, the section and the order for the options the GUI knows. Every other option uses the title and description the engine sends. To show a known option in a new place or with new text, change that table and its keys in `assets/i18n/locales/en/settings.json`.
+`src/frontend/qml/Features/Settings/EngineOptions.js` holds only the translations, the choice labels, the reveal and the control for the options the GUI knows. The order, the headings and the section of each option come from the engine's `settings` list (see [Backend API](backend-api.md)). An option that no settings group lists goes to Advanced under Other. Every other option uses the title and description the engine sends. To change a known option's text, change that table and its keys in `assets/i18n/locales/en/settings.json`.
 
 ## Translations
 

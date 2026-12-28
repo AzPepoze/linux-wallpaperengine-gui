@@ -11,7 +11,8 @@ Column {
     required property var engineSettings
     required property var tr
     required property var optionGroups
-    readonly property var audioRows: EngineOptions.rowsFor(root.optionGroups, "audio", "")
+    required property var settingGroups
+    readonly property var audioRows: EngineOptions.pageRows(root.optionGroups, root.settingGroups, "audio")
 
     // ============================
     // Main logic

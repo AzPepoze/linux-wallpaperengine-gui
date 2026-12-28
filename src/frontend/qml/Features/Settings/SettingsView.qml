@@ -14,6 +14,7 @@ Item {
     property string appVersion: "..."
     property var detectedPaths: Schema.emptyDetectedPaths
     property var engineOptionGroups: []
+    property var engineSettingGroups: []
 
     // ============================
     // Helpers
@@ -40,6 +41,7 @@ Item {
         appVersion: root.appVersion
         detectedPaths: root.detectedPaths
         engineOptionGroups: root.engineOptionGroups
+        engineSettingGroups: root.engineSettingGroups
         onActionRequested: (action, payload) => root.actionRequested(action, payload)
     }
 }

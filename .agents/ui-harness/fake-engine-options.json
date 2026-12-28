@@ -1,55 +1,122 @@
 {
   "schema": 1,
-  "version": "0.0.0",
+  "version": "0.3.1-259-gaf45e08",
   "groups": [
+    {
+      "id": "wallpaper",
+      "title": "Wallpaper",
+      "options": [
+        {
+          "names": [
+            "--pkg"
+          ],
+          "kind": "string",
+          "value": "<path>",
+          "default": "",
+          "description": "Treat the given path as a package",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--extract-only"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "description": "Extract the package and exit",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--extract-dir"
+          ],
+          "kind": "string",
+          "value": "<path>",
+          "default": "",
+          "description": "Target directory for extraction",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--assets-dir"
+          ],
+          "kind": "string",
+          "value": "<path>",
+          "default": "",
+          "description": "Wallpaper Engine install root or its assets/ directory",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--set-property"
+          ],
+          "kind": "repeat",
+          "value": "<name=value>",
+          "default": "",
+          "description": "Override a project property (repeatable)",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--list-properties",
+            "-l"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "description": "List the wallpaper's user properties and exit",
+          "setting": false,
+          "live": false
+        }
+      ]
+    },
     {
       "id": "graphics",
       "title": "Graphics",
       "options": [
         {
-          "names": ["-f", "--fps"],
-          "kind": "int",
-          "default": "0",
-          "description": "Target frames per second for animations.",
-          "setting": true,
-          "live": true
-        },
-        {
-          "names": ["--scaling"],
-          "kind": "enum",
-          "default": "",
-          "choices": ["default", "stretch", "fit", "fill"],
-          "description": "How the wallpaper fits the screen.",
-          "setting": true,
-          "live": true
-        },
-        {
-          "names": ["--disable-mouse"],
+          "names": [
+            "--performance-profile"
+          ],
           "kind": "flag",
+          "value": "",
           "default": "",
-          "description": "Ignore mouse movement and clicks.",
-          "setting": true,
-          "live": true
-        },
-        {
-          "names": ["--disable-parallax"],
-          "kind": "flag",
-          "default": "",
-          "description": "Turn off mouse-following parallax effects.",
-          "setting": true,
-          "live": true
-        },
-        {
-          "names": ["--antialias"],
-          "kind": "enum",
-          "default": "off",
-          "choices": ["off", "fxaa", "smaa", "msaa2", "msaa4", "msaa8"],
-          "description": "Edge smoothing: fxaa and smaa are post filters; msaa2/4/8 multisample the scene",
+          "description": "Log presented FPS and frame intervals every 10 s",
           "setting": true,
           "live": false
         },
         {
-          "names": ["--resolution", "--effect-resolution"],
+          "names": [
+            "--intro-zoom"
+          ],
+          "kind": "real",
+          "value": "<factor>",
+          "default": "1.0",
+          "description": "Startup zoom factor (default 1.0)",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": [
+            "--intro-duration"
+          ],
+          "kind": "real",
+          "value": "<seconds>",
+          "default": "4",
+          "description": "Startup zoom duration (default 4)",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": [
+            "--resolution",
+            "--effect-resolution"
+          ],
           "kind": "string",
           "value": "<auto|native|WxH>",
           "default": "auto",
@@ -58,24 +125,187 @@
           "live": false
         },
         {
-          "names": ["--gpu"],
+          "names": [
+            "--antialias"
+          ],
+          "kind": "enum",
+          "value": "<off|fxaa|smaa|msaa2|msaa4|msaa8>",
+          "default": "off",
+          "choices": [
+            "off",
+            "fxaa",
+            "smaa",
+            "msaa2",
+            "msaa4",
+            "msaa8"
+          ],
+          "description": "Edge smoothing: fxaa and smaa are post filters; msaa2/4/8 multisample the scene",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": [
+            "--downscale"
+          ],
+          "kind": "enum",
+          "value": "<off|auto|mipmap|aniso|box|lanczos>",
+          "default": "auto",
+          "choices": [
+            "off",
+            "auto",
+            "mipmap",
+            "aniso",
+            "box",
+            "lanczos"
+          ],
+          "description": "Texture size: auto and mipmap/aniso use mip levels, box and lanczos shrink to the output on load and on resize",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": [
+            "--gpu"
+          ],
           "kind": "string",
           "value": "<id>",
           "default": "",
+          "choices": [
+            "Example GPU 1",
+            "Example GPU 2"
+          ],
           "description": "Select a GPU by index or name",
           "setting": true,
           "live": false
         },
         {
-          "names": ["--video-ram"],
+          "names": [
+            "--list-gpus"
+          ],
           "kind": "flag",
+          "value": "",
+          "default": "",
+          "description": "List available GPUs and exit",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "-f",
+            "--fps"
+          ],
+          "kind": "int",
+          "value": "<n>",
+          "default": "0",
+          "description": "Frame-rate cap; 0 or omitted follows the display",
+          "setting": true,
+          "live": true
+        },
+        {
+          "names": [
+            "--scaling"
+          ],
+          "kind": "enum",
+          "value": "<default|fit|fill|stretch>",
+          "default": "",
+          "choices": [
+            "default",
+            "fit",
+            "fill",
+            "stretch"
+          ],
+          "description": "fill crops to cover, fit letterboxes",
+          "setting": true,
+          "live": true
+        },
+        {
+          "names": [
+            "--pointer"
+          ],
+          "kind": "enum",
+          "value": "<auto|x11|hyprland|surface|evdev>",
+          "default": "auto",
+          "choices": [
+            "auto",
+            "x11",
+            "hyprland",
+            "surface",
+            "evdev"
+          ],
+          "description": "Where the mouse position comes from",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": [
+            "--disable-mouse"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "description": "Ignore the mouse; the wallpaper never reacts to it",
+          "setting": true,
+          "live": true
+        },
+        {
+          "names": [
+            "--disable-parallax"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "description": "Turn off camera parallax",
+          "setting": true,
+          "live": true
+        },
+        {
+          "names": [
+            "--clamp",
+            "--clamping"
+          ],
+          "kind": "string",
+          "value": "<mode>",
+          "default": "",
+          "description": "Accepted and ignored",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--cover"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "description": "Force cover scaling, ignoring the project's fit",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": [
+            "--video-ram"
+          ],
+          "kind": "flag",
+          "value": "",
           "default": "",
           "description": "Load video files fully into RAM instead of streaming",
           "setting": true,
           "live": false
         },
         {
-          "names": ["--example-option"],
+          "names": [
+            "--script-profile"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "description": "Log the most expensive scripts every ~10 s",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": [
+            "--example-option"
+          ],
           "kind": "flag",
           "default": "",
           "description": "An option the GUI has never seen",
@@ -89,27 +319,93 @@
       "title": "Display",
       "options": [
         {
-          "names": ["--layer"],
+          "names": [
+            "-r",
+            "--screen-root"
+          ],
+          "kind": "string",
+          "value": "<output>",
+          "default": "",
+          "description": "Draw as a layer-shell surface on the named output",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--layer"
+          ],
           "kind": "enum",
-          "default": "bottom",
-          "choices": ["bottom", "background", "top", "overlay"],
-          "description": "Select the Wayland layer surface level (e.g. background for Niri place-within-backdrop).",
+          "value": "<background|bottom|top|overlay>",
+          "default": "background",
+          "choices": [
+            "background",
+            "bottom",
+            "top",
+            "overlay"
+          ],
+          "description": "Layer-shell layer (default background)",
           "setting": true,
           "live": false
-        }
-      ]
-    },
-    {
-      "id": "pointer",
-      "title": "Pointer",
-      "options": [
+        },
         {
-          "names": ["--pointer"],
+          "names": [
+            "--backend"
+          ],
           "kind": "enum",
+          "value": "<auto|layer-shell|gnome|window>",
           "default": "auto",
-          "choices": ["auto", "x11", "hyprland", "surface", "evdev"],
-          "description": "Where the mouse position comes from",
+          "choices": [
+            "auto",
+            "layer-shell",
+            "gnome",
+            "window"
+          ],
+          "description": "Desktop backend (default auto)",
           "setting": true,
+          "live": false
+        },
+        {
+          "names": [
+            "--gnome"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "description": "Use the GNOME extension window backend (same as --backend gnome)",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--install-gnome-support"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "description": "Install or update the GNOME Shell extension, even when GNOME is not detected, and exit",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--window"
+          ],
+          "kind": "string",
+          "value": "<XxYxWxH>",
+          "default": "",
+          "description": "Windowed mode at this size; the X,Y position is not applied",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--list-outputs"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "description": "List output names for -r and exit",
+          "setting": false,
           "live": false
         }
       ]
@@ -119,8 +415,11 @@
       "title": "Transition",
       "options": [
         {
-          "names": ["--transition"],
+          "names": [
+            "--transition"
+          ],
           "kind": "enum",
+          "value": "<name|none|random>",
           "default": "",
           "choices": [
             "none",
@@ -153,26 +452,85 @@
             "ice",
             "boilover"
           ],
-          "description": "Shader played when switching wallpapers. \"Engine Default\" uses the engine's built-in fade.",
+          "description": "Transition shader (default fade; 0-26 accepted)",
           "setting": true,
           "live": true
         },
         {
-          "names": ["--transition-duration"],
+          "names": [
+            "--transition-duration"
+          ],
           "kind": "int",
+          "value": "<ms>",
           "default": "1000",
-          "description": "Transition length in milliseconds (engine default: 1000).",
+          "description": "Transition length in milliseconds (default 1000)",
           "setting": true,
           "live": true
         },
         {
-          "names": ["--transition-mode"],
+          "names": [
+            "--transition-mode"
+          ],
           "kind": "enum",
+          "value": "<freeze|continue>",
           "default": "freeze",
-          "choices": ["freeze", "continue"],
-          "description": "What the outgoing wallpaper does during the transition.",
+          "choices": [
+            "freeze",
+            "continue"
+          ],
+          "description": "Outgoing wallpaper behavior during the fade",
           "setting": true,
           "live": true
+        },
+        {
+          "names": [
+            "--list-transitions"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "description": "List transition names and exit",
+          "setting": false,
+          "live": false
+        }
+      ]
+    },
+    {
+      "id": "control",
+      "title": "Control",
+      "options": [
+        {
+          "names": [
+            "--no-control"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "description": "Do not hand off to or own a control socket",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--pause"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "description": "Pause every running wallpaper, or only the one on -r <output>",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--resume"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "description": "Continue paused wallpapers",
+          "setting": false,
+          "live": false
         }
       ]
     },
@@ -181,37 +539,66 @@
       "title": "Audio",
       "options": [
         {
-          "names": ["-s", "--silent", "--mute", "--no-audio"],
+          "names": [
+            "-s",
+            "--silent",
+            "--mute",
+            "--no-audio"
+          ],
           "kind": "flag",
+          "value": "",
           "default": "",
-          "description": "Mute all audio output.",
+          "description": "Mute output; the visualizer keeps working",
           "setting": true,
           "live": true
         },
         {
-          "names": ["--volume"],
-          "kind": "int",
+          "names": [
+            "--volume"
+          ],
+          "kind": "real",
+          "value": "<n>",
           "default": "100",
-          "description": "Adjust master volume level.",
+          "description": "Master volume percent (0-100)",
           "setting": true,
           "live": true
         },
         {
-          "names": ["--no-audio-processing"],
-          "kind": "flag",
-          "default": "",
-          "description": "Disable audio analysis features.",
-          "setting": true,
-          "live": true
-        },
-        {
-          "names": ["--audio-device"],
+          "names": [
+            "--audio-device"
+          ],
           "kind": "string",
           "value": "<name>",
           "default": "",
+          "choices": [
+            "Example Audio Device 1",
+            "Example Audio Device 2"
+          ],
           "description": "Output device, name or part of it; 'default' = system output",
           "setting": true,
           "live": true
+        },
+        {
+          "names": [
+            "--no-audio-processing"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "description": "Skip the spectrum capture; visualizer stays at zero",
+          "setting": true,
+          "live": true
+        },
+        {
+          "names": [
+            "--list-audio-devices"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "description": "List output devices and exit",
+          "setting": false,
+          "live": false
         }
       ]
     },
@@ -220,27 +607,398 @@
       "title": "Web",
       "options": [
         {
-          "names": ["--no-web-devtools"],
+          "names": [
+            "--no-web-devtools"
+          ],
           "kind": "flag",
+          "value": "",
           "default": "",
           "description": "Disable the localhost remote-debug server",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": [
+            "--web-devtools-port"
+          ],
+          "kind": "int",
+          "value": "<port>",
+          "default": "9222",
+          "description": "DevTools port (default 9222)",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": [
+            "--web-devtools-browser"
+          ],
+          "kind": "string",
+          "value": "<cmd>",
+          "default": "",
+          "description": "Browser command for DevTools (default xdg-open)",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": [
+            "--web-transport"
+          ],
+          "kind": "enum",
+          "value": "<auto|dma-buf|off-screen|snapshot>",
+          "default": "auto",
+          "choices": [
+            "auto",
+            "dma-buf",
+            "off-screen",
+            "snapshot"
+          ],
+          "description": "Transport (default auto)",
           "setting": true,
           "live": false
         }
       ]
     },
     {
-      "id": "compatibility",
-      "title": "Compatibility",
+      "id": "diagnostics",
+      "title": "Diagnostics",
       "options": [
         {
-          "names": ["--no-fullscreen-pause"],
+          "names": [
+            "--debug"
+          ],
           "kind": "flag",
+          "value": "",
           "default": "",
-          "description": "Keep running when other apps are fullscreen.",
+          "description": "Turn on the debug panel and debug options",
+          "setting": true,
+          "live": false
+        }
+      ]
+    },
+    {
+      "id": "capture",
+      "title": "Capture",
+      "options": [
+        {
+          "names": [
+            "--capture"
+          ],
+          "kind": "string",
+          "value": "<times>",
+          "default": "",
+          "description": "Shots at these scene seconds, e.g. 0.2,1,3",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--capture-every"
+          ],
+          "kind": "string",
+          "value": "<s|frame>",
+          "default": "",
+          "description": "Repeating shots every s seconds, or every frame",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--capture-from"
+          ],
+          "kind": "string",
+          "value": "<s>",
+          "default": "",
+          "description": "Start of the repeat (default 0)",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--capture-until"
+          ],
+          "kind": "string",
+          "value": "<s>",
+          "default": "",
+          "description": "Stop the repeat at this scene time",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--capture-limit"
+          ],
+          "kind": "string",
+          "value": "<n>",
+          "default": "",
+          "description": "Max shots (default 100); the run exits when reached",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--capture-dir"
+          ],
+          "kind": "string",
+          "value": "<dir>",
+          "default": "",
+          "description": "Output folder (default ./captures/<wallpaper>)",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--capture-size"
+          ],
+          "kind": "string",
+          "value": "<WxH>",
+          "default": "",
+          "description": "Output size (default 1920x1080)",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--capture-fps"
+          ],
+          "kind": "string",
+          "value": "<n>",
+          "default": "",
+          "description": "Fixed time step (default 60)",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--screenshot"
+          ],
+          "kind": "string",
+          "value": "<path>",
+          "default": "",
+          "description": "One shot written to this exact path",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--screenshot-delay"
+          ],
+          "kind": "string",
+          "value": "<s>",
+          "default": "",
+          "description": "Scene time of the --screenshot shot (default 0)",
           "setting": false,
           "live": false
         }
+      ]
+    },
+    {
+      "id": "particles",
+      "title": "Particles",
+      "options": [
+        {
+          "names": [
+            "--particle-debug",
+            "--particle-debug-bounds"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "description": "Draw particle bounds",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": [
+            "--particle-debug-velocity"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "description": "Draw particle velocity vectors",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": [
+            "--particle-debug-velocity-scale"
+          ],
+          "kind": "real",
+          "value": "<f>",
+          "default": "0",
+          "description": "Velocity vector scale",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": [
+            "--particle-debug-max-particles"
+          ],
+          "kind": "int",
+          "value": "<n>",
+          "default": "0",
+          "description": "Cap the number of particles drawn",
+          "setting": true,
+          "live": false
+        }
+      ]
+    },
+    {
+      "id": "info",
+      "title": "Info",
+      "options": [
+        {
+          "names": [
+            "--version",
+            "-V"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "description": "Print the version and exit",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--help-json"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "description": "Print every option as JSON and exit",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--config"
+          ],
+          "kind": "string",
+          "value": "<path>",
+          "default": "",
+          "description": "Read this config.json instead of searching for one",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": [
+            "--log-level"
+          ],
+          "kind": "enum",
+          "value": "<debug|info|warn|error>",
+          "default": "info",
+          "choices": [
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ],
+          "description": "Lowest log level to print",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": [
+            "--quiet",
+            "-q"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "description": "Print only errors; same as --log-level error",
+          "setting": false,
+          "live": false
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "section": "general",
+      "heading": "Picture",
+      "options": [
+        "--fps",
+        "--scaling",
+        "--cover",
+        "--layer"
+      ]
+    },
+    {
+      "section": "general",
+      "heading": "Quality",
+      "options": [
+        "--antialias",
+        "--resolution",
+        "--downscale"
+      ]
+    },
+    {
+      "section": "general",
+      "heading": "Transition",
+      "options": [
+        "--transition",
+        "--transition-duration",
+        "--transition-mode"
+      ]
+    },
+    {
+      "section": "general",
+      "heading": "Start",
+      "options": [
+        "--intro-zoom",
+        "--intro-duration"
+      ]
+    },
+    {
+      "section": "audio",
+      "heading": "",
+      "options": [
+        "--silent",
+        "--volume",
+        "--audio-device",
+        "--no-audio-processing"
+      ]
+    },
+    {
+      "section": "interaction",
+      "heading": "",
+      "options": [
+        "--disable-mouse",
+        "--disable-parallax",
+        "--pointer"
+      ]
+    },
+    {
+      "section": "advanced",
+      "heading": "System",
+      "options": [
+        "--gpu",
+        "--video-ram",
+        "--backend"
+      ]
+    },
+    {
+      "section": "advanced",
+      "heading": "Web",
+      "options": [
+        "--web-transport",
+        "--no-web-devtools",
+        "--web-devtools-port",
+        "--web-devtools-browser"
+      ]
+    },
+    {
+      "section": "advanced",
+      "heading": "Debug",
+      "options": [
+        "--debug",
+        "--log-level",
+        "--performance-profile",
+        "--script-profile",
+        "--particle-debug",
+        "--particle-debug-velocity",
+        "--particle-debug-velocity-scale",
+        "--particle-debug-max-particles"
       ]
     }
   ]

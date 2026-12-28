@@ -11,6 +11,7 @@ Column {
     required property var engineSettings
     required property var tr
     required property var optionGroups
+    required property var settingGroups
 
     // ============================
     // Main logic
@@ -22,6 +23,6 @@ Column {
     EngineOptionRows {
         settings: root.engineSettings
         tr: root.tr
-        rows: EngineOptions.rowsFor(root.optionGroups, "interaction", "")
+        rows: EngineOptions.pageRows(root.optionGroups, root.settingGroups, "interaction")
     }
 }

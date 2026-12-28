@@ -65,7 +65,8 @@ Window {
             desktop: DesktopActions,
             appVersion: Qt.application.version,
             detectedPaths: detected,
-            engineOptionGroups: detected.engineOptionGroups
+            engineOptionGroups: detected.engineOptionGroups,
+            engineSettingGroups: detected.engineSettingGroups
         }
     })
 
@@ -110,6 +111,7 @@ Window {
         readonly property bool engineValid: detected.enginePath !== ""
         property bool engineChecked: false
         property var engineOptionGroups: []
+        property var engineSettingGroups: []
         readonly property bool engineMissing: detected.engineChecked && !detected.engineValid
     }
 
@@ -174,6 +176,9 @@ Window {
             const groups = result.groups || []
             if (JSON.stringify(groups) !== JSON.stringify(detected.engineOptionGroups))
                 detected.engineOptionGroups = groups
+            const settingGroups = result.settings || []
+            if (JSON.stringify(settingGroups) !== JSON.stringify(detected.engineSettingGroups))
+                detected.engineSettingGroups = settingGroups
         })
     }
 

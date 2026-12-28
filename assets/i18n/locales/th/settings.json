@@ -6,6 +6,17 @@
 	"sectionAudio": "เสียง",
 	"sectionInteraction": "การโต้ตอบ",
 	"sectionAdvanced": "ขั้นสูง",
+	"engineHeading": {
+		"picture": "[NYT_TH] Picture",
+		"quality": "[NYT_TH] Quality",
+		"transition": "[NYT_TH] Transition",
+		"start": "[NYT_TH] Start",
+		"system": "[NYT_TH] System",
+		"web": "[NYT_TH] Web",
+		"debug": "[NYT_TH] Debug",
+		"other": "[NYT_TH] Other",
+		"custom": "[NYT_TH] Custom"
+	},
 	"sectionExecutable": "ตำแหน่งไฟล์",
 	"sectionAbout": "เกี่ยวกับ",
 	"groupUi": "UI",

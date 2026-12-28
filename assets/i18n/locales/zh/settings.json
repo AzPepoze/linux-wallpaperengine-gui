@@ -6,6 +6,17 @@
 	"sectionAudio": "音频",
 	"sectionInteraction": "交互",
 	"sectionAdvanced": "高级",
+	"engineHeading": {
+		"picture": "[NYT_ZH] Picture",
+		"quality": "[NYT_ZH] Quality",
+		"transition": "[NYT_ZH] Transition",
+		"start": "[NYT_ZH] Start",
+		"system": "[NYT_ZH] System",
+		"web": "[NYT_ZH] Web",
+		"debug": "[NYT_ZH] Debug",
+		"other": "[NYT_ZH] Other",
+		"custom": "[NYT_ZH] Custom"
+	},
 	"sectionExecutable": "可执行文件",
 	"sectionAbout": "关于",
 	"groupUi": "[NYT_ZH] UI",

@@ -115,7 +115,7 @@ func (handler *Handler) HandleWallpaper(request models.Request) models.Response 
 			response.Error = err.Error()
 		} else {
 			list := engine.Options(engine.ResolveExecutable(appConfig.CustomExecutableLocation))
-			response.Result = map[string]interface{}{"success": true, "groups": list.Groups}
+			response.Result = map[string]interface{}{"success": true, "groups": list.Groups, "settings": list.Settings}
 		}
 	case "kill-all-wallpapers":
 		handler.wallpaperService.KillAllWallpapers()

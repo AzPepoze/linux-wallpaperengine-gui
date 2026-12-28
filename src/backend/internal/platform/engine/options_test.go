@@ -147,3 +147,19 @@ func TestBuiltinOptionNamesAreUnique(t *testing.T) {
 		}
 	}
 }
+
+func TestBuiltinSettingsListsEverySettingOnce(t *testing.T) {
+	listed := map[string]int{}
+	for _, group := range builtinOptions.Settings {
+		for _, name := range group.Options {
+			listed[name]++
+		}
+	}
+	for _, group := range builtinOptions.Groups {
+		for _, option := range group.Options {
+			if option.Setting && listed[option.LongName()] != 1 {
+				t.Fatalf("setting %s is in %d settings groups, want 1", option.LongName(), listed[option.LongName()])
+			}
+		}
+	}
+}

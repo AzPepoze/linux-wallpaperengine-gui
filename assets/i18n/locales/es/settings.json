@@ -6,6 +6,17 @@
 	"sectionAudio": "Audio",
 	"sectionInteraction": "Interacción",
 	"sectionAdvanced": "Avanzado",
+	"engineHeading": {
+		"picture": "[NYT_ES] Picture",
+		"quality": "[NYT_ES] Quality",
+		"transition": "[NYT_ES] Transition",
+		"start": "[NYT_ES] Start",
+		"system": "[NYT_ES] System",
+		"web": "[NYT_ES] Web",
+		"debug": "[NYT_ES] Debug",
+		"other": "[NYT_ES] Other",
+		"custom": "[NYT_ES] Custom"
+	},
 	"sectionExecutable": "Ejecutable",
 	"sectionAbout": "Acerca de",
 	"groupUi": "Interfaz",

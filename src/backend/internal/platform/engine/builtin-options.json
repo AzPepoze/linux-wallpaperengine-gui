@@ -203,5 +203,11 @@
         }
       ]
     }
+  ],
+  "settings": [
+    {"section": "general", "heading": "Picture", "options": ["--fps", "--scaling", "--clamp", "--layer", "--fullscreen-pause-only-active", "--fullscreen-pause-ignore-appid", "--disable-particles"]},
+    {"section": "general", "heading": "Transition", "options": ["--transition", "--transition-duration", "--transition-mode"]},
+    {"section": "audio", "heading": "", "options": ["--silent", "--volume", "--noautomute", "--no-audio-processing"]},
+    {"section": "interaction", "heading": "", "options": ["--disable-mouse", "--disable-parallax"]}
   ]
 }

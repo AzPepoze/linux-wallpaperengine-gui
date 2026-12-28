@@ -20,9 +20,10 @@ import "qrc:/qt/qml/LwpeGui/Features/Settings/EngineOptions.js" as EngineOptions
 
 QtObject {
     property var groups: []
+    property var settingGroups: []
 
-    function rowNames(section) {
-        return EngineOptions.rowsFor(groups, section, "").map(row => row.longName)
+    function rowNames(page) {
+        return EngineOptions.pageRows(groups, settingGroups, page).map(row => row.longName)
     }
 
     function titleOf(name) {
@@ -72,6 +73,14 @@ const char *kOptionsJson = R"([
   { "id": "hidden", "title": "Hidden", "options": [
     { "names": ["--not-a-setting"], "kind": "flag", "default": "", "description": "Hidden", "setting": false, "live": false }
   ] }
+])";
+
+const char *kSettingsJson = R"([
+  { "section": "general", "heading": "Picture", "options": ["--fps", "--scaling", "--layer"] },
+  { "section": "general", "heading": "Quality", "options": ["--antialias"] },
+  { "section": "general", "heading": "Transition", "options": ["--transition-mode"] },
+  { "section": "audio", "heading": "", "options": ["--silent"] },
+  { "section": "advanced", "heading": "System", "options": ["--video-ram"] }
 ])";
 
 const char *kTransitionFreezeJson = R"([
@@ -128,7 +137,7 @@ class TstEngineOptions : public QObject {
     QQmlEngine engine;
 
   private slots:
-    void showsKnownOptionsInOrder();
+    void showsRowsInSettingsOrder();
     void showsUnknownOptionsAfterKnownWithTitle();
     void scalingDefaultChoiceIsNotAddedTwice();
     void transitionModeAddsDefaultEntryOnlyForEmptyDefault();
@@ -139,16 +148,18 @@ class TstEngineOptions : public QObject {
     void readsAndWritesUnderAnotherSpelling();
 };
 
-void TstEngineOptions::showsKnownOptionsInOrder() {
+void TstEngineOptions::showsRowsInSettingsOrder() {
     QScopedPointer<QObject> probe(createFrom(engine, QString::fromUtf8(kProbeQml)));
     QVERIFY(!probe.isNull());
     probe->setProperty("groups", parseGroups(kOptionsJson));
+    probe->setProperty("settingGroups", parseGroups(kSettingsJson));
     QCOMPARE(namesOf(invokeValue(probe.data(), "rowNames", QVariant(QStringLiteral("engine")))),
              QStringList({QStringLiteral("--fps"), QStringLiteral("--scaling"), QStringLiteral("--layer"),
-                          QStringLiteral("--transition-mode"), QStringLiteral("--example-option"),
-                          QStringLiteral("--video-ram"), QStringLiteral("--antialias")}));
+                          QStringLiteral("--antialias"), QStringLiteral("--transition-mode")}));
     QCOMPARE(namesOf(invokeValue(probe.data(), "rowNames", QVariant(QStringLiteral("audio")))),
              QStringList({QStringLiteral("--silent")}));
+    QCOMPARE(namesOf(invokeValue(probe.data(), "rowNames", QVariant(QStringLiteral("engineAdvanced")))),
+             QStringList({QStringLiteral("--video-ram"), QStringLiteral("--example-option")}));
 }
 
 void TstEngineOptions::showsUnknownOptionsAfterKnownWithTitle() {

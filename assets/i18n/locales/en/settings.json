@@ -6,6 +6,17 @@
 	"sectionAudio": "Audio",
 	"sectionInteraction": "Interaction",
 	"sectionAdvanced": "Advanced",
+	"engineHeading": {
+		"picture": "Picture",
+		"quality": "Quality",
+		"transition": "Transition",
+		"start": "Start",
+		"system": "System",
+		"web": "Web",
+		"debug": "Debug",
+		"other": "Other",
+		"custom": "Custom"
+	},
 	"sectionExecutable": "Executable",
 	"sectionAbout": "About",
 	"groupUi": "UI",

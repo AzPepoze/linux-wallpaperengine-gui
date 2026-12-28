@@ -28,10 +28,18 @@ type OptionGroup struct {
 	Options []Option `json:"options"`
 }
 
+// SettingsGroup is one section of the settings page: its heading ("" for none) and its option long names in display order.
+type SettingsGroup struct {
+	Section string   `json:"section"`
+	Heading string   `json:"heading"`
+	Options []string `json:"options"`
+}
+
 type OptionList struct {
-	Schema  int           `json:"schema"`
-	Version string        `json:"version"`
-	Groups  []OptionGroup `json:"groups"`
+	Schema   int             `json:"schema"`
+	Version  string          `json:"version"`
+	Groups   []OptionGroup   `json:"groups"`
+	Settings []SettingsGroup `json:"settings,omitempty"`
 }
 
 // LongName is the name an option is stored under: its first `--` spelling.
