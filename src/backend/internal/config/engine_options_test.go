@@ -14,7 +14,6 @@ import (
 // Helpers
 // ============================
 
-// useTempConfig points ConfigPath at a new config.json in a temp folder, optionally holding content.
 func useTempConfig(t *testing.T, content string) string {
 	t.Helper()
 	originalConfigPath := ConfigPath
@@ -48,7 +47,6 @@ func readFileText(t *testing.T, path string) string {
 	return string(data)
 }
 
-// fileEngineOptions decodes the engineOptions object of the config file at path.
 func fileEngineOptions(t *testing.T, path string) map[string]any {
 	t.Helper()
 	var file struct {
@@ -60,7 +58,6 @@ func fileEngineOptions(t *testing.T, path string) map[string]any {
 	return file.EngineOptions
 }
 
-// oldConfigAllKeys sets every old engine key to a non-default value.
 const oldConfigAllKeys = `{
 	"FPS": 30, "SILENCE": true, "volume": 42.5, "noAutomute": true,
 	"noAudioProcessing": true, "scaling": "fill", "clamping": "border",
@@ -327,7 +324,6 @@ func TestFailedBackupWritesNothingAndKeepsValuesInMemory(t *testing.T) {
 	}
 }
 
-// useDialog replaces the corrupt-config dialog for one test.
 func useDialog(t *testing.T, dialog func() corruptConfigAction) {
 	t.Helper()
 	original := showCorruptConfigDialog
@@ -371,7 +367,6 @@ func TestBlockedDialogDoesNotBlockConfigAccess(t *testing.T) {
 			return nil
 		}
 	}
-	// The corrupt file is still reported as an error, as before; the point is that it returns at once.
 	_ = within("second ReadConfig", func() error { _, err := ReadConfig(); return err })
 	if err := within("WriteConfig", func() error { return WriteConfig(NewDefaultConfig()) }); err != nil {
 		t.Fatalf("WriteConfig: %v", err)

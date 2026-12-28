@@ -1,7 +1,6 @@
 import QtQml
 import "EngineOptions.js" as EngineOptions
 
-// Gives the setting controls the same value/set/setTyped as SettingsState, for one engine option by any of its names.
 QtObject {
     id: adapter
 
@@ -30,7 +29,6 @@ QtObject {
         return adapter.base.value(adapter.mapKey) || {}
     }
 
-    // The stored value under any spelling of the option, or its default when unset.
     function value(name) {
         const option = adapter.optionFor(name)
         if (option === null)
@@ -44,7 +42,6 @@ QtObject {
         return EngineOptions.defaultValue(option)
     }
 
-    // The value as the engine reads it: null for unset, undefined when the input is not a valid value.
     function typedFor(option, next) {
         if (next === null || next === undefined)
             return null
@@ -67,7 +64,6 @@ QtObject {
         return isNaN(parsed) ? undefined : parsed
     }
 
-    // Writes the whole map: the other options stay as they are.
     function write(name, next, writeMap) {
         const option = adapter.optionFor(name)
         if (option === null)

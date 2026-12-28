@@ -323,7 +323,6 @@ func (service *Service) buildWallpaperCommandInternal(appConfig config.AppConfig
 	return executable, arguments, cmdStr
 }
 
-// wallpaperProperties returns the property values for a wallpaper, or the shared ones when it has none of its own.
 func wallpaperProperties(appConfig config.AppConfig, wallpaperID string) map[string]string {
 	properties, ok := appConfig.WallpaperProperties[wallpaperID]
 	if !ok {
@@ -332,12 +331,10 @@ func wallpaperProperties(appConfig config.AppConfig, wallpaperID string) map[str
 	return properties
 }
 
-// propertyNames returns the sorted names of the property values sent to the engine.
 func propertyNames(appConfig config.AppConfig, wallpaperID string) []string {
 	return slices.Sorted(maps.Keys(wallpaperProperties(appConfig, wallpaperID)))
 }
 
-// customArguments splits the custom arguments by whitespace when they are enabled.
 func customArguments(appConfig config.AppConfig) []string {
 	if !appConfig.CustomArgsEnabled || appConfig.CustomArgs == "" {
 		return nil
@@ -345,7 +342,6 @@ func customArguments(appConfig config.AppConfig) []string {
 	return strings.Fields(appConfig.CustomArgs)
 }
 
-// assetsDirArguments points the engine at the Wallpaper Engine assets when the folder is known.
 func assetsDirArguments() []string {
 	_, wallpaperEnginePath := config.ResolvedPaths()
 	if wallpaperEnginePath == "" {
@@ -354,11 +350,8 @@ func assetsDirArguments() []string {
 	return []string{"--assets-dir", filepath.Join(wallpaperEnginePath, "assets")}
 }
 
-// restartKeyOptions are the settings that change the restart key only by being set or unset.
 var restartKeyOptions = []string{"--fps", "--scaling", "--audio-device"}
 
-// restartKey lists what a running engine cannot take live: screen, assets, custom arguments,
-// non-live engine options, and whether each restartKeyOptions setting is set.
 func restartKey(appConfig config.AppConfig, options engine.OptionList, screenArgs []string) string {
 	notLive := func(option engine.Option) bool { return !option.Live }
 	parts := slices.Concat(
@@ -371,7 +364,6 @@ func restartKey(appConfig config.AppConfig, options engine.OptionList, screenArg
 	return strings.Join(parts, " ")
 }
 
-// setFlags reports, for each name, whether its stored value counts as set.
 func setFlags(values map[string]any, names []string) []string {
 	flags := make([]string, 0, len(names))
 	for _, name := range names {
@@ -380,7 +372,6 @@ func setFlags(values map[string]any, names []string) []string {
 	return flags
 }
 
-// isSet is false for a missing or null value, empty text and zero.
 func isSet(value any) bool {
 	switch typed := value.(type) {
 	case nil:
@@ -393,7 +384,6 @@ func isSet(value any) bool {
 	return true
 }
 
-// sameWallpaperKey is the fps of a web wallpaper, the only kind whose fps changes without a restart; other wallpapers get "".
 func sameWallpaperKey(appConfig config.AppConfig, wallpaperID string) string {
 	data, ok := LookupWallpaper(wallpaperID)
 	if !ok || data.ProjectData == nil || data.ProjectData.Type != "Web" {
@@ -406,12 +396,10 @@ func sameWallpaperKey(appConfig config.AppConfig, wallpaperID string) string {
 	return formatNumber(fps)
 }
 
-// engineArguments returns the engine flags for the stored values, in option list order.
 func engineArguments(options engine.OptionList, values map[string]any) []string {
 	return engineArgumentsWhere(options, values, func(engine.Option) bool { return true })
 }
 
-// engineArgumentsWhere is engineArguments limited to the options keep accepts.
 func engineArgumentsWhere(options engine.OptionList, values map[string]any, keep func(engine.Option) bool) []string {
 	silent := silentOn(options, values)
 	var arguments []string
@@ -433,7 +421,6 @@ func engineArgumentsWhere(options engine.OptionList, values map[string]any, keep
 	return arguments
 }
 
-// silentOn reports whether the option named --silent is stored as on.
 func silentOn(options engine.OptionList, values map[string]any) bool {
 	silent, ok := options.Find("--silent")
 	if !ok {
@@ -443,7 +430,6 @@ func silentOn(options engine.OptionList, values map[string]any) bool {
 	return found && isOn(value)
 }
 
-// storedValue returns the first non-null value stored under any name of the option.
 func storedValue(option engine.Option, values map[string]any) (any, bool) {
 	for _, name := range option.Names {
 		if value, ok := values[name]; ok && value != nil {
@@ -453,7 +439,6 @@ func storedValue(option engine.Option, values map[string]any) (any, bool) {
 	return nil, false
 }
 
-// optionArguments returns the flag and value for one stored value, or nothing when the value does not fit the option kind.
 func optionArguments(option engine.Option, value any) []string {
 	name := option.Names[0]
 	switch option.Kind {
@@ -479,12 +464,10 @@ func optionArguments(option engine.Option, value any) []string {
 	return nil
 }
 
-// choiceAllowed is true when the option has no choice list, or the text is one of its choices.
 func choiceAllowed(option engine.Option, text string) bool {
 	return len(option.Choices) == 0 || slices.Contains(option.Choices, text)
 }
 
-// repeatArguments repeats the flag once for each text entry of the list.
 func repeatArguments(name string, value any) []string {
 	items, ok := value.([]any)
 	if !ok {
@@ -504,7 +487,6 @@ func isOn(value any) bool {
 	return ok && on
 }
 
-// formatNumber writes whole numbers without a decimal point.
 func formatNumber(number float64) string {
 	return strconv.FormatFloat(number, 'f', -1, 64)
 }

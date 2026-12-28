@@ -87,7 +87,6 @@ func waitFor(t *testing.T, timeout time.Duration, condition func() bool) {
 	t.Fatalf("condition not met within %v", timeout)
 }
 
-// handoffScript exits at once when given "quick" and otherwise runs until killed.
 func handoffScript(t *testing.T) string {
 	return writeTestScript(t, "if [ \"$1\" = quick ]; then exit 0; fi\nexec sleep 30")
 }
@@ -189,7 +188,6 @@ func TestHandoffNotUsedForProcessStartedWithHandoffOff(t *testing.T) {
 	})
 }
 
-// engineLogScript writes "<label> start <ns>" when it starts. On SIGTERM it takes 500 ms to exit and writes "<label> exit <ns>".
 func engineLogScript(t *testing.T, logPath string, label string) string {
 	return writeTestScript(t, fmt.Sprintf(`
 trap 'sleep 0.5; echo "%[2]s exit $(date +%%s%%N)" >> '\''%[1]s'\''; exit 0' TERM
@@ -198,7 +196,6 @@ sleep 30 &
 wait`, logPath, label))
 }
 
-// readLogTime returns the nanosecond timestamp of the first log line that starts with label.
 func readLogTime(t *testing.T, logPath string, label string) (int64, bool) {
 	t.Helper()
 
@@ -353,7 +350,6 @@ func stubStopEngines(t *testing.T) {
 	t.Cleanup(func() { stopEngines = original })
 }
 
-// pidScript records its pid in pidPath, then becomes a long sleep.
 func pidScript(t *testing.T, pidPath string) string {
 	return writeTestScript(t, fmt.Sprintf("echo $$ >> '%s'\nexec sleep 30", pidPath))
 }

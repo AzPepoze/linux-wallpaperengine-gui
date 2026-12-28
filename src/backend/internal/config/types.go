@@ -14,13 +14,11 @@ type ScreenConfig struct {
 
 type AppConfig struct {
 	// --- Linux Wallpaper Engine Arguments ---
-	// Option name (for example "--fps") to stored value, see engine_options.go
 	EngineOptions map[string]any `json:"engineOptions"`
 
 	NoFullscreenPause bool `json:"noFullscreenPause"`
 	DumpStructure     bool `json:"dumpStructure"`
 
-	// Playlists
 	Playlist         string  `json:"playlist"`
 	PlaylistInterval float64 `json:"playlistInterval,omitempty"`
 

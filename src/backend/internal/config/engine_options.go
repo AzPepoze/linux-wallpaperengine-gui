@@ -18,7 +18,6 @@ const (
 	defaultLayer       = "bottom"
 )
 
-// defaultEngineOptions returns the engine options of a new config. Each call returns a new map.
 func defaultEngineOptions() map[string]any {
 	return map[string]any{
 		"--fps":    defaultFPS,
@@ -31,7 +30,6 @@ func defaultEngineOptions() map[string]any {
 // Types
 // ============================
 
-// legacyEngineOption maps one old config.json key to the engineOptions name that replaces it.
 type legacyEngineOption struct {
 	key     string
 	name    string
@@ -42,32 +40,28 @@ type legacyEngineOption struct {
 // Helpers
 // ============================
 
-// decodeLegacy decodes one raw old value; ok is false when it has the wrong type.
 func decodeLegacy[T any](raw json.RawMessage) (T, bool) {
 	var value T
 	err := json.Unmarshal(raw, &value)
 	return value, err == nil
 }
 
-// flagValue keeps only a true flag.
 func flagValue(raw json.RawMessage) (any, bool) {
 	on, ok := decodeLegacy[bool](raw)
 	return true, ok && on
 }
 
-// textValue keeps only a non-empty string.
 func textValue(raw json.RawMessage) (any, bool) {
 	text, ok := decodeLegacy[string](raw)
 	return text, ok && text != ""
 }
 
-// positiveIntValue keeps only a whole number above zero.
 func positiveIntValue(raw json.RawMessage) (any, bool) {
 	number, ok := decodeLegacy[int](raw)
 	return float64(number), ok && number > 0
 }
 
-// fpsValue keeps the frame rate; the old code treated 0 as 60.
+// The old code treated 0 as 60.
 func fpsValue(raw json.RawMessage) (any, bool) {
 	fps, ok := decodeLegacy[int](raw)
 	if ok && fps == 0 {
@@ -76,7 +70,6 @@ func fpsValue(raw json.RawMessage) (any, bool) {
 	return float64(fps), ok
 }
 
-// volumeValue keeps a volume number; a null volume was unset.
 func volumeValue(raw json.RawMessage) (any, bool) {
 	volume, ok := decodeLegacy[*float64](raw)
 	if !ok || volume == nil {
@@ -85,7 +78,6 @@ func volumeValue(raw json.RawMessage) (any, bool) {
 	return *volume, true
 }
 
-// textListValue keeps a non-empty list of strings, as a JSON array.
 func textListValue(raw json.RawMessage) (any, bool) {
 	items, ok := decodeLegacy[[]string](raw)
 	if !ok || len(items) == 0 {
@@ -121,8 +113,6 @@ var legacyEngineOptions = []legacyEngineOption{
 	{key: "fullscreenPauseIgnoreAppIds", name: "--fullscreen-pause-ignore-appid", convert: textListValue},
 }
 
-// moveLegacyEngineOptions lays the old keys over the defaults. A missing key keeps its default.
-// A present key that is off or unusable (false, empty, zero duration, wrong type) leaves no option.
 func moveLegacyEngineOptions(raw map[string]json.RawMessage) map[string]any {
 	options := defaultEngineOptions()
 	for _, legacy := range legacyEngineOptions {
@@ -139,7 +129,6 @@ func moveLegacyEngineOptions(raw map[string]json.RawMessage) map[string]any {
 	return options
 }
 
-// writeLegacyBackup keeps the old file bytes once. An existing backup is never replaced.
 func writeLegacyBackup(oldData []byte) error {
 	backupPath := ConfigPath + legacyBackupSuffix
 	_, err := os.Stat(backupPath)
@@ -152,8 +141,7 @@ func writeLegacyBackup(oldData []byte) error {
 	return writeFileAtomic(backupPath, oldData)
 }
 
-// saveMovedConfig writes the moved config in the new shape, but only after the backup of the old bytes exists.
-// When the backup fails nothing is written, and the moved values are used in memory only.
+// The backup is written first: when it fails, nothing is overwritten.
 func saveMovedConfig(oldData []byte, conf AppConfig) {
 	if err := writeLegacyBackup(oldData); err != nil {
 		logger.Printf("Config backup failed, engine options kept in memory only: %v", err)

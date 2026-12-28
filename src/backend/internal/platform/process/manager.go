@@ -15,12 +15,10 @@ import (
 // handoffWindow is how long a handoff candidate may run before it is treated as the new owner.
 const handoffWindow = 1500 * time.Millisecond
 
-// defaultStopTimeout is how long a stopped engine gets to exit after SIGTERM before SIGKILL.
 const defaultStopTimeout = 3 * time.Second
 
 const previewScreen = "__PREVIEW__"
 
-// stopEngines is a variable so tests can replace the real killall call.
 var stopEngines = StopEngines
 
 type ActiveWallpaper struct {
@@ -28,28 +26,22 @@ type ActiveWallpaper struct {
 	Desired DesiredWallpaper
 	// SupportsHandoff is true when the process was started while live handoff was on.
 	SupportsHandoff bool
-	// Paused is true after SetPaused(true) and stays with the process across a live handoff.
-	Paused bool
-	// exited is closed after the process has exited and been untracked.
-	exited <-chan struct{}
+	Paused          bool
+	exited          <-chan struct{}
 }
 
-// DesiredWallpaper is one engine process that should be running, and what decides between a live handoff and a restart.
 type DesiredWallpaper struct {
 	Screen  string
 	Exec    string
 	Args    []string
 	Command string
 
-	Wallpaper string
-	// RestartKey changes when a running engine can't take the change.
-	RestartKey string
-	// SameWallpaperKey is compared only while Wallpaper stays the same.
+	Wallpaper        string
+	RestartKey       string
 	SameWallpaperKey string
 	PropertyNames    []string
 }
 
-// startPlan is what a start waits for and what can cancel it; it is captured under manager.mutex with the stops it follows.
 type startPlan struct {
 	desired       []DesiredWallpaper
 	stopping      []*ActiveWallpaper
@@ -60,23 +52,18 @@ type startPlan struct {
 
 type Manager struct {
 	activeWallpapers map[string]*ActiveWallpaper
-	// candidates are handoff candidates still inside their window, by screen.
-	candidates map[string][]*ActiveWallpaper
-	// stopping are engines told to stop that have not exited yet, by screen.
-	stopping map[string][]*ActiveWallpaper
-	// stopGenerations rises on every stop of a screen, so a start that waited can see the stop.
-	stopGenerations map[string]uint64
-	killAllCount    uint64
-	// killAllSignal is closed by KillAll so a waiting start stops waiting.
-	killAllSignal chan struct{}
-	mutex         sync.Mutex
+	candidates       map[string][]*ActiveWallpaper
+	stopping         map[string][]*ActiveWallpaper
+	stopGenerations  map[string]uint64
+	killAllCount     uint64
+	killAllSignal    chan struct{}
+	mutex            sync.Mutex
 	// updateMutex keeps starts apart, because mutex is released while a start waits.
 	updateMutex          sync.Mutex
 	controlSocketHandoff bool
 	handoffTimeout       time.Duration
 	stopTimeout          time.Duration
-	// onChange is called in its own goroutine whenever AllPaused may have changed.
-	onChange func()
+	onChange             func()
 }
 
 func NewManager() *Manager {
@@ -91,7 +78,7 @@ func NewManager() *Manager {
 	}
 }
 
-// OnChange sets the callback that runs whenever AllPaused may have changed. It runs in its own goroutine, never under manager.mutex.
+// The callback runs in its own goroutine, never under manager.mutex.
 func (manager *Manager) OnChange(callback func()) {
 	manager.mutex.Lock()
 	defer manager.mutex.Unlock()
@@ -99,14 +86,13 @@ func (manager *Manager) OnChange(callback func()) {
 	manager.onChange = callback
 }
 
-// notifyChanged starts the OnChange callback. The caller holds manager.mutex; the callback runs after it is released.
+// The callback runs after manager.mutex is released.
 func (manager *Manager) notifyChanged() {
 	if manager.onChange != nil {
 		go manager.onChange()
 	}
 }
 
-// SetPaused pauses or resumes every running wallpaper except the preview.
 func (manager *Manager) SetPaused(paused bool) {
 	manager.mutex.Lock()
 	defer manager.mutex.Unlock()
@@ -119,7 +105,6 @@ func (manager *Manager) SetPaused(paused bool) {
 	manager.notifyChanged()
 }
 
-// AllPaused is true when at least one wallpaper other than the preview runs and every one of them is paused.
 func (manager *Manager) AllPaused() bool {
 	manager.mutex.Lock()
 	defer manager.mutex.Unlock()
@@ -166,7 +151,6 @@ func (manager *Manager) UpdateWallpapers(desiredWallpapers []DesiredWallpaper) {
 	manager.runStart(plan)
 }
 
-// killRemovedScreens stops engines whose screen is no longer wanted; it does not wait for them.
 func (manager *Manager) killRemovedScreens(desiredWallpapers []DesiredWallpaper) {
 	desiredScreens := make(map[string]bool)
 	for _, desiredWallpaper := range desiredWallpapers {
@@ -183,7 +167,6 @@ func (manager *Manager) killRemovedScreens(desiredWallpapers []DesiredWallpaper)
 	}
 }
 
-// screensWithEngines returns the screens that have a running engine or a handoff candidate.
 func (manager *Manager) screensWithEngines() map[string]bool {
 	screens := make(map[string]bool)
 	for screen := range manager.activeWallpapers {
@@ -195,7 +178,6 @@ func (manager *Manager) screensWithEngines() map[string]bool {
 	return screens
 }
 
-// applyDesiredWallpapers keeps or hands off each wallpaper, stops the ones that must restart, and returns every wallpaper that must start.
 func (manager *Manager) applyDesiredWallpapers(desiredWallpapers []DesiredWallpaper) []DesiredWallpaper {
 	var starts []DesiredWallpaper
 	for _, desiredWallpaper := range desiredWallpapers {
@@ -227,7 +209,6 @@ func (manager *Manager) applyDesiredWallpapers(desiredWallpapers []DesiredWallpa
 	return starts
 }
 
-// needsRestart reports whether a running engine cannot take the next wallpaper by live handoff.
 func needsRestart(current, next DesiredWallpaper) bool {
 	if current.Exec != next.Exec || current.RestartKey != next.RestartKey {
 		return true
@@ -254,7 +235,6 @@ func anyNameMissing(names []string, nextNames []string) bool {
 	return false
 }
 
-// planStart records what the starts must wait for. The caller holds manager.mutex and has just made its stops.
 func (manager *Manager) planStart(desired []DesiredWallpaper) startPlan {
 	plan := startPlan{
 		desired:       desired,
@@ -270,7 +250,6 @@ func (manager *Manager) planStart(desired []DesiredWallpaper) startPlan {
 	return plan
 }
 
-// runStart waits for the planned stops outside manager.mutex, then starts every screen that no stop reached.
 func (manager *Manager) runStart(plan startPlan) {
 	if len(plan.desired) == 0 {
 		return
@@ -290,13 +269,11 @@ func (manager *Manager) runStart(plan startPlan) {
 	}
 }
 
-// stoppedDuring reports whether KillAll or a stop of this screen ran after the plan was made.
 func (manager *Manager) stoppedDuring(plan startPlan, screen string) bool {
 	return manager.killAllCount != plan.killAllCount || manager.stopGenerations[screen] != plan.generations[screen]
 }
 
-// waitForStopped waits for every planned engine to exit within one shared stopTimeout, or until KillAll, then SIGKILLs the rest.
-// It must be called without manager.mutex held, because each exit needs it.
+// Called without manager.mutex: each exit needs it to finish.
 func (manager *Manager) waitForStopped(plan startPlan) {
 	deadline := make(chan struct{})
 	timer := time.AfterFunc(manager.stopTimeout, func() { close(deadline) })
@@ -361,7 +338,6 @@ func (manager *Manager) watchHandoffCandidate(owner *ActiveWallpaper, candidate 
 	}
 }
 
-// promoteCandidate makes a candidate that outlived its window the owner, unless a stop already took it.
 func (manager *Manager) promoteCandidate(owner *ActiveWallpaper, candidate *ActiveWallpaper) {
 	screen := candidate.Desired.Screen
 	manager.mutex.Lock()
@@ -386,7 +362,6 @@ func (manager *Manager) promoteCandidate(owner *ActiveWallpaper, candidate *Acti
 	logger.Printf("Handoff candidate for %s is still running; promoted it to owner", screen)
 }
 
-// killWallpaperInternal sends SIGTERM to the screen's engine and handoff candidates and moves them to stopping. It does not wait.
 func (manager *Manager) killWallpaperInternal(screen string) {
 	manager.stopGenerations[screen]++
 	active, exists := manager.activeWallpapers[screen]
@@ -413,7 +388,6 @@ func (manager *Manager) addStopping(screen string, engine *ActiveWallpaper) {
 	manager.stopping[screen] = append(manager.stopping[screen], engine)
 }
 
-// forgetProcess drops an exited engine from every list it may be in. The caller holds manager.mutex.
 func (manager *Manager) forgetProcess(screen string, command *exec.Cmd) {
 	if active, exists := manager.activeWallpapers[screen]; exists && active.Cmd == command {
 		delete(manager.activeWallpapers, screen)
@@ -451,7 +425,6 @@ func terminateProcess(command *exec.Cmd) {
 	signalProcessGroup(command, syscall.SIGTERM)
 }
 
-// signalProcessGroup sends signal to the process group, falling back to killing the process itself.
 func signalProcessGroup(command *exec.Cmd, signal syscall.Signal) {
 	if command == nil || command.Process == nil {
 		return
@@ -481,7 +454,6 @@ func (manager *Manager) KillByFolderName(folderName string) {
 	}
 }
 
-// spawnWallpaper starts the engine and tracks it; the caller must hold manager.mutex.
 func (manager *Manager) spawnWallpaper(desired DesiredWallpaper) {
 	command, exited, err := manager.spawnProcess(desired.Screen, desired.Exec, desired.Args)
 	if err != nil {
@@ -526,7 +498,6 @@ func (manager *Manager) spawnProcess(screen string, execPath string, args []stri
 	return command, exited, nil
 }
 
-// waitForExit runs in its own goroutine. It takes manager.mutex only after Wait returns.
 func (manager *Manager) waitForExit(screen string, command *exec.Cmd, exited chan<- struct{}) {
 	if err := command.Wait(); err != nil {
 		logger.Printf("Wallpaper process for %s exited with error: %v", screen, err)
@@ -547,7 +518,6 @@ func (manager *Manager) captureOutput(screen string, readCloser io.ReadCloser) {
 	}
 }
 
-// KillAll stops every engine without waiting; a start that is waiting gives up.
 func (manager *Manager) KillAll() {
 	manager.mutex.Lock()
 	defer manager.mutex.Unlock()
@@ -576,7 +546,6 @@ func (manager *Manager) UpdatePreview(execPath string, args []string, fullComman
 	manager.runStart(plan)
 }
 
-// StopPreview stops the preview without waiting; a preview start that is waiting gives up.
 func (manager *Manager) StopPreview() {
 	manager.mutex.Lock()
 	defer manager.mutex.Unlock()

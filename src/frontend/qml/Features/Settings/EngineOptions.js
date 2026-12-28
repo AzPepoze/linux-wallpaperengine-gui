@@ -4,9 +4,6 @@
 // Config
 // ============================
 
-// Known engine options, keyed by long name. Their order and headings come from the engine's settings list.
-// reveal: the row is drawn inside the reveal of the No Fullscreen Pause toggle.
-// control: "volume" draws a range slider instead of the kind's control.
 var knownOptions = {
     "--fps": { labelKey: "settings.general.fpsLimit", descriptionKey: "settings.general.fpsLimitDesc" },
     "--scaling": {
@@ -151,12 +148,10 @@ var headingKeys = {
     "Custom": "settings.engineHeading.custom"
 }
 
-// Default choice label for enum options with default "" and no "" choice, when the entry has no defaultLabelKey.
 var defaultLabelKey = "settings.generalScaling.default"
 
 var fullscreenHeading = "Picture"
 
-// Words that keep their capitals in an unknown option's title.
 var titleCapitals = { gpu: "GPU", ram: "RAM" }
 
 // ============================
@@ -269,13 +264,11 @@ function rowsExcept(rows, names) {
     return rows.filter(row => names.indexOf(row.longName) === -1)
 }
 
-// Rows up to and including the named row; all rows when the name is missing.
 function rowsThrough(rows, name) {
     const index = rows.findIndex(row => row.longName === name)
     return index === -1 ? rows : rows.slice(0, index + 1)
 }
 
-// Rows after the named row; none when the name is missing.
 function rowsAfter(rows, name) {
     const index = rows.findIndex(row => row.longName === name)
     return index === -1 ? [] : rows.slice(index + 1)
@@ -285,13 +278,11 @@ function headingLabel(heading, tr) {
     return Object.prototype.hasOwnProperty.call(headingKeys, heading) ? tr(headingKeys[heading]) : heading
 }
 
-// The option that has this name under any of its spellings, or null.
 function findOption(groups, name) {
     const found = flattenOptions(groups).find(item => item.option.names.indexOf(name) !== -1)
     return found ? found.option : null
 }
 
-// What an option shows when nothing is stored: the typed default for its kind.
 function defaultValue(option) {
     if (option.kind === "flag")
         return false
@@ -308,7 +299,6 @@ function hasChoice(option, value) {
     return (option.choices || []).indexOf(value) !== -1
 }
 
-// Choices with a first entry for unset, unless the option has no default "" or already shows "default".
 function choicesFor(option, known, tr) {
     const choices = (option.choices || []).map(function (value) {
         return { value: value, label: choiceLabel(value, known, tr) }
@@ -339,7 +329,6 @@ function placeholderFor(row, tr) {
     return row.entry && row.entry.placeholderKey ? tr(row.entry.placeholderKey) : ""
 }
 
-// Which control draws the row: a name that EngineOptionRows maps to its inline component.
 function controlFor(row) {
     if (row.entry && row.entry.control === "volume")
         return "range"

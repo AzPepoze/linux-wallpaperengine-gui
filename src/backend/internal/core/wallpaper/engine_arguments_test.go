@@ -15,7 +15,6 @@ import (
 // Helpers
 // ============================
 
-// testOptions is a small option list in the shape --help-json describes.
 func testOptions() engine.OptionList {
 	return engine.OptionList{Groups: []engine.OptionGroup{{
 		ID: "main",

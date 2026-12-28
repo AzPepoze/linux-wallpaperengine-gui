@@ -21,7 +21,6 @@ var (
 
 	pathsMu sync.Mutex
 
-	// configFileMu guards the config file: the one-time move and every write.
 	configFileMu sync.Mutex
 
 	corruptConfigPrompt struct {
@@ -178,11 +177,9 @@ func showCorruptConfigPrompt() corruptConfigAction {
 	return cancelCorruptConfigAction
 }
 
-// showCorruptConfigDialog is a variable so tests can replace the dialog.
 var showCorruptConfigDialog = showCorruptConfigPrompt
 
-// showCorruptConfigPromptOnce shows the dialog once. The mutex is released before the dialog runs,
-// so a second caller gets the cancel action at once instead of waiting.
+// The mutex is released before the dialog runs, so a second caller does not wait for it.
 func showCorruptConfigPromptOnce() corruptConfigAction {
 	corruptConfigPrompt.Lock()
 	if corruptConfigPrompt.displayed {
@@ -309,8 +306,6 @@ func EnsureInitialized() error {
 	return nil
 }
 
-// ReadConfig returns the stored config. The first read of an old-shape file moves its engine settings
-// into engineOptions and saves the new shape; the move runs once under configFileMu.
 func ReadConfig() (AppConfig, error) {
 	conf, parseErr, err := loadConfig()
 	if err != nil {
@@ -323,8 +318,7 @@ func ReadConfig() (AppConfig, error) {
 	return recoverCorruptConfig(parseErr)
 }
 
-// loadConfig reads and parses the file under configFileMu. A corrupt file is returned as parseErr,
-// not as err, so the dialog runs without the lock held.
+// A corrupt file is returned as parseErr, not err, so the dialog runs without the lock held.
 func loadConfig() (conf AppConfig, parseErr error, err error) {
 	configFileMu.Lock()
 	defer configFileMu.Unlock()
@@ -344,7 +338,6 @@ func loadConfig() (conf AppConfig, parseErr error, err error) {
 	return conf, parseErr, nil
 }
 
-// parseConfig decodes the config bytes. An old-shape file (no engineOptions key) gets its settings moved.
 func parseConfig(data []byte) (AppConfig, error) {
 	conf := NewDefaultConfig()
 	conf.EngineOptions = nil
@@ -365,8 +358,6 @@ func parseConfig(data []byte) (AppConfig, error) {
 	return conf, nil
 }
 
-// recoverCorruptConfig asks the user what to do with an unreadable file and returns the defaults.
-// It runs without configFileMu held, so other readers and writers are not blocked by the dialog.
 func recoverCorruptConfig(parseErr error) (AppConfig, error) {
 	switch showCorruptConfigPromptOnce() {
 	case resetCorruptConfigAction:
@@ -379,7 +370,6 @@ func recoverCorruptConfig(parseErr error) (AppConfig, error) {
 	return NewDefaultConfig(), parseErr
 }
 
-// resetCorruptConfig writes the defaults, unless the file was repaired while the dialog was open.
 func resetCorruptConfig(parseErr error) (AppConfig, error) {
 	configFileMu.Lock()
 	defer configFileMu.Unlock()
@@ -404,7 +394,6 @@ func WriteConfig(conf AppConfig) error {
 	return writeConfigLocked(conf)
 }
 
-// writeConfigLocked is WriteConfig for callers that hold configFileMu.
 func writeConfigLocked(conf AppConfig) error {
 	dir := filepath.Dir(ConfigPath)
 	if _, err := os.Stat(dir); os.IsNotExist(err) {
@@ -425,7 +414,6 @@ func writeConfigLocked(conf AppConfig) error {
 	return writeFileAtomic(target, data)
 }
 
-// configWriteTarget is the file that gets written: config.json itself, or the file a symlink points to.
 func configWriteTarget() (string, error) {
 	info, err := os.Lstat(ConfigPath)
 	if err != nil {
@@ -447,7 +435,7 @@ func configWriteTarget() (string, error) {
 	return danglingLinkTarget(ConfigPath)
 }
 
-// danglingLinkTarget returns the path a dangling symlink points to, so the write creates that file and the link stays.
+// A dangling link is kept: the write creates the file it points to.
 func danglingLinkTarget(link string) (string, error) {
 	target, err := os.Readlink(link)
 	if err != nil {
@@ -459,7 +447,6 @@ func danglingLinkTarget(link string) (string, error) {
 	return filepath.Join(filepath.Dir(link), target), nil
 }
 
-// writeFileAtomic writes a temp file next to path and renames it over path. It keeps the existing mode, or 0644 for a new file.
 func writeFileAtomic(path string, data []byte) error {
 	mode := os.FileMode(0644)
 	if info, err := os.Stat(path); err == nil {

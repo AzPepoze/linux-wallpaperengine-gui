@@ -127,7 +127,6 @@ func probe(execPath string) (isAzpepoze bool, timedOut bool) {
 	return hasVersionLine(string(output)), false
 }
 
-// runEngine runs the executable with args under timeout and returns its stdout; timedOut reports that the limit stopped it.
 func runEngine(execPath string, timeout time.Duration, args ...string) (output []byte, timedOut bool, err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()

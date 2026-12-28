@@ -10,7 +10,6 @@ import (
 	"linux-wallpaperengine-gui/src/backend/internal/logger"
 )
 
-// Option is one engine option as `--help-json` describes it.
 type Option struct {
 	Names       []string `json:"names"`
 	Kind        string   `json:"kind"`
@@ -28,7 +27,6 @@ type OptionGroup struct {
 	Options []Option `json:"options"`
 }
 
-// SettingsGroup is one section of the settings page: its heading ("" for none) and its option long names in display order.
 type SettingsGroup struct {
 	Section string   `json:"section"`
 	Heading string   `json:"heading"`
@@ -42,7 +40,6 @@ type OptionList struct {
 	Settings []SettingsGroup `json:"settings,omitempty"`
 }
 
-// LongName is the name an option is stored under: its first `--` spelling.
 func (option Option) LongName() string {
 	for _, name := range option.Names {
 		if strings.HasPrefix(name, "--") {
@@ -52,7 +49,6 @@ func (option Option) LongName() string {
 	return ""
 }
 
-// Find returns the option that has this spelling.
 func (list OptionList) Find(name string) (Option, bool) {
 	for _, group := range list.Groups {
 		for _, option := range group.Options {
@@ -71,7 +67,7 @@ var builtinOptionsJSON []byte
 
 var builtinOptions = mustParseOptionList(builtinOptionsJSON)
 
-// optionsTimeout bounds --help-json, which looks for GPUs: a sleeping one takes longer to answer.
+// --help-json looks for GPUs, so it can take longer than a plain reply.
 var optionsTimeout = 5 * time.Second
 
 var (
@@ -79,7 +75,6 @@ var (
 	optionsCache = make(map[probeKey]OptionList)
 )
 
-// Options returns the options of this engine: what `--help-json` reports for an azpepoze build, otherwise the built-in list.
 func Options(execPath string) OptionList {
 	if !Detect(execPath) {
 		return builtinOptions
@@ -105,7 +100,6 @@ func Options(execPath string) OptionList {
 	return list
 }
 
-// readHelpJSON runs `--help-json --version`; it reports the engine's list, or the built-in list when the output is not usable, and whether it timed out.
 func readHelpJSON(execPath string) (OptionList, bool) {
 	// Engine 0.3.1 and older ignore --help-json and start a wallpaper; --version makes them print the version and exit.
 	output, timedOut, err := runEngine(execPath, optionsTimeout, "--help-json", "--version")
@@ -119,7 +113,6 @@ func readHelpJSON(execPath string) (OptionList, bool) {
 	return list, false
 }
 
-// parseOptionList decodes an option list; it reports whether the list is schema 1 and has at least one group.
 func parseOptionList(data []byte) (OptionList, bool) {
 	var list OptionList
 	if json.Unmarshal(data, &list) != nil {

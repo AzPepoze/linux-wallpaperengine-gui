@@ -11,7 +11,6 @@ import (
 
 const customHelpJSON = `{"schema":1,"version":"0.3.2","groups":[{"id":"custom","title":"Custom","options":[{"names":["--custom"],"kind":"flag","default":"","description":"Custom.","setting":true,"live":false}]}]}`
 
-// azpepozeOptionsBody answers `--version` with an azpepoze line and `--help-json` with helpOutput, logging every call to logPath.
 func azpepozeOptionsBody(logPath string, helpOutput string) string {
 	return "echo \"$*\" >> '" + logPath + "'\n" +
 		"case \"$1\" in\n" +

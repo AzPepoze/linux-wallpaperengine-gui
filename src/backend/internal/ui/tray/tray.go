@@ -21,7 +21,6 @@ var (
 
 	playback playbackManager
 
-	// menuMutex guards pause, menuLanguage and the menu texts, which change from several goroutines.
 	menuMutex    sync.Mutex
 	pause        *pauseItem
 	menuLanguage string
@@ -140,7 +139,6 @@ func SetLanguage(language string) {
 	relabel()
 }
 
-// menuText needs menuMutex held.
 func menuText(key string) string {
 	return i18n.T(menuLanguage, "tray.menu."+key)
 }
@@ -160,7 +158,6 @@ func relabel() {
 	menuQuit.SetTooltip(menuText("quitTooltip"))
 }
 
-// setupPause creates the pause item state, keeps its label in step with the manager and checks its visibility.
 func setupPause() {
 	item := &pauseItem{entry: menuPause, manager: playback, executable: currentExecutable}
 	menuMutex.Lock()

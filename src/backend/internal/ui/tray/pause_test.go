@@ -50,8 +50,6 @@ func (entry *fakeEntry) snapshot() (string, bool) {
 // Helpers
 // ============================
 
-// fakeEngine writes a shell engine. With withPause it advertises --pause; --pause exits with pauseExit.
-// Every call is appended to the returned log file, one line per call.
 func fakeEngine(t *testing.T, withPause bool, pauseExit int) (string, string) {
 	t.Helper()
 	dir := t.TempDir()
@@ -119,7 +117,6 @@ func waitFor(t *testing.T, condition func() bool) {
 	t.Fatalf("condition not met within 3s")
 }
 
-// setupItem builds a pause item over a real process manager and a fake engine.
 func setupItem(t *testing.T, executable string) (*pauseItem, *fakeEntry, *process.Manager) {
 	t.Helper()
 	manager := process.NewManager()
