@@ -278,6 +278,8 @@ function placeholderFor(row, tr) {
 function controlFor(row) {
     if (row.entry && row.entry.control === "volume")
         return "range"
+    if (row.option.kind === "string" && (row.option.choices || []).length > 0)
+        return "select"
     const controls = { flag: "toggle", int: "input", real: "input", string: "input", enum: "select", repeat: "list" }
     return controls[row.option.kind]
 }

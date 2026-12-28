@@ -79,9 +79,9 @@ func TestOptionsReadsHelpJSONOncePerFile(t *testing.T) {
 }
 
 func TestOptionsHangReturnsBuiltinWithinLimit(t *testing.T) {
-	previousTimeout := probeTimeout
-	probeTimeout = 250 * time.Millisecond
-	t.Cleanup(func() { probeTimeout = previousTimeout })
+	previousTimeout := optionsTimeout
+	optionsTimeout = 250 * time.Millisecond
+	t.Cleanup(func() { optionsTimeout = previousTimeout })
 
 	script := writeFakeEngine(t, "case \"$1\" in\n--help-json) exec sleep 10 ;;\n--version) echo 'linux-wallpaperengine 0.3.2 (azpepoze)' ;;\n*) exit 1 ;;\nesac")
 
@@ -95,9 +95,9 @@ func TestOptionsHangReturnsBuiltinWithinLimit(t *testing.T) {
 }
 
 func TestOptionsTimeoutIsNotCached(t *testing.T) {
-	previousTimeout := probeTimeout
-	probeTimeout = 250 * time.Millisecond
-	t.Cleanup(func() { probeTimeout = previousTimeout })
+	previousTimeout := optionsTimeout
+	optionsTimeout = 250 * time.Millisecond
+	t.Cleanup(func() { optionsTimeout = previousTimeout })
 
 	marker := filepath.Join(t.TempDir(), "ready")
 	script := writeFakeEngine(t, "case \"$1\" in\n--help-json)\nif [ -f '"+marker+"' ]; then printf '%s' '"+customHelpJSON+"'; exit 0; fi\nexec sleep 10 ;;\n--version) echo 'linux-wallpaperengine 0.3.2 (azpepoze)' ;;\n*) exit 1 ;;\nesac")
