@@ -66,12 +66,7 @@ func (service *Service) ApplyWallpapers() error {
 
 	activeScreens := service.getActiveScreens(appConfig, availableScreens)
 
-	desiredWallpapers := []struct {
-		Screen  string
-		Exec    string
-		Args    []string
-		Command string
-	}{}
+	desiredWallpapers := []process.DesiredWallpaper{}
 
 	if appConfig.SpanMode {
 		var screenNames []string
@@ -96,12 +91,7 @@ func (service *Service) ApplyWallpapers() error {
 
 		if wallpaperID != "" {
 			execPath, args, cmdStr := service.buildSpanWallpaperCommand(appConfig, screenNames, wallpaperID)
-			desiredWallpapers = append(desiredWallpapers, struct {
-				Screen  string
-				Exec    string
-				Args    []string
-				Command string
-			}{Screen: "__SPAN__", Exec: execPath, Args: args, Command: cmdStr})
+			desiredWallpapers = append(desiredWallpapers, process.DesiredWallpaper{Screen: "__SPAN__", Exec: execPath, Args: args, Command: cmdStr})
 		}
 	} else {
 		for _, screen := range activeScreens {
@@ -111,12 +101,7 @@ func (service *Service) ApplyWallpapers() error {
 			}
 
 			execPath, args, cmdStr := service.buildWallpaperCommand(appConfig, screen.Name, wallpaperID)
-			desiredWallpapers = append(desiredWallpapers, struct {
-				Screen  string
-				Exec    string
-				Args    []string
-				Command string
-			}{Screen: screen.Name, Exec: execPath, Args: args, Command: cmdStr})
+			desiredWallpapers = append(desiredWallpapers, process.DesiredWallpaper{Screen: screen.Name, Exec: execPath, Args: args, Command: cmdStr})
 		}
 	}
 

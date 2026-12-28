@@ -22,6 +22,21 @@ type ActiveWallpaper struct {
 	SupportsHandoff bool
 }
 
+// DesiredWallpaper is one engine process that should be running, and what decides between a live handoff and a restart.
+type DesiredWallpaper struct {
+	Screen  string
+	Exec    string
+	Args    []string
+	Command string
+
+	Wallpaper string
+	// RestartKey changes when a running engine can't take the change.
+	RestartKey string
+	// SameWallpaperKey is compared only while Wallpaper stays the same.
+	SameWallpaperKey string
+	PropertyNames    []string
+}
+
 type Manager struct {
 	activeWallpapers     map[string]*ActiveWallpaper
 	mutex                sync.Mutex
@@ -52,12 +67,7 @@ func (manager *Manager) SetControlSocketHandoff(enabled bool) {
 	}
 }
 
-func (manager *Manager) UpdateWallpapers(desiredWallpapers []struct {
-	Screen  string
-	Exec    string
-	Args    []string
-	Command string
-}) {
+func (manager *Manager) UpdateWallpapers(desiredWallpapers []DesiredWallpaper) {
 	manager.mutex.Lock()
 	defer manager.mutex.Unlock()
 

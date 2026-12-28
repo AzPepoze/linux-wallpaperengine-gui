@@ -24,18 +24,8 @@ func writeTestScript(t *testing.T, body string) string {
 	return path
 }
 
-func desiredWallpaper(screen, execPath, fullCommand string) []struct {
-	Screen  string
-	Exec    string
-	Args    []string
-	Command string
-} {
-	return []struct {
-		Screen  string
-		Exec    string
-		Args    []string
-		Command string
-	}{
+func desiredWallpaper(screen, execPath, fullCommand string) []DesiredWallpaper {
+	return []DesiredWallpaper{
 		{Screen: screen, Exec: execPath, Command: fullCommand},
 	}
 }
