@@ -15,8 +15,6 @@ Column {
     readonly property int titlePaddingX: 20
     readonly property int titlePaddingBottom: 8
     readonly property int titleBottomMargin: 4
-    readonly property int titleSize: 15
-    readonly property real titleSpacing: 0.76
 
     // ============================
     // Helpers
@@ -35,16 +33,11 @@ Column {
         width: parent.width
         height: groupTitle.implicitHeight + root.titlePaddingBottom + 1 + root.titleBottomMargin
 
-        Text {
+        SettingsGroupHeading {
             id: groupTitle
 
             x: root.titlePaddingX
-            text: root.title.toUpperCase()
-            color: Theme.textColor
-            font.family: Theme.fontFamily
-            font.pixelSize: root.titleSize
-            font.weight: Font.ExtraBold
-            font.letterSpacing: root.titleSpacing
+            label: root.title
         }
 
         Rectangle {

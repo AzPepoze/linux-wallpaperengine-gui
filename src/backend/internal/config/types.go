@@ -14,37 +14,13 @@ type ScreenConfig struct {
 
 type AppConfig struct {
 	// --- Linux Wallpaper Engine Arguments ---
-	// Performance & Basic Behavior
-	FPS               int  `json:"FPS,omitempty"`
-	Silence           bool `json:"SILENCE"`
-	NoAutomute        bool `json:"noAutomute"`
-	NoAudioProcessing bool `json:"noAudioProcessing"`
+	EngineOptions map[string]any `json:"engineOptions"`
+
 	NoFullscreenPause bool `json:"noFullscreenPause"`
-	DisableParticles  bool `json:"disableParticles"`
 	DumpStructure     bool `json:"dumpStructure"`
 
-	// Display & Rendering
-	Scaling          string  `json:"scaling,omitempty"`
-	Clamping         string  `json:"clamping,omitempty"`
-	Layer            string  `json:"layer,omitempty"`
 	Playlist         string  `json:"playlist"`
 	PlaylistInterval float64 `json:"playlistInterval,omitempty"`
-
-	// Transitions
-	Transition         string `json:"transition,omitempty"`
-	TransitionDuration int    `json:"transitionDuration,omitempty"`
-	TransitionMode     string `json:"transitionMode,omitempty"`
-
-	// Audio Settings
-	Volume *float64 `json:"volume,omitempty"`
-
-	// Input & Interaction
-	DisableMouse    bool `json:"disableMouse"`
-	DisableParallax bool `json:"disableParallax"`
-
-	// Fullscreen Pause Logic
-	FullscreenPauseOnlyActive   bool     `json:"fullscreenPauseOnlyActive"`
-	FullscreenPauseIgnoreAppIds []string `json:"fullscreenPauseIgnoreAppIds,omitempty"`
 
 	// Wallpaper Properties
 	Properties          map[string]string            `json:"properties,omitempty"`

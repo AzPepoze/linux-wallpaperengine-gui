@@ -120,18 +120,26 @@ func keyForExecutable(execPath string) (probeKey, error) {
 
 // probe runs `--version`; it reports whether the output has an azpepoze version line, and whether it timed out.
 func probe(execPath string) (isAzpepoze bool, timedOut bool) {
-	ctx, cancel := context.WithTimeout(context.Background(), probeTimeout)
+	output, timedOut, err := runEngine(execPath, probeTimeout, "--version")
+	if err != nil {
+		return false, timedOut
+	}
+	return hasVersionLine(string(output)), false
+}
+
+func runEngine(execPath string, timeout time.Duration, args ...string) (output []byte, timedOut bool, err error) {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
-	command := exec.CommandContext(ctx, execPath, "--version")
+	command := exec.CommandContext(ctx, execPath, args...)
 	// WaitDelay lets Wait return even if a grandchild holds the pipe open.
 	command.WaitDelay = probeContextGrace
 
-	output, err := command.Output()
+	output, err = command.Output()
 	if err != nil {
-		return false, ctx.Err() == context.DeadlineExceeded
+		return nil, ctx.Err() == context.DeadlineExceeded, err
 	}
-	return hasVersionLine(string(output)), false
+	return output, false, nil
 }
 
 // hasVersionLine reports whether any output line is an engine version line.

@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -56,6 +57,7 @@ func (service *Service) ApplyWallpapers() error {
 
 	executable := engine.ResolveExecutable(appConfig.CustomExecutableLocation)
 	service.processManager.SetControlSocketHandoff(engine.Detect(executable))
+	options := engine.Options(executable)
 
 	availableScreens, err := display.GetScreens()
 	if err != nil {
@@ -66,12 +68,7 @@ func (service *Service) ApplyWallpapers() error {
 
 	activeScreens := service.getActiveScreens(appConfig, availableScreens)
 
-	desiredWallpapers := []struct {
-		Screen  string
-		Exec    string
-		Args    []string
-		Command string
-	}{}
+	desiredWallpapers := []process.DesiredWallpaper{}
 
 	if appConfig.SpanMode {
 		var screenNames []string
@@ -95,13 +92,7 @@ func (service *Service) ApplyWallpapers() error {
 		}
 
 		if wallpaperID != "" {
-			execPath, args, cmdStr := service.buildSpanWallpaperCommand(appConfig, screenNames, wallpaperID)
-			desiredWallpapers = append(desiredWallpapers, struct {
-				Screen  string
-				Exec    string
-				Args    []string
-				Command string
-			}{Screen: "__SPAN__", Exec: execPath, Args: args, Command: cmdStr})
+			desiredWallpapers = append(desiredWallpapers, service.buildSpanWallpaperCommand(appConfig, options, screenNames, wallpaperID))
 		}
 	} else {
 		for _, screen := range activeScreens {
@@ -110,13 +101,7 @@ func (service *Service) ApplyWallpapers() error {
 				continue
 			}
 
-			execPath, args, cmdStr := service.buildWallpaperCommand(appConfig, screen.Name, wallpaperID)
-			desiredWallpapers = append(desiredWallpapers, struct {
-				Screen  string
-				Exec    string
-				Args    []string
-				Command string
-			}{Screen: screen.Name, Exec: execPath, Args: args, Command: cmdStr})
+			desiredWallpapers = append(desiredWallpapers, service.buildWallpaperCommand(appConfig, options, screen.Name, wallpaperID))
 		}
 	}
 
@@ -278,77 +263,40 @@ func (service *Service) getEffectiveWallpaperID(appConfig config.AppConfig, scre
 	return ""
 }
 
-func (service *Service) buildSpanWallpaperCommand(appConfig config.AppConfig, screenNames []string, wallpaperID string) (string, []string, string) {
+func (service *Service) buildSpanWallpaperCommand(appConfig config.AppConfig, options engine.OptionList, screenNames []string, wallpaperID string) process.DesiredWallpaper {
 	screenSpanArg := strings.Join(screenNames, ",")
-	return service.buildWallpaperCommandInternal(appConfig, []string{"--screen-span", screenSpanArg}, wallpaperID)
+	return service.buildDesiredWallpaper(appConfig, options, "__SPAN__", []string{"--screen-span", screenSpanArg}, wallpaperID)
 }
 
-func (service *Service) buildWallpaperCommand(appConfig config.AppConfig, screenName string, wallpaperID string) (string, []string, string) {
-	return service.buildWallpaperCommandInternal(appConfig, []string{"-r", screenName}, wallpaperID)
+func (service *Service) buildWallpaperCommand(appConfig config.AppConfig, options engine.OptionList, screenName string, wallpaperID string) process.DesiredWallpaper {
+	return service.buildDesiredWallpaper(appConfig, options, screenName, []string{"-r", screenName}, wallpaperID)
 }
 
-func (service *Service) buildWallpaperCommandInternal(appConfig config.AppConfig, screenArgs []string, wallpaperID string) (string, []string, string) {
-	fps := appConfig.FPS
-	if fps == 0 {
-		fps = 60
+func (service *Service) buildDesiredWallpaper(appConfig config.AppConfig, options engine.OptionList, screen string, screenArgs []string, wallpaperID string) process.DesiredWallpaper {
+	execPath, args, cmdStr := service.buildWallpaperCommandInternal(appConfig, options, screenArgs, wallpaperID)
+	return process.DesiredWallpaper{
+		Screen:           screen,
+		Exec:             execPath,
+		Args:             args,
+		Command:          cmdStr,
+		Wallpaper:        wallpaperID,
+		RestartKey:       restartKey(appConfig, options, screenArgs),
+		SameWallpaperKey: sameWallpaperKey(appConfig, wallpaperID),
+		PropertyNames:    propertyNames(appConfig, wallpaperID),
 	}
+}
 
+func (service *Service) buildWallpaperCommandInternal(appConfig config.AppConfig, options engine.OptionList, screenArgs []string, wallpaperID string) (string, []string, string) {
 	executable := engine.ResolveExecutable(appConfig.CustomExecutableLocation)
 
 	wallpaperPath := ResolveWallpaperDir(wallpaperID)
 
 	// Build arguments as a slice to avoid shell interpolation
 	arguments := append([]string{wallpaperPath}, screenArgs...)
-	arguments = append(arguments, "-f", strconv.Itoa(fps))
+	arguments = append(arguments, engineArguments(options, appConfig.EngineOptions)...)
 
-	if appConfig.Silence {
-		arguments = append(arguments, "-s")
-	} else if appConfig.Volume != nil {
-		arguments = append(arguments, "--volume", strconv.Itoa(int(*appConfig.Volume)))
-	}
-
-	if appConfig.NoAutomute {
-		arguments = append(arguments, "--noautomute")
-	}
-	if appConfig.NoAudioProcessing {
-		arguments = append(arguments, "--no-audio-processing")
-	}
-	if appConfig.Scaling != "" {
-		arguments = append(arguments, "--scaling", appConfig.Scaling)
-	}
-	if appConfig.Clamping != "" {
-		arguments = append(arguments, "--clamp", appConfig.Clamping)
-	}
-	if appConfig.Layer != "" {
-		arguments = append(arguments, "--layer", appConfig.Layer)
-	}
-	if appConfig.Transition != "" {
-		arguments = append(arguments, "--transition", appConfig.Transition)
-	}
-	if appConfig.TransitionDuration > 0 {
-		arguments = append(arguments, "--transition-duration", strconv.Itoa(appConfig.TransitionDuration))
-	}
-	if appConfig.TransitionMode != "" {
-		arguments = append(arguments, "--transition-mode", appConfig.TransitionMode)
-	}
-	if appConfig.DisableMouse {
-		arguments = append(arguments, "--disable-mouse")
-	}
-	if appConfig.DisableParallax {
-		arguments = append(arguments, "--disable-parallax")
-	}
-	if appConfig.NoFullscreenPause {
+	if _, supported := options.Find("--no-fullscreen-pause"); supported && appConfig.NoFullscreenPause {
 		arguments = append(arguments, "--no-fullscreen-pause")
-	}
-	if appConfig.DisableParticles {
-		arguments = append(arguments, "--disable-particles")
-	}
-	if appConfig.FullscreenPauseOnlyActive {
-		arguments = append(arguments, "--fullscreen-pause-only-active")
-	}
-
-	for _, applicationID := range appConfig.FullscreenPauseIgnoreAppIds {
-		arguments = append(arguments, "--fullscreen-pause-ignore-appid", applicationID)
 	}
 
 	if appConfig.Screenshot != "" {
@@ -359,33 +307,188 @@ func (service *Service) buildWallpaperCommandInternal(appConfig config.AppConfig
 		}
 	}
 
-	_, wallpaperEnginePath := config.ResolvedPaths()
-	if wallpaperEnginePath != "" {
-		arguments = append(arguments, "--assets-dir", filepath.Join(wallpaperEnginePath, "assets"))
-	}
+	arguments = append(arguments, assetsDirArguments()...)
 
 	if appConfig.DumpStructure {
 		arguments = append(arguments, "--dump-structure")
 	}
 
-	// Properties
-	properties, ok := appConfig.WallpaperProperties[wallpaperID]
-	if !ok {
-		properties = appConfig.Properties
-	}
-
-	for key, value := range properties {
+	for key, value := range wallpaperProperties(appConfig, wallpaperID) {
 		arguments = append(arguments, "--set-property", fmt.Sprintf("%s=%s", key, value))
 	}
 
-	// Parse custom args using simple whitespace splitting. Note: quoted args not fully supported.
-	if appConfig.CustomArgsEnabled && appConfig.CustomArgs != "" {
-		customParts := strings.Fields(appConfig.CustomArgs)
-		arguments = append(arguments, customParts...)
-	}
+	arguments = append(arguments, customArguments(appConfig)...)
 
 	cmdStr := fmt.Sprintf("%s %s", executable, strings.Join(arguments, " "))
 	return executable, arguments, cmdStr
+}
+
+func wallpaperProperties(appConfig config.AppConfig, wallpaperID string) map[string]string {
+	properties, ok := appConfig.WallpaperProperties[wallpaperID]
+	if !ok {
+		return appConfig.Properties
+	}
+	return properties
+}
+
+func propertyNames(appConfig config.AppConfig, wallpaperID string) []string {
+	return slices.Sorted(maps.Keys(wallpaperProperties(appConfig, wallpaperID)))
+}
+
+func customArguments(appConfig config.AppConfig) []string {
+	if !appConfig.CustomArgsEnabled || appConfig.CustomArgs == "" {
+		return nil
+	}
+	return strings.Fields(appConfig.CustomArgs)
+}
+
+func assetsDirArguments() []string {
+	_, wallpaperEnginePath := config.ResolvedPaths()
+	if wallpaperEnginePath == "" {
+		return nil
+	}
+	return []string{"--assets-dir", filepath.Join(wallpaperEnginePath, "assets")}
+}
+
+var restartKeyOptions = []string{"--fps", "--scaling", "--audio-device"}
+
+func restartKey(appConfig config.AppConfig, options engine.OptionList, screenArgs []string) string {
+	notLive := func(option engine.Option) bool { return !option.Live }
+	parts := slices.Concat(
+		screenArgs,
+		assetsDirArguments(),
+		customArguments(appConfig),
+		engineArgumentsWhere(options, appConfig.EngineOptions, notLive),
+		setFlags(appConfig.EngineOptions, restartKeyOptions),
+	)
+	return strings.Join(parts, " ")
+}
+
+func setFlags(values map[string]any, names []string) []string {
+	flags := make([]string, 0, len(names))
+	for _, name := range names {
+		flags = append(flags, fmt.Sprintf("%s=%t", name, isSet(values[name])))
+	}
+	return flags
+}
+
+func isSet(value any) bool {
+	switch typed := value.(type) {
+	case nil:
+		return false
+	case string:
+		return typed != ""
+	case float64:
+		return typed != 0
+	}
+	return true
+}
+
+func sameWallpaperKey(appConfig config.AppConfig, wallpaperID string) string {
+	data, ok := LookupWallpaper(wallpaperID)
+	if !ok || data.ProjectData == nil || data.ProjectData.Type != "Web" {
+		return ""
+	}
+	fps, ok := appConfig.EngineOptions["--fps"].(float64)
+	if !ok {
+		return ""
+	}
+	return formatNumber(fps)
+}
+
+func engineArguments(options engine.OptionList, values map[string]any) []string {
+	return engineArgumentsWhere(options, values, func(engine.Option) bool { return true })
+}
+
+func engineArgumentsWhere(options engine.OptionList, values map[string]any, keep func(engine.Option) bool) []string {
+	silent := silentOn(options, values)
+	var arguments []string
+	for _, group := range options.Groups {
+		for _, option := range group.Options {
+			if !option.Setting || !keep(option) {
+				continue
+			}
+			if silent && slices.Contains(option.Names, "--volume") {
+				continue
+			}
+			value, found := storedValue(option, values)
+			if !found {
+				continue
+			}
+			arguments = append(arguments, optionArguments(option, value)...)
+		}
+	}
+	return arguments
+}
+
+func silentOn(options engine.OptionList, values map[string]any) bool {
+	silent, ok := options.Find("--silent")
+	if !ok {
+		return false
+	}
+	value, found := storedValue(silent, values)
+	return found && isOn(value)
+}
+
+func storedValue(option engine.Option, values map[string]any) (any, bool) {
+	for _, name := range option.Names {
+		if value, ok := values[name]; ok && value != nil {
+			return value, true
+		}
+	}
+	return nil, false
+}
+
+func optionArguments(option engine.Option, value any) []string {
+	name := option.Names[0]
+	switch option.Kind {
+	case "flag":
+		if isOn(value) {
+			return []string{name}
+		}
+	case "int", "real":
+		if number, ok := value.(float64); ok {
+			return []string{name, formatNumber(number)}
+		}
+	case "string":
+		if text, ok := value.(string); ok && text != "" {
+			return []string{name, text}
+		}
+	case "enum":
+		if text, ok := value.(string); ok && text != "" && choiceAllowed(option, text) {
+			return []string{name, text}
+		}
+	case "repeat":
+		return repeatArguments(name, value)
+	}
+	return nil
+}
+
+func choiceAllowed(option engine.Option, text string) bool {
+	return len(option.Choices) == 0 || slices.Contains(option.Choices, text)
+}
+
+func repeatArguments(name string, value any) []string {
+	items, ok := value.([]any)
+	if !ok {
+		return nil
+	}
+	var arguments []string
+	for _, item := range items {
+		if text, ok := item.(string); ok {
+			arguments = append(arguments, name, text)
+		}
+	}
+	return arguments
+}
+
+func isOn(value any) bool {
+	on, ok := value.(bool)
+	return ok && on
+}
+
+func formatNumber(number float64) string {
+	return strconv.FormatFloat(number, 'f', -1, 64)
 }
 
 // LoadWallpapers returns the list metadata. The wallpapers themselves come from StreamWallpapers.
@@ -497,8 +600,10 @@ func (service *Service) StartPreview(wallpaperID string, geometry string) error 
 		return err
 	}
 
+	executable := engine.ResolveExecutable(appConfig.CustomExecutableLocation)
+	options := engine.Options(executable)
 	screenArgs := []string{"-w", geometry}
-	execPath, args, cmdStr := service.buildWallpaperCommandInternal(appConfig, screenArgs, wallpaperID)
+	execPath, args, cmdStr := service.buildWallpaperCommandInternal(appConfig, options, screenArgs, wallpaperID)
 
 	logger.Printf("Starting wallpaper preview for %s... (%s)", wallpaperID, cmdStr)
 	service.processManager.UpdatePreview(execPath, args, cmdStr)

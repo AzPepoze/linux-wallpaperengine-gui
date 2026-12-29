@@ -21,6 +21,8 @@ var (
 
 	pathsMu sync.Mutex
 
+	configFileMu sync.Mutex
+
 	corruptConfigPrompt struct {
 		sync.Mutex
 		displayed bool
@@ -69,16 +71,9 @@ func InitPaths() {
 // so unmarshalling into one config never mutates another.
 func NewDefaultConfig() AppConfig {
 	return AppConfig{
-		FPS:                     60,
-		Silence:                 false,
+		EngineOptions:           defaultEngineOptions(),
 		CustomArgs:              "",
 		CustomArgsEnabled:       false,
-		Volume:                  newFloat(100),
-		NoAutomute:              false,
-		NoAudioProcessing:       false,
-		Scaling:                 "default",
-		Clamping:                "clamp",
-		Layer:                   "bottom",
 		ScreenshotDelay:         5,
 		Properties:              make(map[string]string),
 		WallpaperProperties:     make(map[string]map[string]string),
@@ -182,16 +177,19 @@ func showCorruptConfigPrompt() corruptConfigAction {
 	return cancelCorruptConfigAction
 }
 
+var showCorruptConfigDialog = showCorruptConfigPrompt
+
+// The mutex is released before the dialog runs, so a second caller does not wait for it.
 func showCorruptConfigPromptOnce() corruptConfigAction {
 	corruptConfigPrompt.Lock()
-	defer corruptConfigPrompt.Unlock()
-
 	if corruptConfigPrompt.displayed {
+		corruptConfigPrompt.Unlock()
 		return cancelCorruptConfigAction
 	}
-
 	corruptConfigPrompt.displayed = true
-	return showCorruptConfigPrompt()
+	corruptConfigPrompt.Unlock()
+
+	return showCorruptConfigDialog()
 }
 
 func clearCorruptConfigPrompt() {
@@ -199,10 +197,6 @@ func clearCorruptConfigPrompt() {
 	defer corruptConfigPrompt.Unlock()
 
 	corruptConfigPrompt.displayed = false
-}
-
-func newFloat(f float64) *float64 {
-	return &f
 }
 
 func resolvePath(p string) string {
@@ -313,46 +307,94 @@ func EnsureInitialized() error {
 }
 
 func ReadConfig() (AppConfig, error) {
-	data, err := os.ReadFile(ConfigPath)
+	conf, parseErr, err := loadConfig()
 	if err != nil {
-		if os.IsNotExist(err) {
-			defaults := NewDefaultConfig()
-			if werr := WriteConfig(defaults); werr != nil {
-				return defaults, werr
-			}
-			clearCorruptConfigPrompt()
-			return defaults, nil
-		}
-		return NewDefaultConfig(), err
+		return conf, err
 	}
+	if parseErr == nil {
+		clearCorruptConfigPrompt()
+		return conf, nil
+	}
+	return recoverCorruptConfig(parseErr)
+}
 
+// A corrupt file is returned as parseErr, not err, so the dialog runs without the lock held.
+func loadConfig() (conf AppConfig, parseErr error, err error) {
+	configFileMu.Lock()
+	defer configFileMu.Unlock()
+
+	data, readErr := os.ReadFile(ConfigPath)
+	if readErr != nil {
+		if os.IsNotExist(readErr) {
+			defaults := NewDefaultConfig()
+			if werr := writeConfigLocked(defaults); werr != nil {
+				return defaults, nil, werr
+			}
+			return defaults, nil, nil
+		}
+		return NewDefaultConfig(), nil, readErr
+	}
+	conf, parseErr = parseConfig(data)
+	return conf, parseErr, nil
+}
+
+func parseConfig(data []byte) (AppConfig, error) {
 	conf := NewDefaultConfig()
+	conf.EngineOptions = nil
 	if err := json.Unmarshal(data, &conf); err != nil {
-		switch showCorruptConfigPromptOnce() {
-		case resetCorruptConfigAction:
-			defaults := NewDefaultConfig()
-			if werr := WriteConfig(defaults); werr == nil {
-				clearCorruptConfigPrompt()
-				return defaults, nil
-			}
-		case openCorruptConfigInEditorAction:
-			if openErr := OpenConfigEditor(); openErr != nil {
-				return NewDefaultConfig(), openErr
-			}
-		}
-		return NewDefaultConfig(), err
+		return conf, err
 	}
 
-	// Merge with defaults if necessary
-	if conf.FPS == 0 {
-		conf.FPS = 60
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return conf, err
+	}
+	if _, present := raw["engineOptions"]; present {
+		return conf, nil
 	}
 
-	clearCorruptConfigPrompt()
+	conf.EngineOptions = moveLegacyEngineOptions(raw)
+	saveMovedConfig(data, conf)
 	return conf, nil
 }
 
+func recoverCorruptConfig(parseErr error) (AppConfig, error) {
+	switch showCorruptConfigPromptOnce() {
+	case resetCorruptConfigAction:
+		return resetCorruptConfig(parseErr)
+	case openCorruptConfigInEditorAction:
+		if openErr := OpenConfigEditor(); openErr != nil {
+			return NewDefaultConfig(), openErr
+		}
+	}
+	return NewDefaultConfig(), parseErr
+}
+
+func resetCorruptConfig(parseErr error) (AppConfig, error) {
+	configFileMu.Lock()
+	defer configFileMu.Unlock()
+
+	if data, err := os.ReadFile(ConfigPath); err == nil {
+		if repaired, err := parseConfig(data); err == nil {
+			clearCorruptConfigPrompt()
+			return repaired, nil
+		}
+	}
+	defaults := NewDefaultConfig()
+	if werr := writeConfigLocked(defaults); werr == nil {
+		clearCorruptConfigPrompt()
+		return defaults, nil
+	}
+	return NewDefaultConfig(), parseErr
+}
+
 func WriteConfig(conf AppConfig) error {
+	configFileMu.Lock()
+	defer configFileMu.Unlock()
+	return writeConfigLocked(conf)
+}
+
+func writeConfigLocked(conf AppConfig) error {
 	dir := filepath.Dir(ConfigPath)
 	if _, err := os.Stat(dir); os.IsNotExist(err) {
 		if err := os.MkdirAll(dir, 0755); err != nil {
@@ -365,7 +407,70 @@ func WriteConfig(conf AppConfig) error {
 		return err
 	}
 
-	return os.WriteFile(ConfigPath, data, 0644)
+	target, err := configWriteTarget()
+	if err != nil {
+		return err
+	}
+	return writeFileAtomic(target, data)
+}
+
+func configWriteTarget() (string, error) {
+	info, err := os.Lstat(ConfigPath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return ConfigPath, nil
+		}
+		return "", err
+	}
+	if info.Mode()&os.ModeSymlink == 0 {
+		return ConfigPath, nil
+	}
+	target, err := filepath.EvalSymlinks(ConfigPath)
+	if err == nil {
+		return target, nil
+	}
+	if !os.IsNotExist(err) {
+		return "", err
+	}
+	return danglingLinkTarget(ConfigPath)
+}
+
+// A dangling link is kept: the write creates the file it points to.
+func danglingLinkTarget(link string) (string, error) {
+	target, err := os.Readlink(link)
+	if err != nil {
+		return "", err
+	}
+	if filepath.IsAbs(target) {
+		return target, nil
+	}
+	return filepath.Join(filepath.Dir(link), target), nil
+}
+
+func writeFileAtomic(path string, data []byte) error {
+	mode := os.FileMode(0644)
+	if info, err := os.Stat(path); err == nil {
+		mode = info.Mode().Perm()
+	}
+
+	temp, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".tmp-*")
+	if err != nil {
+		return err
+	}
+	tempPath := temp.Name()
+	defer func() { _ = os.Remove(tempPath) }()
+
+	if _, err := temp.Write(data); err != nil {
+		_ = temp.Close()
+		return err
+	}
+	if err := temp.Close(); err != nil {
+		return err
+	}
+	if err := os.Chmod(tempPath, mode); err != nil {
+		return err
+	}
+	return os.Rename(tempPath, path)
 }
 
 func GetConfig() (AppConfig, error) {

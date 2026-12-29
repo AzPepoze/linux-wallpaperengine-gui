@@ -6,6 +6,8 @@
 		"hideTooltip": "Свернуть окно в системный лоток",
 		"restartWallpaper": "Перезапустить обои",
 		"restartWallpaperTooltip": "Перезапустить текущие обои",
+		"pauseWallpaper": "[NYT_RU] Pause Wallpaper",
+		"resumeWallpaper": "[NYT_RU] Resume Wallpaper",
 		"quit": "Выход",
 		"quitTooltip": "Полностью закрыть программу",
 		"problems": "[NYT_RU] Problems found",

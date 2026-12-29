@@ -17,6 +17,8 @@ Item {
     required property var desktop
     property string appVersion: "..."
     property var detectedPaths: Schema.emptyDetectedPaths
+    property var engineOptionGroups: []
+    property var engineSettingGroups: []
     readonly property int sidebarPaddingX: 12
     readonly property int sidebarPaddingY: 40
     readonly property int headerPaddingX: 20
@@ -39,6 +41,7 @@ Item {
         engine: "settings.sectionEngine",
         audio: "settings.sectionAudio",
         interaction: "settings.sectionInteraction",
+        engineAdvanced: "settings.sectionAdvanced",
         executable: "settings.sectionExecutable",
         advanced: "settings.sectionAdvanced",
         about: "settings.sectionAbout"
@@ -48,13 +51,14 @@ Item {
         engine: "wallpaper",
         audio: "volume_up",
         interaction: "mouse",
+        engineAdvanced: "tune",
         executable: "folder",
         advanced: "settings",
         about: "info"
     })
     readonly property var navGroups: [
         { labelKey: "settings.groupUi", sectionIds: ["general"] },
-        { labelKey: "settings.groupEngine", sectionIds: ["engine", "audio", "interaction", "executable"] },
+        { labelKey: "settings.groupEngine", sectionIds: ["engine", "audio", "interaction", "engineAdvanced", "executable"] },
         { labelKey: "settings.groupApplication", sectionIds: ["advanced", "about"] }
     ]
     readonly property var sectionItems: contentLoader.item ? contentLoader.item.sectionItems : []
@@ -119,6 +123,13 @@ Item {
         id: settingsState
 
         store: root.store
+    }
+
+    EngineOptionSettings {
+        id: engineSettingsState
+
+        base: settingsState
+        groups: root.engineOptionGroups
     }
 
     Item {
@@ -321,7 +332,7 @@ Item {
                     id: column
 
                     property var sectionItems: [
-                        generalSection, engineSection, audioSection, interactionSection, executableSection, advancedSection, aboutSection
+                        generalSection, engineSection, audioSection, interactionSection, engineAdvancedSection, executableSection, advancedSection, aboutSection
                     ]
 
                     width: parent ? parent.width : 0
@@ -351,8 +362,10 @@ Item {
 
                         WallpaperEngineSettings {
                             settings: settingsState
+                            engineSettings: engineSettingsState
+                            optionGroups: root.engineOptionGroups
+                            settingGroups: root.engineSettingGroups
                             tr: root.tr
-                            desktop: root.desktop
                         }
                     }
 
@@ -365,7 +378,9 @@ Item {
                         title: root.tr(root.sectionKeys.audio)
 
                         AudioSettings {
-                            settings: settingsState
+                            engineSettings: engineSettingsState
+                            optionGroups: root.engineOptionGroups
+                            settingGroups: root.engineSettingGroups
                             tr: root.tr
                         }
                     }
@@ -379,8 +394,28 @@ Item {
                         title: root.tr(root.sectionKeys.interaction)
 
                         InteractionSettings {
-                            settings: settingsState
+                            engineSettings: engineSettingsState
+                            optionGroups: root.engineOptionGroups
+                            settingGroups: root.engineSettingGroups
                             tr: root.tr
+                        }
+                    }
+
+                    SettingsDivider {}
+
+                    SettingsSection {
+                        id: engineAdvancedSection
+
+                        sectionId: "engineAdvanced"
+                        title: root.tr(root.sectionKeys.engineAdvanced)
+
+                        EngineAdvancedSettings {
+                            settings: settingsState
+                            engineSettings: engineSettingsState
+                            optionGroups: root.engineOptionGroups
+                            settingGroups: root.engineSettingGroups
+                            tr: root.tr
+                            desktop: root.desktop
                         }
                     }
 

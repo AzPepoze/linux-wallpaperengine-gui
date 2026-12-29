@@ -1,0 +1,213 @@
+{
+  "schema": 1,
+  "version": "",
+  "groups": [
+    {
+      "id": "graphics",
+      "title": "Graphics",
+      "options": [
+        {
+          "names": ["-f", "--fps"],
+          "kind": "int",
+          "default": "60",
+          "description": "Target frames per second for animations.",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": ["--scaling"],
+          "kind": "enum",
+          "default": "default",
+          "choices": ["default", "stretch", "fit", "fill"],
+          "description": "How the wallpaper fits the screen.",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": ["--clamp"],
+          "kind": "enum",
+          "default": "clamp",
+          "choices": ["clamp", "border", "repeat"],
+          "description": "Texture wrapping behavior.",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": ["--disable-mouse"],
+          "kind": "flag",
+          "default": "",
+          "description": "Ignore mouse movement and clicks.",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": ["--disable-parallax"],
+          "kind": "flag",
+          "default": "",
+          "description": "Turn off mouse-following parallax effects.",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": ["--disable-particles"],
+          "kind": "flag",
+          "default": "",
+          "description": "Turn off particle effects to save resources.",
+          "setting": true,
+          "live": false
+        }
+      ]
+    },
+    {
+      "id": "display",
+      "title": "Display",
+      "options": [
+        {
+          "names": ["--layer"],
+          "kind": "enum",
+          "default": "bottom",
+          "choices": ["bottom", "background", "top", "overlay"],
+          "description": "Select the Wayland layer surface level (e.g. background for Niri place-within-backdrop).",
+          "setting": true,
+          "live": false
+        }
+      ]
+    },
+    {
+      "id": "transition",
+      "title": "Transition",
+      "options": [
+        {
+          "names": ["--transition"],
+          "kind": "enum",
+          "default": "",
+          "choices": [
+            "none",
+            "random",
+            "fade",
+            "mosaic",
+            "diffuse",
+            "horizontal_slide",
+            "vertical_slide",
+            "horizontal_fade",
+            "vertical_fade",
+            "clouds",
+            "burnt_paper",
+            "circular",
+            "zipper",
+            "door",
+            "lines",
+            "zoom",
+            "drip",
+            "pixelate",
+            "bricks",
+            "paint",
+            "fade_to_black",
+            "twister",
+            "black_hole",
+            "crt",
+            "radial_wipe",
+            "glass_shatter",
+            "bullets",
+            "ice",
+            "boilover"
+          ],
+          "description": "Shader played when switching wallpapers. \"Engine Default\" uses the engine's built-in fade.",
+          "setting": true,
+          "live": true
+        },
+        {
+          "names": ["--transition-duration"],
+          "kind": "int",
+          "default": "",
+          "description": "Transition length in milliseconds (engine default: 1000).",
+          "setting": true,
+          "live": true
+        },
+        {
+          "names": ["--transition-mode"],
+          "kind": "enum",
+          "default": "",
+          "choices": ["freeze", "continue"],
+          "description": "What the outgoing wallpaper does during the transition.",
+          "setting": true,
+          "live": true
+        }
+      ]
+    },
+    {
+      "id": "audio",
+      "title": "Audio",
+      "options": [
+        {
+          "names": ["-s", "--silent"],
+          "kind": "flag",
+          "default": "",
+          "description": "Mute all audio output.",
+          "setting": true,
+          "live": true
+        },
+        {
+          "names": ["--volume"],
+          "kind": "int",
+          "default": "100",
+          "description": "Adjust master volume level.",
+          "setting": true,
+          "live": true
+        },
+        {
+          "names": ["--noautomute"],
+          "kind": "flag",
+          "default": "",
+          "description": "Prevent automatic muting when not in focus.",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": ["--no-audio-processing"],
+          "kind": "flag",
+          "default": "",
+          "description": "Disable audio analysis features.",
+          "setting": true,
+          "live": true
+        }
+      ]
+    },
+    {
+      "id": "compatibility",
+      "title": "Compatibility",
+      "options": [
+        {
+          "names": ["--no-fullscreen-pause"],
+          "kind": "flag",
+          "default": "",
+          "description": "Keep running when other apps are fullscreen.",
+          "setting": false,
+          "live": false
+        },
+        {
+          "names": ["--fullscreen-pause-only-active"],
+          "kind": "flag",
+          "default": "",
+          "description": "Pause wallpaper only when the focused active window is in fullscreen mode.",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": ["--fullscreen-pause-ignore-appid"],
+          "kind": "repeat",
+          "default": "",
+          "description": "Application IDs/classes that should not trigger wallpaper pausing when fullscreen. For Hyprland users, find the value via `hyprctl clients` under the `class:` field (e.g. `steam_app_123`, `firefox`, `mpv`).",
+          "setting": true,
+          "live": false
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {"section": "general", "heading": "Picture", "options": ["--fps", "--scaling", "--clamp", "--layer", "--fullscreen-pause-only-active", "--fullscreen-pause-ignore-appid", "--disable-particles"]},
+    {"section": "general", "heading": "Transition", "options": ["--transition", "--transition-duration", "--transition-mode"]},
+    {"section": "audio", "heading": "", "options": ["--silent", "--volume", "--noautomute", "--no-audio-processing"]},
+    {"section": "interaction", "heading": "", "options": ["--disable-mouse", "--disable-parallax"]}
+  ]
+}

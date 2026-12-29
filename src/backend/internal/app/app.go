@@ -228,6 +228,7 @@ func (application *App) applyInitialWallpapers() {
 }
 
 func (application *App) setupTray() {
+	tray.RegisterPlayback(application.processManager)
 	tray.RegisterCallbacks(
 		func() { // Open callback
 			go launcher.Open("")

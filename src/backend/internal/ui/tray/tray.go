@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"linux-wallpaperengine-gui/src/backend/internal/config"
 	"linux-wallpaperengine-gui/src/backend/internal/i18n"
@@ -18,10 +19,15 @@ var (
 	onRestartWallpaper func()
 	onQuit             func()
 
+	playback playbackManager
+
+	menuMutex    sync.Mutex
+	pause        *pauseItem
 	menuLanguage string
 	menuShow     *systray.MenuItem
 	menuClose    *systray.MenuItem
 	menuRestart  *systray.MenuItem
+	menuPause    *systray.MenuItem
 	menuQuit     *systray.MenuItem
 )
 
@@ -78,13 +84,17 @@ func onReady() {
 	}
 
 	language := i18n.Resolve(appConfig.Language)
+	menuMutex.Lock()
 	menuLanguage = language
+	menuMutex.Unlock()
 
 	menuShow = systray.AddMenuItem("", "")
 	menuClose = systray.AddMenuItem("", "")
+	menuPause = systray.AddMenuItem("", "")
 	menuRestart = systray.AddMenuItem("", "")
 	systray.AddSeparator()
 	menuQuit = systray.AddMenuItem("", "")
+	setupPause()
 	relabel()
 
 	go func() {
@@ -102,6 +112,8 @@ func onReady() {
 				if onRestartWallpaper != nil {
 					onRestartWallpaper()
 				}
+			case <-menuPause.ClickedCh:
+				go pause.toggle()
 			case <-menuQuit.ClickedCh:
 				if onQuit != nil {
 					onQuit()
@@ -121,21 +133,38 @@ func SetLanguage(language string) {
 		logger.Printf("Ignoring unknown tray language: %q", language)
 		return
 	}
+	menuMutex.Lock()
 	menuLanguage = language
+	menuMutex.Unlock()
 	relabel()
 }
 
-func relabel() {
-	text := func(key string) string { return i18n.T(menuLanguage, "tray.menu."+key) }
+func menuText(key string) string {
+	return i18n.T(menuLanguage, "tray.menu."+key)
+}
 
-	menuShow.SetTitle(text("show"))
-	menuShow.SetTooltip(text("showTooltip"))
-	menuClose.SetTitle(text("hide"))
-	menuClose.SetTooltip(text("hideTooltip"))
-	menuRestart.SetTitle(text("restartWallpaper"))
-	menuRestart.SetTooltip(text("restartWallpaperTooltip"))
-	menuQuit.SetTitle(text("quit"))
-	menuQuit.SetTooltip(text("quitTooltip"))
+func relabel() {
+	menuMutex.Lock()
+	defer menuMutex.Unlock()
+
+	menuShow.SetTitle(menuText("show"))
+	menuShow.SetTooltip(menuText("showTooltip"))
+	menuClose.SetTitle(menuText("hide"))
+	menuClose.SetTooltip(menuText("hideTooltip"))
+	menuRestart.SetTitle(menuText("restartWallpaper"))
+	menuRestart.SetTooltip(menuText("restartWallpaperTooltip"))
+	pause.setLabel()
+	menuQuit.SetTitle(menuText("quit"))
+	menuQuit.SetTooltip(menuText("quitTooltip"))
+}
+
+func setupPause() {
+	item := &pauseItem{entry: menuPause, manager: playback, executable: currentExecutable}
+	menuMutex.Lock()
+	pause = item
+	menuMutex.Unlock()
+	playback.OnChange(item.refreshLabel)
+	item.refreshVisibility()
 }
 
 // UpdateTitle sets or hides the tray label at runtime (no restart needed).

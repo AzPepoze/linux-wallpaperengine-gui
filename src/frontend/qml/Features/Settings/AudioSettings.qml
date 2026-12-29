@@ -1,5 +1,5 @@
 import QtQuick
-import "SettingsSchema.js" as Schema
+import "EngineOptions.js" as EngineOptions
 
 Column {
     id: root
@@ -8,9 +8,11 @@ Column {
     // Config
     // ============================
 
-    required property var settings
+    required property var engineSettings
     required property var tr
-    readonly property int volumeMax: 100
+    required property var optionGroups
+    required property var settingGroups
+    readonly property var audioRows: EngineOptions.pageRows(root.optionGroups, root.settingGroups, "audio")
 
     // ============================
     // Main logic
@@ -19,37 +21,19 @@ Column {
     width: parent ? parent.width : 0
     spacing: 16
 
-    ToggleSetting {
-        settings: root.settings
-        settingKey: Schema.keys.silence
-        label: root.tr("settings.audio.silenceWallpaper")
-        description: root.tr("settings.audio.silenceWallpaperDesc")
+    EngineOptionRows {
+        settings: root.engineSettings
+        tr: root.tr
+        rows: EngineOptions.rowsNamed(root.audioRows, ["--silent"])
     }
 
     SlideReveal {
-        shown: root.settings.value(Schema.keys.silence) !== true
+        shown: root.engineSettings.value("--silent") !== true
 
-        RangeSetting {
-            settings: root.settings
-            settingKey: Schema.keys.volume
-            label: root.tr("settings.audio.volume")
-            description: root.tr("settings.audio.volumeDesc")
-            from: 0
-            to: root.volumeMax
-        }
-
-        ToggleSetting {
-            settings: root.settings
-            settingKey: Schema.keys.noAutomute
-            label: root.tr("settings.audio.noAutomute")
-            description: root.tr("settings.audio.noAutomuteDesc")
-        }
-
-        ToggleSetting {
-            settings: root.settings
-            settingKey: Schema.keys.noAudioProcessing
-            label: root.tr("settings.audio.noAudioProcessing")
-            description: root.tr("settings.audio.noAudioProcessingDesc")
+        EngineOptionRows {
+            settings: root.engineSettings
+            tr: root.tr
+            rows: EngineOptions.rowsExcept(root.audioRows, ["--silent"])
         }
     }
 }

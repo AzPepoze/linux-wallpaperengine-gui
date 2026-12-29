@@ -151,5 +151,6 @@ func (handler *Handler) updateConfig(raw json.RawMessage) error {
 		return err
 	}
 	updateTrayTitle(conf.HideTrayLabel)
+	tray.RefreshPauseVisibility()
 	return nil
 }

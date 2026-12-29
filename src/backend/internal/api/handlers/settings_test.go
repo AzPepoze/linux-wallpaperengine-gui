@@ -243,14 +243,17 @@ func TestUpdateConfigDeepMerge(t *testing.T) {
 	conf.WallpaperProperties = map[string]map[string]string{"a": {"x": "1", "y": "2"}}
 	handler, store := newTestHandler(t, conf)
 
-	response := call(t, handler, "update-config", `{"FPS":30,"wallpaperProperties":{"a":{"y":"3"}}}`)
+	response := call(t, handler, "update-config", `{"engineOptions":{"--fps":30},"wallpaperProperties":{"a":{"y":"3"}}}`)
 
 	if response.Error != "" {
 		t.Fatalf("unexpected error: %s", response.Error)
 	}
 	got := storedConfig(t, store)
-	if got.FPS != 30 {
-		t.Fatalf("FPS = %d, want 30", got.FPS)
+	if got.EngineOptions["--fps"] != 30.0 {
+		t.Fatalf("--fps = %v, want 30", got.EngineOptions["--fps"])
+	}
+	if got.EngineOptions["--volume"] != 100.0 {
+		t.Fatalf("--volume = %v, want default 100", got.EngineOptions["--volume"])
 	}
 	if got.Language != "en" {
 		t.Fatalf("language = %q, want unchanged en", got.Language)

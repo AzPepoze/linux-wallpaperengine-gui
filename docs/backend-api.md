@@ -58,6 +58,7 @@ Each message is one JSON object. Requests and responses share the same connectio
 | `get-builtin-wallpaper-base-path` | none | built-in wallpaper path (string) |
 | `get-assets-base-path` | none | Wallpaper Engine path (string); `""` when the folder is not found or has no `assets` folder |
 | `get-engine-info` | none | `{"implementation": "azpepoze" \| "almamu" \| "", "path": string}`: the linux-wallpaperengine build in use and its resolved executable path. Both fields are `""` when no executable is found. |
+| `get-engine-options` | none | `{"success": true, "groups": [...], "settings": [...]}`: the option groups of the linux-wallpaperengine build in use, and `settings`, the settings page sections in display order (`{section, heading, options}`, `options` as long names; `section` is `general`, `audio`, `interaction` or `advanced`, and `heading` is `""` for none). An azpepoze build reports its list through `--help-json`; any other build, or an unusable answer, gives the built-in list (`src/backend/internal/platform/engine/builtin-options.json`). Each option also has `custom` (bool, missing means false): with `choices` and `custom: true`, any typed value is accepted besides the choices. |
 | `kill-all-wallpapers` | none | `{"success": true}` |
 | `kill-wallpaper` | `{"folderName": string}` | `{"success": true}` |
 | `start-preview` | `{"wallpaperId": string, "geometry": string}` | `{"success": true}` |

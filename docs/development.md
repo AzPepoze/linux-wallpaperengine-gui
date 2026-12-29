@@ -14,6 +14,12 @@ tray app (Go, src/backend)  ──Unix socket──▶  window (Qt 6 + QML, src/
 - The **window** only runs while it is open. Closing it frees its memory.
 - They talk over a Unix socket. See [Backend API](backend-api.md).
 
+### Tray pause item
+
+The tray menu has **Pause Wallpaper**, which reads **Resume Wallpaper** once every wallpaper is paused. It runs `linux-wallpaperengine --pause` or `--resume` with no other arguments, so it acts on every running wallpaper. The item is shown only when the engine's `--help-json` lists `--pause`; engines without it (azpepoze 0.3.1 or older, and Almamu's engine) hide the item and never run it. The check runs at startup and after each config write.
+
+Known limit: a pause made with the engine command in a terminal is not seen by the tray label.
+
 ## Folders
 
 | Folder | What is in it |
@@ -56,6 +62,19 @@ Tests always run headless. You never need `QT_QPA_PLATFORM=offscreen`.
 ### Running the app for a check
 
 `.agents/ui-harness/ui-harness.sh` starts the real backend and window on a private Xvfb display, with a fake engine and fake `killall`, `xdg-open` and `notify-send`, and its own HOME. Usage and commands: [UI harness](../.agents/ui-harness/README.md).
+
+## Engine settings
+
+The Settings page builds its engine rows from the engine's option list (`get-engine-options`, see [Backend API](backend-api.md)). A new option that the engine reports shows up with no GUI change. A text option that comes with `choices` (the GPUs found on this machine) is drawn as a dropdown. With `"custom": true` the dropdown also has a Custom entry that shows a text input for any value. Its value is stored in the config key `engineOptions`: one map from the long flag name (`--fps`) to a typed value, where `null` means unset.
+
+`src/frontend/qml/Features/Settings/EngineOptions.js` holds only the translations, the choice labels, the reveal and the control for the options the GUI knows. The order, the headings and the section of each option come from the engine's `settings` list (see [Backend API](backend-api.md)). An option that no settings group lists goes to Advanced under Other. Every other option uses the title and description the engine sends. To change a known option's text, change that table and its keys in `assets/i18n/locales/en/settings.json`.
+
+After adding an engine option:
+
+1. Refresh `.agents/ui-harness/fake-engine-options.json` from the engine's `--help-json`.
+2. Replace the GPU and audio device names of this machine with the example names in that file (`Example GPU 1`, `Example Audio Device 1`).
+3. Add its text in `en`: `settings.engineOption.<key>` and `settings.engineOption.<key>Desc` in `assets/i18n/locales/en/settings.json`.
+4. Run `utils/i18n-generate.sh`.
 
 ## Translations
 

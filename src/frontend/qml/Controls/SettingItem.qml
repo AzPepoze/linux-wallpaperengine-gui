@@ -29,10 +29,8 @@ Rectangle {
         readonly property int duration: Theme.durationBase
         readonly property var curve: Theme.easeOutCurve
     }
-    readonly property int restShadowBlur: 8
-    readonly property int hoverShadowBlur: 12
-    readonly property int restShadowOffset: 2
-    readonly property int hoverShadowOffset: 4
+    readonly property int shadowBlur: 8
+    readonly property int shadowOffset: 2
     readonly property color restShadowColor: Qt.rgba(0, 0, 0, 0.1)
     readonly property color hoverShadowColor: Qt.rgba(0, 0, 0, 0.2)
 
@@ -64,27 +62,11 @@ Rectangle {
         shadowOpacity: 1
         shadowHorizontalOffset: 0
         shadowColor: root.hovered ? root.hoverShadowColor : root.restShadowColor
-        blurMax: root.hovered ? root.hoverShadowBlur : root.restShadowBlur
-        shadowVerticalOffset: root.hovered ? root.hoverShadowOffset : root.restShadowOffset
+        blurMax: root.shadowBlur
+        shadowVerticalOffset: root.shadowOffset
 
         Behavior on shadowColor {
             ColorAnimation {
-                duration: root.hoverMotion.duration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.hoverMotion.curve
-            }
-        }
-
-        Behavior on blurMax {
-            NumberAnimation {
-                duration: root.hoverMotion.duration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.hoverMotion.curve
-            }
-        }
-
-        Behavior on shadowVerticalOffset {
-            NumberAnimation {
                 duration: root.hoverMotion.duration
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: root.hoverMotion.curve

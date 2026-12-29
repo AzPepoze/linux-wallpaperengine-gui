@@ -49,6 +49,7 @@ START_APP=""
 START_SIZE="$DEFAULT_SIZE"
 START_NO_WINDOW=0
 START_STEAM=0
+START_ENGINE="azpepoze"
 START_CONFIG=()
 ISO_ENV=()
 GEO_W=""
@@ -166,11 +167,27 @@ write_engine_shim() {
 #!/bin/sh
 printf 'XDG_SESSION_TYPE=%s args=%s\n' "${XDG_SESSION_TYPE:-}" "$*" >> "$LWPE_GUI_HARNESS_DIR/engine.log"
 case "${1:-}" in
---version) echo "linux-wallpaperengine harness-fake 0.0.0"; exit 0 ;;
+--pause|--resume) exit 0 ;;
+esac
+mode="$(cat "$LWPE_GUI_HARNESS_DIR/fake-engine-mode" 2>/dev/null)"
+if [ "$mode" = almamu ]; then
+    case "${1:-}" in
+    --version) exit 0 ;;
+    esac
+    exec sleep infinity
+fi
+case "${1:-}" in
+--help-json) cat "$LWPE_GUI_HARNESS_DIR/fake-engine-options.json"; exit 0 ;;
+--version) echo "linux-wallpaperengine 0.0.0 (azpepoze)"; exit 0 ;;
 esac
 exec sleep infinity
 SHIM
     chmod +x "$path"
+}
+
+write_engine_files() { # The fake engine reads its mode and option list from the state dir.
+    printf '%s\n' "$START_ENGINE" > "$STATE/fake-engine-mode"
+    cp "$HARNESS_SELF_DIR/fake-engine-options.json" "$STATE/fake-engine-options.json"
 }
 
 write_shims() {
@@ -180,6 +197,7 @@ write_shims() {
         write_logging_shim "$name"
     done
     write_engine_shim
+    write_engine_files
 }
 
 build_engine_dir() {
@@ -413,9 +431,14 @@ parse_start_args() {
             --config) START_CONFIG+=("$2"); shift 2 ;;
             --no-window) START_NO_WINDOW=1; shift ;;
             --steam) START_STEAM=1; shift ;;
+            --engine) START_ENGINE="$2"; shift 2 ;;
             *) die "unknown start option: $1" ;;
         esac
     done
+    case "$START_ENGINE" in
+        azpepoze|almamu) ;;
+        *) die "bad --engine '$START_ENGINE' (want azpepoze or almamu)" ;;
+    esac
     if [ "${#build[@]}" -gt 0 ]; then
         START_BACKEND="${build[0]}/dev/lwpe-gui-backend"
         START_APP="$(newest_app "${build[0]}")"
