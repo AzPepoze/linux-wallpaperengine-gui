@@ -109,7 +109,11 @@ var knownOptions = {
     "--disable-parallax": { labelKey: "settings.interaction.disableParallax", descriptionKey: "settings.interaction.disableParallaxDesc" },
     "--cover": engineOptionText("cover"),
     "--antialias": engineOptionText("antialias"),
-    "--resolution": engineOptionText("resolution"),
+    "--resolution": {
+        labelKey: "settings.engineOption.resolution",
+        descriptionKey: "settings.engineOption.resolutionDesc",
+        placeholderKey: "settings.engineOption.resolutionPlaceholder"
+    },
     "--downscale": engineOptionText("downscale"),
     "--intro-zoom": engineOptionText("introZoom"),
     "--intro-duration": engineOptionText("introDuration"),
@@ -149,6 +153,10 @@ var headingKeys = {
 }
 
 var defaultLabelKey = "settings.generalScaling.default"
+
+var customValue = "__custom__"
+
+var customLabelKey = "settings.engineOption.custom"
 
 var fullscreenHeading = "Picture"
 
@@ -309,6 +317,16 @@ function choicesFor(option, known, tr) {
     return [{ value: "", label: label }].concat(choices)
 }
 
+function customChoicesFor(option, known, tr) {
+    return choicesFor(option, known, tr).concat([{ value: customValue, label: tr(customLabelKey) }])
+}
+
+function selectedChoice(option, stored) {
+    if (stored === undefined || stored === null || stored === "")
+        return defaultValue(option)
+    return hasChoice(option, stored) ? stored : customValue
+}
+
 function choiceLabel(value, known, tr) {
     if (known && known.choiceKeys && known.choiceKeys[value] !== undefined)
         return tr(known.choiceKeys[value])
@@ -333,7 +351,7 @@ function controlFor(row) {
     if (row.entry && row.entry.control === "volume")
         return "range"
     if (row.option.kind === "string" && (row.option.choices || []).length > 0)
-        return "select"
+        return row.option.custom === true ? "customSelect" : "select"
     const controls = { flag: "toggle", int: "input", real: "input", string: "input", enum: "select", repeat: "list" }
     return controls[row.option.kind]
 }

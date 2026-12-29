@@ -19,6 +19,7 @@ type Option struct {
 	Description string   `json:"description"`
 	Setting     bool     `json:"setting"`
 	Live        bool     `json:"live"`
+	Custom      bool     `json:"custom"`
 }
 
 type OptionGroup struct {

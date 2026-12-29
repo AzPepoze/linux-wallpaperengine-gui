@@ -195,6 +195,8 @@
 		"antialiasDesc": "[NYT_ZH] Smooth jagged edges. FXAA and SMAA are filters on the finished picture; MSAA smooths the scene while drawing.",
 		"resolution": "[NYT_ZH] Render Resolution",
 		"resolutionDesc": "[NYT_ZH] \"auto\" follows the screen, \"native\" uses the wallpaper's own size, or enter a size such as 1920x1080.",
+		"resolutionPlaceholder": "[NYT_ZH] e.g. 1920x1080",
+		"custom": "[NYT_ZH] Custom",
 		"downscale": "[NYT_ZH] Texture Downscaling",
 		"downscaleDesc": "[NYT_ZH] How large textures are shrunk to the size shown on screen.",
 		"introZoom": "[NYT_ZH] Intro Zoom",

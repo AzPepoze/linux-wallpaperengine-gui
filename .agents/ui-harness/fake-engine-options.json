@@ -120,6 +120,8 @@
           "kind": "string",
           "value": "<auto|native|WxH>",
           "default": "auto",
+          "choices": ["auto", "native"],
+          "custom": true,
           "description": "Layer render size: auto follows the output, native the authored size, WxH a fixed reference output",
           "setting": true,
           "live": false

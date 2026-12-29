@@ -31,6 +31,7 @@ Column {
                 toggle: toggleControl,
                 input: inputControl,
                 select: selectControl,
+                customSelect: customSelectControl,
                 range: rangeControl,
                 list: listControl
             })
@@ -70,6 +71,20 @@ Column {
                     label: EngineOptions.labelFor(rowLoader.row, root.tr)
                     description: EngineOptions.descriptionFor(rowLoader.row, root.tr)
                     options: EngineOptions.choicesFor(rowLoader.row.option, rowLoader.row.entry, root.tr)
+                }
+            }
+
+            Component {
+                id: customSelectControl
+
+                CustomSelectSetting {
+                    settings: root.settings
+                    settingKey: rowLoader.row.longName
+                    option: rowLoader.row.option
+                    label: EngineOptions.labelFor(rowLoader.row, root.tr)
+                    description: EngineOptions.descriptionFor(rowLoader.row, root.tr)
+                    options: EngineOptions.customChoicesFor(rowLoader.row.option, rowLoader.row.entry, root.tr)
+                    placeholder: EngineOptions.placeholderFor(rowLoader.row, root.tr)
                 }
             }
 

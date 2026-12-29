@@ -24,6 +24,7 @@ import "qrc:/qt/qml/LwpeGui/Features/Settings/EngineOptions.js" as EngineOptions
 QtObject {
     property var groups: []
     property var settingGroups: []
+    readonly property string customValue: EngineOptions.customValue
 
     function rowNames(page) {
         return EngineOptions.pageRows(groups, settingGroups, page).map(row => row.longName)
@@ -35,6 +36,10 @@ QtObject {
 
     function entryFor(name) {
         return EngineOptions.knownEntry(name)
+    }
+
+    function selectedChoice(name, stored) {
+        return EngineOptions.selectedChoice(EngineOptions.findOption(groups, name), stored)
     }
 
     function choices(name) {
@@ -171,6 +176,7 @@ class TstEngineOptions : public QObject {
     void quickEditsOfDifferentOptionsSurvive();
     void readsAndWritesUnderAnotherSpelling();
     void everySettingOptionHasTexts();
+    void storedResolutionSelectsChoiceOrCustom();
 };
 
 void TstEngineOptions::showsRowsInSettingsOrder() {
@@ -320,6 +326,20 @@ void TstEngineOptions::everySettingOptionHasTexts() {
             }
         }
     }
+}
+
+void TstEngineOptions::storedResolutionSelectsChoiceOrCustom() {
+    QScopedPointer<QObject> probe(createFrom(engine, QString::fromUtf8(kProbeQml)));
+    QVERIFY(!probe.isNull());
+    const QJsonObject engineOptions = readJsonResource(kFakeEngineOptionsPath).object();
+    probe->setProperty("groups", engineOptions.value(QStringLiteral("groups")).toVariant());
+    const QString name = QStringLiteral("--resolution");
+    QCOMPARE(invokeTwo(probe.data(), "selectedChoice", QVariant(name), QVariant(QStringLiteral("auto"))).toString(),
+             QStringLiteral("auto"));
+    QCOMPARE(invokeTwo(probe.data(), "selectedChoice", QVariant(name), QVariant(QStringLiteral(""))).toString(),
+             QStringLiteral("auto"));
+    QCOMPARE(invokeTwo(probe.data(), "selectedChoice", QVariant(name), QVariant(QStringLiteral("1920x1080"))).toString(),
+             probe->property("customValue").toString());
 }
 
 LWPE_GUI_REGISTER_TEST(TstEngineOptions)
