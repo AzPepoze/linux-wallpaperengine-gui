@@ -1,3 +1,4 @@
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -13,6 +14,8 @@
 namespace {
 
 const char *kSettingsUrl = "qrc:/qt/qml/LwpeGui/Features/Settings/EngineOptionSettings.qml";
+const char *kFakeEngineOptionsPath = ":/tests/settings/.agents/ui-harness/fake-engine-options.json";
+const char *kEnglishSettingsPath = ":/tests/settings/assets/i18n/locales/en/settings.json";
 
 const char *kProbeQml = R"(
 import QtQml
@@ -28,6 +31,10 @@ QtObject {
 
     function titleOf(name) {
         return EngineOptions.titleFor(EngineOptions.findOption(groups, name))
+    }
+
+    function entryFor(name) {
+        return EngineOptions.knownEntry(name)
     }
 
     function choices(name) {
@@ -89,6 +96,23 @@ const char *kTransitionFreezeJson = R"([
   ] }
 ])";
 
+QJsonDocument readJsonResource(const char *path) {
+    QFile file(QString::fromUtf8(path));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+    return QJsonDocument::fromJson(file.readAll());
+}
+
+bool hasText(const QJsonObject &texts, const QString &key) {
+    QJsonValue current(texts);
+    const QStringList parts = key.split(QLatin1Char('.'));
+    for (int i = 1; i < parts.size(); ++i) {
+        current = current.toObject().value(parts.at(i));
+    }
+    return current.isString();
+}
+
 QVariantList parseGroups(const char *json) {
     return QJsonDocument::fromJson(QByteArray(json)).array().toVariantList();
 }
@@ -146,6 +170,7 @@ class TstEngineOptions : public QObject {
     void invalidNumberIsNotStored();
     void quickEditsOfDifferentOptionsSurvive();
     void readsAndWritesUnderAnotherSpelling();
+    void everySettingOptionHasTexts();
 };
 
 void TstEngineOptions::showsRowsInSettingsOrder() {
@@ -271,6 +296,30 @@ void TstEngineOptions::readsAndWritesUnderAnotherSpelling() {
     QVERIFY(stored.value(QStringLiteral("-f")).isNull());
     QCOMPARE(stored.value(QStringLiteral("--fps")).toDouble(), 12.0);
     QCOMPARE(invokeValue(adapter.data(), "value", QVariant(QStringLiteral("-f"))).toDouble(), 12.0);
+}
+
+void TstEngineOptions::everySettingOptionHasTexts() {
+    QScopedPointer<QObject> probe(createFrom(engine, QString::fromUtf8(kProbeQml)));
+    QVERIFY(!probe.isNull());
+    const QJsonObject engineOptions = readJsonResource(kFakeEngineOptionsPath).object();
+    const QJsonObject texts = readJsonResource(kEnglishSettingsPath).object();
+    QVERIFY2(!texts.isEmpty(), "en settings.json is missing from the test resources");
+    const QJsonArray settingGroups = engineOptions.value(QStringLiteral("settings")).toArray();
+    QVERIFY2(!settingGroups.isEmpty(), "fake-engine-options.json has no settings groups");
+    for (const QJsonValue &group : settingGroups) {
+        const QJsonArray options = group.toObject().value(QStringLiteral("options")).toArray();
+        for (const QJsonValue &nameValue : options) {
+            const QString name = nameValue.toString();
+            const QVariantMap known = invokeValue(probe.data(), "entryFor", QVariant(name)).toMap();
+            QVERIFY2(!known.isEmpty(), qPrintable(QStringLiteral("%1 has no entry in EngineOptions.js").arg(name)));
+            for (const char *field : {"labelKey", "descriptionKey"}) {
+                const QString key = known.value(QString::fromLatin1(field)).toString();
+                QVERIFY2(hasText(texts, key),
+                         qPrintable(QStringLiteral("%1: %2 %3 is not in en settings.json")
+                                        .arg(name, QString::fromLatin1(field), key)));
+            }
+        }
+    }
 }
 
 LWPE_GUI_REGISTER_TEST(TstEngineOptions)
