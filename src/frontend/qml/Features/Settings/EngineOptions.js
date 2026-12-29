@@ -130,10 +130,10 @@ var knownOptions = {
     "--log-level": engineOptionText("logLevel"),
     "--performance-profile": engineOptionText("performanceProfile"),
     "--script-profile": engineOptionText("scriptProfile"),
-    "--particle-debug": engineOptionText("particleDebug"),
-    "--particle-debug-velocity": engineOptionText("particleDebugVelocity"),
-    "--particle-debug-velocity-scale": engineOptionText("particleDebugVelocityScale"),
-    "--particle-debug-max-particles": engineOptionText("particleDebugMaxParticles")
+    "--debug-particles": engineOptionText("particleDebug"),
+    "--debug-particles-velocity": engineOptionText("particleDebugVelocity"),
+    "--debug-particles-velocity-scale": engineOptionText("particleDebugVelocityScale"),
+    "--debug-particles-max": engineOptionText("particleDebugMaxParticles")
 }
 
 var pageSections = { engine: "general", audio: "audio", interaction: "interaction", engineAdvanced: "advanced" }

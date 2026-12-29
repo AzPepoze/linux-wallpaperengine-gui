@@ -13,6 +13,7 @@
           "kind": "string",
           "value": "<path>",
           "default": "",
+          "custom": false,
           "description": "Treat the given path as a package",
           "setting": false,
           "live": false
@@ -24,6 +25,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "Extract the package and exit",
           "setting": false,
           "live": false
@@ -35,6 +37,7 @@
           "kind": "string",
           "value": "<path>",
           "default": "",
+          "custom": false,
           "description": "Target directory for extraction",
           "setting": false,
           "live": false
@@ -46,6 +49,7 @@
           "kind": "string",
           "value": "<path>",
           "default": "",
+          "custom": false,
           "description": "Wallpaper Engine install root or its assets/ directory",
           "setting": false,
           "live": false
@@ -57,6 +61,7 @@
           "kind": "repeat",
           "value": "<name=value>",
           "default": "",
+          "custom": false,
           "description": "Override a project property (repeatable)",
           "setting": false,
           "live": false
@@ -69,6 +74,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "List the wallpaper's user properties and exit",
           "setting": false,
           "live": false
@@ -86,6 +92,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "Log presented FPS and frame intervals every 10 s",
           "setting": true,
           "live": false
@@ -97,6 +104,7 @@
           "kind": "real",
           "value": "<factor>",
           "default": "1.0",
+          "custom": false,
           "description": "Startup zoom factor (default 1.0)",
           "setting": true,
           "live": false
@@ -108,6 +116,7 @@
           "kind": "real",
           "value": "<seconds>",
           "default": "4",
+          "custom": false,
           "description": "Startup zoom duration (default 4)",
           "setting": true,
           "live": false
@@ -120,7 +129,10 @@
           "kind": "string",
           "value": "<auto|native|WxH>",
           "default": "auto",
-          "choices": ["auto", "native"],
+          "choices": [
+            "auto",
+            "native"
+          ],
           "custom": true,
           "description": "Layer render size: auto follows the output, native the authored size, WxH a fixed reference output",
           "setting": true,
@@ -141,6 +153,7 @@
             "msaa4",
             "msaa8"
           ],
+          "custom": false,
           "description": "Edge smoothing: fxaa and smaa are post filters; msaa2/4/8 multisample the scene",
           "setting": true,
           "live": false
@@ -160,6 +173,7 @@
             "box",
             "lanczos"
           ],
+          "custom": false,
           "description": "Texture size: auto and mipmap/aniso use mip levels, box and lanczos shrink to the output on load and on resize",
           "setting": true,
           "live": false
@@ -175,6 +189,7 @@
             "Example GPU 1",
             "Example GPU 2"
           ],
+          "custom": false,
           "description": "Select a GPU by index or name",
           "setting": true,
           "live": false
@@ -186,6 +201,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "List available GPUs and exit",
           "setting": false,
           "live": false
@@ -198,6 +214,7 @@
           "kind": "int",
           "value": "<n>",
           "default": "0",
+          "custom": false,
           "description": "Frame-rate cap; 0 or omitted follows the display",
           "setting": true,
           "live": true
@@ -215,6 +232,7 @@
             "fill",
             "stretch"
           ],
+          "custom": false,
           "description": "fill crops to cover, fit letterboxes",
           "setting": true,
           "live": true
@@ -233,6 +251,7 @@
             "surface",
             "evdev"
           ],
+          "custom": false,
           "description": "Where the mouse position comes from",
           "setting": true,
           "live": false
@@ -244,6 +263,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "Ignore the mouse; the wallpaper never reacts to it",
           "setting": true,
           "live": true
@@ -255,6 +275,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "Turn off camera parallax",
           "setting": true,
           "live": true
@@ -267,6 +288,7 @@
           "kind": "string",
           "value": "<mode>",
           "default": "",
+          "custom": false,
           "description": "Accepted and ignored",
           "setting": false,
           "live": false
@@ -278,6 +300,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "Force cover scaling, ignoring the project's fit",
           "setting": true,
           "live": false
@@ -289,6 +312,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "Load video files fully into RAM instead of streaming",
           "setting": true,
           "live": false
@@ -300,6 +324,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "Log the most expensive scripts every ~10 s",
           "setting": true,
           "live": false
@@ -328,6 +353,7 @@
           "kind": "string",
           "value": "<output>",
           "default": "",
+          "custom": false,
           "description": "Draw as a layer-shell surface on the named output",
           "setting": false,
           "live": false
@@ -345,6 +371,7 @@
             "top",
             "overlay"
           ],
+          "custom": false,
           "description": "Layer-shell layer (default background)",
           "setting": true,
           "live": false
@@ -362,6 +389,7 @@
             "gnome",
             "window"
           ],
+          "custom": false,
           "description": "Desktop backend (default auto)",
           "setting": true,
           "live": false
@@ -373,6 +401,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "Use the GNOME extension window backend (same as --backend gnome)",
           "setting": false,
           "live": false
@@ -384,6 +413,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "Install or update the GNOME Shell extension, even when GNOME is not detected, and exit",
           "setting": false,
           "live": false
@@ -395,6 +425,7 @@
           "kind": "string",
           "value": "<XxYxWxH>",
           "default": "",
+          "custom": false,
           "description": "Windowed mode at this size; the X,Y position is not applied",
           "setting": false,
           "live": false
@@ -406,6 +437,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "List output names for -r and exit",
           "setting": false,
           "live": false
@@ -454,6 +486,7 @@
             "ice",
             "boilover"
           ],
+          "custom": false,
           "description": "Transition shader (default fade; 0-26 accepted)",
           "setting": true,
           "live": true
@@ -465,6 +498,7 @@
           "kind": "int",
           "value": "<ms>",
           "default": "1000",
+          "custom": false,
           "description": "Transition length in milliseconds (default 1000)",
           "setting": true,
           "live": true
@@ -480,6 +514,7 @@
             "freeze",
             "continue"
           ],
+          "custom": false,
           "description": "Outgoing wallpaper behavior during the fade",
           "setting": true,
           "live": true
@@ -491,6 +526,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "List transition names and exit",
           "setting": false,
           "live": false
@@ -508,6 +544,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "Do not hand off to or own a control socket",
           "setting": false,
           "live": false
@@ -519,6 +556,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "Pause every running wallpaper, or only the one on -r <output>",
           "setting": false,
           "live": false
@@ -530,6 +568,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "Continue paused wallpapers",
           "setting": false,
           "live": false
@@ -550,6 +589,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "Mute output; the visualizer keeps working",
           "setting": true,
           "live": true
@@ -561,6 +601,7 @@
           "kind": "real",
           "value": "<n>",
           "default": "100",
+          "custom": false,
           "description": "Master volume percent (0-100)",
           "setting": true,
           "live": true
@@ -576,6 +617,7 @@
             "Example Audio Device 1",
             "Example Audio Device 2"
           ],
+          "custom": false,
           "description": "Output device, name or part of it; 'default' = system output",
           "setting": true,
           "live": true
@@ -587,6 +629,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "Skip the spectrum capture; visualizer stays at zero",
           "setting": true,
           "live": true
@@ -598,6 +641,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "List output devices and exit",
           "setting": false,
           "live": false
@@ -615,6 +659,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "Disable the localhost remote-debug server",
           "setting": true,
           "live": false
@@ -626,6 +671,7 @@
           "kind": "int",
           "value": "<port>",
           "default": "9222",
+          "custom": false,
           "description": "DevTools port (default 9222)",
           "setting": true,
           "live": false
@@ -637,6 +683,7 @@
           "kind": "string",
           "value": "<cmd>",
           "default": "",
+          "custom": false,
           "description": "Browser command for DevTools (default xdg-open)",
           "setting": true,
           "live": false
@@ -654,6 +701,7 @@
             "off-screen",
             "snapshot"
           ],
+          "custom": false,
           "description": "Transport (default auto)",
           "setting": true,
           "live": false
@@ -661,8 +709,8 @@
       ]
     },
     {
-      "id": "diagnostics",
-      "title": "Diagnostics",
+      "id": "debug",
+      "title": "Debug",
       "options": [
         {
           "names": [
@@ -671,7 +719,57 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "Turn on the debug panel and debug options",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": [
+            "--debug-particles",
+            "--debug-particles-bounds"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "custom": false,
+          "description": "Draw particle bounds",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": [
+            "--debug-particles-velocity"
+          ],
+          "kind": "flag",
+          "value": "",
+          "default": "",
+          "custom": false,
+          "description": "Draw particle velocity vectors",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": [
+            "--debug-particles-velocity-scale"
+          ],
+          "kind": "real",
+          "value": "<f>",
+          "default": "0",
+          "custom": false,
+          "description": "Velocity vector scale",
+          "setting": true,
+          "live": false
+        },
+        {
+          "names": [
+            "--debug-particles-max"
+          ],
+          "kind": "int",
+          "value": "<n>",
+          "default": "0",
+          "custom": false,
+          "description": "Cap the number of particles drawn",
           "setting": true,
           "live": false
         }
@@ -688,6 +786,7 @@
           "kind": "string",
           "value": "<times>",
           "default": "",
+          "custom": false,
           "description": "Shots at these scene seconds, e.g. 0.2,1,3",
           "setting": false,
           "live": false
@@ -699,6 +798,7 @@
           "kind": "string",
           "value": "<s|frame>",
           "default": "",
+          "custom": false,
           "description": "Repeating shots every s seconds, or every frame",
           "setting": false,
           "live": false
@@ -710,6 +810,7 @@
           "kind": "string",
           "value": "<s>",
           "default": "",
+          "custom": false,
           "description": "Start of the repeat (default 0)",
           "setting": false,
           "live": false
@@ -721,6 +822,7 @@
           "kind": "string",
           "value": "<s>",
           "default": "",
+          "custom": false,
           "description": "Stop the repeat at this scene time",
           "setting": false,
           "live": false
@@ -732,6 +834,7 @@
           "kind": "string",
           "value": "<n>",
           "default": "",
+          "custom": false,
           "description": "Max shots (default 100); the run exits when reached",
           "setting": false,
           "live": false
@@ -743,6 +846,7 @@
           "kind": "string",
           "value": "<dir>",
           "default": "",
+          "custom": false,
           "description": "Output folder (default ./captures/<wallpaper>)",
           "setting": false,
           "live": false
@@ -754,6 +858,7 @@
           "kind": "string",
           "value": "<WxH>",
           "default": "",
+          "custom": false,
           "description": "Output size (default 1920x1080)",
           "setting": false,
           "live": false
@@ -765,6 +870,7 @@
           "kind": "string",
           "value": "<n>",
           "default": "",
+          "custom": false,
           "description": "Fixed time step (default 60)",
           "setting": false,
           "live": false
@@ -776,6 +882,7 @@
           "kind": "string",
           "value": "<path>",
           "default": "",
+          "custom": false,
           "description": "One shot written to this exact path",
           "setting": false,
           "live": false
@@ -787,59 +894,9 @@
           "kind": "string",
           "value": "<s>",
           "default": "",
+          "custom": false,
           "description": "Scene time of the --screenshot shot (default 0)",
           "setting": false,
-          "live": false
-        }
-      ]
-    },
-    {
-      "id": "particles",
-      "title": "Particles",
-      "options": [
-        {
-          "names": [
-            "--particle-debug",
-            "--particle-debug-bounds"
-          ],
-          "kind": "flag",
-          "value": "",
-          "default": "",
-          "description": "Draw particle bounds",
-          "setting": true,
-          "live": false
-        },
-        {
-          "names": [
-            "--particle-debug-velocity"
-          ],
-          "kind": "flag",
-          "value": "",
-          "default": "",
-          "description": "Draw particle velocity vectors",
-          "setting": true,
-          "live": false
-        },
-        {
-          "names": [
-            "--particle-debug-velocity-scale"
-          ],
-          "kind": "real",
-          "value": "<f>",
-          "default": "0",
-          "description": "Velocity vector scale",
-          "setting": true,
-          "live": false
-        },
-        {
-          "names": [
-            "--particle-debug-max-particles"
-          ],
-          "kind": "int",
-          "value": "<n>",
-          "default": "0",
-          "description": "Cap the number of particles drawn",
-          "setting": true,
           "live": false
         }
       ]
@@ -856,6 +913,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "Print the version and exit",
           "setting": false,
           "live": false
@@ -867,6 +925,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "Print every option as JSON and exit",
           "setting": false,
           "live": false
@@ -878,6 +937,7 @@
           "kind": "string",
           "value": "<path>",
           "default": "",
+          "custom": false,
           "description": "Read this config.json instead of searching for one",
           "setting": false,
           "live": false
@@ -895,6 +955,7 @@
             "warn",
             "error"
           ],
+          "custom": false,
           "description": "Lowest log level to print",
           "setting": true,
           "live": false
@@ -907,6 +968,7 @@
           "kind": "flag",
           "value": "",
           "default": "",
+          "custom": false,
           "description": "Print only errors; same as --log-level error",
           "setting": false,
           "live": false
@@ -997,10 +1059,10 @@
         "--log-level",
         "--performance-profile",
         "--script-profile",
-        "--particle-debug",
-        "--particle-debug-velocity",
-        "--particle-debug-velocity-scale",
-        "--particle-debug-max-particles"
+        "--debug-particles",
+        "--debug-particles-velocity",
+        "--debug-particles-velocity-scale",
+        "--debug-particles-max"
       ]
     }
   ]
