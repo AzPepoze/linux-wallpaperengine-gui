@@ -128,6 +128,8 @@ The README's one command downloads `install/install.sh` from `main`, which then 
    - On Arch with `yay` or `paru`, it asks: release package, AUR `-bin` (default) or AUR `-git`. As root, with no terminal or with `LWPE_GUI_INSTALL_YES=1`, it installs the release package.
 4. `launch.sh --list-missing` prints the missing packages from `deps.tsv`; the installer asks before it installs them. Add `--bundled-qt` to skip the Qt plugins and QML modules that the tar ships itself.
 
+A downloaded release file is installed only when it matches the sha256 GitHub lists for it.
+
 A new runtime library goes in `deps.tsv` only: the launcher and the installer both read it.
 
 To try a local change without pushing:
@@ -135,7 +137,7 @@ To try a local change without pushing:
 | Variable | What it does |
 |---|---|
 | `LWPE_GUI_INSTALL_BASE_URL` | Where the scripts come from, instead of `main` on GitHub. `file:///path/to/repo` works. |
-| `LWPE_GUI_INSTALL_RELEASE_API` | The release JSON to read the download links from, instead of the latest GitHub release. |
+| `LWPE_GUI_INSTALL_RELEASE_API` | The release JSON to read the download links from, instead of the latest GitHub release. Each asset needs a `digest` (`sha256:<hash>`) before its `browser_download_url`. |
 | `LWPE_GUI_INSTALL_YES=1` | Answers yes to every question. |
 
 ```bash

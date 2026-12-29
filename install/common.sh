@@ -146,9 +146,35 @@ release_asset_url() {
     return 1
 }
 
+# Prints the sha256 GitHub lists for the release asset at URL $1. Prints nothing when it lists none.
+release_asset_sha256() {
+    local url="$1" field digest=""
+    while IFS= read -r field; do
+        case "$field" in
+            '"digest"'*) digest="$(sed -n 's/.*"sha256:\([0-9a-f]\{64\}\)"$/\1/p' <<< "$field")" ;;
+            *"\"$url\"")
+                printf '%s\n' "$digest"
+                return 0
+                ;;
+            # Another asset's URL: its digest must not carry over to the next one.
+            *) digest="" ;;
+        esac
+    done < <(grep -oE '"(digest|browser_download_url)": *("[^"]*"|null)' <<< "$RELEASE_JSON")
+}
+
+# Downloads a release asset and checks it against GitHub's sha256; a file with none fails.
 download() {
-    local url="$1" dest="$2"
-    curl -fL --progress-bar -o "$dest" "$url"
+    local url="$1" dest="$2" sha256
+    sha256="$(release_asset_sha256 "$url")"
+    if [[ -z "$sha256" ]]; then
+        log_error "GitHub lists no checksum for ${url##*/}. Nothing was installed."
+        return 1
+    fi
+    curl -fL --progress-bar -o "$dest" "$url" || return 1
+    if ! sha256sum -c --status <<< "${sha256}  ${dest}"; then
+        log_error "Checksum check failed for ${url##*/}. Nothing was installed."
+        return 1
+    fi
 }
 
 list_missing_packages() {
@@ -206,11 +232,11 @@ install_release() {
     if [[ -z "$url" ]]; then
         log_info "No ${FAMILY} package in the latest release, installing the portable tarball"
         install_tarball
-        return 0
+        return
     fi
     offer_missing_packages
     file="${TMP_DIR}/${APP_NAME}${PKG_SUFFIX}"
-    download "$url" "$file"
+    download "$url" "$file" || return 1
     install_native_file "$file"
 }
 
@@ -222,7 +248,7 @@ install_tarball() {
         return 1
     }
     archive="${TMP_DIR}/${APP_NAME}-${TARBALL_SUFFIX}"
-    download "$url" "$archive"
+    download "$url" "$archive" || return 1
     rm -rf "$INSTALL_DIR"
     mkdir -p "$INSTALL_ROOT"
     tar -xzf "$archive" -C "$INSTALL_ROOT"

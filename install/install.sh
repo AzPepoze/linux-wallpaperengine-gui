@@ -7,7 +7,7 @@ set -euo pipefail
 # ============================
 
 BASE_URL="${LWPE_GUI_INSTALL_BASE_URL:-https://raw.githubusercontent.com/AzPepoze/linux-wallpaperengine-gui/main}"
-REQUIRED_TOOLS=(curl tar)
+REQUIRED_TOOLS=(curl tar sha256sum)
 SUPPORTED_ARCH="x86_64"
 FAMILY=""
 TMP_DIR=""
