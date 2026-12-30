@@ -73,7 +73,7 @@ You need two things:
    - [My version](https://github.com/AzPepoze/linux-wallpaperengine): newer, still missing some features.
    - [Almamu's version](https://github.com/Almamu/linux-wallpaperengine).
 
-You can use Steam from your distro or Flatpak Steam. If both are running, the app uses the one from your distro. Flatpak Steam is supported, but I have not tested it yet. If you have a problem, please [create an issue](https://github.com/AzPepoze/linux-wallpaperengine-gui/issues/new).
+You can use Steam from your distro or Flatpak Steam. If both are running, the app uses the one from your distro. Flatpak Steam is supported, but I have not tested it yet. If you have a problem, please [create an issue](https://github.com/AzPepoze/linux-wallpaperengine-gui/issues/new?template=bug_report.md).
 
 Then install this app:
 
